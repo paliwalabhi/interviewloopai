@@ -2,7 +2,7 @@
 
 A system for simulating tech interviews, with the long-term goal of supporting real hiring interviews.
 
-Status: planning. See the [version 1 scope](docs/scope.md) (final) and the [roadmap](docs/roadmap.md). No product code yet.
+Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). No product code yet.
 
 ## Development
 

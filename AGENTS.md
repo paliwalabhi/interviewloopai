@@ -11,13 +11,14 @@ A practice system for senior software engineers in AI engineering: one coding in
 Read these before you design or build anything. They win over this file on product and architecture.
 
 - [docs/scope.md](docs/scope.md): version 1 scope, decisions, design, scoring, checks, tech stack
+- [docs/plans/phase-1.md](docs/plans/phase-1.md): the current phase, PR by PR
 - [docs/roadmap.md](docs/roadmap.md): phase order. Do not start a phase until the previous phase's check passes.
 
 ## Stack
 
 | Part | Choice |
 |---|---|
-| Server | Python 3.11 or later, FastAPI, Pydantic, uv |
+| Server | Python 3.11 or later, FastAPI, Pydantic, pydantic-settings, httpx, uv |
 | Storage | SQLite |
 | Web | TypeScript, React, Vite, npm, Node 26. Static build served by the server |
 | Editor and board | Monaco, Excalidraw |
@@ -63,7 +64,7 @@ docs/
 | Interviewer | Turns the log and problem notes into the next message | See rubric levels or past scores |
 | Evaluator | Log, rubric and model in, evaluation out | Write events |
 | Model layer | Provider adapters | Hold interview logic |
-| Content | Problems and rubrics | Hold code |
+| Content | Problems and rubrics. Problem tests and solutions are data the server never imports | Hold application logic |
 
 - A session is one append-only log of numbered events. Never edit or delete an event.
 - Code controls stages and time limits. The model only chooses what to say inside a stage.

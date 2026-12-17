@@ -67,7 +67,7 @@ Hints follow a three-step ladder written for each problem. Every hint is recorde
 | Interviewer | Turns the log and problem notes into the next message | See rubric levels or past scores |
 | Evaluator | Log + rubric + model in, evaluation out | Write events |
 | Model layer | Provider adapters | Hold interview logic |
-| Content | Problems and rubrics as versioned files | Hold code |
+| Content | Problems and rubrics as versioned files. Problem tests and solutions are data the server never imports | Hold application logic |
 
 Core shapes:
 
@@ -91,7 +91,7 @@ class Evaluation:  session_id; rubric_version; prompt_hash; model; findings; lev
 1. Code computes the facts: test results, hints used, stages reached, estimates compared with reference ranges.
 2. The model answers yes/no signals for each dimension and gives evidence before each answer.
 3. Code checks each quote. The event must exist, the words must appear in it, and it must be the candidate's own turn, code or diagram.
-4. Code turns signals into a level from 1 to 4 and applies caps (for example, a level 3 hint limits problem solving to 2).
+4. Code turns signals into a level from 1 to 4, by the [level rule](plans/phase-1.md#level-rule-d3), and applies caps (for example, a level 3 hint limits problem solving to 2).
 5. The evaluator runs three times. The middle level wins, and disagreement shows as low confidence.
 
 Coding dimensions: problem solving, correctness, code quality, complexity analysis, testing, communication. Design dimensions: requirements, estimation, interfaces and data model, architecture, depth, evaluation plan, trade-offs and failures, communication. Signals come from the role table above.
@@ -122,7 +122,7 @@ The 90% bars are starting proposals. A model is offered as evaluator only if it 
 | Web | TypeScript, React, Vite | Static build served by the server |
 | Editor and board | Monaco, Excalidraw | Existing MIT components |
 | Code execution | Pyodide in a Web Worker | No untrusted code on the server |
-| Model layer | Our own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters | Exact control of each call, so scores can be rerun |
+| Model layer | Our own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters, over `httpx` without provider SDKs | Exact control of each call, so scores can be rerun |
 | Voice | Local speech to text (Whisper), the same text interviewer, the browser's built-in text to speech, push to talk | Free, audio is not sent to a speech service, works with any model, transcript stays the record |
 | Tests | pytest, Vitest, Playwright | Written first |
 
