@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "bmad-core-tools@bmad": true,
+    "bmad-method@bmad": true
+  },
+  "extraKnownMarketplaces": {
+    "bmad": {
+      "source": {
+        "source": "github",
+        "repo": "bmad-code-org/bmad-plugins"
+      }
+    }
+  }
+}
