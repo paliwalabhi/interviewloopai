@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Version 1 scope and phased roadmap in `docs/`.
+- Agent instructions in `AGENTS.md` and `CLAUDE.md`.
+- Project commands in `scripts/task.sh`.
+- CI workflow, pull request template, `.editorconfig` and `.env.example`.
+- Python 3.11 as the minimum version, with CI tests on 3.11 to 3.15.
+- MIT licence.
+- Default models per role and a free-tier-only spending limit.
+
+### Changed
+
+- Version 1 problems are original and reviewed by the owner, instead of adapted from public ones.
+- Speech is processed locally.

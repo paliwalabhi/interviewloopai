@@ -14,7 +14,7 @@ Each phase ends with a check. Do not start the next phase until it passes.
 | **5. More interview types** | Debugging; behavioural | Each type passes its own evaluator check before release |
 | **6. Hiring copilot** | Employer dashboard; rubric builder; interviewer notes and probes; audit trail; access control | Company pilot completes |
 | **7. Assisted hiring** | AI-run interviews with human decision; appeals; adverse-impact reports | AI-run interviews work end to end, with a human making each decision |
-| **8. Validation and trust** | Recruit human raters; sign-in; consent, deletion and retention; rating tool and blind rating; compare raters with each other, then the evaluator with them; fairness tests; legal review; bias tests on pilot data; applicant tracking integrations; locked server sandbox; original questions; video; face, emotion and tone analysis | Validity and bias results published, and legal review passes |
+| **8. Validation and trust** | Recruit human raters; sign-in; consent, deletion and retention; rating tool and blind rating; compare raters with each other, then the evaluator with them; fairness tests; legal review; bias tests on pilot data; applicant tracking integrations; locked server sandbox; video; face, emotion and tone analysis | Validity and bias results published, and legal review passes |
 
 ## Why this order
 
