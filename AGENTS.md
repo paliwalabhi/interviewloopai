@@ -154,6 +154,7 @@ The `skip-changelog` and `skip-docs` labels silence the CI reminder. Use one onl
 - Branch from `main`: `<type>/<short-slug>`, for example `feat/event-log`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, with an optional scope, such as `feat(evaluator): check quotes`. Mark a breaking change with `!`.
 - Never push to `main`. Open a PR and fill in [the template](.github/PULL_REQUEST_TEMPLATE.md).
+- Do not add "🤖 Generated with Claude Code", or any similar tool credit line, to a PR description.
 - Working files (research, proposals, notes) go in `research-notes/`, which git ignores.
 
 ## Stop and ask first
