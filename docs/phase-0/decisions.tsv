@@ -1,9 +1,0 @@
-step	decision	why	evidence	result
-plan	Run Phase 0 with figure-it-out; outputs in _bmad-output/phase-0/ (later moved to docs/phase-0/)	No code playbook fits a no-code phase	roadmap.md Phase 0	started
-research	Evidence links, replay, separate evaluator are not differentiators; open rerunnable rubric+scorer and real test runs are the angle	Commercial and open source research	research-commercial.md, research-open-source.md	done
-owner answers	Senior SWE; Python only; coding AND system design; must support Claude, Gemini, OpenAI and other models	Owner decision	chat, 2026-12-17	decided
-arena	Base = c3 (Sonnet); replace its browser sandbox; graft checks from c1 and c2	Clearest boundaries; only one that keeps human raters last	Opus judge scores c1 25, c2 24, c3 25; my own read of all three	picked
-owner answers 2	Both hosted and local; Pyodide in v1, container in Phase 8; adapt public problems now, originals in Phase 8; MIT	Owner decision	chat, 2026-12-17	decided
-scope	Wrote docs/scope.md and updated roadmap.md	Phase 0 deliverable	docs/scope.md	awaiting agreement
-role	Senior SWE (AI engineering): multi-agent systems, RAG, AI evaluation; applied to both interviews	Owner decision; applying it to both is my reading	chat, 2026-12-17	docs/scope.md updated
-agreement	Owner agreed to the version 1 scope; marked final	Owner decision	chat, 2026-12-17	Phase 0 closed

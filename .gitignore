@@ -5,3 +5,6 @@
 # BMad setup and generated planning files
 _bmad/
 _bmad-output/
+
+# Local working notes and research, not for the repo
+research-notes/

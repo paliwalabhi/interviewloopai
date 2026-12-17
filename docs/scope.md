@@ -174,7 +174,3 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 ## Still open, none blocking Phase 1
 
 Default model per role and the monthly spending limit. Who reviews the first rubrics. Local or cloud speech processing.
-
-## Background
-
-[Open source research](phase-0/research-open-source.md), [commercial research](phase-0/research-commercial.md), [design proposals](phase-0/proposals/). 
