@@ -2,13 +2,13 @@
 
 A system for simulating tech interviews, with the long-term goal of supporting real hiring interviews.
 
-Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). No product code yet.
+Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). Phase 1 has started with the Python project setup. There is no product feature yet.
 
 ## Development
 
 Rules for contributors and AI agents are in [AGENTS.md](AGENTS.md). Changes are recorded in the [changelog](CHANGELOG.md).
 
-Project commands run through `scripts/task.sh`, for example `scripts/task.sh check`. It skips the Python and web checks until that code exists. The server supports Python 3.11 or later, and CI tests 3.11 to 3.15. Developing needs [uv](https://docs.astral.sh/uv/), Node 26 with npm, and Git.
+Project commands run through `scripts/task.sh`, for example `scripts/task.sh check`. Run `scripts/task.sh install` first. It skips the web checks until there is web code. The server supports Python 3.11 or later, and CI tests 3.11 to 3.15. Developing needs [uv](https://docs.astral.sh/uv/), Node 26 with npm, and Git.
 
 ## Licence
 

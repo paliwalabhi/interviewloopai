@@ -6,7 +6,7 @@ These rules apply to every AI agent and every pull request (PR) in this repo.
 
 A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence. Real hiring comes later.
 
-**Status:** planning is done, and no product code exists yet. Next is Phase 1, the evaluation core.
+**Status:** planning is done. Phase 1, the evaluation core, is in progress.
 
 Read these before you design or build anything. They win over this file on product and architecture.
 
@@ -126,10 +126,10 @@ Run everything through `scripts/task.sh`. CI calls the same script.
 
 Until `pyproject.toml` or `web/package.json` exists, the script skips that half. It fails if source files exist without their manifest.
 
-**The first code PR must** commit the lockfile and set up what the script calls:
-- Python: `ruff`, `mypy` and `pytest` as dev dependencies; `strict = true` and `files = ["src", "tests"]` under `[tool.mypy]`; a `[build-system]` table, so that `interviewloop` is installable.
-- Python versions: `requires-python = ">=3.11"`, Ruff `target-version = "py311"` and mypy `python_version = "3.11"`.
-- Web: npm scripts `dev`, `build`, `lint`, `format`, `format:check`, `typecheck`, `test` (runs once, no watch) and `e2e`.
+Python settings are in `pyproject.toml`.
+
+**The first web code PR must** commit the lockfile and set up what the script calls:
+- npm scripts `dev`, `build`, `lint`, `format`, `format:check`, `typecheck`, `test` (runs once, no watch) and `e2e`.
 
 ## Tests
 

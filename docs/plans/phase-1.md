@@ -125,13 +125,14 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P1: Python project setup
 
-- [ ] Depends on: D1
-- [ ] Edits: `pyproject.toml`, `uv.lock`, `src/interviewloop/__init__.py`, `tests/`
-- [ ] Builds: the settings listed in AGENTS.md (`requires-python`, Ruff, mypy, build system, dependencies)
-- [ ] Result: CI runs real checks instead of skipping them
-- [ ] Unit: one test imports the package and reads its version
-- [ ] Live: `scripts/task.sh check` exits 0, and the CI logs show no "skip python" line on 3.11 to 3.15
-- [ ] Perf: CI finishes in under 5 minutes
+- [x] Depends on: D1
+- [x] Edits: `pyproject.toml`, `uv.lock`, `src/interviewloop/__init__.py`, `tests/`
+- [x] Builds: the settings listed in AGENTS.md (`requires-python`, Ruff, mypy, build system, dependencies)
+- [x] Result: CI runs real checks instead of skipping them
+- [x] Unit: one test imports the package and reads its version
+- [x] Live: `scripts/task.sh check` exits 0, and the CI logs show no "skip python" line on 3.11 to 3.15
+- [x] Perf: CI finishes in under 5 minutes
+- Evidence: [PR #73](https://github.com/paliwalabhi/interviewloopai/pull/73). The live check ran on a fresh CI checkout, and each job took under 20 seconds.
 
 ### P2: Event log
 
