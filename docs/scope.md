@@ -29,7 +29,9 @@ The examples show the intent. They are not the problem set.
 | Model providers | Claude, Gemini, OpenAI, and any OpenAI-compatible endpoint |
 | Running it | Both: one server the owner hosts, or a local install with your own key |
 | Code execution | In the browser (Pyodide). A locked server container arrives in Phase 8 |
-| Problems | Adapted from public ones in Phase 1. Original problems arrive in Phase 8 |
+| Problems | Original, drafted with AI agents and reviewed by the owner before use |
+| Rubric review | The owner |
+| Spending | Free tiers only. The spending cap is 0 until the owner raises it |
 | Licence | MIT |
 | Testers | Friends and family only |
 
@@ -115,14 +117,30 @@ The 90% bars are starting proposals. A model is offered as evaluator only if it 
 
 | Part | Choice | Why |
 |---|---|---|
-| Server | Python, FastAPI, Pydantic, uv | One language with the problem tests and evaluator, typed boundaries |
+| Server | Python 3.11 or later (tested on 3.11 to 3.15), FastAPI, Pydantic, uv | One language with the problem tests and evaluator, typed boundaries |
 | Storage | SQLite | One file, few users |
 | Web | TypeScript, React, Vite | Static build served by the server |
 | Editor and board | Monaco, Excalidraw | Existing MIT components |
 | Code execution | Pyodide in a Web Worker | No untrusted code on the server |
 | Model layer | Our own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters | Exact control of each call, so scores can be rerun |
-| Voice | Speech to text, the same text interviewer, text to speech, push to talk | Works with any model, transcript stays the record |
+| Voice | Local speech to text (Whisper), the same text interviewer, the browser's built-in text to speech, push to talk | Free, audio is not sent to a speech service, works with any model, transcript stays the record |
 | Tests | pytest, Vitest, Playwright | Written first |
+
+### Default models
+
+| Role | Default | Why |
+|---|---|---|
+| Interviewer | `gemini-3.8-flash` | Stable and free of charge |
+| Evaluator | `gemini-3.8-flash` | Same. It must pass the checks below before its scores are used |
+| Simulated candidates | `gemini-3.5-flash-lite` | Cheaper work that keeps quota for the other two |
+| Fallback for the interviewer | `openai/gpt-oss-120b` on Groq, through the OpenAI-compatible adapter | A second free provider |
+
+Checked on 2026-12-17 against Google's [pricing](https://ai.google.dev/gemini-api/docs/pricing) and [terms](https://ai.google.dev/gemini-api/terms) pages and Groq's [rate limits](https://console.groq.com/docs/rate-limits) page. Models and limits change, so check again before relying on them.
+
+- **Data use.** On Gemini's free tier Google uses prompts and responses to improve its products, and human reviewers may read them. Its terms say not to submit personal information.
+- **Region.** Google's terms require the paid service for users in the European Economic Area, Switzerland and the United Kingdom.
+- **Quota.** Google shows free limits per project in AI Studio. Groq's page lists 8,000 tokens per minute and 200,000 per day for this model, which may be too small for a full evaluation.
+- xAI's Grok is supported through the OpenAI-compatible adapter but is not a default, because it appears to have no free tier.
 
 Evaluator model versions are pinned. Keys stay on the server, or on your own machine when run locally. A hosted instance has a spending cap.
 
@@ -154,7 +172,7 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 | Human review | Owner review and the dispute button | A person decides every hiring outcome |
 | Validation | The checks above | Blind human raters |
 | Fairness | None beyond the padding check | Name, dialect and phrasing tests by group |
-| Consent | Testers are told the owner can read hosted sessions and that transcripts go to the model provider | Recorded consent and deletion |
+| Consent | Testers are told the owner can read hosted sessions, that transcripts go to the model provider, and that a free-tier provider may use them and have people read them | Recorded consent and deletion |
 | Privacy | No employer concept exists. Hiring gets a separate deployment and database. Tester transcripts are not committed to the repo | Retention rules |
 | Cheating | Paste and focus loss are recorded and shown, never scored | Stronger controls |
 
@@ -162,8 +180,8 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 
 - **Test results can be faked and hidden tests can be read** in the browser. Fine for practice. Phases 6 and 7 (hiring) come before the server container in Phase 8, so they would grade on these results unless the container moves earlier.
 - **No threads in Pyodide, and browser timings are noisy.** Coding extensions avoid concurrency, and efficiency is judged from the code and the candidate's explanation.
-- **Few public problems may fit this role** (my expectation, not researched). Phase 1 may need more original writing than planned.
-- **Adapted problems may carry copyright**, which an MIT licence cannot remove. Prefer openly licensed sources and record each one.
+- **Problems drafted by AI may be wrong or close to published ones.** The owner reviews each, and each records its source and licence.
+- **Free quota may be too small** for the evaluator checks, which score each session many times.
 - **Good practice in this field changes fast.** Signals need regular review, and each rubric is versioned.
 - **Design scores may be consistent and still wrong.** There are no hidden tests to anchor them.
 - **Writing signals and rubrics is slow**, probably more work than the code.
@@ -173,4 +191,4 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 
 ## Still open, none blocking Phase 1
 
-Default model per role and the monthly spending limit. Who reviews the first rubrics. Local or cloud speech processing.
+Whether free quota is enough for the Phase 1 checks. When to move the locked server container earlier than Phase 8, which hiring work would need.

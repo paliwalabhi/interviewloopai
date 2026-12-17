@@ -8,3 +8,39 @@ _bmad-output/
 
 # Local working notes and research, not for the repo
 research-notes/
+
+# The template is committed; real env files are not
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+/dist/
+/build/
+*.egg-info/
+
+# Web
+node_modules/
+web/dist/
+web/coverage/
+web/playwright-report/
+web/test-results/
+*.tsbuildinfo
+
+# Session data: transcripts are never committed
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Logs and OS files
+*.log
+.DS_Store

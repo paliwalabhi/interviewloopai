@@ -4,6 +4,16 @@ A system for simulating tech interviews, with the long-term goal of supporting r
 
 Status: planning. See the [version 1 scope](docs/scope.md) (final) and the [roadmap](docs/roadmap.md). No product code yet.
 
-## Setup
+## Development
+
+Rules for contributors and AI agents are in [AGENTS.md](AGENTS.md). Changes are recorded in the [changelog](CHANGELOG.md).
+
+Project commands run through `scripts/task.sh`, for example `scripts/task.sh check`. It skips the Python and web checks until that code exists. The server supports Python 3.11 or later, and CI tests 3.11 to 3.15. Developing needs [uv](https://docs.astral.sh/uv/), Node 26 with npm, and Git.
+
+## Licence
+
+[MIT](LICENSE).
+
+## Planning setup
 
 Planning uses the [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) plugins for Claude Code, declared in `.claude/settings.json`. It needs [uv](https://docs.astral.sh/uv/) and Git. In a Claude Code chat opened in this folder, run `bmad setup`.
