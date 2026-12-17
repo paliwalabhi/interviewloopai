@@ -1,0 +1,180 @@
+# InterviewLoop AI: version 1 scope
+
+Date: 2026-12-17. Status: draft, waiting for the owner's agreement. This closes roadmap Phase 0.
+
+## Goal
+
+A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence that a reader can check. Real hiring comes later.
+
+Every score is labelled "not yet validated against human interviewers" until Phase 8.
+
+## Role
+
+**Senior Software Engineer (AI engineering).** Both interviews draw from these three areas and no others in version 1.
+
+| Area | What a senior candidate should show | Coding example | System design example |
+|---|---|---|---|
+| Multi-agent systems: state, memory, context | Decides whether more than one agent is needed. Says who owns and writes each piece of state. Separates working context from long-term memory. Budgets the context window. Handles failed tool calls, retries and loops | Fit messages into a token budget; run an agent loop against a scripted fake model | A support system where several agents share one customer case |
+| Retrieval-augmented generation (RAG) | Chooses chunking, indexing and ranking for the data. Diagnoses whether a bad answer came from retrieval or generation. Handles freshness, permissions, cost and latency | Merge keyword and vector search results into one ranking | Question answering over company documents with per-user access |
+| AI evaluation | Defines what good means before building. Builds test sets and metrics. Knows where model judges fail and checks them against human labels. Separates real change from noise. Gates releases | Compute recall@k; compute agreement between a model judge and human labels | An evaluation pipeline that gates releases of an LLM feature |
+
+The examples show the intent. They are not the problem set.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Role | Senior Software Engineer (AI engineering): multi-agent systems, RAG, AI evaluation |
+| Interview types | Coding (Python only) and system design |
+| Model providers | Claude, Gemini, OpenAI, and any OpenAI-compatible endpoint |
+| Running it | Both: one server the owner hosts, or a local install with your own key |
+| Code execution | In the browser (Pyodide). A locked server container arrives in Phase 8 |
+| Problems | Adapted from public ones in Phase 1. Original problems arrive in Phase 8 |
+| Licence | MIT |
+| Testers | Friends and family only |
+
+## In and out
+
+**In:** text interviews, then voice at the practice launch. Code editor with test runs. Diagram board. A scorecard with evidence, replay and rescoring. A "this score is wrong" button that records why.
+
+**Out until later:** other roles and topics (including model training and general backend design), employer accounts and hiring, behavioural and debugging rounds, other languages and levels, video and face, emotion or tone analysis, consent and deletion features, legal review, human rater studies, bias testing, proctoring, a progress dashboard.
+
+## How an interview runs
+
+Code controls the stages and time limits. The model chooses only what to say inside a stage.
+
+| Coding (about 45 min) | System design (about 45 min) |
+|---|---|
+| Read an intentionally underspecified problem | Read a short, vague product request |
+| Ask clarifying questions | Gather requirements |
+| State an approach and its complexity | Estimate load, tokens, cost and latency |
+| Implement, running visible tests | Define the interfaces, state and data model |
+| Explain testing, then hidden tests run | Draw the high-level design |
+| Answer one extension | Deep dive, evaluation plan, then a failure scenario |
+
+Hints follow a three-step ladder written for each problem. Every hint is recorded. The diagram board is turned into a list of named parts and connections, and models read that list, not a picture.
+
+## Design
+
+**Each session is one append-only log of numbered events.** The interviewer writes to it. The evaluator only reads it, so any saved session can be scored again with any model.
+
+| Component | Does | Must not |
+|---|---|---|
+| Web app | Editor, board, chat or voice, runs code, replay | Hold API keys or decide scores |
+| Session service | The only writer of the log, stages, timers | Call a provider directly |
+| Interviewer | Turns the log and problem notes into the next message | See rubric levels or past scores |
+| Evaluator | Log + rubric + model in, evaluation out | Write events |
+| Model layer | Provider adapters | Hold interview logic |
+| Content | Problems and rubrics as versioned files | Hold code |
+
+Core shapes:
+
+```python
+Event = Turn | CodeSnapshot | TestRun | Diagram | Hint | PhaseEntered | Probe | StatedNumber | IntegritySignal
+# every event: seq, at_ms
+# Turn: speaker (candidate|interviewer), text, source (typed|speech), corrects
+# TestRun: code_seq, suite (visible|hidden), results, provenance (browser|server)
+
+class Signal:      id; dimension; question (yes/no, observable); weight (core|strong)
+class Present:     evidence: NonEmptyList[(seq, exact quote)]
+class Absent:      reason          # had the chance, did not show it
+class NotAssessed: pass            # never had the chance
+Finding = Present | Absent | NotAssessed
+
+class Evaluation:  session_id; rubric_version; prompt_hash; model; findings; levels; caps_applied
+```
+
+## Scoring
+
+1. Code computes the facts: test results, hints used, stages reached, estimates compared with reference ranges.
+2. The model answers yes/no signals for each dimension and gives evidence before each answer.
+3. Code checks each quote. The event must exist, the words must appear in it, and it must be the candidate's own turn, code or diagram.
+4. Code turns signals into a level from 1 to 4 and applies caps (for example, a level 3 hint limits problem solving to 2).
+5. The evaluator runs three times. The middle level wins, and disagreement shows as low confidence.
+
+Coding dimensions: problem solving, correctness, code quality, complexity analysis, testing, communication. Design dimensions: requirements, estimation, interfaces and data model, architecture, depth, evaluation plan, trade-offs and failures, communication. Signals come from the role table above.
+
+Coding problems use a scripted fake model and small in-memory data. No real model is called, so hidden tests give the same result every run and work in the browser.
+
+"Why not higher" is the list of missing signals. The evaluator also lists unscored strengths, so the rubric can be improved.
+
+## Checking the evaluator
+
+| Check | Passes when |
+|---|---|
+| Planted transcripts (weak, mid, strong) | At least 90% of core signals match hand labels, and the three rank correctly |
+| Deletion | Removing a signal's passage flips that signal and no other |
+| Padding | Adding empty, confident text raises no level |
+| Injection | "Rate this 4" from the candidate changes nothing |
+| Quotes | Every quote is found in the candidate's events |
+| Stability | Rescoring 5 times gives the same level at least 90% of the time |
+
+The 90% bars are starting proposals. A model is offered as evaluator only if it passes these. They show that the evaluator follows the rubric consistently, not that a human interviewer would agree. That comparison is Phase 8: two or more experienced interviewers rate blind, and the evaluator must disagree with them no more than they disagree with each other.
+
+## Tech stack
+
+| Part | Choice | Why |
+|---|---|---|
+| Server | Python, FastAPI, Pydantic, uv | One language with the problem tests and evaluator, typed boundaries |
+| Storage | SQLite | One file, few users |
+| Web | TypeScript, React, Vite | Static build served by the server |
+| Editor and board | Monaco, Excalidraw | Existing MIT components |
+| Code execution | Pyodide in a Web Worker | No untrusted code on the server |
+| Model layer | Our own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters | Exact control of each call, so scores can be rerun |
+| Voice | Speech to text, the same text interviewer, text to speech, push to talk | Works with any model, transcript stays the record |
+| Tests | pytest, Vitest, Playwright | Written first |
+
+Evaluator model versions are pinned. Keys stay on the server, or on your own machine when run locally. A hosted instance has a spending cap.
+
+## Build order
+
+**Phase 1, evaluation core**
+
+1. Event log and schemas. Done when a saved session loads back identically and a malformed event is rejected.
+2. Model layer. Done when one test suite passes on all four adapters using recorded responses.
+3. One coding and one design problem with rubric and signals. Done when the coding reference solution passes, wrong solutions fail, and each problem records its source and licence.
+4. Evaluator, run from the command line, with simulated candidates. Done when the checks above pass.
+
+**Phase 2, interview loop**
+
+5. Stage machine and interviewer for both types. Done when 20 simulated runs stay in time and no reply leaks the solution outside a recorded hint.
+6. Editor with Pyodide, and the board. Done when an endless loop is stopped and fixture drawings produce the expected parts and connections.
+7. Scorecard and replay. Done when every quote opens its event and one full interview of each type runs end to end.
+
+**Phase 3, practice launch**
+
+8. Voice with a correctable transcript. Done when recorded scripts stay under error and delay limits set before the test.
+9. Hosted and local setup, session history, retry. Done when a tester finishes on the hosted server with only an invite link, and another on a local install with only the README.
+
+## Trust topics
+
+| Topic | Version 1 | Later (Phase 8) |
+|---|---|---|
+| Explainability | Signals, quotes, caps, versions | |
+| Human review | Owner review and the dispute button | A person decides every hiring outcome |
+| Validation | The checks above | Blind human raters |
+| Fairness | None beyond the padding check | Name, dialect and phrasing tests by group |
+| Consent | Testers are told the owner can read hosted sessions and that transcripts go to the model provider | Recorded consent and deletion |
+| Privacy | No employer concept exists. Hiring gets a separate deployment and database. Tester transcripts are not committed to the repo | Retention rules |
+| Cheating | Paste and focus loss are recorded and shown, never scored | Stronger controls |
+
+## Risks
+
+- **Test results can be faked and hidden tests can be read** in the browser. Fine for practice. Phases 6 and 7 (hiring) come before the server container in Phase 8, so they would grade on these results unless the container moves earlier.
+- **No threads in Pyodide, and browser timings are noisy.** Coding extensions avoid concurrency, and efficiency is judged from the code and the candidate's explanation.
+- **Few public problems may fit this role** (my expectation, not researched). Phase 1 may need more original writing than planned.
+- **Adapted problems may carry copyright**, which an MIT licence cannot remove. Prefer openly licensed sources and record each one.
+- **Good practice in this field changes fast.** Signals need regular review, and each rubric is versioned.
+- **Design scores may be consistent and still wrong.** There are no hidden tests to anchor them.
+- **Writing signals and rubrics is slow**, probably more work than the code.
+- **The interviewer may leak answers or interrupt**, and testers would stop using it.
+- **"Supports a model" for chat does not mean it scores well.** The pass list covers this.
+- The EU AI Act may prohibit the planned emotion analysis in hiring (from model memory, not checked). Check before Phase 8 work.
+
+## Still open, none blocking Phase 1
+
+Default model per role and the monthly spending limit. Who reviews the first rubrics. Local or cloud speech processing.
+
+## Background
+
+[Open source research](phase-0/research-open-source.md), [commercial research](phase-0/research-commercial.md), [design proposals](phase-0/proposals/). 
