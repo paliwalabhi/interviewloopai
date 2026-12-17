@@ -6,3 +6,4 @@ arena	Base = c3 (Sonnet); replace its browser sandbox; graft checks from c1 and 
 owner answers 2	Both hosted and local; Pyodide in v1, container in Phase 8; adapt public problems now, originals in Phase 8; MIT	Owner decision	chat, 2026-12-17	decided
 scope	Wrote docs/scope.md and updated roadmap.md	Phase 0 deliverable	docs/scope.md	awaiting agreement
 role	Senior SWE (AI engineering): multi-agent systems, RAG, AI evaluation; applied to both interviews	Owner decision; applying it to both is my reading	chat, 2026-12-17	docs/scope.md updated
+agreement	Owner agreed to the version 1 scope; marked final	Owner decision	chat, 2026-12-17	Phase 0 closed

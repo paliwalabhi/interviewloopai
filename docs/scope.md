@@ -1,6 +1,6 @@
 # InterviewLoop AI: version 1 scope
 
-Date: 2026-12-17. Status: draft, waiting for the owner's agreement. This closes roadmap Phase 0.
+Date: 2026-12-17. Status: final, agreed by the owner on 2026-12-17. This closes roadmap Phase 0.
 
 ## Goal
 
