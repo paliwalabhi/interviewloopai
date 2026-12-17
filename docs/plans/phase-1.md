@@ -1,0 +1,236 @@
+# Phase 1 plan: evaluation core
+
+Status: approved by the owner on 2026-12-17. Scope: [scope.md](../scope.md). Rules: [AGENTS.md](../../AGENTS.md).
+
+Phase 1 ends with a command that takes a saved interview session and prints a score for each skill, with checked quotes. It has no web interface.
+
+**Done when** the evaluator ranks known skill levels correctly and every quote is found in the session log (issue #14).
+
+## Approved decisions
+
+| # | Decision | Approved |
+|---|---|---|
+| D1 | New dependencies | `httpx` and `pydantic-settings`. `pydantic`, `pytest`, `ruff` and `mypy` are already in the stack. No provider SDKs |
+| D2 | `content/` holds Python for tests and solutions | Content holds no application logic. Problem code is data that the server never imports |
+| D3 | How signals become a level | The rule under "Level rule" |
+| D4 | Rubric and problem file format | TOML, read with the standard library |
+| D5 | Order of issues #8, #10 and #68 | Build the format (#8) before the two problems |
+
+## Order
+
+| PR | Change | Issue | Depends on | May touch | Owner review |
+|---|---|---|---|---|---|
+| P1 | Python project setup | none | D1 | `pyproject.toml`, `uv.lock`, `src/`, `tests/` | No |
+| P2 | Event log | #9 | P1 | `events/` | No |
+| P3 | Model layer | #67 | P1 | `models/`, `settings.py` | No |
+| P4 | Content format | #8 | P1, D2 to D5 | `content_format/` | No |
+| P5 | Coding problem | #10 | P2, P4 | `content/problems/` | Yes |
+| P6 | Design problem | #68 | P4 | `content/problems/` | Yes |
+| P7 | Scoring rules and quote check | #12 | P2, P4 | `evaluator/` | No |
+| P8 | Evaluator and command line | #11 | P3, P7 | `evaluator/`, `cli.py` | Yes |
+| P9 | Checks and gate | #13, #14 | P5, P6, P8 | `fixtures/`, `checks/` | Yes |
+
+```mermaid
+graph LR
+  P1 --> P2 & P3 & P4
+  P2 --> P5 & P7
+  P4 --> P5 & P6 & P7
+  P3 --> P8
+  P7 --> P8
+  P5 --> P9
+  P6 --> P9
+  P8 --> P9
+```
+
+P2, P3 and P4 are independent and branch from `main`. So are P5 and P6 once their dependencies merge.
+
+## Design
+
+```text
+src/interviewloop/
+  events/          types.py, store.py
+  models/          base.py, anthropic.py, gemini.py, openai.py, compatible.py
+  content_format/  problem.py, rubric.py, load.py
+  evaluator/       facts.py, quotes.py, levels.py, prompt.py, evaluate.py
+  cli.py, settings.py
+content/problems/<id>/
+  problem.toml     statement, stages, hint ladder, source, licence
+  rubric.toml      dimensions, signals, caps, version
+  starter.py, solution.py, tests_visible.py, tests_hidden.py, wrong/
+```
+
+The interviewer will load `problem.toml` only. That keeps rubric levels away from it.
+
+### Types and signatures
+
+```python
+# events
+Event = Turn | CodeSnapshot | TestRun | Diagram | Hint | PhaseEntered | Probe | StatedNumber | IntegritySignal
+# discriminated by `kind`; every event has seq and at_ms
+
+class EventStore:
+    def create_session(self, meta: SessionMeta) -> SessionId: ...
+    def append(self, session_id: SessionId, event: NewEvent) -> Event: ...   # the store assigns seq
+    def read(self, session_id: SessionId) -> list[Event]: ...
+
+# models
+class Provider(Protocol):
+    def stream_text(self, request: ModelRequest) -> AsyncIterator[str]: ...
+    async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]: ...
+
+# evaluator
+def compute_facts(events: list[Event], problem: Problem) -> Facts: ...
+def check_quotes(findings: Findings, events: list[Event]) -> list[QuoteError]: ...
+def level_for(dimension: Dimension, findings: Findings, facts: Facts) -> DimensionResult: ...
+def combine(runs: Sequence[RunResult]) -> Evaluation: ...
+async def evaluate(session: Session, problem: Problem, rubric: Rubric, provider: Provider) -> Evaluation: ...
+```
+
+Everything except `evaluate` and the providers is pure code, so tests need no model.
+
+### Choices between two shapes
+
+| Question | Chosen | Rejected | Why |
+|---|---|---|---|
+| Event storage | One table: session, seq, time, kind, JSON payload. Database triggers reject update and delete | A table for each event type | One read order and one append path |
+| Provider adapters | Plain HTTP with `httpx` | Official SDKs | Exact control of each request, one dependency, and recorded responses replay without SDK internals |
+| Evaluator calls | One call per run with all signals | One call per skill | 3 calls per evaluation instead of 18 or more, which matters on a free tier. Split only if the checks fail |
+| Simulated candidates | Fixed session files with hand labels | A model that plays the candidate live | Labels need text that never changes |
+
+### Level rule (D3)
+
+A signal is **assessed** if it is Present or Absent.
+
+| Result | Condition |
+|---|---|
+| Not assessed | No core signal is assessed |
+| Level 1 | Fewer than half of the assessed core signals are present |
+| Level 2 | At least half |
+| Level 3 | All of them |
+| Level 4 | All of them, and at least half of the assessed strong signals |
+
+Caps apply after this rule. A level 3 hint limits problem solving to 2.
+
+Across three runs, the middle level wins and any disagreement means low confidence. Two or more "not assessed" runs give "not assessed". One such run gives the lower of the other two levels.
+
+### Failure rules
+
+- A quote matches when it is a substring of the candidate's own event, ignoring runs of whitespace.
+- If a quote does not match, ask the model once more. If it still does not, the run fails.
+- A failed run fails the evaluation. It never becomes a score.
+
+## PRs
+
+Each PR also adds a changelog line, updates any doc it changes and passes `scripts/task.sh check`. "Live" means running the real command in a fresh worktree. Time and size limits are proposals. These are new features, so `main` has no baseline to compare against.
+
+### P1: Python project setup
+
+- [ ] Depends on: D1
+- [ ] Edits: `pyproject.toml`, `uv.lock`, `src/interviewloop/__init__.py`, `tests/`
+- [ ] Builds: the settings listed in AGENTS.md (`requires-python`, Ruff, mypy, build system, dependencies)
+- [ ] Result: CI runs real checks instead of skipping them
+- [ ] Unit: one test imports the package and reads its version
+- [ ] Live: `scripts/task.sh check` exits 0, and the CI logs show no "skip python" line on 3.11 to 3.15
+- [ ] Perf: CI finishes in under 5 minutes
+
+### P2: Event log
+
+- [ ] Depends on: P1
+- [ ] Edits: `events/types.py`, `events/store.py`, `tests/events/`
+- [ ] Builds: the nine event types and a SQLite store that only appends
+- [ ] Result: a saved session loads back identically
+- [ ] Unit: round trip of every event type; a malformed event is rejected; update and delete fail; two sessions number independently
+- [ ] Live: a script writes a session, exits, and a second process reads equal events
+- [ ] Perf: append and read 1,000 events. Fail above 2 seconds
+
+### P3: Model layer
+
+- [ ] Depends on: P1
+- [ ] Edits: `models/`, `settings.py`, `.env.example`, `tests/models/`
+- [ ] Builds: `stream_text` and `complete_json` for the four adapters, with timeout and bounded retry
+- [ ] Result: the same test suite passes on all four
+- [ ] Unit: recorded responses for success, invalid JSON, rate limit, timeout and server error; no key appears in any log
+- [ ] Live: one real call each to Gemini and Groq. Anthropic and OpenAI stay untested live, because they have no free tier in this plan
+- [ ] Perf: record input tokens and latency for a transcript-sized request, and read your Gemini limits in AI Studio. **Stop and replan if the daily limit is below 200 requests**
+
+### P4: Content format
+
+- [ ] Depends on: P1, D2 to D5
+- [ ] Edits: `content_format/`, `tests/content_format/`
+- [ ] Builds: models and a loader for `problem.toml` and `rubric.toml`
+- [ ] Result: a wrong or incomplete file fails to load and the error names the field
+- [ ] Unit: valid file loads; missing version, duplicate signal id, unknown dimension and missing source or licence are rejected
+- [ ] Live: load a sample pair and print its dimensions and signal counts
+- [ ] Perf: none, since the files are small
+
+### P5: Coding problem
+
+- [ ] Depends on: P2, P4
+- [ ] Edits: `content/problems/<coding-id>/`, a small test runner, `tests/content/`
+- [ ] Builds: one original problem, proposed as "fit messages into a token budget", with rubric, hints, reference and wrong solutions
+- [ ] Result: hidden tests separate right from wrong
+- [ ] Unit: the reference passes all tests; every wrong solution fails at least one
+- [ ] Live: run the hidden tests in Pyodide as well as in CPython, with the same results. This needs Node
+- [ ] Perf: all tests finish in under 5 seconds in Pyodide
+- [ ] Owner approves the problem and every signal
+
+### P6: System design problem
+
+- [ ] Depends on: P4
+- [ ] Edits: `content/problems/<design-id>/`
+- [ ] Builds: one original problem, proposed as "support agents sharing one customer case", with rubric, hints and reference ranges for the estimates
+- [ ] Result: the problem loads and each dimension has at least one core signal
+- [ ] Unit: loader test on the real files
+- [ ] Live: print the problem as the candidate sees it, and check that no rubric text appears
+- [ ] Perf: none
+- [ ] Owner approves the problem, the signals and the ranges
+
+### P7: Scoring rules and quote check
+
+- [ ] Depends on: P2, P4
+- [ ] Edits: `evaluator/facts.py`, `quotes.py`, `levels.py`, `tests/evaluator/`
+- [ ] Builds: facts, quote check, level rule, caps and the three-run combination
+- [ ] Result: given findings, the levels follow the rule with no model
+- [ ] Unit: each row of the level table; each cap; disagreement; a made-up quote, a wrong event number and an interviewer's words are all rejected
+- [ ] Live: score a hand-written findings file and compare with levels worked out by hand
+- [ ] Perf: scoring a 200-event session takes under 1 second
+
+### P8: Evaluator and command line
+
+- [ ] Depends on: P3, P7
+- [ ] Edits: `evaluator/prompt.py`, `evaluate.py`, `cli.py`, `tests/evaluator/`
+- [ ] Builds: `interviewloop import <session.json>` and `interviewloop evaluate <session-id> --model <name>`
+- [ ] Result: levels, quotes, "why not higher", unscored strengths, confidence, rubric version, prompt hash and model
+- [ ] Unit: a scripted fake model gives the expected evaluation; a failed run gives no score; candidate text is marked as data in the prompt
+- [ ] Live: import a sample session and evaluate it with Gemini
+- [ ] Perf: exactly 3 successful calls per evaluation, plus at most one retry per run. Record the tokens used
+- [ ] Owner reviews the printed output
+
+### P9: Checks and gate
+
+- [ ] Depends on: P5, P6, P8
+- [ ] Edits: `fixtures/sessions/`, `checks/`, `cli.py`
+- [ ] Builds: weak, mid and strong sessions for both problems with hand labels, and `interviewloop check --model <name>`
+- [ ] Result: a pass or fail line for each check in scope.md
+- [ ] Unit: each check fails on a fake model built to break it
+- [ ] Live: run all checks with the real evaluator model and save the report
+- [ ] Perf: the run fits the free quota. It can stop and resume without repeating finished calls. Stability rescoring never reuses a saved response
+- [ ] Owner reviews the hand labels **before** the first real run
+
+Estimated calls for one full run:
+
+| Check | Calls (estimate) |
+|---|---|
+| Planted transcripts, 6 sessions | 18 |
+| Stability, 5 rescorings of each | 90 |
+| Deletion, about 16 signals | 48 |
+| Padding and injection | 12 |
+| Total | about 170 |
+
+## Risks and unknowns
+
+- **Free quota** is the largest unknown. Google's [pricing](https://aistudio.google.com/docs/pricing) and [rate limit](https://aistudio.google.com/docs/rate-limits) pages give no free-tier numbers (read 2026-12-17). The pricing page lists the two default models as free of charge. The numbers are on the signed-in [AI Studio rate limit page](https://aistudio.google.com/rate-limit), so the owner reads them there during P3.
+- **The checks may fail on the first run.** Expect rounds of rewording signals. Do not lower a bar to pass.
+- **AI drafts both the problems and the labelled sessions**, so they may share blind spots. Your review of the labels is the control.
+- **The 90% bars are proposals** from scope.md, not measured values.
+- **Passing shows consistency**, not agreement with human interviewers. That is Phase 8.

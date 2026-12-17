@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - CI workflow, pull request template, `.editorconfig` and `.env.example`.
 - Python 3.11 as the minimum version, with CI tests on 3.11 to 3.15.
 - MIT licence.
+- Phase 1 plan in `docs/plans/`.
 - Default models per role and a free-tier-only spending limit.
 
 ### Changed
