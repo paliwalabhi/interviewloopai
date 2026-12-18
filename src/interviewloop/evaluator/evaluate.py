@@ -1,0 +1,154 @@
+"""Run the evaluator three times and check every answer. A failed run is never a score."""
+
+import asyncio
+import logging
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from interviewloop.content_format import Rubric
+from interviewloop.evaluator.combine import DimensionOutcome, combine
+from interviewloop.evaluator.facts import Facts
+from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
+from interviewloop.evaluator.levels import RunResult, score_run
+from interviewloop.evaluator.prompt import SYSTEM_PROMPT, build_user_message, prompt_hash
+from interviewloop.evaluator.quotes import QuoteError, check_quotes
+from interviewloop.events import Event
+from interviewloop.models.base import (
+    ChatMessage,
+    InvalidModelOutput,
+    ModelRequest,
+    Provider,
+    ProviderError,
+    Usage,
+)
+from interviewloop.models.retry import Sleep
+
+logger = logging.getLogger(__name__)
+
+RUNS = 3
+MAX_OUTPUT_TOKENS = 8000
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class CheckedRun(_Frozen):
+    """One run whose findings passed every check."""
+
+    findings: RunFindings
+    result: RunResult
+
+
+class Evaluated(_Frozen):
+    status: Literal["evaluated"] = "evaluated"
+    runs: tuple[CheckedRun, CheckedRun, CheckedRun]
+    outcomes: tuple[DimensionOutcome, ...]
+    facts: Facts
+    usage: Usage
+    calls: int
+    models: tuple[str, ...]
+    rubric_version: str
+    prompt_hash: str
+
+
+class Failed(_Frozen):
+    """It holds the run that failed and why. It never holds a score."""
+
+    status: Literal["failed"] = "failed"
+    run: int
+    reasons: tuple[str, ...]
+    usage: Usage
+    calls: int
+
+
+Evaluation = Evaluated | Failed
+
+
+def _quote_problems(errors: list[QuoteError]) -> list[str]:
+    return [f"{e.where} seq {e.seq}: {e.kind}" for e in errors]
+
+
+def _retry_message(first: str, problems: list[str]) -> str:
+    listed = "\n".join(f"- {p}" for p in problems)
+    return (
+        f"{first}\nYour previous answer had these quote problems. Quote only candidate text, "
+        f"copied exactly from the event you name, or change the answer:\n{listed}\n"
+    )
+
+
+async def evaluate(
+    provider: Provider,
+    rubric: Rubric,
+    events: list[Event],
+    facts: Facts,
+    *,
+    effort: Literal["low", "medium", "high"] | None = "medium",
+    pace_seconds: float = 0.0,
+    sleep: Sleep = asyncio.sleep,
+) -> Evaluation:
+    first_message = build_user_message(rubric, facts, events)
+    checked: list[CheckedRun] = []
+    calls = 0
+    tokens_in = tokens_out = 0
+    models: list[str] = []
+
+    def failed(run: int, reasons: list[str]) -> Failed:
+        return Failed(
+            run=run,
+            reasons=tuple(reasons),
+            usage=Usage(input_tokens=tokens_in, output_tokens=tokens_out),
+            calls=calls,
+        )
+
+    for run in range(1, RUNS + 1):
+        message = first_message
+        findings: RunFindings | None = None
+        problems: list[str] = []
+        for attempt in (1, 2):
+            if calls and pace_seconds > 0:
+                await sleep(pace_seconds)
+            request = ModelRequest(
+                system=SYSTEM_PROMPT,
+                messages=[ChatMessage(role="user", content=message)],
+                max_output_tokens=MAX_OUTPUT_TOKENS,
+                effort=effort,
+            )
+            calls += 1
+            try:
+                completion = await provider.complete_json(request, RunFindings)
+            except InvalidModelOutput as exc:
+                return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
+            except ProviderError as exc:
+                return failed(run, [f"model call failed: {type(exc).__name__}"])
+            tokens_in += completion.usage.input_tokens
+            tokens_out += completion.usage.output_tokens
+            if completion.model not in models:
+                models.append(completion.model)
+            findings = completion.value
+            mismatches = rubric_mismatches(findings, rubric)
+            if mismatches:
+                return failed(run, mismatches)
+            problems = _quote_problems(check_quotes(findings, events))
+            if not problems:
+                break
+            logger.warning(
+                "quote check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
+            )
+            message = _retry_message(first_message, problems)
+        if problems or findings is None:
+            return failed(run, problems)
+        checked.append(CheckedRun(findings=findings, result=score_run(rubric, findings, facts)))
+
+    runs = (checked[0], checked[1], checked[2])
+    return Evaluated(
+        runs=runs,
+        outcomes=combine([r.result for r in runs]),
+        facts=facts,
+        usage=Usage(input_tokens=tokens_in, output_tokens=tokens_out),
+        calls=calls,
+        models=tuple(models),
+        rubric_version=rubric.version,
+        prompt_hash=prompt_hash(rubric),
+    )

@@ -72,3 +72,13 @@ class Settings(BaseSettings):
             except MissingKeyError as exc:
                 raise ValueError(f"{exc} (needed by model {spec})") from None
         return self
+
+
+class StorageSettings(BaseSettings):
+    """Where the session database is. It needs no model keys, so ``import`` works without them."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+    )
+
+    db_path: Path = Field(Path("./interviewloop.db"), validation_alias="INTERVIEWLOOP_DB_PATH")

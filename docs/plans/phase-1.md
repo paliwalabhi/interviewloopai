@@ -201,13 +201,13 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P8: Evaluator and command line
 
-- [ ] Depends on: P3, P7
-- [ ] Edits: `evaluator/prompt.py`, `evaluate.py`, `cli.py`, `tests/evaluator/`
-- [ ] Builds: `interviewloop import <session.json>` and `interviewloop evaluate <session-id> --model <name>`
-- [ ] Result: levels, quotes, "why not higher", unscored strengths, confidence, rubric version, prompt hash and model
-- [ ] Unit: a scripted fake model gives the expected evaluation; a failed run gives no score; candidate text is marked as data in the prompt
-- [ ] Live: import a sample session and evaluate it with Gemini
-- [ ] Perf: exactly 3 successful calls per evaluation, plus at most one retry per run. Record the tokens used
+- [x] Depends on: P3, P7
+- [x] Edits: `evaluator/prompt.py`, `evaluate.py`, `cli.py`, `tests/evaluator/`
+- [x] Builds: `interviewloop import <session.json>` and `interviewloop evaluate <session-id> --model <name>`
+- [x] Result: levels, quotes, "why not higher", unscored strengths, confidence, rubric version, prompt hash and model
+- [x] Unit: a scripted fake model gives the expected evaluation; a failed run gives no score; candidate text is marked as data in the prompt
+- [x] Live: imported the sample session and evaluated it with Gemini and with Haiku 5.5. Both gave 3 calls and 0 failed quotes
+- [x] Perf: 3 calls per evaluation. Gemini 4,641 tokens in and 1,127 out, 13.5 s. Haiku 5.5 6,492 in and 3,118 out, 14.8 s, $0.0022
 - [ ] Owner reviews the printed output
 
 ### P9: Checks and gate

@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Default models per role: Gemini free tier by default, and Claude Haiku 5.5 as a paid option under a 5 US dollar monthly cap.
 - Coding problem "fit messages into a token budget" with a reference, wrong solutions, hidden tests, a test runner and a Pyodide runner (`docs/content-format.md`), and `scripts/task.sh test-content`.
 - Design problem "support agents sharing one customer case" with reference ranges, and candidate and interviewer views that hide the rubric (`docs/content-format.md`).
+- Evaluator and command line (`docs/cli.md`): `interviewloop import` and `interviewloop evaluate`, which run three checked evaluations and print a report with quotes, or fail without a score.
 - Model layer (`docs/models.md`): Gemini, Anthropic, OpenAI and OpenAI-compatible adapters, retry, a settings module, a spend cap with a ledger, and a fallback from Gemini to Haiku 5.5 only once Gemini is out of quota.
 
 ### Changed
