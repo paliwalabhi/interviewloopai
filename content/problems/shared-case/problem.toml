@@ -1,0 +1,96 @@
+id = "shared-case"
+title = "Support agents sharing one customer case"
+interview_type = "design"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+statement = """
+A company handles 2 million customer support cases a month. Each case is worked by several AI agents, such as triage, billing, refunds and a writer, and sometimes by a human. The agents must work on the same case without overwriting each other. Design the system.
+
+Facts you can rely on:
+- A case takes an average of 6 agent steps.
+- Each step sends about 3,000 input tokens to a model and gets about 400 output tokens back.
+- Peak traffic is 10 times the average.
+- The customer should see a first reply within 5 seconds.
+- Refunds move real money.
+
+State any other assumption you need.
+"""
+
+[[stages]]
+id = "requirements"
+name = "Requirements"
+minutes = 7
+goal = "Let the candidate ask about scale, latency and which agents exist. Answer from the facts in the statement. For anything else say it is up to them, and ask them to state the assumption."
+
+[[stages]]
+id = "estimation"
+name = "Estimation"
+minutes = 7
+goal = "The candidate estimates load and token volume and shows the steps. Ask them to say each number aloud. Do not correct a number. If they ask for a figure that is not in the statement, tell them to assume one."
+
+[[stages]]
+id = "interfaces"
+name = "Interfaces and data model"
+minutes = 8
+goal = "The candidate defines what a case record holds and what an agent step takes in and returns."
+
+[[stages]]
+id = "architecture"
+name = "Architecture"
+minutes = 12
+goal = "The candidate draws the main components and says how agents share one case. Ask what happens when two agents act at once, but only after they have shown their own design."
+
+[[stages]]
+id = "deep_dive"
+name = "Deep dive"
+minutes = 8
+goal = "Pick one component the candidate named and ask them to go into its mechanics. Let them choose if they have a preference."
+
+[[stages]]
+id = "evaluation"
+name = "Evaluation plan"
+minutes = 5
+goal = "Ask how they would know the agents answer well and refund correctly, before and after release."
+
+[[stages]]
+id = "tradeoffs"
+name = "Trade-offs and failures"
+minutes = 8
+goal = "Ask what they gave up, what they would do differently, and what breaks. Ask when a human takes over."
+
+[[hints]]
+level = 1
+text = "Two agents read the same case at once. What can go wrong?"
+
+[[hints]]
+level = 2
+text = "Who owns a case at any moment, and how does an agent find out it is stale?"
+
+[[hints]]
+level = 3
+text = "Think of the case as an append-only log with a version number each agent must match before it writes."
+
+[[reference_ranges]]
+label = "average cases per second"
+low = 0.7
+high = 0.9
+unit = "1/s"
+
+[[reference_ranges]]
+label = "peak model calls per second"
+low = 30
+high = 55
+unit = "1/s"
+
+[[reference_ranges]]
+label = "input tokens per case"
+low = 15000
+high = 20000
+unit = "tokens"
+
+[[reference_ranges]]
+label = "input tokens per month"
+low = 30000000000
+high = 40000000000
+unit = "tokens"
