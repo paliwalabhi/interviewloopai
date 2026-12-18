@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - CI workflow, pull request template, `.editorconfig` and `.env.example`.
 - Python 3.11 as the minimum version, with CI tests on 3.11 to 3.15.
 - MIT licence.
-- Phase 1 plan in `docs/plans/`.
+- Phase 1 plan in `docs/plans/`, with a detailed plan for the remaining pull requests.
 - Python package `interviewloop`, with Ruff, mypy and pytest.
 - Default models per role: Gemini free tier by default, and Claude Haiku 5.5 as a paid option under a 5 US dollar monthly cap.
 
