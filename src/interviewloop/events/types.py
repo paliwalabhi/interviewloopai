@@ -1,0 +1,115 @@
+"""Event types for the session log.
+
+A session is one append-only list of numbered events. Each event has a ``kind``
+and a time in milliseconds since the session started. The store assigns the
+number (``seq``) when it appends.
+"""
+
+from datetime import datetime
+from typing import Annotated, ClassVar, Literal, NewType
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+SessionId = NewType("SessionId", str)
+
+Speaker = Literal["candidate", "interviewer"]
+Provenance = Literal["browser", "imported"]
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    at_ms: int = Field(ge=0)
+
+
+class Turn(_Body):
+    kind: Literal["turn"] = "turn"
+    speaker: Speaker
+    text: str
+
+
+class CodeSnapshot(_Body):
+    kind: Literal["code_snapshot"] = "code_snapshot"
+    language: str
+    code: str
+
+
+class TestRun(_Body):
+    """A test result reported by the browser. It can be faked, so keep ``provenance``."""
+
+    __test__: ClassVar[bool] = False
+
+    kind: Literal["test_run"] = "test_run"
+    passed: int = Field(ge=0)
+    failed: int = Field(ge=0)
+    failures: list[str] = Field(default_factory=list)
+    provenance: Provenance
+
+
+class Diagram(_Body):
+    kind: Literal["diagram"] = "diagram"
+    scene: dict[str, JsonValue]
+
+
+class Hint(_Body):
+    kind: Literal["hint"] = "hint"
+    level: int = Field(ge=1, le=3)
+    text: str
+
+
+class PhaseEntered(_Body):
+    kind: Literal["phase_entered"] = "phase_entered"
+    phase: str
+
+
+class Probe(_Body):
+    kind: Literal["probe"] = "probe"
+    topic: str
+    text: str
+
+
+class StatedNumber(_Body):
+    kind: Literal["stated_number"] = "stated_number"
+    label: str
+    value: float
+    unit: str
+
+
+class IntegritySignal(_Body):
+    """Paste and focus loss are recorded and shown, never scored."""
+
+    kind: Literal["integrity_signal"] = "integrity_signal"
+    signal: Literal["paste", "focus_loss"]
+    chars: int | None = Field(default=None, ge=0)
+    duration_ms: int | None = Field(default=None, ge=0)
+
+
+NewEvent = Annotated[
+    Turn
+    | CodeSnapshot
+    | TestRun
+    | Diagram
+    | Hint
+    | PhaseEntered
+    | Probe
+    | StatedNumber
+    | IntegritySignal,
+    Field(discriminator="kind"),
+]
+
+
+class Event(BaseModel):
+    """An event the store has numbered."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    seq: int = Field(ge=1)
+    event: NewEvent
+
+
+class SessionMeta(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    problem_id: str
+    interview_type: Literal["coding", "design"]
+    started_at: datetime

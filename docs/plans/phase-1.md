@@ -136,13 +136,13 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P2: Event log
 
-- [ ] Depends on: P1
-- [ ] Edits: `events/types.py`, `events/store.py`, `tests/events/`
-- [ ] Builds: the nine event types and a SQLite store that only appends
-- [ ] Result: a saved session loads back identically
-- [ ] Unit: round trip of every event type; a malformed event is rejected; update and delete fail; two sessions number independently
-- [ ] Live: a script writes a session, exits, and a second process reads equal events
-- [ ] Perf: append and read 1,000 events. Fail above 2 seconds
+- [x] Depends on: P1
+- [x] Edits: `events/types.py`, `events/store.py`, `tests/events/`
+- [x] Builds: the nine event types and a SQLite store that only appends
+- [x] Result: a saved session loads back identically
+- [x] Unit: round trip of every event type; a malformed event is rejected; update and delete fail; two sessions number independently
+- [x] Live: a script writes a session, exits, and a second process reads equal events
+- [x] Perf: append and read 1,000 events. Fail above 2 seconds
 
 ### P3: Model layer
 
