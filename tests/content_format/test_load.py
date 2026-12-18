@@ -1,0 +1,165 @@
+from pathlib import Path
+
+import pytest
+
+from interviewloop.content_format import (
+    ContentError,
+    load_pair,
+    load_problem,
+    load_rubric,
+)
+
+SAMPLE = Path(__file__).parent / "sample"
+
+
+def copy_sample(tmp_path: Path, problem: str | None = None, rubric: str | None = None) -> Path:
+    (tmp_path / "problem.toml").write_text(
+        problem if problem is not None else (SAMPLE / "problem.toml").read_text()
+    )
+    (tmp_path / "rubric.toml").write_text(
+        rubric if rubric is not None else (SAMPLE / "rubric.toml").read_text()
+    )
+    return tmp_path
+
+
+def broken(name: str, old: str, new: str) -> str:
+    text = (SAMPLE / name).read_text()
+    assert old in text
+    return text.replace(old, new, 1)
+
+
+def test_the_sample_pair_loads() -> None:
+    problem, rubric = load_pair(SAMPLE)
+    assert problem.id == "sample-coding"
+    assert [s.id for s in problem.stages] == ["clarify", "code"]
+    assert [h.level for h in problem.hints] == [1, 2]
+    assert rubric.version == "1"
+    assert [d.id for d in rubric.dimensions] == ["problem_solving", "correctness"]
+    assert len(rubric.signals) == 3
+    assert rubric.caps[0].max_level == 2
+
+
+def test_a_problem_loads_without_its_rubric(tmp_path: Path) -> None:
+    (tmp_path / "problem.toml").write_text((SAMPLE / "problem.toml").read_text())
+    assert load_problem(tmp_path / "problem.toml").title == "Sample coding problem"
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "field"),
+    [
+        ("rubric.toml", 'version = "1"\n\n[[dimensions]]', "[[dimensions]]", "version"),
+        (
+            "problem.toml",
+            'source = "Written for this repository as a format sample"\n',
+            "",
+            "source",
+        ),
+        ("problem.toml", 'licence = "MIT"\n', "", "licence"),
+        ("problem.toml", 'licence = "MIT"', 'licence = ""', "licence"),
+        ("problem.toml", "minutes = 5", "minutes = 0", "stages.0.minutes"),
+        ("problem.toml", "level = 2", "level = 4", "hints.1.level"),
+        ("problem.toml", 'id = "code"', 'id = "clarify"', "stages"),
+        ("problem.toml", "level = 2", "level = 1", "hints"),
+        ("problem.toml", 'interview_type = "coding"', 'interview_type = "quiz"', "interview_type"),
+    ],
+)
+def test_a_wrong_file_fails_and_the_error_names_the_field(
+    tmp_path: Path, file: str, old: str, new: str, field: str
+) -> None:
+    text = broken(file, old, new)
+    root = copy_sample(
+        tmp_path,
+        problem=text if file == "problem.toml" else None,
+        rubric=text if file == "rubric.toml" else None,
+    )
+    with pytest.raises(ContentError) as info:
+        load_pair(root)
+    assert field in str(info.value)
+    assert file in str(info.value)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "field"),
+    [
+        ('id = "co_handles_empty"', 'id = "ps_clarifies_inputs"', "signals"),
+        (
+            'dimension = "correctness"\nquestion',
+            'dimension = "style"\nquestion',
+            "signals.2.dimension",
+        ),
+        (
+            'weight = "core"\n\n[[signals]]\nid = "ps_names',
+            'weight = "optional"\n\n[[signals]]\nid = "ps_names',
+            "weight",
+        ),
+        (
+            'dimension = "problem_solving"\nmax_level',
+            'dimension = "style"\nmax_level',
+            "caps.0.dimension",
+        ),
+        ("max_level = 2", "max_level = 5", "caps.0.max_level"),
+    ],
+)
+def test_a_wrong_rubric_names_the_field(tmp_path: Path, old: str, new: str, field: str) -> None:
+    root = copy_sample(tmp_path, rubric=broken("rubric.toml", old, new))
+    with pytest.raises(ContentError) as info:
+        load_rubric(root / "rubric.toml")
+    assert field in str(info.value)
+
+
+def test_a_dimension_without_a_core_signal_is_rejected(tmp_path: Path) -> None:
+    text = broken("rubric.toml", 'id = "co_handles_empty"', 'id = "co_handles_empty_a"')
+    text = text.replace('weight = "core"\n\n[[caps]]', 'weight = "strong"\n\n[[caps]]')
+    root = copy_sample(tmp_path, rubric=text)
+    with pytest.raises(ContentError) as info:
+        load_rubric(root / "rubric.toml")
+    assert "correctness" in str(info.value)
+    assert "core" in str(info.value)
+
+
+def test_a_pair_that_does_not_match_is_rejected(tmp_path: Path) -> None:
+    root = copy_sample(
+        tmp_path,
+        rubric=broken("rubric.toml", 'problem_id = "sample-coding"', 'problem_id = "other"'),
+    )
+    with pytest.raises(ContentError) as info:
+        load_pair(root)
+    assert "problem_id" in str(info.value)
+
+
+def test_a_missing_file_and_bad_toml_are_content_errors(tmp_path: Path) -> None:
+    with pytest.raises(ContentError, match="problem.toml"):
+        load_problem(tmp_path / "problem.toml")
+    (tmp_path / "problem.toml").write_text("id = ")
+    with pytest.raises(ContentError, match="problem.toml"):
+        load_problem(tmp_path / "problem.toml")
+
+
+def test_reference_ranges_must_not_be_backwards(tmp_path: Path) -> None:
+    text = (SAMPLE / "problem.toml").read_text() + (
+        '\n[[reference_ranges]]\nlabel = "rps"\nlow = 500\nhigh = 100\nunit = "1/s"\n'
+    )
+    (tmp_path / "problem.toml").write_text(text)
+    with pytest.raises(ContentError, match="reference_ranges"):
+        load_problem(tmp_path / "problem.toml")
+
+
+def test_the_command_prints_dimensions_and_signal_counts(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from interviewloop.content_format.__main__ import main
+
+    assert main([str(SAMPLE)]) == 0
+    out = capsys.readouterr().out
+    assert "sample-coding" in out
+    assert "problem_solving: 1 core, 1 strong" in out
+    assert "correctness: 1 core, 0 strong" in out
+
+
+def test_the_command_reports_a_bad_pair_without_a_traceback(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from interviewloop.content_format.__main__ import main
+
+    assert main([str(tmp_path)]) == 1
+    assert "problem.toml" in capsys.readouterr().err
