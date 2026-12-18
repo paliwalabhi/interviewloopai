@@ -1,0 +1,74 @@
+"""The one place environment variables are read."""
+
+from pathlib import Path
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from interviewloop.models.base import MissingKeyError, parse_spec
+
+NO_FALLBACK = "none"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+    )
+
+    anthropic_api_key: SecretStr | None = Field(None, validation_alias="ANTHROPIC_API_KEY")
+    gemini_api_key: SecretStr | None = Field(None, validation_alias="GEMINI_API_KEY")
+    openai_api_key: SecretStr | None = Field(None, validation_alias="OPENAI_API_KEY")
+    openai_compatible_base_url: str | None = Field(
+        None, validation_alias="OPENAI_COMPATIBLE_BASE_URL"
+    )
+    openai_compatible_api_key: SecretStr | None = Field(
+        None, validation_alias="OPENAI_COMPATIBLE_API_KEY"
+    )
+
+    db_path: Path = Field(Path("./interviewloop.db"), validation_alias="INTERVIEWLOOP_DB_PATH")
+    spend_db_path: Path = Field(
+        Path("./interviewloop-spend.db"), validation_alias="INTERVIEWLOOP_SPEND_DB_PATH"
+    )
+    spend_cap_usd: float = Field(5.0, ge=0, validation_alias="INTERVIEWLOOP_SPEND_CAP_USD")
+
+    interviewer_model: str = Field(
+        "gemini:gemini-3.1-flash-lite", validation_alias="INTERVIEWLOOP_INTERVIEWER_MODEL"
+    )
+    evaluator_model: str = Field(
+        "gemini:gemini-3.1-flash-lite", validation_alias="INTERVIEWLOOP_EVALUATOR_MODEL"
+    )
+    # Used only when the first model is out of quota. "none" turns it off.
+    fallback_model: str = Field(
+        "anthropic:claude-haiku-5-5", validation_alias="INTERVIEWLOOP_FALLBACK_MODEL"
+    )
+
+    def key_for(self, provider: str) -> SecretStr:
+        keys = {
+            "gemini": self.gemini_api_key,
+            "anthropic": self.anthropic_api_key,
+            "openai": self.openai_api_key,
+            "groq": self.openai_compatible_api_key,
+            "openai-compatible": self.openai_compatible_api_key,
+        }
+        if provider not in keys:
+            raise MissingKeyError(f"unknown provider {provider!r}")
+        key = keys[provider]
+        if key is None:
+            raise MissingKeyError(f"no API key is set for {provider}")
+        return key
+
+    @property
+    def fallback_spec(self) -> str | None:
+        return None if self.fallback_model.lower() == NO_FALLBACK else self.fallback_model
+
+    @model_validator(mode="after")
+    def _keys_for_chosen_models(self) -> "Settings":
+        specs = [self.interviewer_model, self.evaluator_model]
+        if self.fallback_spec is not None:
+            specs.append(self.fallback_spec)
+        for spec in specs:
+            try:
+                self.key_for(parse_spec(spec)[0])
+            except MissingKeyError as exc:
+                raise ValueError(f"{exc} (needed by model {spec})") from None
+        return self
