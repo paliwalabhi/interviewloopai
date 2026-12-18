@@ -169,13 +169,13 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P5: Coding problem
 
-- [ ] Depends on: P2, P4
-- [ ] Edits: `content/problems/<coding-id>/`, a small test runner, `tests/content/`
-- [ ] Builds: one original problem, proposed as "fit messages into a token budget", with rubric, hints, reference and wrong solutions
-- [ ] Result: hidden tests separate right from wrong
-- [ ] Unit: the reference passes all tests; every wrong solution fails at least one
-- [ ] Live: run the hidden tests in Pyodide as well as in CPython, with the same results. This needs Node
-- [ ] Perf: all tests finish in under 5 seconds in Pyodide
+- [x] Depends on: P2, P4
+- [x] Edits: `content/problems/<coding-id>/`, a small test runner, `tests/content/`
+- [x] Builds: one original problem, proposed as "fit messages into a token budget", with rubric, hints, reference and wrong solutions
+- [x] Result: hidden tests separate right from wrong
+- [x] Unit: the reference passes all tests; every wrong solution fails at least one
+- [x] Live: run the hidden tests in Pyodide as well as in CPython, with the same results. This needs Node
+- [x] Perf: all tests finish in under 5 seconds in Pyodide (measured: 9 cases in about 40 ms after a 1.7 s load, against 19 ms in CPython)
 - [ ] Owner approves the problem and every signal
 
 ### P6: System design problem
