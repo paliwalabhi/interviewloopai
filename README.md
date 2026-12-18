@@ -2,7 +2,7 @@
 
 A system for simulating tech interviews, with the long-term goal of supporting real hiring interviews.
 
-Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). Phase 1 has started: the Python project setup, the [event log](docs/event-log.md), the [content format](docs/content-format.md) and the [scoring rules](docs/scoring.md) and the [model layer](docs/models.md) are in. There is no user-facing feature yet.
+Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). Phase 1 has started: the Python project setup, the [event log](docs/event-log.md), the [content format](docs/content-format.md) and the [scoring rules](docs/scoring.md) and the [model layer](docs/models.md) and the first design problem are in. There is no user-facing feature yet.
 
 ## Development
 

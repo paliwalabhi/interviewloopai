@@ -25,6 +25,21 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, and `weight` (`core` or `strong`) |
 | `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
 
+## Views
+
+`content_format/views.py` decides what a person or the interviewer model may see of a problem. The rule is code, so a new field stays hidden until it is added there.
+
+| Function | Shows |
+|---|---|
+| `candidate_view(problem)` | Title, statement and stage names |
+| `interviewer_view(problem)` | The above, plus each stage's minutes and goal, and the hint ladder |
+
+Neither shows a signal, a cap or a reference range. `leaked_strings(text, problem, rubric)` lists any signal id, question, cap id, range label or range number found in a text. `python -m interviewloop.content_format.views <folder>` prints both views and exits 1 if either leaks.
+
+## Design problems
+
+A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement. The first design problem is `content/problems/shared-case/`.
+
 ## Check a folder
 
 ```text

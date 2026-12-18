@@ -180,13 +180,13 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P6: System design problem
 
-- [ ] Depends on: P4
-- [ ] Edits: `content/problems/<design-id>/`
-- [ ] Builds: one original problem, proposed as "support agents sharing one customer case", with rubric, hints and reference ranges for the estimates
-- [ ] Result: the problem loads and each dimension has at least one core signal
-- [ ] Unit: loader test on the real files
-- [ ] Live: print the problem as the candidate sees it, and check that no rubric text appears
-- [ ] Perf: none
+- [x] Depends on: P4
+- [x] Edits: `content/problems/<design-id>/`
+- [x] Builds: one original problem, proposed as "support agents sharing one customer case", with rubric, hints and reference ranges for the estimates
+- [x] Result: the problem loads and each dimension has at least one core signal
+- [x] Unit: loader test on the real files
+- [x] Live: print the problem as the candidate sees it, and check that no rubric text appears
+- [x] Perf: none
 - [ ] Owner approves the problem, the signals and the ranges
 
 ### P7: Scoring rules and quote check
