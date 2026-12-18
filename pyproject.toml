@@ -26,11 +26,13 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "T20"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# Problem tests are plain Python run in the solution's namespace, so names come from the solution
+"content/**" = ["S101", "F821"]
 
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["src", "tests"]
+files = ["src", "tests", "tools"]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]

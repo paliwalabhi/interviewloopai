@@ -79,6 +79,8 @@ jobs:
           package-manager-cache: false
       - run: scripts/task.sh install
       - run: scripts/task.sh test-web
+      - name: Problem tests in Pyodide
+        run: scripts/task.sh test-content
       - name: End-to-end tests
         if: hashFiles('web/playwright.config.ts') != ''
         run: |

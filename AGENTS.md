@@ -52,6 +52,7 @@ src/interviewloop/
   models/        provider adapters
 tests/           pytest, mirrors src/interviewloop/
 content/         problems and rubrics, as versioned data files
+tools/           trusted helpers for problem tests: problem_runner/ and pyodide/
 web/             package.json, src/, e2e/
 docs/
 ```

@@ -32,3 +32,34 @@ python -m interviewloop.content_format content/problems/<id>
 ```
 
 It prints the problem, the rubric version, and the core and strong signal count for each dimension. A sample pair for tests is in `tests/content_format/sample/`.
+
+## Coding problem folders
+
+A coding problem adds files next to the two TOML files. The server never imports any of them.
+
+```text
+content/problems/<id>/
+  problem.toml  rubric.toml
+  starter.py        what the candidate sees: the signature and a docstring, no body
+  solution.py       the reference
+  tests_visible.py  a few tests the candidate can run
+  tests_hidden.py   the tests only the evaluator runs
+  wrong/            one wrong solution per file, named for its mistake
+```
+
+Tests are plain Python: functions named `test_*` that use `assert`, with no imports. They run in the same namespace as the solution, so they use its names directly. They use no threads, network, clock or randomness, so they give the same result in CPython and in Pyodide.
+
+`tools/problem_runner/run_suite.py` runs one solution against one test file and prints `{"passed", "failed", "failures", "error"}`. `tools/pyodide/run.mjs` runs the same cases in Pyodide. Both are trusted code that executes the files it is given, so they run only on our own content.
+
+```text
+scripts/task.sh install        also installs Pyodide (tools/pyodide, version pinned by its lockfile)
+scripts/task.sh test-content   runs tests/content, and fails if Pyodide is missing
+```
+
+`tests/content/` checks that the reference passes every test, that each wrong solution fails the hidden tests listed for it in a table, and that Pyodide and CPython give identical results. The plain `scripts/task.sh test` skips the Pyodide comparison when Node or Pyodide is not installed.
+
+## Problems
+
+| Id | Type | Statement |
+|---|---|---|
+| `token-budget` | coding | Fit chat messages into a token budget, keeping pinned messages, the last user message and tool call pairs |
