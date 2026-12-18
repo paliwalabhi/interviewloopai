@@ -163,3 +163,31 @@ def test_the_command_reports_a_bad_pair_without_a_traceback(
 
     assert main([str(tmp_path)]) == 1
     assert "problem.toml" in capsys.readouterr().err
+
+
+def test_a_cap_can_use_the_hidden_pass_rate(tmp_path: Path) -> None:
+    text = broken(
+        "rubric.toml",
+        "hint_level_at_least = 3",
+        "hidden_pass_rate_below = 0.5",
+    )
+    root = copy_sample(tmp_path, rubric=text)
+    cap = load_rubric(root / "rubric.toml").caps[0]
+    assert cap.hidden_pass_rate_below == 0.5
+    assert cap.hint_level_at_least is None
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("hint_level_at_least = 3", ""),
+        ("hint_level_at_least = 3", "hint_level_at_least = 3\nhidden_pass_rate_below = 0.5"),
+        ("hint_level_at_least = 3", "hidden_pass_rate_below = 1.5"),
+        ("hint_level_at_least = 3", "hidden_pass_rate_below = 0"),
+    ],
+)
+def test_a_cap_needs_exactly_one_valid_condition(tmp_path: Path, old: str, new: str) -> None:
+    root = copy_sample(tmp_path, rubric=broken("rubric.toml", old, new))
+    with pytest.raises(ContentError) as info:
+        load_rubric(root / "rubric.toml")
+    assert "caps" in str(info.value)

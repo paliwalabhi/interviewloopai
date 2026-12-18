@@ -23,7 +23,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `problem_id`, `interview_type` | Must match the problem in the same folder |
 | `[[dimensions]]` | At least one. `id` (unique) and `name`. Each needs at least one core signal |
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, and `weight` (`core` or `strong`) |
-| `[[caps]]` | `id`, `hint_level_at_least` (1 to 3), `dimension` and `max_level` (1 to 4). Applied after the level rule |
+| `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
 
 ## Check a folder
 

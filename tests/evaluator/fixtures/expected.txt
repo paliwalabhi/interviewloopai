@@ -1,0 +1,5 @@
+approach: level 2 (before caps 3); caps: hint3; missing: a_compare
+correctness: level 1 (before caps 2); caps: hidden_low; missing: c_overflow
+testing: not assessed
+quotes: ok
+facts: hidden pass rate 0.30, hints 1 (max level 3), paste 1, focus loss 0

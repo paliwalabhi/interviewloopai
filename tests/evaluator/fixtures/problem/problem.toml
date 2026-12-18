@@ -1,0 +1,13 @@
+id = "mini-coding"
+title = "Mini coding problem"
+interview_type = "coding"
+version = "1"
+source = "Written for this repository as a scoring fixture"
+licence = "MIT"
+statement = "Trim a chat history to fit a token budget."
+
+[[stages]]
+id = "code"
+name = "Code"
+minutes = 20
+goal = "Write the function"

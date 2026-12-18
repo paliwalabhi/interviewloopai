@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "problem_id": "mini-coding",
+    "interview_type": "coding",
+    "started_at": "2026-12-18T09:00:00Z"
+  },
+  "events": [
+    {"kind": "turn", "at_ms": 0, "speaker": "interviewer", "text": "Welcome. How would you trim a chat history to fit a token budget?"},
+    {"kind": "turn", "at_ms": 1000, "speaker": "candidate", "text": "Before I code, can pinned messages ever be dropped? And what about tool calls and their results?"},
+    {"kind": "turn", "at_ms": 2000, "speaker": "candidate", "text": "My approach is to walk backwards from the newest message and keep what fits."},
+    {"kind": "hint", "at_ms": 3000, "level": 3, "text": "Group each call with its result first, then choose groups."},
+    {"kind": "code_snapshot", "at_ms": 4000, "language": "python", "code": "def fit_messages(messages, budget, count_tokens):\n    kept = []\n    for message in reversed(messages):\n        kept.append(message)\n    return list(reversed(kept))\n"},
+    {"kind": "test_run", "at_ms": 5000, "suite": "hidden", "code_seq": 5, "passed": 3, "failed": 7, "failures": [], "provenance": "browser"},
+    {"kind": "integrity_signal", "at_ms": 6000, "signal": "paste", "chars": 120}
+  ]
+}
