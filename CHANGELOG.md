@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - MIT licence.
 - Phase 1 plan in `docs/plans/`.
 - Python package `interviewloop`, with Ruff, mypy and pytest.
-- Default models per role and a free-tier-only spending limit.
+- Default models per role: Gemini free tier by default, and Claude Haiku 5.5 as a paid option under a 5 US dollar monthly cap.
 
 ### Changed
 
