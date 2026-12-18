@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Python package `interviewloop`, with Ruff, mypy and pytest.
 - Scoring rules without a model: findings types, quote check, facts, level rule with caps, and three-run combination (`docs/scoring.md`).
 - Default models per role: Gemini free tier by default, and Claude Haiku 5.5 as a paid option under a 5 US dollar monthly cap.
+- Evaluator and command line (`docs/cli.md`): `interviewloop import` and `interviewloop evaluate`, which run three checked evaluations and print a report with quotes, or fail without a score.
 - Model layer (`docs/models.md`): Gemini, Anthropic, OpenAI and OpenAI-compatible adapters, retry, a settings module, a spend cap with a ledger, and a fallback from Gemini to Haiku 5.5 only once Gemini is out of quota.
 
 ### Changed

@@ -33,6 +33,10 @@ web/playwright-report/
 web/test-results/
 *.tsbuildinfo
 
+# Evaluation reports hold session quotes
+/reports/
+*.report.json
+
 # Session data: transcripts are never committed
 *.db
 *.db-journal

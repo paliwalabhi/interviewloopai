@@ -8,6 +8,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["httpx", "pydantic", "pydantic-settings"]
 
+[project.scripts]
+interviewloop = "interviewloop.cli:main"
+
 [dependency-groups]
 dev = ["mypy", "pytest", "ruff"]
 
@@ -32,7 +35,10 @@ strict = true
 python_version = "3.11"
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
+# Shared test helpers live directly in tests/
+mypy_path = "tests"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
