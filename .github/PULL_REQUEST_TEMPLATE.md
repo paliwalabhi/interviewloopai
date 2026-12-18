@@ -1,3 +1,7 @@
+## Summary
+
+<!-- Two to four sentences: what changed and why. This becomes the squash commit body, so write it for someone reading `git log` later. The title must be a Conventional Commit. -->
+
 ## Why
 
 <!-- The problem this solves. -->
