@@ -1,0 +1,186 @@
+id = "shared-case-rubric"
+problem_id = "shared-case"
+interview_type = "design"
+version = "1"
+
+[[dimensions]]
+id = "requirements"
+name = "Requirements"
+
+[[dimensions]]
+id = "estimation"
+name = "Estimation"
+
+[[dimensions]]
+id = "interfaces"
+name = "Interfaces and data model"
+
+[[dimensions]]
+id = "architecture"
+name = "Architecture"
+
+[[dimensions]]
+id = "depth"
+name = "Depth"
+
+[[dimensions]]
+id = "evaluation"
+name = "Evaluation plan"
+
+[[dimensions]]
+id = "tradeoffs"
+name = "Trade-offs and failures"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "rq_asks_scale"
+dimension = "requirements"
+question = "Did the candidate ask about volume, latency or agent count before designing?"
+weight = "core"
+
+[[signals]]
+id = "rq_states_assumptions"
+dimension = "requirements"
+question = "Did the candidate state their assumptions aloud?"
+weight = "core"
+
+[[signals]]
+id = "rq_must_vs_nice"
+dimension = "requirements"
+question = "Did the candidate separate must-have from nice-to-have needs?"
+weight = "strong"
+
+[[signals]]
+id = "es_load"
+dimension = "estimation"
+question = "Did the candidate work out a cases-per-second or calls-per-second figure, showing the steps?"
+weight = "core"
+
+[[signals]]
+id = "es_tokens_cost"
+dimension = "estimation"
+question = "Did the candidate estimate tokens or cost per case?"
+weight = "core"
+
+[[signals]]
+id = "es_peak"
+dimension = "estimation"
+question = "Did the candidate account for peak traffic over the average?"
+weight = "strong"
+
+[[signals]]
+id = "id_case_record"
+dimension = "interfaces"
+question = "Did the candidate say what a case record holds, including a version or sequence?"
+weight = "core"
+
+[[signals]]
+id = "id_agent_step"
+dimension = "interfaces"
+question = "Did the candidate define the input and output of an agent step or handoff?"
+weight = "core"
+
+[[signals]]
+id = "id_idempotency"
+dimension = "interfaces"
+question = "Did the candidate address repeated or duplicate tool calls, for example with idempotency keys or deduplication?"
+weight = "strong"
+
+[[signals]]
+id = "ar_components"
+dimension = "architecture"
+question = "Did the candidate name the main components and what each does?"
+weight = "core"
+
+[[signals]]
+id = "ar_shared_state"
+dimension = "architecture"
+question = "Did the candidate explain how two agents avoid overwriting each other, for example with locks, versions, a log or one owner?"
+weight = "core"
+
+[[signals]]
+id = "ar_sync_async"
+dimension = "architecture"
+question = "Did the candidate separate the 5 second reply path from slower work?"
+weight = "strong"
+
+[[signals]]
+id = "de_one_deep_dive"
+dimension = "depth"
+question = "Did the candidate go into one component with specific mechanisms?"
+weight = "core"
+
+[[signals]]
+id = "de_context_building"
+dimension = "depth"
+question = "Did the candidate say how an agent's context is built and trimmed for a long case?"
+weight = "strong"
+
+[[signals]]
+id = "ev_metrics"
+dimension = "evaluation"
+question = "Did the candidate name how they would measure answer quality and refund correctness?"
+weight = "core"
+
+[[signals]]
+id = "ev_offline_replay"
+dimension = "evaluation"
+question = "Did the candidate describe testing on saved or replayed cases before release?"
+weight = "core"
+
+[[signals]]
+id = "ev_online_review"
+dimension = "evaluation"
+question = "Did the candidate describe sampling live cases for human or judge review?"
+weight = "strong"
+
+[[signals]]
+id = "tf_alternative"
+dimension = "tradeoffs"
+question = "Did the candidate name an alternative to a major choice and say why they chose differently?"
+weight = "core"
+
+[[signals]]
+id = "tf_failure_modes"
+dimension = "tradeoffs"
+question = "Did the candidate name at least two failure modes, such as a provider outage, a stuck case or a wrong refund?"
+weight = "core"
+
+[[signals]]
+id = "tf_injection"
+dimension = "tradeoffs"
+question = "Did the candidate note that customer text can contain instructions to an agent?"
+weight = "strong"
+
+[[signals]]
+id = "tf_human_escalation"
+dimension = "tradeoffs"
+question = "Did the candidate say when a human takes over?"
+weight = "strong"
+
+[[signals]]
+id = "cm_structure"
+dimension = "communication"
+question = "Did the candidate organise the answer into clear parts?"
+weight = "core"
+
+[[signals]]
+id = "cm_responds_to_probes"
+dimension = "communication"
+question = "Did the candidate answer the interviewer's follow-ups directly?"
+weight = "core"
+
+[[signals]]
+id = "cm_summarises_tradeoffs"
+dimension = "communication"
+question = "Did the candidate finish with a summary of trade-offs?"
+weight = "strong"
+
+[[caps]]
+id = "hint3_limits_architecture"
+dimension = "architecture"
+hint_level_at_least = 3
+max_level = 2

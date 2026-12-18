@@ -1,0 +1,9 @@
+{
+  "name": "interviewloop-pyodide-runner",
+  "private": true,
+  "type": "module",
+  "description": "Runs problem tests in Pyodide, the Python that candidate code uses in the browser",
+  "dependencies": {
+    "pyodide": "314.0.8"
+  }
+}

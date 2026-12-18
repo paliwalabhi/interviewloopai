@@ -1,0 +1,63 @@
+id = "token-budget"
+title = "Fit messages into a token budget"
+interview_type = "coding"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+statement = """
+A chat with a language model gets too long for its context window, so your code must choose which messages to send.
+
+A message has a role ("system", "user", "assistant", "tool_call" or "tool_result"), some text, a `pinned` flag and an optional `call_id`. A tool_call and its tool_result share the same `call_id`.
+
+Write `fit_messages(messages, budget, count_tokens)`. It returns the messages to send, so that their total token count is at most `budget`. `count_tokens(text)` returns the token count of one text.
+
+Rules:
+- Keep every pinned message and the last user message.
+- Drop the oldest messages first until the total fits.
+- A tool_call and its tool_result are kept together or dropped together.
+- Return the kept messages in their original order. Do not change the input list.
+- If the messages you must keep already pass the budget, raise ValueError.
+- A total exactly equal to the budget fits.
+"""
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Let the candidate ask about pinned messages, tool pairs and edge cases. Answer from the rules in the statement and do not volunteer more."
+
+[[stages]]
+id = "approach"
+name = "Approach"
+minutes = 7
+goal = "The candidate describes an approach and its cost in words before coding. Ask why if they choose between options."
+
+[[stages]]
+id = "code"
+name = "Code"
+minutes = 20
+goal = "The candidate writes the function and runs the visible tests. Stay quiet unless they are stuck or ask for a hint."
+
+[[stages]]
+id = "test"
+name = "Test and extend"
+minutes = 8
+goal = "The candidate tests their own cases. If time remains, ask: replace the dropped messages with one summary message that also fits the budget."
+
+[[stages]]
+id = "wrap_up"
+name = "Complexity and wrap-up"
+minutes = 5
+goal = "The candidate states the time and memory cost and summarises the result and its limits."
+
+[[hints]]
+level = 1
+text = "What happens to a tool call whose result you dropped?"
+
+[[hints]]
+level = 2
+text = "Think of the messages as groups. Start from the oldest group and remove groups until the total fits."
+
+[[hints]]
+level = 3
+text = "Group each tool call with its result first. Then walk the groups from oldest to newest, skipping any group that holds a pinned message or the last user message."

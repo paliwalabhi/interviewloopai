@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 usage() {
-  echo "usage: scripts/task.sh install|dev server|dev web|install-python|lint|format|format-check|typecheck|test|test-python|test-web|e2e|build|check" >&2
+  echo "usage: scripts/task.sh install|dev server|dev web|install-python|lint|format|format-check|typecheck|test|test-python|test-web|test-content|e2e|build|check" >&2
   exit 2
 }
 
@@ -40,6 +40,13 @@ run_web() {
 # run_both <python function> <web function>
 run_both() { run_py "$1"; run_web "$2"; }
 
+# Pyodide for the problem tests. Only the commands that need it install it.
+has_pyodide() { [[ -f tools/pyodide/package.json ]]; }
+pyodide_install() {
+  if ! has_pyodide; then return; fi
+  if [[ -n "${CI:-}" ]]; then npm --prefix tools/pyodide ci; else npm --prefix tools/pyodide install; fi
+}
+
 py_install() { if [[ -n "${CI:-}" ]]; then uv sync --locked; else uv sync; fi; }
 web_install() { if [[ -n "${CI:-}" ]]; then web ci; else web install; fi; }
 py_lint() { uv run ruff check .; }
@@ -51,13 +58,15 @@ web_format_check() { web run format:check; }
 py_typecheck() { uv run mypy; }
 web_typecheck() { web run typecheck; }
 py_test() { uv run pytest; }
+# Problem tests, with the Pyodide comparison required instead of skipped
+py_test_content() { REQUIRE_PYODIDE=1 uv run pytest tests/content; }
 web_test() { web run test; }
 py_build() { uv build; }
 web_build() { web run build; }
 
 task() {
   case "$1" in
-    install) run_both py_install web_install ;;
+    install) run_both py_install web_install; pyodide_install ;;
     install-python) run_py py_install ;;
     lint) run_both py_lint web_lint ;;
     format) run_both py_format web_format ;;
@@ -66,6 +75,7 @@ task() {
     test) run_both py_test web_test ;;
     test-python) run_py py_test ;;
     test-web) run_web web_test ;;
+    test-content) run_py py_test_content ;;
     build) run_both py_build web_build ;;
     *) usage ;;
   esac
