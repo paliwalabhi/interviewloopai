@@ -1,0 +1,70 @@
+id = "mini-coding-rubric"
+problem_id = "mini-coding"
+interview_type = "coding"
+version = "1"
+
+[[dimensions]]
+id = "approach"
+name = "Approach"
+
+[[dimensions]]
+id = "correctness"
+name = "Correctness"
+
+[[dimensions]]
+id = "testing"
+name = "Testing"
+
+[[signals]]
+id = "a_ask"
+dimension = "approach"
+question = "Did the candidate ask about pinned messages or tool pairs before coding?"
+weight = "core"
+
+[[signals]]
+id = "a_plan"
+dimension = "approach"
+question = "Did the candidate state an approach in words before coding?"
+weight = "core"
+
+[[signals]]
+id = "a_compare"
+dimension = "approach"
+question = "Did the candidate compare two approaches?"
+weight = "strong"
+
+[[signals]]
+id = "c_order"
+dimension = "correctness"
+question = "Does the final code keep the original order?"
+weight = "core"
+
+[[signals]]
+id = "c_overflow"
+dimension = "correctness"
+question = "Does the final code report required messages over the budget?"
+weight = "core"
+
+[[signals]]
+id = "t_run"
+dimension = "testing"
+question = "Did the candidate run the visible tests?"
+weight = "core"
+
+[[signals]]
+id = "t_edge"
+dimension = "testing"
+question = "Did the candidate test an edge case?"
+weight = "core"
+
+[[caps]]
+id = "hint3"
+hint_level_at_least = 3
+dimension = "approach"
+max_level = 2
+
+[[caps]]
+id = "hidden_low"
+hidden_pass_rate_below = 0.5
+dimension = "correctness"
+max_level = 1

@@ -85,12 +85,23 @@ class Signal(_Strict):
 
 
 class Cap(_Strict):
-    """After the level rule, a hint at this level or above limits one dimension."""
+    """After the level rule, a fact limits one dimension.
+
+    Set exactly one condition: a hint at this level or above, or a hidden test
+    pass rate below this fraction.
+    """
 
     id: Identifier
-    hint_level_at_least: int = Field(ge=1, le=3)
+    hint_level_at_least: int | None = Field(default=None, ge=1, le=3)
+    hidden_pass_rate_below: float | None = Field(default=None, gt=0, le=1)
     dimension: Identifier
     max_level: int = Field(ge=1, le=4)
+
+    @model_validator(mode="after")
+    def _one_condition(self) -> Self:
+        if (self.hint_level_at_least is None) == (self.hidden_pass_rate_below is None):
+            raise ValueError("set exactly one of hint_level_at_least and hidden_pass_rate_below")
+        return self
 
 
 class Rubric(_Strict):

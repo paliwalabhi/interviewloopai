@@ -17,7 +17,15 @@ from interviewloop.events import (
 SAMPLES: list[NewEvent] = [
     Turn(at_ms=10, speaker="candidate", text="I would cache the prefix."),
     CodeSnapshot(at_ms=20, language="python", code="def f():\n    return 1\n"),
-    TestRun(at_ms=30, passed=2, failed=1, failures=["test_edge"], provenance="browser"),
+    TestRun(
+        at_ms=30,
+        suite="hidden",
+        code_seq=2,
+        passed=2,
+        failed=1,
+        failures=["test_edge"],
+        provenance="browser",
+    ),
     Diagram(at_ms=40, scene={"elements": [{"id": "a", "type": "rectangle"}]}),
     Hint(at_ms=50, level=2, text="Think about the budget."),
     PhaseEntered(at_ms=60, phase="design"),
@@ -65,3 +73,14 @@ def test_events_are_immutable() -> None:
     event = Turn(at_ms=1, speaker="candidate", text="hi")
     with pytest.raises(ValidationError):
         event.text = "changed"  # type: ignore[misc]
+
+
+def test_a_test_run_must_say_which_suite_and_which_code() -> None:
+    with pytest.raises(ValidationError):
+        ADAPTER.validate_python(
+            {"kind": "test_run", "at_ms": 1, "passed": 1, "failed": 0, "provenance": "browser"}
+        )
+    with pytest.raises(ValidationError):
+        TestRun(at_ms=1, suite="secret", code_seq=1, passed=1, failed=0, provenance="browser")
+    with pytest.raises(ValidationError):
+        TestRun(at_ms=1, suite="visible", code_seq=0, passed=1, failed=0, provenance="browser")

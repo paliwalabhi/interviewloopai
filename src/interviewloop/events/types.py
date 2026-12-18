@@ -35,11 +35,16 @@ class CodeSnapshot(_Body):
 
 
 class TestRun(_Body):
-    """A test result reported by the browser. It can be faked, so keep ``provenance``."""
+    """A test result reported by the browser. It can be faked, so keep ``provenance``.
+
+    ``code_seq`` is the ``seq`` of the code snapshot the tests ran against.
+    """
 
     __test__: ClassVar[bool] = False
 
     kind: Literal["test_run"] = "test_run"
+    suite: Literal["visible", "hidden"]
+    code_seq: int = Field(ge=1)
     passed: int = Field(ge=0)
     failed: int = Field(ge=0)
     failures: list[str] = Field(default_factory=list)

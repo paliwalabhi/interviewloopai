@@ -16,9 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - MIT licence.
 - Phase 1 plan in `docs/plans/`, with a detailed plan for the remaining pull requests.
 - Python package `interviewloop`, with Ruff, mypy and pytest.
+- Scoring rules without a model: findings types, quote check, facts, level rule with caps, and three-run combination (`docs/scoring.md`).
 - Default models per role: Gemini free tier by default, and Claude Haiku 5.5 as a paid option under a 5 US dollar monthly cap.
 
 ### Changed
 
+- `TestRun` events now carry `suite` and `code_seq`. Rubric caps can use the hidden test pass rate.
 - Version 1 problems are original and reviewed by the owner, instead of adapted from public ones.
 - Speech is processed locally.

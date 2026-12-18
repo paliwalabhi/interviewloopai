@@ -191,13 +191,13 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P7: Scoring rules and quote check
 
-- [ ] Depends on: P2, P4
-- [ ] Edits: `evaluator/facts.py`, `quotes.py`, `levels.py`, `tests/evaluator/`
-- [ ] Builds: facts, quote check, level rule, caps and the three-run combination
-- [ ] Result: given findings, the levels follow the rule with no model
-- [ ] Unit: each row of the level table; each cap; disagreement; a made-up quote, a wrong event number and an interviewer's words are all rejected
-- [ ] Live: score a hand-written findings file and compare with levels worked out by hand
-- [ ] Perf: scoring a 200-event session takes under 1 second
+- [x] Depends on: P2, P4
+- [x] Edits: `evaluator/facts.py`, `quotes.py`, `levels.py`, `tests/evaluator/`
+- [x] Builds: facts, quote check, level rule, caps and the three-run combination
+- [x] Result: given findings, the levels follow the rule with no model
+- [x] Unit: each row of the level table; each cap; disagreement; a made-up quote, a wrong event number and an interviewer's words are all rejected
+- [x] Live: score a hand-written findings file and compare with levels worked out by hand
+- [x] Perf: scoring a 200-event session takes under 1 second
 
 ### P8: Evaluator and command line
 

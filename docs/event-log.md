@@ -8,7 +8,7 @@ Each event has a `kind` and `at_ms`, the milliseconds since the session started.
 |---|---|---|
 | `turn` | `speaker` (candidate or interviewer), `text` | The conversation |
 | `code_snapshot` | `language`, `code` | |
-| `test_run` | `passed`, `failed`, `failures`, `provenance` | Results from the browser can be faked, so `provenance` (browser or imported) stays with the event |
+| `test_run` | `suite` (visible or hidden), `code_seq`, `passed`, `failed`, `failures`, `provenance` | `code_seq` is the `seq` of the code snapshot the tests ran on. Results from the browser can be faked, so `provenance` (browser or imported) stays with the event |
 | `diagram` | `scene` | Excalidraw scene as JSON |
 | `hint` | `level` (1 to 3), `text` | |
 | `phase_entered` | `phase` | |

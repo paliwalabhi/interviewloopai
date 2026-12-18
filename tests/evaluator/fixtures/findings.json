@@ -1,0 +1,12 @@
+{
+  "signals": {
+    "a_ask": {"answer": "present", "evidence": [{"seq": 2, "quote": "can pinned messages ever be dropped"}]},
+    "a_plan": {"answer": "present", "evidence": [{"seq": 3, "quote": "walk backwards from the newest message"}]},
+    "a_compare": {"answer": "absent", "reason": "Only one approach was discussed."},
+    "c_order": {"answer": "present", "evidence": [{"seq": 5, "quote": "return list(reversed(kept))"}]},
+    "c_overflow": {"answer": "absent", "reason": "The code never raises or reports an overflow."},
+    "t_run": {"answer": "not_assessed"},
+    "t_edge": {"answer": "not_assessed"}
+  },
+  "unscored_strengths": []
+}
