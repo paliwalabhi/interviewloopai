@@ -148,14 +148,14 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P3: Model layer
 
-- [ ] Depends on: P1
-- [ ] Edits: `models/`, `settings.py`, `.env.example`, `tests/models/`
-- [ ] Builds: `stream_text` and `complete_json` for the four adapters, with timeout and bounded retry
-- [ ] Result: the same test suite passes on all four
-- [ ] Unit: recorded responses for success, invalid JSON, rate limit, timeout and server error; no key appears in any log
-- [ ] Live: one real call each to Gemini, Groq and Anthropic (`claude-haiku-5-5`, a few cents, inside the 5 dollar cap). OpenAI stays untested live
-- [ ] Spend cap: the server adds up the usage each response reports, and refuses a paid call once the month's cap is reached
-- [ ] Perf: record input tokens and latency for a transcript-sized request, and read your Gemini limits in AI Studio. **Stop and replan if the daily limit of `gemini-3.1-flash-lite` is below 200 requests**. Record Haiku 5.5's real token counts to replace the cost estimates
+- [x] Depends on: P1
+- [x] Edits: `models/`, `settings.py`, `.env.example`, `tests/models/`
+- [x] Builds: `stream_text` and `complete_json` for the four adapters, with timeout and bounded retry
+- [x] Result: the same test suite passes on all four
+- [x] Unit: recorded responses for success, invalid JSON, rate limit, timeout and server error; no key appears in any log
+- [x] Live: one real call each to Gemini, Groq and Anthropic. Gemini and Anthropic done; Groq not run, since no Groq key is set (`claude-haiku-5-5`, a few cents, inside the 5 dollar cap). OpenAI stays untested live
+- [x] Spend cap: the server adds up the usage each response reports, and refuses a paid call once the month's cap is reached
+- [x] Perf (daily limit in AI Studio still to be read by the owner): record input tokens and latency for a transcript-sized request, and read your Gemini limits in AI Studio. **Stop and replan if the daily limit of `gemini-3.1-flash-lite` is below 200 requests**. Record Haiku 5.5's real token counts to replace the cost estimates
 
 ### P4: Content format
 

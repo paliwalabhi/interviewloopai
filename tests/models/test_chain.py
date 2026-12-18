@@ -1,0 +1,117 @@
+"""Gemini first, Haiku only when Gemini is out of quota, and the cap on every paid call."""
+
+from pathlib import Path
+
+import httpx
+import pytest
+from fakes import Script, ok, stream
+from pydantic import BaseModel
+
+from interviewloop.models.base import (
+    ChatMessage,
+    ModelRequest,
+    ProviderAuthError,
+    ProviderServerError,
+    SpendCapReached,
+)
+from interviewloop.models.factory import build_chain
+from interviewloop.settings import Settings
+
+pytestmark = pytest.mark.anyio
+
+
+class Colours(BaseModel):
+    colours: list[str]
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+def request() -> ModelRequest:
+    return ModelRequest(
+        system="s",
+        messages=[ChatMessage(role="user", content="hi")],
+        max_output_tokens=100,
+    )
+
+
+def settings(tmp_path: Path, cap: str = "5") -> Settings:
+    return Settings(
+        _env_file=None,
+        GEMINI_API_KEY="g",
+        ANTHROPIC_API_KEY="a",
+        INTERVIEWLOOP_SPEND_DB_PATH=str(tmp_path / "spend.db"),
+        INTERVIEWLOOP_SPEND_CAP_USD=cap,
+    )
+
+
+def chain(tmp_path: Path, gemini: Script, anthropic: Script, cap: str = "5"):  # type: ignore[no-untyped-def]
+    from interviewloop.models.factory import new_guard
+
+    def route(request: httpx.Request) -> httpx.Response:
+        script = gemini if "googleapis" in request.url.host else anthropic
+        return script.handler(request)
+
+    cfg = settings(tmp_path, cap)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(route))
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    return build_chain(
+        "gemini:gemini-3.1-flash-lite", cfg, client, new_guard(cfg), sleep=no_sleep
+    ), new_guard(cfg)
+
+
+async def test_gemini_answers_and_haiku_is_never_called(tmp_path: Path) -> None:
+    gemini, haiku = Script(ok("gemini", '{"colours": ["a"]}')), Script()
+    provider, _ = chain(tmp_path, gemini, haiku)
+    done = await provider.complete_json(request(), Colours)
+    assert done.model == "gemini-3.1-flash-lite"
+    assert haiku.requests == []
+
+
+async def test_haiku_is_used_once_gemini_is_over_quota(tmp_path: Path) -> None:
+    gemini = Script(*[httpx.Response(429) for _ in range(3)])
+    haiku = Script(ok("anthropic", '{"colours": ["b"]}', 1000, 500))
+    provider, guard = chain(tmp_path, gemini, haiku)
+    done = await provider.complete_json(request(), Colours)
+    assert done.model == "claude-haiku-5-5"
+    assert guard.month_total_usd() == pytest.approx(0.00035)
+
+
+async def test_other_gemini_errors_do_not_start_paid_calls(tmp_path: Path) -> None:
+    for status, error in [(500, ProviderServerError), (401, ProviderAuthError)]:
+        gemini = Script(*[httpx.Response(status) for _ in range(3)])
+        haiku = Script()
+        provider, _ = chain(tmp_path, gemini, haiku)
+        with pytest.raises(error):
+            await provider.complete_json(request(), Colours)
+        assert haiku.requests == []
+
+
+async def test_the_cap_stops_the_fallback(tmp_path: Path) -> None:
+    gemini = Script(*[httpx.Response(429) for _ in range(3)])
+    haiku = Script()
+    provider, _ = chain(tmp_path, gemini, haiku, cap="0")
+    with pytest.raises(SpendCapReached):
+        await provider.complete_json(request(), Colours)
+    assert haiku.requests == []
+
+
+async def test_stream_falls_back_before_the_first_chunk(tmp_path: Path) -> None:
+    gemini = Script(*[httpx.Response(429) for _ in range(3)])
+    haiku = Script(stream("anthropic", ["Hi", " there"], 20, 5))
+    provider, guard = chain(tmp_path, gemini, haiku)
+    got = [c async for c in provider.stream_text(request())]
+    assert "".join(got) == "Hi there"
+    assert guard.month_total_usd() > 0
+
+
+async def test_stream_usage_is_recorded_from_the_provider(tmp_path: Path) -> None:
+    gemini = Script(stream("gemini", ["ok"], 100, 10))
+    provider, guard = chain(tmp_path, gemini, Script())
+    _ = [c async for c in provider.stream_text(request())]
+    assert guard.month_total_usd() == 0
