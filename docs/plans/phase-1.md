@@ -216,8 +216,8 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 - [ ] Edits: `fixtures/sessions/`, `checks/`, `cli.py`
 - [ ] Builds: weak, mid and strong sessions for both problems with hand labels, and `interviewloop check --model <name>`
 - [x] P9a: the six sessions and their labels are built ([planted-sessions.md](../planted-sessions.md)). Owner review of the labels is pending
-- [ ] Result: a pass or fail line for each check in scope.md
-- [ ] Unit: each check fails on a fake model built to break it
+- [x] Result: `interviewloop check` prints a pass or fail line for each check ([checking.md](../checking.md))
+- [x] Unit: an oracle fake passes all six checks, and each of six saboteur fakes fails its check
 - [ ] Live: run all checks with the real evaluator model and save the report
 - [ ] Perf: the run fits the free quota. It can stop and resume without repeating finished calls. Stability rescoring never reuses a saved response
 - [ ] Owner reviews the hand labels **before** the first real run

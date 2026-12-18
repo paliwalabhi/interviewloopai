@@ -1,0 +1,60 @@
+"""What one run saves, so it can stop and resume, and how many calls a day has used."""
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+from pydantic import TypeAdapter
+
+from interviewloop.evaluator.evaluate import Evaluation
+
+_EVALUATION = TypeAdapter(Evaluation)
+
+
+class RunStore:
+    """``units.jsonl`` holds one line per finished unit: its key and its evaluation."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.path = folder / "units.jsonl"
+
+    def load(self) -> dict[str, Evaluation]:
+        done: dict[str, Evaluation] = {}
+        if self.path.exists():
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                row = json.loads(line)
+                done[row["key"]] = _EVALUATION.validate_python(row["evaluation"])
+        return done
+
+    def append(self, key: str, evaluation: Evaluation) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
+        row = {"key": key, "evaluation": json.loads(_EVALUATION.dump_json(evaluation))}
+        with self.path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row) + "\n")
+
+
+class DayLedger:
+    """Calls made today per model, so the daily quota holds across runs."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def _read(self) -> dict[str, dict[str, int]]:
+        if not self.path.exists():
+            return {}
+        data: dict[str, dict[str, int]] = json.loads(self.path.read_text(encoding="utf-8"))
+        return data
+
+    @staticmethod
+    def _today() -> str:
+        return datetime.now(UTC).date().isoformat()
+
+    def used_today(self, spec: str) -> int:
+        return self._read().get(self._today(), {}).get(spec, 0)
+
+    def add(self, spec: str, calls: int) -> None:
+        data = self._read()
+        day = data.setdefault(self._today(), {})
+        day[spec] = day.get(spec, 0) + calls
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps({self._today(): day}), encoding="utf-8")

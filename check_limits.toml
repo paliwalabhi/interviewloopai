@@ -1,0 +1,13 @@
+# Request limits per model, read by `interviewloop check`. The command refuses to start when the
+# planned calls pass the day's limit, and spaces calls to the per-minute limit.
+# Gemini numbers are from the owner's AI Studio page, 2026-12-18. Check them again before relying
+# on them.
+
+[models."gemini:gemini-3.1-flash-lite"]
+requests_per_minute = 15
+requests_per_day = 500
+
+# Groq's gpt-oss models allow 10 requests a minute and 100 a day.
+[models."groq:openai/gpt-oss-120b"]
+requests_per_minute = 10
+requests_per_day = 100
