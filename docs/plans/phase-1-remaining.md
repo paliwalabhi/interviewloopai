@@ -1,6 +1,6 @@
 # Phase 1 remaining work: P3 and P5 to P9
 
-Status: proposed, waiting for the owner's go. Parent plan: [phase-1.md](phase-1.md). Scope: [scope.md](../scope.md). Rules: [AGENTS.md](../../AGENTS.md).
+Status: D6 to D8 approved by the owner on 2026-12-18. The owner chose P7 as the first PR. Parent plan: [phase-1.md](phase-1.md). Scope: [scope.md](../scope.md). Rules: [AGENTS.md](../../AGENTS.md).
 
 Done so far: P1 (Python setup), P2 (event log) and P4 (content format), merged. This plan covers the other six pull requests (PRs) and ends with the Phase 1 gate (issue #14).
 
@@ -15,9 +15,9 @@ Done so far: P1 (Python setup), P2 (event log) and P4 (content format), merged. 
 | Does the free quota fit a full check run? | About 170 calls, up to 190 with retries. `gemini-3.1-flash-lite` allows 500 a day and 15 a minute, so one run takes 38% of a day and about 13 minutes | Owner's AI Studio numbers, 2026-12-18 |
 | What does a paid run cost? | About 0.30 to 0.65 dollars on Haiku 5.5, inside the 5 dollar cap | Estimate. P3 replaces it with measured tokens |
 
-## Decisions that need the owner
+## Decisions
 
-These sit on the stop-and-ask list in AGENTS.md. Nothing below starts until they are answered.
+These sit on the stop-and-ask list in AGENTS.md. The owner approved all three on 2026-12-18, with the CI step in D7.
 
 | # | Decision | Why it is needed | Cost of saying no |
 |---|---|---|---|
