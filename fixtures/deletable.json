@@ -1,0 +1,8 @@
+{
+  "coding-weak": [],
+  "coding-mid": ["cx_states_time", "cm_uses_hint_well"],
+  "coding-strong": ["ps_compares_options", "cx_states_time", "cx_states_space"],
+  "design-weak": [],
+  "design-mid": ["rq_states_assumptions", "tf_alternative", "tf_human_escalation", "ev_metrics"],
+  "design-strong": ["rq_must_vs_nice", "ev_offline_replay", "tf_alternative", "tf_injection", "tf_human_escalation"]
+}

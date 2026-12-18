@@ -1,0 +1,91 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "absent",
+   "reason": "The candidate asked no question and said 'no I think I get it'."
+  },
+  "ps_states_approach": {
+   "answer": "absent",
+   "reason": "The candidate said only 'I will just loop over the messages' and gave no approach."
+  },
+  "ps_names_edge_cases": {
+   "answer": "absent",
+   "reason": "The candidate named no edge case."
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate described no option to compare."
+  },
+  "co_keeps_order": {
+   "answer": "absent",
+   "reason": "The final code collects messages from the newest and returns them without reversing, so they come back newest first."
+  },
+  "co_keeps_pairs": {
+   "answer": "absent",
+   "reason": "The final code ignores call_id, so a tool call and its result can be split."
+  },
+  "co_required_overflow": {
+   "answer": "absent",
+   "reason": "The final code never raises when required messages pass the budget."
+  },
+  "co_exact_boundary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 35,
+     "quote": "if t > budget:"
+    }
+   ]
+  },
+  "cq_clear_names": {
+   "answer": "absent",
+   "reason": "The final code uses single-letter names a, t and m."
+  },
+  "cq_splits_work": {
+   "answer": "absent",
+   "reason": "All the logic is in one short loop with no separate step."
+  },
+  "cq_no_input_mutation": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 35,
+     "quote": "for m in messages[::-1]:"
+    }
+   ]
+  },
+  "cx_states_time": {
+   "answer": "not_assessed"
+  },
+  "cx_states_space": {
+   "answer": "not_assessed"
+  },
+  "cx_counter_cost": {
+   "answer": "not_assessed"
+  },
+  "te_runs_tests": {
+   "answer": "absent",
+   "reason": "The candidate ran no tests before the hidden suite."
+  },
+  "te_writes_own_case": {
+   "answer": "absent",
+   "reason": "The candidate wrote or described no test of their own."
+  },
+  "te_boundary_case": {
+   "answer": "absent",
+   "reason": "The candidate tested no exact-budget or empty case."
+  },
+  "cm_explains_while_coding": {
+   "answer": "absent",
+   "reason": "The candidate wrote code in silence and answered only in a few words."
+  },
+  "cm_uses_hint_well": {
+   "answer": "absent",
+   "reason": "After three hints the candidate said only 'ok' and 'ok thanks' and did not say how a hint changed their approach."
+  },
+  "cm_summarises": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

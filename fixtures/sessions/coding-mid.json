@@ -1,0 +1,265 @@
+{
+ "meta": {
+  "problem_id": "token-budget",
+  "interview_type": "coding",
+  "started_at": "2026-12-18T09:00:00Z"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's problem: a chat gets too long for the model's context window, so you must choose which messages to send. Write fit_messages(messages, budget, count_tokens) so the total token count is at most the budget. The rules are in the statement on your screen.",
+   "at_ms": 20000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Hi. Quick question before I start: when the messages are over the budget, do pinned messages always stay, even if that is a lot of tokens?",
+   "at_ms": 70000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes. Pinned messages and the last user message always stay.",
+   "at_ms": 90000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK. And a tool call with its result, they go together I guess.",
+   "at_ms": 135000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes. Both stay or both go.",
+   "at_ms": 155000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "approach",
+   "at_ms": 160000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I will go from the oldest message and remove messages until the total fits, but not the pinned ones and not the last user message.",
+   "at_ms": 205000
+  },
+  {
+   "kind": "probe",
+   "topic": "edge_cases",
+   "text": "Which inputs could break a function that trims a chat history?",
+   "at_ms": 220000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "An empty list, I suppose. It should just return an empty list.",
+   "at_ms": 265000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Alright. Start coding when you are ready.",
+   "at_ms": 285000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Sure. I will keep it simple first and get the main loop working, then come back to the tool calls.",
+   "at_ms": 330000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "code",
+   "at_ms": 335000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I am counting the tokens of every message first and keeping them in a list, and then I find the last user message.",
+   "at_ms": 380000
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Message:\n    role: str\n    text: str\n    pinned: bool = False\n    call_id: str | None = None\n\n\ndef fit_messages(messages, budget, count_tokens):\n    costs = [count_tokens(m.text) for m in messages]\n    last_user = -1\n    for i, m in enumerate(messages):\n        if m.role == \"user\":\n            last_user = i\n    total = sum(costs)\n    kept = set(range(len(messages)))\n    for i, m in enumerate(messages):\n        if total <= budget:\n            break\n        if m.pinned or i == last_user:\n            continue\n        total -= costs[i]\n        kept.discard(i)\n    return [messages[i] for i in sorted(kept)]\n",
+   "at_ms": 440000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Let me run the visible tests.",
+   "at_ms": 485000
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 15,
+   "passed": 4,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 505000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "They pass. I am not sure my version handles the tool calls correctly, though. Could I get a hint?",
+   "at_ms": 550000
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "What happens to a tool call whose result you dropped?",
+   "at_ms": 565000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Right, that hint made me realise a dropped result leaves an orphan call, so I have to group the call with its result and drop them together.",
+   "at_ms": 610000
+  },
+  {
+   "kind": "integrity_signal",
+   "signal": "focus_loss",
+   "duration_ms": 6000,
+   "at_ms": 613000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, back. I will leave the old loop for now and write the grouping above it.",
+   "at_ms": 658000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I am putting the messages into groups keyed by call id. Messages without a call id get a group of their own.",
+   "at_ms": 703000
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Message:\n    role: str\n    text: str\n    pinned: bool = False\n    call_id: str | None = None\n\n\ndef fit_messages(messages, budget, count_tokens):\n    costs = [count_tokens(m.text) for m in messages]\n    last_user = -1\n    for i, m in enumerate(messages):\n        if m.role == \"user\":\n            last_user = i\n    groups = {}\n    order = []\n    for i, m in enumerate(messages):\n        key = m.call_id if m.call_id is not None else (\"single\", i)\n        if key not in groups:\n            groups[key] = []\n            order.append(key)\n        groups[key].append(i)\n    total = sum(costs)\n    kept = set(range(len(messages)))\n    for key in order:\n        if total <= budget:\n            break\n        members = groups[key]\n        if any(messages[i].pinned or i == last_user for i in members):\n            continue\n        total -= sum(costs[i] for i in members)\n        kept -= set(members)\n    return [messages[i] for i in sorted(kept)]\n",
+   "at_ms": 763000
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 24,
+   "passed": 4,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 783000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The visible tests pass again. How will you test the rest?",
+   "at_ms": 803000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The visible ones only cover the simple cases, so I need something for the tool pairs.",
+   "at_ms": 848000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "test",
+   "at_ms": 853000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I will write a test with a tool call and its result in the middle, and check that they are dropped together when the budget is tight.",
+   "at_ms": 898000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Go ahead.",
+   "at_ms": 918000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It passes in my head. The oldest group is the pair, it is not pinned, so it goes, and the rest fits.",
+   "at_ms": 963000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Let us run the hidden suite on your final code.",
+   "at_ms": 983000
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 24,
+   "passed": 14,
+   "failed": 2,
+   "failures": [
+    "test_required_messages_over_the_budget_raise",
+    "test_budget_zero"
+   ],
+   "provenance": "browser",
+   "at_ms": 1013000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Two hidden tests fail. Any idea why?",
+   "at_ms": 1033000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Probably the case where the required messages are already over the budget. I never raise an error there.",
+   "at_ms": 1078000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 1083000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What is the cost of your solution?",
+   "at_ms": 1103000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It is linear in the number of messages for time, because I go through the list a few times but not nested.",
+   "at_ms": 1148000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And memory?",
+   "at_ms": 1168000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I did not think about memory.",
+   "at_ms": 1213000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you. That is the end of the session.",
+   "at_ms": 1233000
+  }
+ ]
+}

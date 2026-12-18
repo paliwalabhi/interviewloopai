@@ -38,9 +38,10 @@ evidence is the event number (seq) and a quote copied exactly from that event's 
 must be marked by="candidate". A quote is at least {MIN_QUOTE_CHARS} characters, and you must not \
 change, shorten in the middle or join it.
 - "absent": the candidate had the chance and did not do it. Give a short reason.
-- "not_assessed": the candidate never had the chance, for example the interview did not reach \
-that stage, or the question is about a hint and no hint was given. Use this when unsure whether \
-there was a chance.
+- "not_assessed": the candidate never had the chance. Use it only when the interview never \
+reached the stage where the signal could come up (see "stages reached" in the facts), or when \
+something the signal needs did not happen, for example the question is about a hint and no \
+hint was given. If the stage was reached and the candidate did not show it, answer "absent".
 
 Rules:
 - Answer every signal id in the rubric once, and no other ids.
