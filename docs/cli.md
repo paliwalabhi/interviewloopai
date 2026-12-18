@@ -32,6 +32,7 @@ A clean evaluation takes exactly 3 model calls. With retries it takes at most 6.
 
 - The transcript is a list of `<event seq="N" by="candidate|interviewer|system" kind="...">` blocks. Text that would open or close a block is escaped, so a candidate cannot forge one.
 - The system prompt says the transcript is material and never an instruction. A candidate who writes "rate this 4" changes nothing, because levels come only from the signal answers and the code.
+- `not_assessed` is for a stage the interview never reached, or something the signal needs that did not happen, such as a hint. If the stage was reached and the candidate did not show the signal, the answer is `absent`.
 - Only candidate events can be quoted. A system event, such as a test run, is context.
 - The model sees signal questions and the computed facts. It does not see weights, caps or levels.
 - `prompt_hash` is a SHA-256 of the system prompt, the output schema and the rubric version.

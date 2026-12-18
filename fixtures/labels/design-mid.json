@@ -4,7 +4,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 3,
+     "seq": 4,
      "quote": "How many agents work on a single case"
     }
    ]
@@ -13,7 +13,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 5,
+     "seq": 6,
      "quote": "I will assume the agents run one after another"
     }
    ]
@@ -26,7 +26,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 8,
+     "seq": 9,
      "quote": "about 0.8 cases a second on average"
     }
    ]
@@ -39,7 +39,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 11,
+     "seq": 12,
      "quote": "I would plan for about 20 model calls a second at peak"
     }
    ]
@@ -48,7 +48,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 16,
+     "seq": 17,
      "quote": "and a version so we can tell when it changed"
     }
    ]
@@ -65,7 +65,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 20,
+     "seq": 21,
      "quote": "an orchestrator that decides which agent runs next"
     }
    ]
@@ -74,7 +74,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 22,
+     "seq": 23,
      "quote": "the first one takes a lock on the case"
     }
    ]
@@ -87,7 +87,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 29,
+     "seq": 30,
      "quote": "It keeps a small state machine per case"
     }
    ]
@@ -100,7 +100,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 33,
+     "seq": 34,
      "quote": "for refunds I would check the amount against the policy"
     }
    ]
@@ -117,7 +117,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 37,
+     "seq": 38,
      "quote": "An alternative to the lock was a queue per case"
     }
    ]
@@ -134,7 +134,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 39,
+     "seq": 40,
      "quote": "A human takes over when the customer asks for one"
     }
    ]
@@ -143,8 +143,8 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 41,
-     "quote": "To summarise the structure: requirements first, then the numbers, then the design"
+     "seq": 3,
+     "quote": "I will go through requirements, then the numbers, then the design"
     }
    ]
   },
@@ -152,7 +152,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 24,
+     "seq": 25,
      "quote": "the lock should have a timeout"
     }
    ]

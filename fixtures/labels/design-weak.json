@@ -37,13 +37,8 @@
    "reason": "The candidate did not address duplicate tool calls."
   },
   "ar_components": {
-   "answer": "present",
-   "evidence": [
-    {
-     "seq": 22,
-     "quote": "an API, a queue and a database"
-    }
-   ]
+   "answer": "absent",
+   "reason": "The candidate named an API, a queue and a database and said only that agents read from the queue. They did not say what each component does."
   },
   "ar_shared_state": {
    "answer": "absent",
@@ -87,8 +82,13 @@
    "reason": "The answers were short and unorganised, with no clear parts."
   },
   "cm_responds_to_probes": {
-   "answer": "absent",
-   "reason": "Several answers were 'I do not know', 'not really' or a guess, not a direct answer."
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "they both do their work and the last one wins"
+    }
+   ]
   },
   "cm_summarises_tradeoffs": {
    "answer": "not_assessed"

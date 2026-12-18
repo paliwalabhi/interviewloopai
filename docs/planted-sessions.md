@@ -26,12 +26,17 @@ Each session has 40 to 80 events: turns, stage changes, code snapshots, test run
 
 - Each label comes from the behaviour planted in the session, not from reading it afterwards.
 - For a `present` label, one candidate turn holds the evidence, and a quote in it matches the label. A turn is evidence for one signal. A code snapshot or a diagram can hold several, but each signal quotes a different passage. This lets the deletion check remove one passage and flip only that signal.
+- Code evidence quotes the final code snapshot, because the questions ask about the final code.
 - `absent` labels have a reason. `not_assessed` is used only when the session never reached the stage (the weak sessions stop early) or the signal needs something that did not happen (`cm_uses_hint_well` with no hint).
 - Test runs are real. Each `test_run` was produced by running the candidate's code snapshot against the problem's own tests, and a test checks that it still matches.
 
+## Deletable signals
+
+`fixtures/deletable.json` lists the signals the deletion check may test. For each one, a single candidate turn is the only place the signal is shown, so removing that turn should flip that signal and nothing else. Most signals are not on the list, because other turns, code or diagrams also support them. The list was chosen by reading each session, and a test checks that the listed turn's opening words appear nowhere else in the candidate's text.
+
 ## What the tests check
 
-`tests/fixtures/test_planted.py` calls no model. It checks that each session loads with numbered events and a size of 40 to 80, that each label file names exactly the rubric's signals, that every labelled quote passes the quote rules, that each present signal has its own passage, that the recorded test results match running the code, that the facts match each story, that `not_assessed` is used only where allowed, and that the labels rank weak below mid below strong on both problems.
+`tests/fixtures/test_planted.py` calls no model. It checks that each session loads with numbered events and a size of 40 to 80, that each label file names exactly the rubric's signals, that every labelled quote passes the quote rules, that each present signal has its own passage, that the recorded test results match running the code, that the facts match each story, that `not_assessed` is used only where allowed, that code evidence is in the final snapshot, that each deletable signal is shown in one turn only, and that the labels rank weak below mid below strong on both problems.
 
 ## Score one
 

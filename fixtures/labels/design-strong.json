@@ -94,7 +94,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 25,
+     "seq": 26,
      "quote": "appends an event only if the case is still at version N"
     }
    ]
@@ -107,7 +107,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 31,
+     "seq": 32,
      "quote": "unique key on case id and version, so a conflicting write fails in the database itself"
     }
    ]
@@ -116,7 +116,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 32,
+     "seq": 33,
      "quote": "I keep a rolling summary, the last ten events"
     }
    ]
@@ -125,7 +125,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 35,
+     "seq": 36,
      "quote": "refund correctness is checked by an exact match against a policy table"
     }
    ]
@@ -134,7 +134,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 36,
+     "seq": 37,
      "quote": "I replay a few thousand saved cases"
     }
    ]
@@ -147,7 +147,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 39,
+     "seq": 40,
      "quote": "An alternative was a lock per case"
     }
    ]
@@ -156,7 +156,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 40,
+     "seq": 41,
      "quote": "the model provider is down, so we retry with a fallback model"
     }
    ]
@@ -165,7 +165,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 41,
+     "seq": 42,
      "quote": "Customer text can contain instructions"
     }
    ]
@@ -174,7 +174,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 42,
+     "seq": 43,
      "quote": "A human takes over when an agent has failed twice"
     }
    ]
@@ -184,7 +184,7 @@
    "evidence": [
     {
      "seq": 3,
-     "quote": "I will answer in four parts: requirements, numbers, the design, and failures"
+     "quote": "I will go in this order: requirements, numbers, interfaces, the design"
     }
    ]
   },
@@ -192,7 +192,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 28,
+     "seq": 29,
      "quote": "the second writer gets a version conflict"
     }
    ]

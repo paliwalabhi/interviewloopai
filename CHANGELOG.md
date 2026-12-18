@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The evaluator prompt now allows `not_assessed` only for a stage the interview never reached or a missing precondition. A signal in a stage that was reached and not shown is `absent`.
 - `TestRun` events now carry `suite` and `code_seq`. Rubric caps can use the hidden test pass rate.
 - Version 1 problems are original and reviewed by the owner, instead of adapted from public ones.
 - Speech is processed locally.

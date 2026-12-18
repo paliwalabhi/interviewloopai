@@ -30,7 +30,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 25,
+     "seq": 24,
      "quote": "return [messages[i] for i in sorted(kept)]"
     }
    ]
@@ -39,7 +39,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 25,
+     "seq": 24,
      "quote": "groups[key].append(i)"
     }
    ]
@@ -52,7 +52,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 25,
+     "seq": 24,
      "quote": "if total <= budget:"
     }
    ]
@@ -61,7 +61,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 25,
+     "seq": 24,
      "quote": "costs = [count_tokens(m.text) for m in messages]"
     }
    ]
@@ -74,7 +74,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 25,
+     "seq": 24,
      "quote": "kept = set(range(len(messages)))"
     }
    ]
@@ -100,7 +100,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 17,
+     "seq": 16,
      "quote": "Let me run the visible tests"
     }
    ]
@@ -109,7 +109,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 30,
+     "seq": 29,
      "quote": "write a test with a tool call and its result in the middle"
     }
    ]
@@ -122,7 +122,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 15,
+     "seq": 14,
      "quote": "I am counting the tokens of every message first"
     }
    ]
@@ -131,7 +131,7 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 21,
+     "seq": 20,
      "quote": "that hint made me realise a dropped result leaves an orphan call"
     }
    ]

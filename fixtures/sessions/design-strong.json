@@ -19,7 +19,7 @@
   {
    "kind": "turn",
    "speaker": "candidate",
-   "text": "I will answer in four parts: requirements, numbers, the design, and failures. I will say when I move to the next part.",
+   "text": "I will go in this order: requirements, numbers, interfaces, the design, one deep dive, evaluation, and then trade-offs and failures.",
    "at_ms": 70000
   },
   {
@@ -194,10 +194,16 @@
    "at_ms": 701000
   },
   {
+   "kind": "integrity_signal",
+   "signal": "focus_loss",
+   "duration_ms": 3000,
+   "at_ms": 704000
+  },
+  {
    "kind": "turn",
    "speaker": "candidate",
    "text": "Two agents never write at the same time on the same version. Each reads the case at version N and appends an event only if the case is still at version N, otherwise the write is rejected and the agent reads again.",
-   "at_ms": 746000
+   "at_ms": 749000
   },
   {
    "kind": "diagram",
@@ -233,111 +239,105 @@
      }
     ]
    },
-   "at_ms": 836000
+   "at_ms": 839000
   },
   {
    "kind": "probe",
    "topic": "concurrency",
    "text": "Two agents finish at the same moment. What exactly happens?",
-   "at_ms": 851000
+   "at_ms": 854000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "Directly to your question: the second writer gets a version conflict, reads the new event, and decides again with the new context.",
-   "at_ms": 896000
+   "at_ms": 899000
   },
   {
    "kind": "phase_entered",
    "phase": "deep_dive",
-   "at_ms": 901000
+   "at_ms": 904000
   },
   {
    "kind": "turn",
    "speaker": "interviewer",
    "text": "Pick one component and go deeper.",
-   "at_ms": 921000
+   "at_ms": 924000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "I will go into the case service. Events are stored in an append-only table with a unique key on case id and version, so a conflicting write fails in the database itself. Readers build the current state by replaying events from the last snapshot.",
-   "at_ms": 966000
+   "at_ms": 969000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "For long cases the agent context is not the whole log. I keep a rolling summary, the last ten events and a few pinned facts such as refund amounts, all trimmed to a token budget.",
-   "at_ms": 1011000
+   "at_ms": 1014000
   },
   {
    "kind": "turn",
    "speaker": "interviewer",
    "text": "Let us talk about how you would know the agents are good.",
-   "at_ms": 1031000
+   "at_ms": 1034000
   },
   {
    "kind": "phase_entered",
    "phase": "evaluation",
-   "at_ms": 1036000
+   "at_ms": 1039000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "Quality is scored by a judge model against a rubric, and refund correctness is checked by an exact match against a policy table. I would track the refund error rate and the rate of cases that need a human.",
-   "at_ms": 1081000
+   "at_ms": 1084000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "Before a release I replay a few thousand saved cases through the new agent version and compare the outcomes with the old version.",
-   "at_ms": 1126000
+   "at_ms": 1129000
   },
   {
    "kind": "turn",
    "speaker": "interviewer",
    "text": "Last part: what did you give up, and what can break?",
-   "at_ms": 1146000
+   "at_ms": 1149000
   },
   {
    "kind": "phase_entered",
    "phase": "tradeoffs",
-   "at_ms": 1151000
+   "at_ms": 1154000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "An alternative was a lock per case, but a stuck agent would hold the lock and block the customer, so I chose optimistic versions instead.",
-   "at_ms": 1196000
+   "at_ms": 1199000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "Failure modes: the model provider is down, so we retry with a fallback model and then park the case; an agent is stuck, so a step timeout releases the case; and a wrong refund, so large refunds wait for a second check.",
-   "at_ms": 1241000
+   "at_ms": 1244000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "Customer text can contain instructions, so agents treat it as data, and no refund ever follows from the customer's text alone.",
-   "at_ms": 1286000
+   "at_ms": 1289000
   },
   {
    "kind": "turn",
    "speaker": "candidate",
    "text": "A human takes over when an agent has failed twice on a step, or when a refund is above the limit.",
-   "at_ms": 1331000
+   "at_ms": 1334000
   },
   {
    "kind": "turn",
    "speaker": "interviewer",
    "text": "Thank you. That is the end of the session.",
-   "at_ms": 1351000
-  },
-  {
-   "kind": "integrity_signal",
-   "signal": "focus_loss",
-   "duration_ms": 3000,
    "at_ms": 1354000
   }
  ]

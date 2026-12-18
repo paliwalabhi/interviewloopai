@@ -5,6 +5,8 @@ shows for every signal. These tests check that the files agree with each other a
 rubric. They call no model.
 """
 
+import json
+
 import pytest
 from content_helpers import ROOT, run_source
 
@@ -197,3 +199,39 @@ def test_the_ranking_helper_agrees_with_three_identical_runs(sessions: dict[str,
     for dimension in result.dimensions:
         level, confidence = combine_levels([dimension.level] * 3)
         assert level == dimension.level and confidence == "high"
+
+
+@pytest.mark.parametrize("name", [n for n in ALL if n.startswith("coding")])
+def test_code_labels_cite_the_final_snapshot(sessions: dict[str, Loaded], name: str) -> None:
+    """The questions ask about the final code, so code evidence must come from it."""
+    session = sessions[name]
+    assert session.facts.final_code_seq is not None
+    for signal_id, finding in session.labels.signals.items():
+        if finding.answer != "present":
+            continue
+        for item in finding.evidence:
+            if isinstance(session.events[item.seq - 1].event, CodeSnapshot):
+                assert item.seq == session.facts.final_code_seq, (signal_id, item.seq)
+
+
+def test_deletable_signals_are_present_in_one_candidate_turn_that_nothing_else_repeats(
+    sessions: dict[str, Loaded],
+) -> None:
+    """These are the signals the deletion check may test. Removing the evidence turn must
+    leave no other candidate text that shows the signal, so the quote's first words must not
+    appear anywhere else."""
+    deletable: dict[str, list[str]] = json.loads((FIXTURES / "deletable.json").read_text("utf-8"))
+    assert set(deletable) == set(ALL)
+    assert sum(len(v) for v in deletable.values()) >= 14
+    for name, signal_ids in deletable.items():
+        session = sessions[name]
+        for signal_id in signal_ids:
+            finding = session.labels.signals[signal_id]
+            assert finding.answer == "present" and len(finding.evidence) == 1, (name, signal_id)
+            item = finding.evidence[0]
+            assert isinstance(session.events[item.seq - 1].event, Turn), (name, signal_id)
+            opening = " ".join(normalize(item.quote).split()[:4])
+            for other in session.events:
+                text = event_text(other.event)
+                if other.seq != item.seq and text is not None:
+                    assert opening not in normalize(text), (name, signal_id, other.seq)
