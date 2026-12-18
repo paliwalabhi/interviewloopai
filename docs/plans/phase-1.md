@@ -44,6 +44,8 @@ graph LR
 
 P2, P3 and P4 are independent and branch from `main`. So are P5 and P6 once their dependencies merge.
 
+Detailed plans for P3 and P5 to P9, with three decisions waiting for the owner (D6 to D8), are in [phase-1-remaining.md](phase-1-remaining.md).
+
 ## Design
 
 ```text
