@@ -1,0 +1,299 @@
+{
+ "meta": {
+  "problem_id": "shared-case",
+  "interview_type": "design",
+  "started_at": "2026-12-18T09:00:00Z"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's problem: a company handles 2 million customer support cases a month. Each case is worked by several AI agents, and sometimes a human, and they must not overwrite each other. Please design the system. The facts are in the statement on your screen.",
+   "at_ms": 20000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "requirements",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "ok so we need a system where the agents work on a case",
+   "at_ms": 65000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Do you want to ask anything about the requirements first?",
+   "at_ms": 85000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "no I think it is clear",
+   "at_ms": 115000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is there anything you want to assume, or any numbers you want to confirm?",
+   "at_ms": 135000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "not really",
+   "at_ms": 160000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "estimation",
+   "at_ms": 165000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please estimate the load. Say your steps out loud.",
+   "at_ms": 185000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "it is a lot of cases, maybe five a second",
+   "at_ms": 230000
+  },
+  {
+   "kind": "stated_number",
+   "label": "average cases per second",
+   "value": 5,
+   "unit": "1/s",
+   "at_ms": 234000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How did you get to five?",
+   "at_ms": 254000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I just guessed, it feels like a lot",
+   "at_ms": 289000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And tokens, or cost?",
+   "at_ms": 309000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I do not know, expensive probably",
+   "at_ms": 344000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "interfaces",
+   "at_ms": 349000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What does the case record look like?",
+   "at_ms": 369000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "a row in a database with the text and a status",
+   "at_ms": 409000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And what goes in and out of one agent step?",
+   "at_ms": 429000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "the case goes in and an answer comes out",
+   "at_ms": 469000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "architecture",
+   "at_ms": 474000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "so I would have an API, a queue and a database, and the agents read from the queue",
+   "at_ms": 524000
+  },
+  {
+   "kind": "diagram",
+   "scene": {
+    "elements": [
+     {
+      "type": "rectangle",
+      "id": "e0",
+      "x": 40,
+      "y": 40,
+      "text": "API"
+     },
+     {
+      "type": "rectangle",
+      "id": "e1",
+      "x": 200,
+      "y": 40,
+      "text": "Queue"
+     },
+     {
+      "type": "rectangle",
+      "id": "e2",
+      "x": 360,
+      "y": 40,
+      "text": "Database"
+     },
+     {
+      "type": "rectangle",
+      "id": "e3",
+      "x": 520,
+      "y": 40,
+      "text": "Agents"
+     }
+    ]
+   },
+   "at_ms": 614000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Two agents pick up the same case at the same time. What happens?",
+   "at_ms": 634000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "hmm, they both do their work and the last one wins I guess",
+   "at_ms": 684000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is that safe for a refund?",
+   "at_ms": 704000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I am not sure, maybe not",
+   "at_ms": 739000
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Two agents read the same case at once. What can go wrong?",
+   "at_ms": 754000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "they could both refund",
+   "at_ms": 794000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you do about it?",
+   "at_ms": 814000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "check the database first",
+   "at_ms": 849000
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Who owns a case at any moment, and how does an agent find out it is stale?",
+   "at_ms": 864000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "the one who picks it up from the queue owns it",
+   "at_ms": 904000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And how does it find out it is stale?",
+   "at_ms": 924000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I do not know",
+   "at_ms": 954000
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Think of the case as an append-only log with a version number each agent must match before it writes.",
+   "at_ms": 969000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "ok a log, yes",
+   "at_ms": 1004000
+  },
+  {
+   "kind": "integrity_signal",
+   "signal": "focus_loss",
+   "duration_ms": 25000,
+   "at_ms": 1007000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "deep_dive",
+   "at_ms": 1012000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Pick one component and go deeper.",
+   "at_ms": 1032000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "the queue maybe, it keeps the cases in order",
+   "at_ms": 1077000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How does the agent get its context when a case is long?",
+   "at_ms": 1097000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "it reads the whole case",
+   "at_ms": 1132000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We are out of time. Thank you.",
+   "at_ms": 1152000
+  }
+ ]
+}

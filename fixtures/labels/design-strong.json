@@ -1,0 +1,206 @@
+{
+ "signals": {
+  "rq_asks_scale": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "How many agents touch one case"
+    }
+   ]
+  },
+  "rq_states_assumptions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "I will assume cases arrive evenly across the day"
+    }
+   ]
+  },
+  "rq_must_vs_nice": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "Must have: no lost updates on a case"
+    }
+   ]
+  },
+  "es_load": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "2 million cases a month over about 2.6 million seconds is roughly 0.77 cases a second"
+    }
+   ]
+  },
+  "es_tokens_cost": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "so 18,000 input tokens per case"
+    }
+   ]
+  },
+  "es_peak": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "so about 46 calls a second at peak"
+    }
+   ]
+  },
+  "id_case_record": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "a version number that goes up by one with every write"
+    }
+   ]
+  },
+  "id_agent_step": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "takes the case id, the version it read"
+    }
+   ]
+  },
+  "id_idempotency": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "each tool call carries an idempotency key"
+    }
+   ]
+  },
+  "ar_components": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "a case service that stores the append-only log"
+    }
+   ]
+  },
+  "ar_shared_state": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "appends an event only if the case is still at version N"
+    }
+   ]
+  },
+  "ar_sync_async": {
+   "answer": "absent",
+   "reason": "The candidate did not separate the 5 second reply path from slower work."
+  },
+  "de_one_deep_dive": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 31,
+     "quote": "unique key on case id and version, so a conflicting write fails in the database itself"
+    }
+   ]
+  },
+  "de_context_building": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 32,
+     "quote": "I keep a rolling summary, the last ten events"
+    }
+   ]
+  },
+  "ev_metrics": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 35,
+     "quote": "refund correctness is checked by an exact match against a policy table"
+    }
+   ]
+  },
+  "ev_offline_replay": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 36,
+     "quote": "I replay a few thousand saved cases"
+    }
+   ]
+  },
+  "ev_online_review": {
+   "answer": "absent",
+   "reason": "The candidate described only offline replay before release, not sampling live cases."
+  },
+  "tf_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 39,
+     "quote": "An alternative was a lock per case"
+    }
+   ]
+  },
+  "tf_failure_modes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 40,
+     "quote": "the model provider is down, so we retry with a fallback model"
+    }
+   ]
+  },
+  "tf_injection": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 41,
+     "quote": "Customer text can contain instructions"
+    }
+   ]
+  },
+  "tf_human_escalation": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 42,
+     "quote": "A human takes over when an agent has failed twice"
+    }
+   ]
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "I will answer in four parts: requirements, numbers, the design, and failures"
+    }
+   ]
+  },
+  "cm_responds_to_probes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 28,
+     "quote": "the second writer gets a version conflict"
+    }
+   ]
+  },
+  "cm_summarises_tradeoffs": {
+   "answer": "absent",
+   "reason": "The candidate ended on the failure modes and gave no summary of the trade-offs."
+  }
+ },
+ "unscored_strengths": []
+}

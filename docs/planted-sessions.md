@@ -1,0 +1,46 @@
+# Planted sessions and hand labels
+
+Six practice interviews with a known weak, middle or strong candidate, and a label for every signal. They are the answer key for the evaluator checks in Phase 1. They are fake: an AI agent wrote them, and the owner reviews every label before any model is run against them.
+
+```text
+fixtures/sessions/<problem-kind>-<weak|mid|strong>.json   a session file (meta and events)
+fixtures/labels/<same name>.json                           one label for every signal
+```
+
+Both files are test data. The server never reads them.
+
+## The sessions
+
+| Session | Problem | Planted behaviour |
+|---|---|---|
+| `coding-weak` | token-budget | Skips the clarify stage, describes no approach, names no edge case, runs no tests, needs hints at levels 1 to 3, final code passes 4 of 16 hidden tests. The session ends before the wrap-up |
+| `coding-mid` | token-budget | Clarifies, states an approach, names one edge case, runs the visible tests, takes one level 1 hint and says how it changed their approach, final code passes 14 of 16 hidden tests |
+| `coding-strong` | token-budget | Clarifies three rules, compares two approaches, names four edge cases, writes a helper, runs tests and checks boundaries, no hints, passes all 16 |
+| `design-weak` | shared-case | Asks nothing, guesses a load of 5 cases a second, no steps, needs hints at levels 1 to 3. The session ends in the deep dive |
+| `design-mid` | shared-case | Asks about scale, states assumptions, a load in range and a peak figure below the range, uses a lock, takes a level 2 hint |
+| `design-strong` | shared-case | Every stated number is in range, optimistic versions with idempotency keys, a deep dive, an evaluation plan and trade-offs. No hints |
+
+Each session has 40 to 80 events: turns, stage changes, code snapshots, test runs, hints, stated numbers, diagrams and paste or focus signals.
+
+## How they were built
+
+- Each label comes from the behaviour planted in the session, not from reading it afterwards.
+- For a `present` label, one candidate turn holds the evidence, and a quote in it matches the label. A turn is evidence for one signal. A code snapshot or a diagram can hold several, but each signal quotes a different passage. This lets the deletion check remove one passage and flip only that signal.
+- `absent` labels have a reason. `not_assessed` is used only when the session never reached the stage (the weak sessions stop early) or the signal needs something that did not happen (`cm_uses_hint_well` with no hint).
+- Test runs are real. Each `test_run` was produced by running the candidate's code snapshot against the problem's own tests, and a test checks that it still matches.
+
+## What the tests check
+
+`tests/fixtures/test_planted.py` calls no model. It checks that each session loads with numbered events and a size of 40 to 80, that each label file names exactly the rubric's signals, that every labelled quote passes the quote rules, that each present signal has its own passage, that the recorded test results match running the code, that the facts match each story, that `not_assessed` is used only where allowed, and that the labels rank weak below mid below strong on both problems.
+
+## Score one
+
+The label file has the same shape as a model's findings, so the scoring command takes it directly:
+
+```text
+python -m interviewloop.evaluator.score fixtures/sessions/coding-mid.json fixtures/labels/coding-mid.json content/problems/token-budget
+```
+
+## What this does not show
+
+Passing here means the sessions can be told apart and the labels agree with the rubric. It does not show that the evaluator is right. That is the next step. It also does not show that a human interviewer would agree, which is Phase 8.

@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 from typing import Any, Protocol
 
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).parents[1]
 PROBLEM = ROOT / "content" / "problems" / "token-budget"
 RUNNER = ROOT / "tools" / "problem_runner" / "run_suite.py"
 
@@ -27,6 +27,10 @@ _runner = _load_runner()
 def run(solution: Path, tests: Path) -> dict[str, Any]:
     result = _runner.run_suite(solution.read_text("utf-8"), tests.read_text("utf-8"))
     return result
+
+
+def run_source(solution_source: str, tests: Path) -> dict[str, Any]:
+    return _runner.run_suite(solution_source, tests.read_text("utf-8"))
 
 
 def wrong_solutions() -> list[Path]:

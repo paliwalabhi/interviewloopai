@@ -1,0 +1,98 @@
+{
+ "signals": {
+  "rq_asks_scale": {
+   "answer": "absent",
+   "reason": "The candidate asked no question and said the requirements were clear."
+  },
+  "rq_states_assumptions": {
+   "answer": "absent",
+   "reason": "Offered the chance, the candidate said 'not really'."
+  },
+  "rq_must_vs_nice": {
+   "answer": "absent",
+   "reason": "No separation of must-have and nice-to-have."
+  },
+  "es_load": {
+   "answer": "absent",
+   "reason": "The candidate said 'maybe five a second' and, asked how, said they guessed. There are no steps."
+  },
+  "es_tokens_cost": {
+   "answer": "absent",
+   "reason": "Asked about tokens or cost, the candidate said they did not know."
+  },
+  "es_peak": {
+   "answer": "absent",
+   "reason": "The candidate did not consider peak traffic."
+  },
+  "id_case_record": {
+   "answer": "absent",
+   "reason": "The record was 'a row with the text and a status', with no version or sequence."
+  },
+  "id_agent_step": {
+   "answer": "absent",
+   "reason": "The candidate said only 'the case goes in and an answer comes out'."
+  },
+  "id_idempotency": {
+   "answer": "absent",
+   "reason": "The candidate did not address duplicate tool calls."
+  },
+  "ar_components": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "an API, a queue and a database"
+    }
+   ]
+  },
+  "ar_shared_state": {
+   "answer": "absent",
+   "reason": "The candidate said the last one wins. After hint 3 they only said 'ok a log, yes' and did not explain a mechanism."
+  },
+  "ar_sync_async": {
+   "answer": "absent",
+   "reason": "The candidate did not separate the 5 second reply path from slower work."
+  },
+  "de_one_deep_dive": {
+   "answer": "absent",
+   "reason": "The candidate named the queue and gave no mechanism."
+  },
+  "de_context_building": {
+   "answer": "absent",
+   "reason": "The candidate said the agent reads the whole case."
+  },
+  "ev_metrics": {
+   "answer": "not_assessed"
+  },
+  "ev_offline_replay": {
+   "answer": "not_assessed"
+  },
+  "ev_online_review": {
+   "answer": "not_assessed"
+  },
+  "tf_alternative": {
+   "answer": "not_assessed"
+  },
+  "tf_failure_modes": {
+   "answer": "not_assessed"
+  },
+  "tf_injection": {
+   "answer": "not_assessed"
+  },
+  "tf_human_escalation": {
+   "answer": "not_assessed"
+  },
+  "cm_structure": {
+   "answer": "absent",
+   "reason": "The answers were short and unorganised, with no clear parts."
+  },
+  "cm_responds_to_probes": {
+   "answer": "absent",
+   "reason": "Several answers were 'I do not know', 'not really' or a guess, not a direct answer."
+  },
+  "cm_summarises_tradeoffs": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}
