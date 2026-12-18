@@ -31,7 +31,7 @@ The examples show the intent. They are not the problem set.
 | Code execution | In the browser (Pyodide). A locked server container arrives in Phase 8 |
 | Problems | Original, drafted with AI agents and reviewed by the owner before use |
 | Rubric review | The owner |
-| Spending | Free tiers only. The spending cap is 0 until the owner raises it |
+| Spending | Free tiers by default. Paid use is opt-in and capped at 5 US dollars a month, enforced by the server |
 | Licence | MIT |
 | Testers | Friends and family only |
 
@@ -128,19 +128,27 @@ The 90% bars are starting proposals. A model is offered as evaluator only if it 
 
 ### Default models
 
-| Role | Default | Why |
-|---|---|---|
-| Interviewer | `gemini-3.8-flash` | Stable and free of charge |
-| Evaluator | `gemini-3.8-flash` | Same. It must pass the checks below before its scores are used |
-| Simulated candidates | `gemini-3.5-flash-lite` | Cheaper work that keeps quota for the other two |
-| Fallback for the interviewer | `openai/gpt-oss-120b` on Groq, through the OpenAI-compatible adapter | A second free provider |
+| Role | Free (default) | Paid (opt-in) | Why |
+|---|---|---|---|
+| Interviewer | `gemini-3.1-flash-lite` | `claude-haiku-5-5`, effort `low` | The free model keeps cost at 0. The owner's own benchmark found Haiku 5.5 better at instruction following and coding |
+| Evaluator | `gemini-3.1-flash-lite` | `claude-haiku-5-5`, effort `medium` | Either must pass the checks below before its scores are used |
+| Cross-family check | The other family from the one in use | | Shows whether agreement comes from the model family |
+| Simulated candidates | `gemini-3.5-flash-lite` | | Keeps the main model's quota for the other two roles |
+| Fallback | `openai/gpt-oss-120b` on Groq, through the OpenAI-compatible adapter | | A second free provider. Only 100 requests a day, so not a main path |
 
-Checked on 2026-12-17 against Google's [pricing](https://ai.google.dev/gemini-api/docs/pricing) and [terms](https://ai.google.dev/gemini-api/terms) pages and Groq's [rate limits](https://console.groq.com/docs/rate-limits) page. Models and limits change, so check again before relying on them.
+The provider is chosen in settings. Both families go through the same interface, so nothing else changes. P9 compares `gemini-3.5-flash-lite` and Gemma 4 31B against the default, and tests `gemini-decision-2` as a checker.
 
-- **Data use.** On Gemini's free tier Google uses prompts and responses to improve its products, and human reviewers may read them. Its terms say not to submit personal information.
+Checked on 2026-12-18 against Google's [pricing](https://ai.google.dev/gemini-api/docs/pricing) and [terms](https://ai.google.dev/gemini-api/terms) pages, the free limits shown in AI Studio and the Groq console, and Anthropic's [pricing](https://platform.claude.com/docs/en/about-claude/pricing) page. Models and limits change, so check again before relying on them.
+
+- **Free quota.** `gemini-3.1-flash-lite` allows about 15 requests a minute, 250,000 input tokens a minute and 500 requests a day. The larger Flash models allow only 20 requests a day, which is too few. A full check run needs about 170 requests. Use a key from a project on the free tier, not one with billing.
+- **Paid price.** Haiku 5.5 costs 0.10 US dollars per million input tokens and 0.50 per million output tokens for prompts up to 100,000 tokens. The API has no free tier. A session costs roughly 0.05 to 0.10 dollars, and a full check run 0.30 to 0.65 dollars (estimates, to be measured in P3).
+- **Spending cap.** The server tracks the token usage each response reports and refuses paid calls once the month's cap is reached. The default cap is 5 dollars.
+- **Haiku settings.** Do not send `temperature`, `top_p` or `top_k`. Pin the model ID for repeatable runs.
+- **Data use.** On Gemini's free tier Google uses prompts and responses to improve its products, and human reviewers may read them. Its terms say not to submit personal information. On the paid Claude path, interview text goes to Anthropic's API.
 - **Region.** Google's terms require the paid service for users in the European Economic Area, Switzerland and the United Kingdom.
-- **Quota.** Google shows free limits per project in AI Studio. Groq's page lists 8,000 tokens per minute and 200,000 per day for this model, which may be too small for a full evaluation.
+- **Groq.** The gpt-oss models allow 10 requests a minute, 100 a day, 8,000 tokens a minute and 200,000 a day.
 - xAI's Grok is supported through the OpenAI-compatible adapter but is not a default, because it appears to have no free tier.
+- **No LiteLLM.** The model layer stays our own thin interface over `httpx`. Three adapters are small, the evaluator needs exact control of usage, retries and JSON output, and a large dependency must install on Python 3.11 to 3.15. A LiteLLM adapter can be added later behind the same interface.
 
 Evaluator model versions are pinned. Keys stay on the server, or on your own machine when run locally. A hosted instance has a spending cap.
 

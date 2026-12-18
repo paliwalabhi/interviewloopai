@@ -151,8 +151,9 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 - [ ] Builds: `stream_text` and `complete_json` for the four adapters, with timeout and bounded retry
 - [ ] Result: the same test suite passes on all four
 - [ ] Unit: recorded responses for success, invalid JSON, rate limit, timeout and server error; no key appears in any log
-- [ ] Live: one real call each to Gemini and Groq. Anthropic and OpenAI stay untested live, because they have no free tier in this plan
-- [ ] Perf: record input tokens and latency for a transcript-sized request, and read your Gemini limits in AI Studio. **Stop and replan if the daily limit is below 200 requests**
+- [ ] Live: one real call each to Gemini, Groq and Anthropic (`claude-haiku-5-5`, a few cents, inside the 5 dollar cap). OpenAI stays untested live
+- [ ] Spend cap: the server adds up the usage each response reports, and refuses a paid call once the month's cap is reached
+- [ ] Perf: record input tokens and latency for a transcript-sized request, and read your Gemini limits in AI Studio. **Stop and replan if the daily limit of `gemini-3.1-flash-lite` is below 200 requests**. Record Haiku 5.5's real token counts to replace the cost estimates
 
 ### P4: Content format
 
@@ -230,7 +231,7 @@ Estimated calls for one full run:
 
 ## Risks and unknowns
 
-- **Free quota** is the largest unknown. Google's [pricing](https://aistudio.google.com/docs/pricing) and [rate limit](https://aistudio.google.com/docs/rate-limits) pages give no free-tier numbers (read 2026-12-17). The pricing page lists the two default models as free of charge. The numbers are on the signed-in [AI Studio rate limit page](https://aistudio.google.com/rate-limit), so the owner reads them there during P3.
+- **Free quota** is the largest unknown. The owner's AI Studio dashboard shows `gemini-3.1-flash-lite` at 500 requests a day and the larger Flash models at 20 (read 2026-12-18), but the dashboard may show paid-tier limits if the project has billing. Use a key from a free-tier project. If free quota is not enough, the paid Haiku 5.5 path covers a full check run for under a dollar.
 - **The checks may fail on the first run.** Expect rounds of rewording signals. Do not lower a bar to pass.
 - **AI drafts both the problems and the labelled sessions**, so they may share blind spots. Your review of the labels is the control.
 - **The 90% bars are proposals** from scope.md, not measured values.
