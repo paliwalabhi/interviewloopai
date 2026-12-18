@@ -157,13 +157,13 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P4: Content format
 
-- [ ] Depends on: P1, D2 to D5
-- [ ] Edits: `content_format/`, `tests/content_format/`
-- [ ] Builds: models and a loader for `problem.toml` and `rubric.toml`
-- [ ] Result: a wrong or incomplete file fails to load and the error names the field
-- [ ] Unit: valid file loads; missing version, duplicate signal id, unknown dimension and missing source or licence are rejected
-- [ ] Live: load a sample pair and print its dimensions and signal counts
-- [ ] Perf: none, since the files are small
+- [x] Depends on: P1, D2 to D5
+- [x] Edits: `content_format/`, `tests/content_format/`
+- [x] Builds: models and a loader for `problem.toml` and `rubric.toml`
+- [x] Result: a wrong or incomplete file fails to load and the error names the field
+- [x] Unit: valid file loads; missing version, duplicate signal id, unknown dimension and missing source or licence are rejected
+- [x] Live: load a sample pair and print its dimensions and signal counts
+- [x] Perf: none, since the files are small
 
 ### P5: Coding problem
 
