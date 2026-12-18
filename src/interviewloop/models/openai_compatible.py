@@ -37,7 +37,14 @@ class OpenAICompatibleProvider(HttpProvider):
     provider = "openai-compatible"
     default_base_url = ""
 
-    def _build(self, request: ModelRequest, *, json_mode: bool, stream: bool) -> httpx.Request:
+    def _build(
+        self,
+        request: ModelRequest,
+        *,
+        json_mode: bool,
+        stream: bool,
+        schema: dict[str, object] | None = None,
+    ) -> httpx.Request:
         messages = [{"role": "system", "content": request.system}]
         messages += [{"role": m.role, "content": m.content} for m in request.messages]
         body: dict[str, object] = {
