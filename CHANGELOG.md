@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A rule in `AGENTS.md` to ask three or more open questions as a carousel.
-- A Phase 2 plan in `docs/plans/phase-2.md`, with 15 pull requests and the owner's answers to 11 decisions.
+- A Phase 2 plan in `docs/plans/phase-2.md`, with 16 pull requests and the owner's answers to 11 decisions.
 - Signals can be `computed`: code answers them from the log and the model is never asked. `te_runs_tests` in the token-budget rubric (now version 3) is the first.
 - A signal can name a `stage`. When a session never reaches it, code sets the signal to `not_assessed` instead of trusting the model. Both rubrics are now version 2.
 - A rubric writing guide in `docs/rubric-guide.md`.

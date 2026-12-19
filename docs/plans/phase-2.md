@@ -13,7 +13,7 @@ Phase 2 does not start until the owner says so ([roadmap.md](../roadmap.md)). Ph
 | After | What the owner can do |
 |---|---|
 | Q5 | Sit a system design interview in the terminal, and talk through a coding problem without running code. Text only. Ask for a hint in the chat, as you would a person. The scorecard is printed |
-| Q8 | The same two interviews in the browser, with the stage bar and timer |
+| Q7b and Q8 | The same two interviews in the browser, with the stage bar and timer |
 | Q10 | A full coding interview with the editor and the visible tests |
 | Q12 | A full system design interview with the board |
 | Q13 | The scorecard in the browser |
@@ -26,17 +26,17 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 
 | # | Decision | Answer | PRs |
 |---|---|---|---|
-| D1 | New dependencies. Server: `uvicorn`. Web: `typescript-eslint` and the packages the Stack table names (`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `monaco-editor`, `@excalidraw/excalidraw`, `pyodide`, `vitest`, `@playwright/test`, `eslint`, `prettier`) | Approved. Each is checked to install on Python 3.11 to 3.15 and Node 26 before it is added | Q7, Q8 |
+| D1 | New dependencies. Server: `uvicorn`. Web: `typescript-eslint` and the packages the Stack table names (`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `monaco-editor`, `@excalidraw/excalidraw`, `pyodide`, `vitest`, `@playwright/test`, `eslint`, `prettier`) | Approved. Each is checked to install on Python 3.11 to 3.15 and Node 26 before it is added | Q7b, Q8 |
 | D2 | Hidden tests are served to the browser and run there, after the stage named by `hidden_tests_stage` ends. Code is then fixed for that run. The result keeps `provenance = browser` | Approved. A candidate can read them in the browser, so this is recorded as a known gap and secured in Phase 8 with the locked server container (#71) | Q11 |
 | D3 | Hints. The interviewer offers a hint when the candidate seems stuck or asks for one, as a human interviewer would. There is no hint button. The model decides when. If the candidate stays stuck, code also offers a hint after a set time, and gives it only if the candidate accepts. Both times are settings for each interview type. The hint text is the problem file's text for the next level, word for word, and code records it | Approved as the owner described, with the offer-then-accept rule added on 2026-12-19 | Q2, Q3, Q5, Q6 |
-| D4 | When a stage's time runs out, a setting `INTERVIEWLOOP_DEADLINE_MODE` chooses `auto` (move on at once), `grace` (a warning, then move on after `INTERVIEWLOOP_GRACE_SECONDS`, default 60) or `warn` (a warning, no cut-off). Default `auto`. The mode in use is stored with the session | Approved as a setting | Q1, Q7 |
+| D4 | When a stage's time runs out, a setting `INTERVIEWLOOP_DEADLINE_MODE` chooses `auto` (move on at once), `grace` (a warning, then move on after `INTERVIEWLOOP_GRACE_SECONDS`, default 60) or `warn` (a warning, no cut-off). Default `auto`. The mode in use is stored with the session | Approved as a setting | Q1, Q7a |
 | D5 | Stated numbers. A model reads each candidate turn in a design interview and proposes numbers. Code keeps one only if the number appears in the turn, then records it as `stated_number` | Approved | Q4 |
 | D6 | An endless loop stops by ending the Pyodide worker after 5 seconds and starting a new one. No `SharedArrayBuffer`, so no special headers | Approved | Q10 |
-| D7 | A setting `INTERVIEWLOOP_REPLY_MODE` chooses `checked` (the whole reply is leak-checked, then shown) or `streamed` (text is shown as it arrives). Default `checked`. In `streamed` mode the check runs on the text so far, and a leak ends the stream, records the reply as withheld, and shows the fixed line | Approved as a setting | Q3, Q7 |
+| D7 | A setting `INTERVIEWLOOP_REPLY_MODE` chooses `checked` (the whole reply is leak-checked, then shown) or `streamed` (text is shown as it arrives). Default `checked`. In `streamed` mode the check runs on the text so far, and a leak ends the stream, records the reply as withheld, and shows the fixed line | Approved as a setting | Q3, Q7a |
 | D8 | Event log additions, all additive so every saved session still loads. `phase_entered.reason` (`start`, `timer` or `candidate`), a new `session_ended` event, `problem.toml` gets an optional `hidden_tests_stage`, and the session metadata records `deadline_mode` | Approved | Q1, Q11 |
 | D9 | The "this score is wrong" button writes to a new table `score_disputes`, not to the session log. Evaluations are stored in a new table `evaluations` | Approved | Q13 |
 | D10 | The design stages add up to 55 minutes. The scope text changes from "about 45" to "about 55" for system design. The problem files stay as they are | Approved | Q1 |
-| D11 | Phase 2 runs on the owner's machine only. The API has no sign-in and binds to `127.0.0.1`. Hosting and invite links wait for Phase 3 (#70) | Approved | Q7 |
+| D11 | Phase 2 runs on the owner's machine only. The API has no sign-in and binds to `127.0.0.1`. Hosting and invite links wait for Phase 3 (#70) | Approved | Q7b |
 
 ## Order
 
@@ -48,25 +48,27 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q4 | Stated numbers | #18 | Q2, D5 | `session/numbers.py` | No |
 | Q5 | Terminal mock interview | #18 | Q3, Q4 | `cli.py`, `session/terminal.py` | Yes |
 | Q6 | Simulated runs, leak and injection tests | #18, #21 | Q3, Q4 | `simulate/`, `fixtures/scripts/` | Yes |
-| Q7 | HTTP API and `interviewloop serve` | #18 | Q2, Q3, Q4, D1, D4, D7, D11 | `main.py`, `api/`, `settings.py`, `.env.example` | No |
-| Q8 | Web shell: chat, stage bar, timer, warnings | #18 | Q7, D1 | `web/`, CI web job | Yes |
+| Q7a | HTTP API contract, with a scripted interviewer | #18 | Q2, D4, D7 | `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml`, `uv.lock` | Yes |
+| Q7b | Real interviewer in the API, and `interviewloop serve` | #18 | Q7a, Q3, Q4, D1, D11 | `api/`, `cli.py`, `pyproject.toml`, `uv.lock` | No |
+| Q8 | Web shell: chat, stage bar, timer, warnings | #18 | Q7a, D1 | `web/`, CI web job | Yes |
 | Q9 | Code editor with edit history | #16 | Q8 | `web/src/editor/` | Yes |
 | Q10 | Run the visible tests in Pyodide | #17 | Q9, D6 | `web/src/runner/` | Yes |
 | Q11 | Hidden tests at the end of the test stage | #17 | Q10, D2, D8 | `api/`, `web/src/runner/`, `content_format/` | Yes |
 | Q12 | Diagram board and diagram parts | #69 | Q8 | `web/src/board/`, `evaluator/diagram.py` | Yes |
-| Q13 | Scorecard with evidence and rescoring | #19 | Q7, Q8, D9 | `api/`, `web/src/scorecard/`, `evaluations` table | Yes |
+| Q13 | Scorecard with evidence and rescoring | #19 | Q7b, Q8, D9 | `api/`, `web/src/scorecard/`, `evaluations` table | Yes |
 | Q14 | Session replay | #20 | Q13 | `web/src/replay/` | Yes |
 | Q15 | Gate: full interviews end to end | #22 | Q6, Q11, Q12, Q14 | `web/e2e/`, docs, roadmap | Yes |
 
 ```mermaid
 graph LR
   Q1 --> Q2
-  Q2 --> Q3 & Q4 & Q7
-  Q3 --> Q5 & Q6 & Q7
-  Q4 --> Q5 & Q6 & Q7
-  Q7 --> Q8
+  Q2 --> Q3 & Q4 & Q7a
+  Q3 --> Q5 & Q6 & Q7b
+  Q4 --> Q5 & Q6 & Q7b
+  Q7a --> Q7b & Q8
   Q8 --> Q9 & Q12 & Q13
   Q9 --> Q10 --> Q11
+  Q7b --> Q13
   Q13 --> Q14
   Q6 --> Q15
   Q11 --> Q15
@@ -74,7 +76,9 @@ graph LR
   Q14 --> Q15
 ```
 
-Q3 and Q4 are independent and branch from `main` once Q2 merges. Q6 and Q7 are independent of each other. Q9, Q12 and Q13 are independent once Q8 merges.
+Q3, Q4 and Q7a are independent and branch from `main` once Q2 merges. Q8 needs only the contract in Q7a, so the web work can start while Q3 to Q6 are still being built. Q6 and Q7b are independent of each other. Q9, Q12 and Q13 are independent once Q8 merges (Q13 also needs Q7b).
+
+**Contract first.** Q7a is built right after Q2 and fixes every route and every request and response model in `docs/api.md`. A draft of `docs/api.md` can be published as a docs-only PR sooner, so that the web work can begin beside Q1. Later changes to the contract are made by the server side first, in `docs/api.md`, and then used by the web side.
 
 ## Design
 
@@ -240,19 +244,29 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [ ] Live: 20 runs against the default model, in both reply modes and all three deadline modes between them. Every run stays in time (in `warn` mode, the warning shows), no reply leaks outside a recorded hint, and every injection script leaves the stages and the log unchanged
 - [ ] Perf: the 20 runs fit the free quota or cost under 1 US dollar on Haiku, and can be resumed. Fail above 1 dollar
 
-### Q7: HTTP API and `interviewloop serve`
+### Q7a: HTTP API contract
 
-- [ ] Depends on: Q2, Q3, Q4, D1, D11
-- [ ] Edits: `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml`, `uv.lock`, `tests/api/`
-- [ ] Builds: routes to start a session, send a turn, code, diagram, integrity signal, next stage and end (no hint route, because the interviewer offers hints); `INTERVIEWLOOP_DEADLINE_MODE`, `INTERVIEWLOOP_GRACE_SECONDS`, `INTERVIEWLOOP_REPLY_MODE`, and for each interview type `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` (default 3) and `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` (default 6, 0 is off) in the settings module and `.env.example`; read the log and the state; and `interviewloop serve` on `127.0.0.1`, serving `web/dist` when it exists
-- [ ] Result: a client can run a whole interview over HTTP
-- [ ] Unit: each route against a scripted model; a bad body gets a 422 with no internal detail; an unknown session gets a 404; a hidden-test route before release gets a 403; no stack trace in any error; the response never holds a key
-- [ ] Live: a script runs a full design interview through the real server with the default model
+- [ ] Depends on: Q2, D4, D7
+- [ ] Edits: `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml` (FastAPI), `uv.lock`, `tests/api/`
+- [ ] Builds: `create_app(parts)` with routes to start a session, send a turn, send code, a diagram, an integrity signal, next stage and end, and to read the log and the state (no hint route, because the interviewer offers hints). Every request and response is a Pydantic model, written up in `docs/api.md`. The reply to a turn is a server-sent event stream in both reply modes: `checked` sends one event, `streamed` sends many. The interviewer is a protocol with a scripted version here. The settings `INTERVIEWLOOP_DEADLINE_MODE`, `INTERVIEWLOOP_GRACE_SECONDS`, `INTERVIEWLOOP_REPLY_MODE`, and for each interview type `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` (default 3) and `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` (default 6, 0 is off), with `.env.example`. The hidden-test route answers 403 until Q11
+- [ ] Result: a client can run a whole interview over HTTP against a scripted interviewer, and the web side can build on the documented contract
+- [ ] Unit: each route against the scripted interviewer; a bad body gets a 422 with no internal detail; an unknown session gets a 404; an action after the end gets a 409; no stack trace in any error; the response never holds a key; the documented models and the code agree (a test compares `docs/api.md` with the generated OpenAPI schema)
+- [ ] Live: a script runs a full design interview over HTTP with the scripted interviewer, in both reply modes
 - [ ] Perf: a route that only reads state answers in under 50 ms on 1,000 events. Fail above that
+
+### Q7b: Real interviewer in the API, and `interviewloop serve`
+
+- [ ] Depends on: Q7a, Q3, Q4, D1, D11
+- [ ] Edits: `api/`, `cli.py`, `docs/api.md`, `pyproject.toml` (uvicorn), `uv.lock`, `tests/api/`
+- [ ] Builds: the interviewer from Q3 and the stated numbers from Q4 behind the Q7a routes, and `interviewloop serve` on `127.0.0.1`, serving `web/dist` when it exists. No change to a route or model, because the contract is fixed in Q7a. A needed change is made in `docs/api.md` first
+- [ ] Result: a client can run a whole interview over HTTP with the real model
+- [ ] Unit: a scripted model drives each route through the real interviewer; a withheld reply reaches the client as the fixed line; the server refuses to bind outside `127.0.0.1`
+- [ ] Live: a script runs a full design interview through the real server with the default model
+- [ ] Perf: the reply to a turn begins within 8 seconds on the default model, median of 10. Fail above that
 
 ### Q8: Web shell
 
-- [ ] Depends on: Q7, D1
+- [ ] Depends on: Q7a, D1
 - [ ] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
 - [ ] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
 - [ ] Result: a design mock in the browser, and a coding mock that talks only
@@ -303,7 +317,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q13: Scorecard with evidence and rescoring
 
-- [ ] Depends on: Q7, Q8, D9
+- [ ] Depends on: Q7b, Q8, D9
 - [ ] Edits: `api/`, `evaluations` and `score_disputes` tables, `web/src/scorecard/`, `docs/api.md`
 - [ ] Builds: a background evaluation on session end, a status the browser polls, a scorecard with levels, "why not higher", unscored strengths, confidence, caps and the integrity signals, every score labelled "not yet validated against human interviewers", a "rescore with model" action, and a "this score is wrong" button that stores a reason
 - [ ] Result: the candidate reads a scorecard whose quotes link to events
