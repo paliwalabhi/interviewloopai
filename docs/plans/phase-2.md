@@ -15,8 +15,8 @@ Phase 2 does not start until the owner says so ([roadmap.md](../roadmap.md)). Ph
 | Q5 | Sit a system design interview in the terminal, and talk through a coding problem without running code. Text only. Ask for a hint in the chat, as you would a person. The scorecard is printed |
 | Q7b and Q8 | The same two interviews in the browser, with the stage bar and timer |
 | Q10 | A full coding interview with the editor and the visible tests |
-| Q12 | A full system design interview with the board |
-| Q13 | The scorecard in the browser |
+| Q12b | A full system design interview with the board |
+| Q13b | The scorecard in the browser |
 
 Q5 exists so the owner can judge the interviewer's questions early, before any web code is written. The 20 simulated runs of Q6 prove time and no leaks. They do not prove the interviewer asks good questions. Only the owner's own mocks show that.
 
@@ -34,7 +34,7 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | D6 | An endless loop stops by ending the Pyodide worker after 5 seconds and starting a new one. No `SharedArrayBuffer`, so no special headers | Approved | Q10 |
 | D7 | A setting `INTERVIEWLOOP_REPLY_MODE` chooses `checked` (the whole reply is leak-checked, then shown) or `streamed` (text is shown as it arrives). Default `checked`. In `streamed` mode the check runs on the text so far, and a leak ends the stream, records the reply as withheld, and shows the fixed line | Approved as a setting | Q3, Q7a |
 | D8 | Event log additions, all additive so every saved session still loads. `phase_entered.reason` (`start`, `timer` or `candidate`), a new `session_ended` event, `problem.toml` gets an optional `hidden_tests_stage`, and the session metadata records `deadline_mode` | Approved | Q1, Q11 |
-| D9 | The "this score is wrong" button writes to a new table `score_disputes`, not to the session log. Evaluations are stored in a new table `evaluations` | Approved | Q13 |
+| D9 | The "this score is wrong" button writes to a new table `score_disputes`, not to the session log. Evaluations are stored in a new table `evaluations` | Approved | Q13a |
 | D10 | The design stages add up to 55 minutes. The scope text changes from "about 45" to "about 55" for system design. The problem files stay as they are | Approved | Q1 |
 | D11 | Phase 2 runs on the owner's machine only. The API has no sign-in and binds to `127.0.0.1`. Hosting and invite links wait for Phase 3 (#70) | Approved | Q7b |
 
@@ -54,10 +54,13 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q9 | Code editor with edit history | #16 | Q8 | `web/src/editor/` | Yes |
 | Q10 | Run the visible tests in Pyodide | #17 | Q9, D6 | `web/src/runner/` | Yes |
 | Q11 | Hidden tests at the end of the test stage | #17 | Q10, D2, D8 | `api/`, `web/src/runner/`, `content_format/` | Yes |
-| Q12 | Diagram board and diagram parts | #69 | Q8 | `web/src/board/`, `evaluator/diagram.py` | Yes |
-| Q13 | Scorecard with evidence and rescoring | #19 | Q7b, Q8, D9 | `api/`, `web/src/scorecard/`, `evaluations` table | Yes |
-| Q14 | Session replay | #20 | Q13 | `web/src/replay/` | Yes |
-| Q15 | Gate: full interviews end to end | #22 | Q6, Q11, Q12, Q14 | `web/e2e/`, docs, roadmap | Yes |
+| Q12a | Diagram parts and connections from a scene | #69 | Q2 | `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `docs/scoring.md` | Yes |
+| Q12b | Diagram board | #69 | Q8, Q12a | `web/src/board/` | Yes |
+| Q13a | Evaluation job, stored evaluations and scorecard routes | #19 | Q7b, D9 | `api/`, `evaluations` and `score_disputes` tables, `docs/api.md` | Yes |
+| Q13b | Scorecard page | #19 | Q13a, Q8 | `web/src/scorecard/` | Yes |
+| Q14 | Session replay | #20 | Q13b | `web/src/replay/` | Yes |
+| Q15a | Gate tests: full interviews end to end in the browser | #22 | Q6, Q11, Q12b, Q14 | `web/e2e/` | Yes |
+| Q15b | Gate report and close of Phase 2 | #22 | Q15a | `docs/`, `README.md`, `CHANGELOG.md` | Yes |
 
 ```mermaid
 graph LR
@@ -66,17 +69,22 @@ graph LR
   Q3 --> Q5 & Q6 & Q7b
   Q4 --> Q5 & Q6 & Q7b
   Q7a --> Q7b & Q8
-  Q8 --> Q9 & Q12 & Q13
+  Q2 --> Q12a
+  Q8 --> Q9 & Q12b
+  Q12a --> Q12b
   Q9 --> Q10 --> Q11
-  Q7b --> Q13
-  Q13 --> Q14
-  Q6 --> Q15
-  Q11 --> Q15
-  Q12 --> Q15
-  Q14 --> Q15
+  Q7b --> Q13a
+  Q13a --> Q13b
+  Q8 --> Q13b
+  Q13b --> Q14
+  Q6 --> Q15a
+  Q11 --> Q15a
+  Q12b --> Q15a
+  Q14 --> Q15a
+  Q15a --> Q15b
 ```
 
-Q3, Q4 and Q7a are independent and branch from `main` once Q2 merges. Q8 needs only the contract in Q7a, so the web work can start while Q3 to Q6 are still being built. Q6 and Q7b are independent of each other. Q9, Q12 and Q13 are independent once Q8 merges (Q13 also needs Q7b).
+Q3, Q4 and Q7a are independent and branch from `main` once Q2 merges. Q8 needs only the contract in Q7a, so the web work can start while Q3 to Q6 are still being built. Q6 and Q7b are independent of each other. Q12a (Python) depends only on Q2, so it can run while the web shell is built. Q9 and Q12b are independent once Q8 merges, and Q13a (Python) is independent of Q8.
 
 **Contract first.** Q7a is built right after Q2 and fixes every route and every request and response model in `docs/api.md`. A draft of `docs/api.md` can be published as a docs-only PR sooner, so that the web work can begin beside Q1. Later changes to the contract are made by the server side first, in `docs/api.md`, and then used by the web side.
 
@@ -305,25 +313,45 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [ ] Docs: `docs/web.md` and `docs/scope.md` say that the hidden tests can be read in the browser after release, and that the locked server container (#71, Phase 8) closes this
 - [ ] Perf: hidden tests finish in under 5 seconds in the browser. Fail above that
 
-### Q12: Diagram board and diagram parts
+### Q12a: Diagram parts and connections from a scene
 
-- [ ] Depends on: Q8
-- [ ] Edits: `web/src/board/`, `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `tests/evaluator/`, `docs/scoring.md`
-- [ ] Builds: Excalidraw saved as `diagram` events when the drawing changes and stops for 3 seconds; a pure function that turns a scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text
+- [ ] Depends on: Q2
+- [ ] Edits: `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `tests/evaluator/`, `docs/scoring.md`
+- [ ] Builds: a pure function that turns an Excalidraw scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text. Fixture scenes follow Excalidraw's documented file format
 - [ ] Result: models read a list of parts and connections, as scope.md says
-- [ ] Unit: fixture drawings give the expected parts and connections, including an arrow with one loose end, a box with no label and a nested group; quotes from a diagram still pass the quote check
-- [ ] Live: draw the shared-case design in Chromium. The saved event gives the expected parts. Rerun the planted check on the three design sessions with Haiku, because the prompt changed. It must still pass
+- [ ] Unit: fixture drawings give the expected parts and connections, including an arrow with one loose end, a box with no label and a nested group; quotes from a diagram still pass the quote check; the prompt for the three planted design sessions shows the parts
+- [ ] Live: rerun the planted check on the three design sessions with Haiku, because the prompt changed. It must still pass
 - [ ] Perf: converting a 200 element scene in under 50 ms. Fail above that
 
-### Q13: Scorecard with evidence and rescoring
+### Q12b: Diagram board
 
-- [ ] Depends on: Q7b, Q8, D9
-- [ ] Edits: `api/`, `evaluations` and `score_disputes` tables, `web/src/scorecard/`, `docs/api.md`
-- [ ] Builds: a background evaluation on session end, a status the browser polls, a scorecard with levels, "why not higher", unscored strengths, confidence, caps and the integrity signals, every score labelled "not yet validated against human interviewers", a "rescore with model" action, and a "this score is wrong" button that stores a reason
-- [ ] Result: the candidate reads a scorecard whose quotes link to events
-- [ ] Unit: a failed evaluation shows as failed and never as a score; a dispute stores its reason and changes no score; a rescore adds a row and keeps the old one; paste and focus are shown and move no level
-- [ ] Live: finish a session in Chromium and read the scorecard. Each quote link resolves to the event that holds the quote
+- [ ] Depends on: Q8, Q12a
+- [ ] Edits: `web/src/board/`, `docs/web.md`
+- [ ] Builds: Excalidraw, saved as `diagram` events when the drawing changes and stops for 3 seconds
+- [ ] Result: a candidate draws the design and the log holds the scene
+- [ ] Unit: the save is debounced; an unchanged scene writes no event; a scene over 1 MB is refused with a message
+- [ ] Live: draw the shared-case design in Chromium. The saved event, run through the Q12a function, gives the expected parts and connections
+- [ ] Perf: a 200 element drawing stays responsive and saves in under 500 ms. Fail above that
+
+### Q13a: Evaluation job, stored evaluations and scorecard routes
+
+- [ ] Depends on: Q7b, D9
+- [ ] Edits: `api/`, `evaluations` and `score_disputes` tables, `docs/api.md`, `tests/api/`
+- [ ] Builds: a background evaluation on session end, a status route the browser polls, a route that returns a scorecard (levels, "why not higher", unscored strengths, confidence, caps, the integrity signals, and the label "not yet validated against human interviewers"), a rescore route that takes a model, and a route that stores a "this score is wrong" reason
+- [ ] Result: a finished session has a stored evaluation that a client can read
+- [ ] Unit: a failed evaluation reads as failed and never as a score; a dispute stores its reason and changes no score; a rescore adds a row and keeps the old one; paste and focus appear and move no level; the tables are additive and a database made before this PR still opens
+- [ ] Live: finish a session through the API and read the scorecard with the default chain
 - [ ] Perf: the evaluation of a 60 event session finishes in under 90 seconds on the default chain. Fail above that
+
+### Q13b: Scorecard page
+
+- [ ] Depends on: Q13a, Q8
+- [ ] Edits: `web/src/scorecard/`, `docs/web.md`
+- [ ] Builds: the page that shows the scorecard, polls the status, links every quote to its event, and has a rescore action and a "this score is wrong" button
+- [ ] Result: the candidate reads a scorecard whose quotes link to events
+- [ ] Unit: a failed evaluation shows as failed; the label "not yet validated against human interviewers" is always shown; a quote link points to `?seq=N`
+- [ ] Live: finish a session in Chromium and read the scorecard. Each quote link resolves to the event that holds the quote
+- [ ] Perf: the page renders a scorecard of 6 dimensions with 30 quotes in under 200 ms. Fail above that
 
 ### Q14: Session replay
 
@@ -335,13 +363,23 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [ ] Live: replay one coding and one design session. Every quote on both scorecards opens its event
 - [ ] Perf: open a session of 1,000 events and jump to any point in under 200 ms. Fail above that
 
-### Q15: Gate
+### Q15a: Gate tests
 
-- [ ] Depends on: Q6, Q11, Q12, Q14
-- [ ] Edits: `web/e2e/`, `docs/plans/phase-2.md`, `docs/roadmap.md`, `README.md`, `CHANGELOG.md`
-- [ ] Builds: one Playwright test for each type that runs a whole interview with a scripted model, and the gate report
-- [ ] Result: both interviews run end to end, and the leak and injection checks have passed on the real model (issue #22)
+- [ ] Depends on: Q6, Q11, Q12b, Q14
+- [ ] Edits: `web/e2e/`
+- [ ] Builds: one Playwright test for each interview type that runs a whole interview in Chromium against a server with a scripted model, ends it, reads the scorecard and opens a quote in the replay
+- [ ] Result: both interviews run end to end in the browser with no real model
 - [ ] Unit: none new
+- [ ] Live: both tests pass in CI, and the owner watches one run locally
+- [ ] Perf: each test finishes in under 2 minutes. Fail above that
+
+### Q15b: Gate report and close of Phase 2
+
+- [ ] Depends on: Q15a
+- [ ] Edits: `docs/plans/phase-2.md`, `docs/roadmap.md`, `README.md`, `CHANGELOG.md`
+- [ ] Builds: the gate report (numbers only), updated status text, and the closing of issues #15 to #22
+- [ ] Result: both interviews run end to end, and the leak and injection checks have passed on the real model (issue #22)
+- [ ] Unit: none
 - [ ] Live: the owner sits one full coding mock and one full design mock on a local install with the default model, then reads both scorecards and replays them
 - [ ] Perf: none
 - [ ] Owner decides whether to start Phase 3
@@ -351,11 +389,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - **The interviewer's quality is unmeasured.** The gate bars cover time and leaks. Whether the questions are good is judged by the owner's mocks, starting at Q5. If the free model is weak, Haiku is the paid path, and the $30 cap covers it.
 - **Free quota.** Gemini Flash-Lite allows 500 requests a day. A mock uses about 30. The 20 simulated runs use roughly 300 to 500, so Q6 may need two days or Haiku.
 - **Evaluator on Gemini.** The free model has not passed the Phase 1 checks. Scorecards use Haiku until it does.
-- **Browser behaviour is unproven.** Worker restart time, Monaco with Vite and Node 26, and Excalidraw with the React version are untested. Q8, Q10 and Q12 each have a live box for this. If one fails, the plan changes before the next PR.
+- **Browser behaviour is unproven.** Worker restart time, Monaco with Vite and Node 26, and Excalidraw with the React version are untested. Q8, Q10 and Q12b each have a live box for this. If one fails, the plan changes before the next PR.
 - **Pyodide size.** The pinned files are tens of megabytes. They load only when the candidate opens the runner, and they come from our own server, not a CDN.
 - **Browser test results can be faked.** They keep `provenance = browser` and show as such on the scorecard. The locked server container is Phase 8 (#71).
 - **The hidden tests are readable after release (D2).** A candidate can read them in the browser once they are served. The owner chose to accept this now and secure it in Phase 8 (#71). Until then the hidden pass rate is a practice figure and the scorecard shows its provenance.
 - **The leak check can miss a paraphrase.** It matches token n-grams, so a reworded solution passes. Q6 reports near misses, and the owner reads a sample.
-- **The prompt change in Q12 changes scores.** It needs a paid rerun of the planted check (about 0.40 US dollars on Haiku) and a rubric note.
+- **The prompt change in Q12a changes scores.** It needs a paid rerun of the planted check (about 0.40 US dollars on Haiku) and a rubric note.
 - **A model that will not offer a hint, or offers one too soon.** The interviewer decides when (D3), so a weak model may miss a request or give the ladder away. Q3 and Q6 measure both, and the caps already lower a score for a hint used, so an early hint costs the candidate. The code offer at 6 minutes is the safety net, and it gives a hint only if the candidate says yes. If the free model is poor at deciding, lower the offer time for that interview type.
 - **Three deadline modes and two reply modes multiply the cases.** Q6 covers each mode at least once, and the defaults (`auto`, `checked`) get the full 20 runs.
