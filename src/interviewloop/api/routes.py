@@ -1,5 +1,6 @@
 """The routes. They parse the request, call the session service and shape the response."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from typing import Annotated
@@ -25,6 +26,7 @@ from interviewloop.api.models import (
     HintOffered,
     IntegrityIn,
     InterviewerSaid,
+    NudgeOut,
     ProblemList,
     ProblemOut,
     SessionOut,
@@ -37,6 +39,7 @@ from interviewloop.api.parts import AppParts
 from interviewloop.events import Event, SessionId
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
+from interviewloop.interviewer.numbers import record_stated_numbers
 from interviewloop.session import (
     ActionRefused,
     BrowserTestRun,
@@ -148,6 +151,30 @@ def post_end(session_id: str, request: Request) -> StateOut:
     return _state(parts, sid)
 
 
+@router.post("/sessions/{session_id}/nudge")
+async def post_nudge(session_id: str, request: Request) -> NudgeOut:
+    """Ask the interviewer whether the candidate's quiet time calls for a hint offer."""
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    state = await run_in_threadpool(parts.service.state, sid)
+    offer: Event | None = None
+    if not state.ended:
+        meta = await run_in_threadpool(parts.service.meta, sid)
+        ctx = iv.TurnContext(
+            session_id=sid,
+            problem=parts.problems[meta.problem_id],
+            events=await run_in_threadpool(parts.service.events, sid),
+            state=state,
+            mode=parts.reply_mode,
+            elapsed_ms=await run_in_threadpool(parts.service.elapsed_ms, sid),
+        )
+        async for part in parts.interviewer.nudge(ctx):
+            applied = await run_in_threadpool(apply_part, parts.service, sid, part)
+            if applied is not None and applied.kind == "hint_offered":
+                offer = applied.event
+    return NudgeOut(offer=offer, state=await run_in_threadpool(_state, parts, sid))
+
+
 @router.get("/sessions/{session_id}/visible-tests")
 def get_visible_tests(session_id: str, request: Request) -> TestSuiteOut:
     parts = _parts(request)
@@ -183,14 +210,17 @@ async def post_turn(session_id: str, body: TurnIn, request: Request) -> Streamin
     # Record the turn before streaming, so a refusal is an ordinary HTTP error.
     accepted = await run_in_threadpool(parts.service.candidate_turn, sid, body.text)
     return StreamingResponse(
-        _reply_stream(parts, sid, accepted),
+        _reply_stream(parts, sid, accepted, body.text),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
 
 
-async def _reply_stream(parts: AppParts, sid: SessionId, accepted: Event) -> AsyncIterator[str]:
+async def _reply_stream(
+    parts: AppParts, sid: SessionId, accepted: Event, text: str
+) -> AsyncIterator[str]:
     yield _sse(Accepted(event=accepted))
+    numbers = _start_numbers(parts, sid, text)
     try:
         state = await run_in_threadpool(parts.service.state, sid)
         events = await run_in_threadpool(parts.service.events, sid)
@@ -222,7 +252,25 @@ async def _reply_stream(parts: AppParts, sid: SessionId, accepted: Event) -> Asy
                 )
             )
         )
+    if numbers is not None:
+        await numbers
     yield _sse(Done(state=await run_in_threadpool(_state, parts, sid)))
+
+
+def _start_numbers(parts: AppParts, sid: SessionId, text: str) -> "asyncio.Task[None] | None":
+    """Look for stated numbers while the reply is written. It never fails the turn."""
+    if parts.numbers is None:
+        return None
+    extractor = parts.numbers
+    problem = parts.problems[parts.service.meta(sid).problem_id]
+
+    async def run() -> None:
+        try:
+            await record_stated_numbers(parts.service, extractor, sid, problem, text)
+        except Exception as exc:
+            logger.error("stated numbers failed session_id=%s type=%s", sid, type(exc).__name__)
+
+    return asyncio.create_task(run())
 
 
 async def _apply(parts: AppParts, sid: SessionId, part: iv.ReplyPart) -> Frame | None:
