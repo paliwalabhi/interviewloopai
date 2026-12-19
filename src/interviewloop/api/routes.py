@@ -1,0 +1,218 @@
+"""The routes. They parse the request, call the session service and shape the response."""
+
+import logging
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
+
+from interviewloop.api import interviewer as iv
+from interviewloop.api.errors import describe
+from interviewloop.api.models import (
+    Accepted,
+    AdvanceIn,
+    CodeIn,
+    CreateSession,
+    Delta,
+    DiagramIn,
+    Done,
+    ErrorFrame,
+    EventList,
+    Frame,
+    Health,
+    HintGiven,
+    HintOffered,
+    IntegrityIn,
+    InterviewerSaid,
+    ProblemList,
+    ProblemOut,
+    SessionOut,
+    StateOut,
+    TurnIn,
+    Withheld,
+)
+from interviewloop.api.parts import AppParts
+from interviewloop.events import Event, SessionId
+from interviewloop.session import (
+    ActionRefused,
+    BrowserTestRun,
+    HiddenTestsLockedError,
+    NoMoreHints,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api")
+
+
+def _parts(request: Request) -> AppParts:
+    parts: AppParts = request.app.state.parts
+    return parts
+
+
+def _state(parts: AppParts, sid: SessionId) -> StateOut:
+    state = parts.service.state(sid)
+    meta = parts.service.meta(sid)
+    return StateOut.of(state, parts.service.elapsed_ms(sid), meta.deadline_mode, meta.grace_seconds)
+
+
+def _sse(frame: Frame) -> str:
+    return f"event: {frame.type}\ndata: {frame.model_dump_json()}\n\n"
+
+
+@router.get("/health")
+def health() -> Health:
+    return Health()
+
+
+@router.get("/problems")
+def list_problems(request: Request) -> ProblemList:
+    parts = _parts(request)
+    return ProblemList(problems=[ProblemOut.of(p) for p in parts.problems.values()])
+
+
+@router.post("/sessions", status_code=201)
+def create_session(body: CreateSession, request: Request) -> SessionOut:
+    parts = _parts(request)
+    sid = parts.service.start(body.problem_id)
+    return SessionOut(
+        session_id=sid,
+        problem=ProblemOut.of(parts.problems[body.problem_id]),
+        state=_state(parts, sid),
+    )
+
+
+@router.get("/sessions/{session_id}")
+def get_session(session_id: str, request: Request) -> SessionOut:
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    state = _state(parts, sid)
+    problem = parts.problems[parts.service.meta(sid).problem_id]
+    return SessionOut(session_id=sid, problem=ProblemOut.of(problem), state=state)
+
+
+@router.get("/sessions/{session_id}/state")
+def get_state(session_id: str, request: Request) -> StateOut:
+    return _state(_parts(request), SessionId(session_id))
+
+
+@router.get("/sessions/{session_id}/events")
+def get_events(
+    session_id: str, request: Request, after: Annotated[int, Query(ge=0)] = 0
+) -> EventList:
+    return EventList(events=_parts(request).service.events(SessionId(session_id), after))
+
+
+@router.post("/sessions/{session_id}/code", status_code=201)
+def post_code(session_id: str, body: CodeIn, request: Request) -> Event:
+    return _parts(request).service.code_snapshot(SessionId(session_id), body.code, body.language)
+
+
+@router.post("/sessions/{session_id}/test-runs", status_code=201)
+def post_test_run(session_id: str, body: BrowserTestRun, request: Request) -> Event:
+    return _parts(request).service.test_run(SessionId(session_id), body)
+
+
+@router.post("/sessions/{session_id}/diagram", status_code=201)
+def post_diagram(session_id: str, body: DiagramIn, request: Request) -> Event:
+    return _parts(request).service.diagram(SessionId(session_id), body.scene)
+
+
+@router.post("/sessions/{session_id}/integrity", status_code=201)
+def post_integrity(session_id: str, body: IntegrityIn, request: Request) -> Event:
+    return _parts(request).service.integrity(
+        SessionId(session_id), body.signal, body.chars, body.duration_ms
+    )
+
+
+@router.post("/sessions/{session_id}/advance")
+def post_advance(session_id: str, body: AdvanceIn, request: Request) -> StateOut:
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    parts.service.advance(sid, body.from_stage)
+    return _state(parts, sid)
+
+
+@router.post("/sessions/{session_id}/end")
+def post_end(session_id: str, request: Request) -> StateOut:
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    parts.service.end(sid)
+    return _state(parts, sid)
+
+
+@router.get("/sessions/{session_id}/hidden-tests")
+def get_hidden_tests(session_id: str) -> None:
+    # Served after the test stage ends, in a later change.
+    raise HiddenTestsLockedError("Hidden tests are not available yet.")
+
+
+@router.post(
+    "/sessions/{session_id}/turn",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "Frames, see api.md"}},
+)
+async def post_turn(session_id: str, body: TurnIn, request: Request) -> StreamingResponse:
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    # Record the turn before streaming, so a refusal is an ordinary HTTP error.
+    accepted = await run_in_threadpool(parts.service.candidate_turn, sid, body.text)
+    return StreamingResponse(
+        _reply_stream(parts, sid, accepted),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+async def _reply_stream(parts: AppParts, sid: SessionId, accepted: Event) -> AsyncIterator[str]:
+    yield _sse(Accepted(event=accepted))
+    try:
+        state = await run_in_threadpool(parts.service.state, sid)
+        events = await run_in_threadpool(parts.service.events, sid)
+        meta = await run_in_threadpool(parts.service.meta, sid)
+        ctx = iv.TurnContext(
+            session_id=sid,
+            problem=parts.problems[meta.problem_id],
+            events=events,
+            state=state,
+            mode=parts.reply_mode,
+        )
+        async for part in parts.interviewer.reply(ctx):
+            frame = await _apply(parts, sid, part)
+            if frame is not None:
+                yield _sse(frame)
+    except ActionRefused as exc:
+        yield _sse(ErrorFrame(error=describe(exc)[1]))
+    except Exception as exc:
+        logger.error("interviewer failed session_id=%s type=%s", sid, type(exc).__name__)
+        yield _sse(
+            ErrorFrame(
+                error=describe(exc)[1].model_copy(
+                    update={
+                        "code": "interviewer_failed",
+                        "message": "The interviewer could not answer. Try again.",
+                    }
+                )
+            )
+        )
+    yield _sse(Done(state=await run_in_threadpool(_state, parts, sid)))
+
+
+async def _apply(parts: AppParts, sid: SessionId, part: iv.ReplyPart) -> Frame | None:
+    """Write what the interviewer asked for through the service, and return the frame."""
+    service = parts.service
+    if isinstance(part, iv.Delta):
+        return Delta(text=part.text) if parts.reply_mode == "streamed" else None
+    if isinstance(part, iv.Said):
+        said = await run_in_threadpool(service.interviewer_turn, sid, part.text)
+        return InterviewerSaid(event=said)
+    if isinstance(part, iv.Withheld):
+        line = await run_in_threadpool(service.interviewer_turn, sid, iv.FALLBACK_LINE)
+        return Withheld(event=line, reason=part.reason)
+    if isinstance(part, iv.GiveHint):
+        hint = await run_in_threadpool(service.give_hint, sid)
+        return None if isinstance(hint, NoMoreHints) else HintGiven(event=hint)
+    offer = await run_in_threadpool(service.offer_hint, sid)
+    return None if isinstance(offer, NoMoreHints) else HintOffered(event=offer)

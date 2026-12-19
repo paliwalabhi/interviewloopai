@@ -1,0 +1,288 @@
+# HTTP API
+
+The contract between the browser and the server. Code is in `src/interviewloop/main.py` and `src/interviewloop/api/`. A test checks that this page lists every route, every field of every model, every stream frame and every error code, so the page cannot drift from the code.
+
+Phase 2 runs on the owner's machine only. The API has no sign-in, so the server binds to `127.0.0.1`. Hosting waits for Phase 3.
+
+- Everything is under `/api`. Bodies are JSON. Times are milliseconds. `elapsed_ms` and every `at_ms` count from the start of the session on the server's clock, so the browser never needs its own clock for deadlines.
+- Request bodies reject unknown fields.
+- The response never holds the rubric, a hint before it is given, a stage goal, or a key.
+- A session id is a random 32 character string. Keep it in the page address.
+
+## Routes
+
+| Method | Path | Body | Success | Notes |
+|---|---|---|---|---|
+| `GET` | `/api/health` | | 200 `Health` | |
+| `GET` | `/api/problems` | | 200 `ProblemList` | What a candidate may see of each problem |
+| `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage at time 0 |
+| `GET` | `/api/sessions/{session_id}` | | 200 `SessionOut` | |
+| `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue stage change. Poll it for the timer |
+| `GET` | `/api/sessions/{session_id}/events` | | 200 `EventList` | Query `after` (default 0) returns events with a larger `seq` |
+| `POST` | `/api/sessions/{session_id}/turn` | `TurnIn` | 200 event stream | See "Reply stream" |
+| `POST` | `/api/sessions/{session_id}/code` | `CodeIn` | 201 `Event` | A code snapshot |
+| `POST` | `/api/sessions/{session_id}/test-runs` | `BrowserTestRun` | 201 `Event` | `provenance` is always `browser`. A hidden run before release gets 403 |
+| `POST` | `/api/sessions/{session_id}/diagram` | `DiagramIn` | 201 `Event` | The Excalidraw scene |
+| `POST` | `/api/sessions/{session_id}/integrity` | `IntegrityIn` | 201 `Event` | Paste and focus loss. Recorded and shown, never scored |
+| `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage cannot be advanced; end the interview |
+| `POST` | `/api/sessions/{session_id}/end` | | 200 `StateOut` | A repeat does nothing |
+| `GET` | `/api/sessions/{session_id}/hidden-tests` | | 403 | Always 403 for now. A later change serves the hidden tests once the test stage has ended |
+
+There is no hint route. The interviewer offers hints in the reply stream, and the candidate asks for one in a turn.
+
+## Errors
+
+Every error has this body, with an HTTP status that goes with the code. No error holds a stack trace, a file path, the request text or a key.
+
+```json
+{"error": {"code": "session_closed", "message": "The interview is over."}}
+```
+
+| Code | Status | When |
+|---|---|---|
+| `unknown_session` | 404 | No session has this id |
+| `unknown_problem` | 404 | No problem has this id |
+| `session_closed` | 409 | The interview is over, so nothing more can be written |
+| `hidden_tests_locked` | 403 | Hidden tests were asked for or reported before their stage has ended |
+| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot, advancing the last stage. Nothing was written |
+| `invalid_request` | 422 | The body does not fit the model. The message lists field paths and reasons only |
+| `not_found` | 404 | No such route |
+| `method_not_allowed` | 405 | The route does not take that method |
+| `http_error` | 4xx | Any other HTTP level refusal |
+| `interviewer_failed` | in a stream | The interviewer could not answer. The candidate's turn is kept. See "Reply stream" |
+| `internal` | 500 | An unexpected error. The message is always the same |
+
+## Reply stream
+
+`POST /api/sessions/{session_id}/turn` records the candidate's turn, then answers with `text/event-stream`. A refused turn is an ordinary HTTP error before the stream starts. The stream ends after the `done` frame. Each frame is one server-sent event. The event name is the frame's `type`, and the data is the frame as JSON.
+
+```text
+event: accepted
+data: {"type": "accepted", "event": {"seq": 7, "event": {"kind": "turn", "at_ms": 61000, "speaker": "candidate", "text": "..."}}}
+
+event: interviewer
+data: {"type": "interviewer", "event": {"seq": 8, "event": {...}}}
+
+event: done
+data: {"type": "done", "state": {...}}
+```
+
+The server setting `INTERVIEWLOOP_REPLY_MODE` decides how the reply arrives.
+- `checked`: the whole reply is checked, then sent. There are no `delta` frames. Draw a typing effect in the browser if you want one.
+- `streamed`: `delta` frames arrive as the text is written, then one `interviewer` frame holds the recorded reply. Replace the deltas with it.
+
+Order: `accepted`, then any `delta`, `interviewer`, `hint_offered`, `hint` or `withheld` frames, then `done`. An `error` frame, if any, comes just before `done`. A `hint` or `hint_offered` frame may come with or without an `interviewer` frame.
+
+| Frame | When |
+|---|---|
+| `accepted` | First. The candidate's turn is in the log |
+| `delta` | `streamed` mode only. A piece of the reply |
+| `interviewer` | The interviewer's reply is in the log |
+| `hint_offered` | The interviewer asked "Would you like a hint?". No hint is given yet. The candidate's next turn answers it |
+| `hint` | The next hint from the problem file is in the log, word for word |
+| `withheld` | The reply was not allowed. The fixed line is in the log instead. `reason` is a short code |
+| `error` | The interviewer failed. The turn is kept. Offer a retry by sending another turn |
+| `done` | Last. Carries the state after the turn, which may include a new stage |
+
+## Models
+
+Fields marked optional can be left out of a request or can be `null` in a response.
+
+#### `CreateSession`
+
+| Field | Type |
+|---|---|
+| `problem_id` | string, one of `ProblemOut.id` |
+
+#### `TurnIn`
+
+| Field | Type |
+|---|---|
+| `text` | string, 1 to 20,000 characters after trimming |
+
+#### `CodeIn`
+
+| Field | Type |
+|---|---|
+| `code` | string, at most 100,000 characters |
+| `language` | string, optional, default `python` |
+
+#### `BrowserTestRun`
+
+| Field | Type |
+|---|---|
+| `suite` | `visible` or `hidden` |
+| `code_seq` | integer, the `seq` of a code snapshot of this session |
+| `passed` | integer, 0 or more |
+| `failed` | integer, 0 or more |
+| `failures` | list of strings, at most 200 of at most 500 characters. Optional |
+
+#### `DiagramIn`
+
+| Field | Type |
+|---|---|
+| `scene` | object, the Excalidraw scene as JSON, at most 1 MB |
+
+#### `IntegrityIn`
+
+| Field | Type |
+|---|---|
+| `signal` | `paste` or `focus_loss` |
+| `chars` | integer, optional. For a paste, its length. The text is never sent |
+| `duration_ms` | integer, optional. For a focus loss |
+
+#### `AdvanceIn`
+
+| Field | Type |
+|---|---|
+| `from_stage` | string, the stage the browser believes the session is in |
+
+#### `StageOut`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `name` | string |
+| `minutes` | integer |
+
+#### `ProblemOut`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `title` | string |
+| `interview_type` | `coding` or `design` |
+| `statement` | string |
+| `stages` | list of `StageOut`, in order |
+
+#### `StateOut`
+
+| Field | Type |
+|---|---|
+| `stage` | string, or `null` after the end |
+| `stage_ends_ms` | integer, or `null` after the end |
+| `session_ends_ms` | integer, when the interview ends if every later stage runs its full time, or `null` |
+| `elapsed_ms` | integer, now on the server's clock. The time left in a stage is `stage_ends_ms - elapsed_ms` |
+| `overrun_warning` | boolean, past the deadline in `grace` or `warn` mode. Show a warning |
+| `hints_given` | integer, 0 to 3 |
+| `hint_offer_open` | boolean, an offer waits for the candidate's answer |
+| `hidden_tests_released` | boolean |
+| `ended` | boolean |
+| `deadline_mode` | `auto`, `grace` or `warn` |
+| `grace_seconds` | integer |
+
+#### `ProblemList`
+
+| Field | Type |
+|---|---|
+| `problems` | list of `ProblemOut` |
+
+#### `SessionOut`
+
+| Field | Type |
+|---|---|
+| `session_id` | string |
+| `problem` | `ProblemOut` |
+| `state` | `StateOut` |
+
+#### `EventList`
+
+| Field | Type |
+|---|---|
+| `events` | list of `Event`, in `seq` order |
+
+`Event` is `{"seq": integer, "event": {...}}`. The inner object has a `kind` and the fields listed in [event-log.md](event-log.md).
+
+#### `Health`
+
+| Field | Type |
+|---|---|
+| `status` | `ok` |
+
+#### `ErrorDetail`
+
+| Field | Type |
+|---|---|
+| `code` | string, one of the codes above |
+| `message` | string |
+
+#### `ErrorBody`
+
+| Field | Type |
+|---|---|
+| `error` | `ErrorDetail` |
+
+### Frames
+
+#### `Accepted`
+
+| Field | Type |
+|---|---|
+| `type` | `accepted` |
+| `event` | `Event`, the candidate's turn |
+
+#### `Delta`
+
+| Field | Type |
+|---|---|
+| `type` | `delta` |
+| `text` | string |
+
+#### `InterviewerSaid`
+
+| Field | Type |
+|---|---|
+| `type` | `interviewer` |
+| `event` | `Event`, the interviewer's turn |
+
+#### `HintOffered`
+
+| Field | Type |
+|---|---|
+| `type` | `hint_offered` |
+| `event` | `Event`, a `probe` with topic `hint_offer` |
+
+#### `HintGiven`
+
+| Field | Type |
+|---|---|
+| `type` | `hint` |
+| `event` | `Event`, a `hint` |
+
+#### `Withheld`
+
+| Field | Type |
+|---|---|
+| `type` | `withheld` |
+| `event` | `Event`, the fixed line as an interviewer turn |
+| `reason` | string |
+
+#### `ErrorFrame`
+
+| Field | Type |
+|---|---|
+| `type` | `error` |
+| `error` | `ErrorDetail` |
+
+#### `Done`
+
+| Field | Type |
+|---|---|
+| `type` | `done` |
+| `state` | `StateOut` |
+
+## Settings that change what the browser sees
+
+Set in the server's environment, listed in `.env.example`.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `INTERVIEWLOOP_DEADLINE_MODE` | `auto` | `auto` moves on at the deadline. `grace` warns, then moves on after `INTERVIEWLOOP_GRACE_SECONDS`. `warn` only warns |
+| `INTERVIEWLOOP_GRACE_SECONDS` | 60 | |
+| `INTERVIEWLOOP_REPLY_MODE` | `checked` | `checked` or `streamed`, see "Reply stream" |
+| `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` | 3 | Time without new code or a candidate turn before the interviewer may offer a hint |
+| `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` | 6 | Time stuck before the interviewer offers a hint itself. 0 turns it off |
+
+## Changing the contract
+
+Change this page first, in the server pull request, then the web side uses it. A route, a field or a code that is not on this page fails `tests/api/test_api_docs.py`.

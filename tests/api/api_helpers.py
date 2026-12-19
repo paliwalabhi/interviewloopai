@@ -1,0 +1,59 @@
+"""Shared pieces for the API tests."""
+
+import json
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from interviewloop.api.interviewer import Interviewer, ReplyPart, ScriptedInterviewer
+from interviewloop.api.parts import AppParts
+from interviewloop.content_format import load_pair
+from interviewloop.events import EventStore
+from interviewloop.main import create_app
+from interviewloop.session import FakeClock, SessionService
+from interviewloop.settings import ReplyMode
+
+ROOT = Path(__file__).parents[2]
+START_MS = 1_800_000_000_000
+PROBLEMS = {
+    p: load_pair(ROOT / "content" / "problems" / p)[0] for p in ("token-budget", "shared-case")
+}
+
+
+class Rig:
+    def __init__(
+        self,
+        tmp_path: Path,
+        script: Sequence[str | Sequence[ReplyPart]] = (),
+        mode: ReplyMode = "checked",
+        interviewer: Interviewer | None = None,
+    ) -> None:
+        self.store = EventStore(tmp_path / "events.db")
+        self.clock = FakeClock(START_MS)
+        self.service = SessionService(self.store, self.clock, PROBLEMS)
+        parts = AppParts(
+            service=self.service,
+            problems=PROBLEMS,
+            interviewer=interviewer or ScriptedInterviewer(script),
+            reply_mode=mode,
+        )
+        self.app = create_app(parts)
+        self.client = TestClient(self.app, raise_server_exceptions=False)
+
+    def start(self, problem_id: str = "shared-case") -> str:
+        response = self.client.post("/api/sessions", json={"problem_id": problem_id})
+        assert response.status_code == 201, response.text
+        return str(response.json()["session_id"])
+
+
+def frames(body: str) -> list[dict[str, Any]]:
+    """Parse a server-sent event stream into frames, checking the event name equals the type."""
+    out: list[dict[str, Any]] = []
+    for block in body.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        frame = json.loads(lines["data"])
+        assert lines["event"] == frame["type"]
+        out.append(frame)
+    return out
