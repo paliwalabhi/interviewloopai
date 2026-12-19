@@ -337,13 +337,13 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q12b: Diagram board
 
-- [ ] Depends on: Q8, Q12a
-- [ ] Edits: `web/src/board/`, `docs/web.md`. Also `web/src/api/client.ts` (the diagram call), `web/src/app/SessionPage.tsx`, `web/src/styles.css`, `web/src/vite-env.d.ts`, `web/vite.config.ts` (the font copy), `web/package.json`, `web/package-lock.json`, `web/e2e/`, `CHANGELOG.md` and this plan
-- [ ] Builds: Excalidraw, saved as `diagram` events when the drawing changes and stops for 3 seconds
-- [ ] Result: a candidate draws the design and the log holds the scene
-- [ ] Unit: the save is debounced; an unchanged scene writes no event; a scene over 1 MB is refused with a message
-- [ ] Live: draw the shared-case design in Chromium. The saved event, run through the Q12a function, gives the expected parts and connections
-- [ ] Perf: a 200 element drawing stays responsive and saves in under 500 ms. Fail above that
+- [x] Depends on: Q8, Q12a
+- [x] Edits: `web/src/board/`, `docs/web.md`. Also `web/src/api/client.ts` (the diagram call), `web/src/app/SessionPage.tsx`, `web/src/styles.css`, `web/src/vite-env.d.ts`, `web/vite.config.ts` (the font copy), `web/package.json`, `web/package-lock.json`, `web/e2e/`, `CHANGELOG.md` and this plan
+- [x] Builds: Excalidraw, saved as `diagram` events when the drawing changes and stops for 3 seconds
+- [x] Result: a candidate draws the design and the log holds the scene. In CI (#114, Chromium) three labelled boxes and two arrows drawn with the mouse are saved as a `diagram` event, a reload opens on them, and the board is read-only after the end (`web/e2e/board.spec.ts`)
+- [x] Unit: the save is debounced; an unchanged scene writes no event; a scene over 1 MB is refused with a message. `web/src/board/saver.test.ts` (9 tests, including that changes which touch no element neither save nor hold back a save) and `scene.test.ts` (5)
+- [x] Live: draw the shared-case design in Chromium. The saved event, run through the Q12a function, gives the expected parts and connections. In CI (#114) `diagram_parts` read the saved scene as the parts Agent app, Case service and Case store and the arrows Agent app to Case service and Case service to Case store
+- [x] Perf: a 200 element drawing stays responsive and saves in under 500 ms. Fail above that. Measured in CI's Chromium (#114): with 200 elements on the board, drawing one more box took 393 ms and the save took 11 ms. Not yet measured on the owner's machine
 
 ### Q13a: Evaluation job, stored evaluations and scorecard routes
 
