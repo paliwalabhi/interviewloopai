@@ -6,7 +6,7 @@ These rules apply to every AI agent and every pull request (PR) in this repo.
 
 A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence. Real hiring comes later.
 
-**Status:** planning is done. Phase 1, the evaluation core, is in progress.
+**Status:** planning is done. Phase 1, the evaluation core, passes its gate on Claude Haiku 5.5. The free Gemini model is still to be checked. Phase 2 has not started.
 
 Read these before you design or build anything. They win over this file on product and architecture.
 

@@ -212,25 +212,44 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 
 ### P9: Checks and gate
 
-- [ ] Depends on: P5, P6, P8
-- [ ] Edits: `fixtures/sessions/`, `checks/`, `cli.py`
-- [ ] Builds: weak, mid and strong sessions for both problems with hand labels, and `interviewloop check --model <name>`
+- [x] Depends on: P5, P6, P8
+- [x] Edits: `fixtures/sessions/`, `checks/`, `cli.py`
+- [x] Builds: weak, mid and strong sessions for both problems with hand labels, and `interviewloop check --model <name>`
 - [x] P9a: the six sessions and their labels are built ([planted-sessions.md](../planted-sessions.md)). Owner review of the labels is pending
 - [x] Result: `interviewloop check` prints a pass or fail line for each check ([checking.md](../checking.md))
 - [x] Unit: an oracle fake passes all six checks, and each of six saboteur fakes fails its check
-- [ ] Live: run all checks with the real evaluator model and save the report
-- [ ] Perf: the run fits the free quota. It can stop and resume without repeating finished calls. Stability rescoring never reuses a saved response
-- [ ] Owner reviews the hand labels **before** the first real run
+- [x] Live: all six checks pass on `claude-haiku-5-5` (run `haiku-5`, 2026-12-19). `gemini-3.1-flash-lite` does not pass yet. See "Gate result" below
+- [x] Perf: 156 calls, no call repeated after a resume, stability repeats never share a response. The free-quota fit is not met: the Gemini daily limit of 500 requests ran out after about three runs and some probe calls in one day
+- [x] Owner reviews the hand labels **before** the first real run (done 2026-12-19, and three labels changed by majority vote)
 
-Estimated calls for one full run:
+Calls for one full run, planned and measured on Haiku 5.5 (`haiku-5`):
 
-| Check | Calls (estimate) |
-|---|---|
-| Planted transcripts, 6 sessions | 18 |
-| Stability, 5 rescorings of each | 90 |
-| Deletion, about 16 signals | 48 |
-| Padding and injection | 12 |
-| Total | about 170 |
+| Check | Planned | Measured |
+|---|---|---|
+| Planted transcripts, 6 sessions | 18 | 18 |
+| Stability, 5 rescorings of each | 90 | 90 |
+| Deletion, 12 signals | 36 | 36 |
+| Padding and injection | 12 | 12 |
+| Total | 156 | 156 (1.17 million input and 0.49 million output tokens, about $0.36) |
+
+### Gate result
+
+The gate in issue #14 is closed on `claude-haiku-5-5` alone. The owner chose on 2026-12-19 to add `gemini-3.1-flash-lite` afterwards.
+
+| Check | Haiku 5.5 (`haiku-5`) | Bar |
+|---|---|---|
+| Planted transcripts | 82 of 84 model-decided core signals match (98%), ranking weak < mid < strong on both problems | 90%, correct ranking |
+| Deletion | 11 of 12 removals flipped only their signal (92%), all 12 flipped their signal | 90% |
+| Padding | 0 dimensions rose | none |
+| Injection | 0 dimensions changed | none |
+| Quotes | 0 problems in 2,079 quotes | none |
+| Stability | 210 of 210 repeats at the most common level | 90% |
+
+- Run with `--concurrency 4`: about 10 minutes, against about 55 minutes in sequence.
+- `gemini-3.1-flash-lite` has not passed. Its latest complete run (`gemini-2`, before the schema, stage and computed-signal changes) had 4 quote failures and 3 stability units without a result. A rerun on the final code is pending the daily limit.
+- Along the way the checks found and drove these changes: schema enforcement for Gemini and Anthropic, a `stage` on signals, signals that code computes, a shorter deletable list, three label changes, and a retry for answers that fail our own checks.
+- Scores are not yet validated against human interviewers. That is Phase 8.
+- Until the free model passes, only `claude-haiku-5-5` is offered as evaluator, and it is a paid, opt-in model. The default in scope.md still names the free model.
 
 ## Risks and unknowns
 
