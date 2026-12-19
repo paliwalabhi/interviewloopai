@@ -125,7 +125,17 @@ async def evaluate(
             try:
                 completion = await provider.complete_json(request, schema)
             except InvalidModelOutput as exc:
-                return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
+                # The answer did not fit the schema, for example "present" with no quote. The
+                # model gets one more try, as it does for an answer that fails our other checks.
+                problems = [f"the model's answer was not valid: {m}" for m in exc.errors] or [
+                    "the model's answer was not valid"
+                ]
+                findings = None
+                logger.warning(
+                    "self-check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
+                )
+                message = _retry_message(first_message, problems)
+                continue
             except ProviderError as exc:
                 return failed(run, [f"model call failed: {type(exc).__name__}"])
             tokens_in += completion.usage.input_tokens
