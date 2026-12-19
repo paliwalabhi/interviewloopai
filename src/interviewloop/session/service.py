@@ -1,0 +1,363 @@
+"""The session service. It is the only code that appends to the event log.
+
+Every action first lets any overdue stage change happen, then checks the action against the
+state rebuilt from the log. A refused action writes nothing.
+"""
+
+import json
+import logging
+import threading
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from interviewloop.content_format import Problem
+from interviewloop.events import (
+    CodeSnapshot,
+    Diagram,
+    Event,
+    EventStore,
+    Hint,
+    IntegritySignal,
+    NewEvent,
+    PhaseEntered,
+    PhaseReason,
+    Probe,
+    SessionEnded,
+    SessionId,
+    SessionMeta,
+    StatedNumber,
+    TestRun,
+    Turn,
+)
+from interviewloop.session.clock import Clock
+from interviewloop.session.state import (
+    HINT_OFFER_TEXT,
+    HINT_OFFER_TOPIC,
+    DeadlinePolicy,
+    SessionState,
+    next_stage_id,
+    state_from_events,
+)
+
+logger = logging.getLogger(__name__)
+
+_Make = Callable[[int], NewEvent]
+_Check = Callable[[list[Event], SessionState], None]
+
+MAX_TURN_CHARS = 20_000
+MAX_CODE_CHARS = 100_000
+MAX_SCENE_BYTES = 1_000_000
+MAX_FAILURES = 200
+MAX_FAILURE_CHARS = 500
+
+
+class ActionRefused(ValueError):
+    """The action is not allowed now. Nothing was written."""
+
+
+class SessionClosedError(ActionRefused):
+    """The interview is over."""
+
+
+class UnknownProblemError(LookupError):
+    """No problem has this id."""
+
+
+class HiddenTestsLockedError(ActionRefused):
+    """Hidden tests may be reported only after their stage has ended."""
+
+
+@dataclass(frozen=True)
+class NoMoreHints:
+    """The hint ladder has no step left."""
+
+
+class BrowserTestRun(BaseModel):
+    """A test result the browser reports. The service marks it ``provenance = browser``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    suite: Literal["visible", "hidden"]
+    code_seq: int = Field(ge=1)
+    passed: int = Field(ge=0)
+    failed: int = Field(ge=0)
+    failures: list[str] = Field(default_factory=list)
+
+
+class SessionService:
+    def __init__(
+        self,
+        store: EventStore,
+        clock: Clock,
+        problems: Mapping[str, Problem],
+        policy: DeadlinePolicy | None = None,
+    ) -> None:
+        self._store = store
+        self._clock = clock
+        self._problems = problems
+        self._policy = policy or DeadlinePolicy()
+        self._locks: dict[SessionId, threading.RLock] = {}
+        self._metas: dict[SessionId, SessionMeta] = {}
+        self._registry = threading.Lock()
+
+    # -- reading ---------------------------------------------------------------------------
+
+    def state(self, sid: SessionId) -> SessionState:
+        """The state now, after any overdue stage change."""
+        with self._lock(sid):
+            return self._tick(sid)
+
+    def tick(self, sid: SessionId) -> SessionState:
+        return self.state(sid)
+
+    def events(self, sid: SessionId) -> list[Event]:
+        return self._store.read(sid)
+
+    # -- starting and ending ---------------------------------------------------------------
+
+    def start(self, problem_id: str) -> SessionId:
+        problem = self._problems.get(problem_id)
+        if problem is None:
+            raise UnknownProblemError(problem_id)
+        now = self._clock.now_ms()
+        meta = SessionMeta(
+            problem_id=problem.id,
+            interview_type=problem.interview_type,
+            started_at=datetime.fromtimestamp(now / 1000, tz=UTC),
+            deadline_mode=self._policy.mode,
+            grace_seconds=self._policy.grace_ms // 1000,
+        )
+        sid = self._store.create_session(meta)
+        self._store.append(sid, PhaseEntered(at_ms=0, phase=problem.stages[0].id, reason="start"))
+        logger.info("started session session_id=%s problem=%s", sid, problem.id)
+        return sid
+
+    def end(self, sid: SessionId) -> SessionState:
+        """End the interview. A second call changes nothing."""
+        with self._lock(sid):
+            state = self._tick(sid)
+            if not state.ended:
+                self._append(sid, lambda at: SessionEnded(at_ms=at, reason="candidate"))
+            return self._state_now(sid)
+
+    def advance(self, sid: SessionId, from_stage: str) -> SessionState:
+        """Move to the next stage, if the session is still in ``from_stage``.
+
+        A repeat of the same request finds the session already moved on and does nothing.
+        """
+        with self._lock(sid):
+            state = self._tick(sid)
+            if state.ended or state.stage != from_stage:
+                return state
+            problem = self._problem(sid)
+            target = next_stage_id(problem, from_stage)
+            if target is None:
+                raise ActionRefused("this is the last stage; end the interview instead")
+            self._append(sid, _enter(target, "candidate"))
+            return self._state_now(sid)
+
+    # -- what the candidate does -----------------------------------------------------------
+
+    def candidate_turn(self, sid: SessionId, text: str) -> Event:
+        text = _check_text(text, MAX_TURN_CHARS, "turn")
+        return self._write(sid, lambda at: Turn(at_ms=at, speaker="candidate", text=text))
+
+    def code_snapshot(self, sid: SessionId, code: str, language: str = "python") -> Event:
+        if len(code) > MAX_CODE_CHARS:
+            raise ActionRefused(f"code is longer than {MAX_CODE_CHARS} characters")
+        return self._write(sid, lambda at: CodeSnapshot(at_ms=at, language=language, code=code))
+
+    def test_run(self, sid: SessionId, run: BrowserTestRun) -> Event:
+        if len(run.failures) > MAX_FAILURES or any(
+            len(f) > MAX_FAILURE_CHARS for f in run.failures
+        ):
+            raise ActionRefused("too many or too long failure messages")
+
+        def check(events: list[Event], state: SessionState) -> None:
+            snapshot = next(
+                (e for e in events if e.seq == run.code_seq and isinstance(e.event, CodeSnapshot)),
+                None,
+            )
+            if snapshot is None:
+                raise ActionRefused("code_seq is not a code snapshot of this session")
+            if run.suite == "hidden" and not state.hidden_tests_released:
+                raise HiddenTestsLockedError("hidden tests are not released yet")
+
+        return self._write(
+            sid,
+            lambda at: TestRun(
+                at_ms=at,
+                suite=run.suite,
+                code_seq=run.code_seq,
+                passed=run.passed,
+                failed=run.failed,
+                failures=run.failures,
+                provenance="browser",
+            ),
+            check,
+        )
+
+    def diagram(self, sid: SessionId, scene: dict[str, JsonValue]) -> Event:
+        if len(json.dumps(scene).encode()) > MAX_SCENE_BYTES:
+            raise ActionRefused("the drawing is larger than 1 MB")
+        return self._write(sid, lambda at: Diagram(at_ms=at, scene=scene))
+
+    def integrity(
+        self,
+        sid: SessionId,
+        signal: Literal["paste", "focus_loss"],
+        chars: int | None = None,
+        duration_ms: int | None = None,
+    ) -> Event:
+        return self._write(
+            sid,
+            lambda at: IntegritySignal(
+                at_ms=at, signal=signal, chars=chars, duration_ms=duration_ms
+            ),
+        )
+
+    # -- what the interviewer does ---------------------------------------------------------
+
+    def interviewer_turn(self, sid: SessionId, text: str) -> Event:
+        text = _check_text(text, MAX_TURN_CHARS, "turn")
+        return self._write(sid, lambda at: Turn(at_ms=at, speaker="interviewer", text=text))
+
+    def stated_number(self, sid: SessionId, label: str, value: float, unit: str) -> Event:
+        return self._write(
+            sid, lambda at: StatedNumber(at_ms=at, label=label, value=value, unit=unit)
+        )
+
+    def offer_hint(self, sid: SessionId) -> Event | NoMoreHints:
+        """Record the offer of a hint. No hint is given until the candidate accepts."""
+        with self._lock(sid):
+            state = self._tick(sid)
+            _require_open(state)
+            if state.hint_offer_open:
+                raise ActionRefused("a hint is already on offer")
+            if self._next_hint(sid, state) is None:
+                return NoMoreHints()
+            return self._append(
+                sid, lambda at: Probe(at_ms=at, topic=HINT_OFFER_TOPIC, text=HINT_OFFER_TEXT)
+            )
+
+    def give_hint(self, sid: SessionId) -> Event | NoMoreHints:
+        """Record the next step of the hint ladder, word for word from the problem file."""
+        with self._lock(sid):
+            state = self._tick(sid)
+            _require_open(state)
+            step = self._next_hint(sid, state)
+            if step is None:
+                return NoMoreHints()
+            level, text = step
+            return self._append(sid, lambda at: Hint(at_ms=at, level=level, text=text))
+
+    # -- inside ----------------------------------------------------------------------------
+
+    def _lock(self, sid: SessionId) -> threading.RLock:
+        with self._registry:
+            return self._locks.setdefault(sid, threading.RLock())
+
+    def _meta(self, sid: SessionId) -> SessionMeta:
+        """A session's metadata never changes, so it is read once."""
+        meta = self._metas.get(sid)
+        if meta is None:
+            meta = self._metas[sid] = self._store.get_meta(sid)
+        return meta
+
+    def _problem(self, sid: SessionId) -> Problem:
+        meta = self._meta(sid)
+        problem = self._problems.get(meta.problem_id)
+        if problem is None:
+            raise UnknownProblemError(meta.problem_id)
+        return problem
+
+    def _next_hint(self, sid: SessionId, state: SessionState) -> tuple[int, str] | None:
+        level = state.hints_given + 1
+        for step in self._problem(sid).hints:
+            if step.level == level:
+                return step.level, step.text
+        return None
+
+    def _now(self, sid: SessionId, events: list[Event]) -> int:
+        """Milliseconds since the session began, never earlier than the last event."""
+        started = int(self._meta(sid).started_at.timestamp() * 1000)
+        last = events[-1].event.at_ms if events else 0
+        return max(self._clock.now_ms() - started, last)
+
+    def _state_now(self, sid: SessionId) -> SessionState:
+        events = self._store.read(sid)
+        return state_from_events(
+            events, self._problem(sid), self._policy_for(sid), self._now(sid, events)
+        )
+
+    def _policy_for(self, sid: SessionId) -> DeadlinePolicy:
+        meta = self._meta(sid)
+        return DeadlinePolicy(mode=meta.deadline_mode, grace_ms=meta.grace_seconds * 1000)
+
+    def _tick(self, sid: SessionId) -> SessionState:
+        """Make every overdue stage change, each at its own deadline, then return the state."""
+        problem = self._problem(sid)
+        for _ in range(len(problem.stages) + 1):
+            state = self._state_now(sid)
+            due = state.due
+            if due is None or state.stage is None:
+                return state
+            if due.kind == "next_stage":
+                target = next_stage_id(problem, state.stage)
+                if target is None:  # pragma: no cover - a due next_stage always has a target
+                    return state
+                self._append(sid, _enter(target, "timer"), at_ms=due.at_ms)
+            else:
+                self._append(
+                    sid, lambda at: SessionEnded(at_ms=at, reason="timer"), at_ms=due.at_ms
+                )
+        return self._state_now(sid)  # pragma: no cover - the loop ends before this
+
+    def _append(
+        self,
+        sid: SessionId,
+        make: _Make,
+        at_ms: int | None = None,
+    ) -> Event:
+        events = self._store.read(sid)
+        last = events[-1].event.at_ms if events else 0
+        at = max(at_ms if at_ms is not None else self._now(sid, events), last)
+        return self._store.append(sid, make(at))
+
+    def _write(
+        self,
+        sid: SessionId,
+        make: _Make,
+        check: _Check | None = None,
+    ) -> Event:
+        with self._lock(sid):
+            state = self._tick(sid)
+            _require_open(state)
+            if check is not None:
+                check(self._store.read(sid), state)
+            return self._append(sid, make)
+
+
+def _enter(stage: str, reason: PhaseReason) -> _Make:
+    def make(at: int) -> NewEvent:
+        return PhaseEntered(at_ms=at, phase=stage, reason=reason)
+
+    return make
+
+
+def _require_open(state: SessionState) -> None:
+    if state.ended:
+        raise SessionClosedError("the interview is over")
+
+
+def _check_text(text: str, limit: int, what: str) -> str:
+    text = text.strip()
+    if not text:
+        raise ActionRefused(f"a {what} cannot be empty")
+    if len(text) > limit:
+        raise ActionRefused(f"a {what} is longer than {limit} characters")
+    return text

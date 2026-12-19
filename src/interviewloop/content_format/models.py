@@ -53,6 +53,15 @@ class Problem(_Strict):
     stages: tuple[Stage, ...] = Field(min_length=1)
     hints: tuple[HintStep, ...] = ()
     reference_ranges: tuple[ReferenceRange, ...] = ()
+    hidden_tests_stage: Identifier | None = None
+
+    @model_validator(mode="after")
+    def _hidden_tests_stage_exists(self) -> Self:
+        if self.hidden_tests_stage is not None and self.hidden_tests_stage not in {
+            s.id for s in self.stages
+        }:
+            raise ValueError(f"hidden_tests_stage '{self.hidden_tests_stage}' is not a stage id")
+        return self
 
     @field_validator("stages")
     @classmethod

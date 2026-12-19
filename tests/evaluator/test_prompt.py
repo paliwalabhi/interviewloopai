@@ -9,7 +9,7 @@ from interviewloop.evaluator.prompt import (
     prompt_hash,
     render_event,
 )
-from interviewloop.events import Event, Turn
+from interviewloop.events import Event, SessionEnded, Turn
 
 FIX = load_fixture()
 
@@ -70,3 +70,8 @@ def test_prompt_hash_ignores_the_transcript_and_follows_the_rubric_version() -> 
     assert prompt_hash(FIX.rubric) == same
     newer = Rubric.model_validate({**FIX.rubric.model_dump(), "version": "2"})
     assert prompt_hash(newer) != same
+
+
+def test_the_end_of_the_session_is_a_system_block() -> None:
+    block = render_event(Event(seq=9, event=SessionEnded(at_ms=5, reason="timer")))
+    assert block == '<event seq="9" by="system" kind="session_ended">timer</event>'

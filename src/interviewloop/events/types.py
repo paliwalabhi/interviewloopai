@@ -14,6 +14,9 @@ SessionId = NewType("SessionId", str)
 
 Speaker = Literal["candidate", "interviewer"]
 Provenance = Literal["browser", "imported"]
+PhaseReason = Literal["start", "timer", "candidate"]
+EndReason = Literal["timer", "candidate"]
+DeadlineMode = Literal["auto", "grace", "warn"]
 
 
 class _Body(BaseModel):
@@ -65,6 +68,14 @@ class Hint(_Body):
 class PhaseEntered(_Body):
     kind: Literal["phase_entered"] = "phase_entered"
     phase: str
+    reason: PhaseReason | None = None
+
+
+class SessionEnded(_Body):
+    """The interview is over. Nothing is written after this event."""
+
+    kind: Literal["session_ended"] = "session_ended"
+    reason: EndReason
 
 
 class Probe(_Body):
@@ -96,6 +107,7 @@ NewEvent = Annotated[
     | Diagram
     | Hint
     | PhaseEntered
+    | SessionEnded
     | Probe
     | StatedNumber
     | IntegritySignal,
@@ -118,3 +130,5 @@ class SessionMeta(BaseModel):
     problem_id: str
     interview_type: Literal["coding", "design"]
     started_at: datetime
+    deadline_mode: DeadlineMode = "auto"
+    grace_seconds: int = Field(default=60, ge=0)

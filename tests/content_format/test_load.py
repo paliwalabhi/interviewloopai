@@ -203,3 +203,24 @@ def test_a_signal_stage_must_be_a_stage_of_the_problem(tmp_path: Path) -> None:
     )
     with pytest.raises(ContentError, match="stage 'nowhere' is not a stage"):
         load_pair(root)
+
+
+def test_hidden_tests_stage_must_be_a_stage_id(tmp_path: Path) -> None:
+    text = (SAMPLE / "problem.toml").read_text()
+    first = text.index("[[stages]]")
+    path = copy_sample(
+        tmp_path, problem=text[:first] + 'hidden_tests_stage = "nowhere"\n' + text[first:]
+    )
+    with pytest.raises(ContentError, match="hidden_tests_stage"):
+        load_problem(path / "problem.toml")
+
+
+def test_hidden_tests_stage_is_optional_and_accepts_a_stage(tmp_path: Path) -> None:
+    assert load_problem(copy_sample(tmp_path) / "problem.toml").hidden_tests_stage is None
+    text = (SAMPLE / "problem.toml").read_text()
+    stage = load_problem(SAMPLE / "problem.toml").stages[0].id
+    first = text.index("[[stages]]")
+    path = copy_sample(
+        tmp_path, problem=text[:first] + f'hidden_tests_stage = "{stage}"\n' + text[first:]
+    )
+    assert load_problem(path / "problem.toml").hidden_tests_stage == stage

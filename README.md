@@ -2,7 +2,7 @@
 
 A system for simulating tech interviews, with the long-term goal of supporting real hiring interviews.
 
-Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). Phase 1 has started: the Python project setup, the [event log](docs/event-log.md), the [content format](docs/content-format.md) and the [scoring rules](docs/scoring.md), the [model layer](docs/models.md), the [evaluator command line](docs/cli.md), the [evaluator checks](docs/checking.md) the first coding and design problems and six planted test sessions are in. The Phase 1 gate is closed on Claude Haiku 5.5, which passes all six evaluator checks. The free Gemini model has not passed yet. There is no user-facing feature yet.
+Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). Phase 1 has started: the Python project setup, the [event log](docs/event-log.md), the [content format](docs/content-format.md) and the [scoring rules](docs/scoring.md), the [model layer](docs/models.md), the [evaluator command line](docs/cli.md), the [evaluator checks](docs/checking.md), the [session state and service](docs/session.md) (Phase 2 has started), the first coding and design problems and six planted test sessions are in. The Phase 1 gate is closed on Claude Haiku 5.5, which passes all six evaluator checks. The free Gemini model has not passed yet. There is no user-facing feature yet.
 
 ## Development
 
