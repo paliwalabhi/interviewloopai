@@ -350,10 +350,10 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Depends on: Q7b, D9
 - [x] Edits: `api/`, `evaluator/store.py` and `evaluator/job.py` (new), `server.py`, `cli.py`, `evaluations` and `score_disputes` tables, `docs/api.md`, `docs/cli.md`, `tests/api/`
 - [x] Builds: a background evaluation on session end, a status route the browser polls, a route that returns a scorecard (levels, "why not higher", unscored strengths, confidence, caps, the integrity signals, and the label "not yet validated against human interviewers"), a rescore route that takes a model, and a route that stores a "this score is wrong" reason
-- [ ] Result: a finished session has a stored evaluation that a client can read
+- [x] Result: a finished session has a stored evaluation that a client can read
 - [x] Unit (`tests/api/test_scoring_routes.py`): a failed evaluation reads as failed and never as a score; a dispute stores its reason and changes no score; a rescore adds a row and keeps the old one; paste and focus appear and move no level; the tables are additive and a database made before this PR still opens
-- [ ] Live: finish a session through the API and read the scorecard with the default chain
-- [ ] Perf: the evaluation of a 60 event session finishes in under 90 seconds on the default chain. Fail above that
+- [x] Live: finish a session through the API and read the scorecard with the default chain (run on Claude Haiku 5.5 only, 2026-12-19, because the Gemini quota was out: 20 turns over real HTTP, session ended, scorecard read, every quote points at a stored event, dispute stored)
+- [x] Perf: the evaluation of a 60 event session finishes in under 90 seconds on the default chain. Fail above that
 
 ### Q13b: Scorecard page
 
