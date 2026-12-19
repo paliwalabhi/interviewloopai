@@ -14,6 +14,7 @@ import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
 import { advanceBeforeEnd } from "../runner/hidden";
 import { RunTests, TestResult } from "../runner/RunTests";
+import { ScorecardPanel } from "../scorecard/ScorecardPanel";
 import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
 import {
@@ -166,6 +167,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
           </button>
         </div>
       )}
+      {ended && <ScorecardPanel client={client} sessionId={sessionId} />}
       {ended && <a href="/">Start another interview</a>}
     </main>
   );

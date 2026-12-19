@@ -1,0 +1,33 @@
+// Small pure pieces of the scorecard page, kept apart so they can be tested on their own.
+
+import type { Evaluation, Scorecard } from "../api/schemas";
+
+/** How often the page reads the evaluation status while it runs. */
+export const POLL_MS = 2000;
+
+/** The link from a quote to its event. The session page opens on `?seq=N` (Q14 marks it). */
+export function quoteHref(sessionId: string, seq: number): string {
+  return `?${new URLSearchParams({ session: sessionId, seq: String(seq) }).toString()}`;
+}
+
+/** Whether to keep polling or to read the scorecard. */
+export function pollStep(evaluation: Evaluation): "wait" | "show" {
+  return evaluation.status === "evaluated" || evaluation.status === "failed" ? "show" : "wait";
+}
+
+export function levelText(level: number | null): string {
+  return level === null ? "Not assessed" : `Level ${String(level)} of 4`;
+}
+
+/** Every quote on a scorecard, in the dimensions and the unscored strengths. */
+export function quoteCount(card: Scorecard): number {
+  if (card.status === "failed") return 0;
+  let n = 0;
+  for (const d of card.dimensions) for (const s of d.signals) n += s.evidence.length;
+  for (const s of card.unscored_strengths) n += s.evidence.length;
+  return n;
+}
+
+export function plural(n: number, one: string, many: string): string {
+  return `${String(n)} ${n === 1 ? one : many}`;
+}

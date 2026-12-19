@@ -5,6 +5,8 @@ import {
   array,
   bool,
   type Decoded,
+  DecodeError,
+  type Decoder,
   int,
   jsonObject,
   literal,
@@ -130,6 +132,79 @@ export const testSuiteDecoder = object({
   source: str,
 });
 export type TestSuite = Decoded<typeof testSuiteDecoder>;
+
+// -- scoring -----------------------------------------------------------------------------------
+
+export const evaluationDecoder = object({
+  status: literal("not_started", "running", "evaluated", "failed"),
+  evaluation_id: nullable(int),
+  models: array(str),
+  created_at_ms: nullable(int),
+  attempts: int,
+});
+export type Evaluation = Decoded<typeof evaluationDecoder>;
+
+/** A level is 1 to 4. */
+const level: Decoder<number> = (value, path) => {
+  const n = int(value, path);
+  if (n < 1 || n > 4) throw new DecodeError(path, "a level from 1 to 4");
+  return n;
+};
+
+const evidenceDecoder = object({ seq: int, quote: str });
+
+const dimensionDecoder = object({
+  id: str,
+  name: str,
+  level: nullable(level),
+  confidence: literal("high", "low"),
+  run_levels: array(nullable(level)),
+  why_not_higher: array(object({ id: str, question: str })),
+  caps_applied: array(str),
+  signals: array(
+    object({
+      id: str,
+      question: str,
+      answer: literal("present", "absent", "not_assessed"),
+      evidence: array(evidenceDecoder),
+      reason: str,
+    }),
+  ),
+});
+export type DimensionScore = Decoded<typeof dimensionDecoder>;
+
+export const scorecardDecoder = tagged("status", {
+  evaluated: object({
+    status: literal("evaluated"),
+    evaluation_id: int,
+    created_at_ms: int,
+    models: array(str),
+    rubric_id: str,
+    rubric_version: str,
+    label: str,
+    dimensions: array(dimensionDecoder),
+    unscored_strengths: array(object({ text: str, evidence: array(evidenceDecoder) })),
+    integrity: object({ paste_count: int, focus_loss_count: int }),
+  }),
+  failed: object({
+    status: literal("failed"),
+    evaluation_id: int,
+    created_at_ms: int,
+    label: str,
+    reasons: array(str),
+  }),
+});
+export type Scorecard = Decoded<typeof scorecardDecoder>;
+export type EvaluatedScorecard = Extract<Scorecard, { status: "evaluated" }>;
+
+export const disputeDecoder = object({
+  id: int,
+  evaluation_id: int,
+  dimension_id: nullable(str),
+  reason: str,
+  created_at_ms: int,
+});
+export type Dispute = Decoded<typeof disputeDecoder>;
 
 export const errorDetailDecoder = object({ code: str, message: str });
 export type ErrorDetail = Decoded<typeof errorDetailDecoder>;
