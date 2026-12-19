@@ -306,11 +306,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q10: Visible tests in Pyodide
 
-- [ ] Depends on: Q9, D6
-- [ ] Edits: `web/src/runner/`, the build step that copies the pinned Pyodide files, `docs/web.md`
-- [ ] Builds: a Web Worker that loads the pinned Pyodide from our own files, runs the candidate's code against `tests_visible.py`, and reports passed, failed and failures. The result is sent as a `test_run` with `provenance = browser`
+- [x] Depends on: Q9, D6
+- [x] Edits: `web/src/runner/`, the build step that copies the pinned Pyodide files, `docs/web.md`. Also `web/src/api/` (the visible-tests and test-run calls), `web/src/editor/snapshots.ts` (a forced snapshot before a run), `web/src/app/SessionPage.tsx`, `web/src/styles.css`, `web/vite.config.ts` (the copy step), `web/package.json` and `web/e2e/`
+- [x] Builds: a Web Worker that loads the pinned Pyodide from our own files, runs the candidate's code against `tests_visible.py`, and reports passed, failed and failures. The result is sent as a `test_run` with `provenance = browser`
 - [ ] Result: the candidate runs the visible tests and sees the failures
-- [ ] Unit: the runner module with a fake worker; a timeout ends the worker and starts a new one; results are parsed into the checked type
+- [x] Unit: the runner module with a fake worker; a timeout ends the worker and starts a new one; results are parsed into the checked type. `web/src/runner/runner.test.ts` and `testRun.test.ts`, 12 tests
 - [ ] Live: in Chromium, the reference passes all visible tests, a wrong solution fails some, and `while True: pass` stops after 5 seconds with a message, after which a new run works
 - [ ] Perf: cold load of Pyodide under 8 seconds and a visible run under 3 seconds on the owner's machine. Fail above either
 

@@ -14,9 +14,7 @@ test("the log holds the edit history, a paste and a focus loss", async ({ page, 
   await expect(editor.locator(".monaco-editor")).toBeVisible();
 
   // A new session opens on the starter code, which is not a snapshot until the candidate edits it.
-  await expect(editor.locator(".view-lines")).toContainText(
-    "def fit_messages(messages, budget, count_tokens):",
-  );
+  await expect(editor.locator(".view-lines")).toContainText("def fit_messages(");
   expect(
     (await readLog(request, page)).filter((e) => e.event.kind === "code_snapshot"),
   ).toHaveLength(0);

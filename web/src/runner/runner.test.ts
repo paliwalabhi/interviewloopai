@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RUN_TIMEOUT_MS, TestRunner, type WorkerLike } from "./runner";
+import { LOAD_TIMEOUT_MS, RUN_TIMEOUT_MS, TestRunner, type WorkerLike } from "./runner";
 import type { RunRequest } from "./protocol";
 
 class FakeWorker implements WorkerLike {
@@ -71,6 +71,7 @@ describe("TestRunner", () => {
   it("stops an endless loop after 5 seconds and starts a new worker", async () => {
     const { runner, workers } = rig();
     const outcome = runner.run("while True: pass", "");
+    workers[0]?.reply({ kind: "started", id: 1 });
     await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS - 1);
     expect(workers[0]?.terminated).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -94,9 +95,41 @@ describe("TestRunner", () => {
     await expect(next).resolves.toMatchObject({ kind: "result", passed: 1 });
   });
 
+  it("does not count loading Python toward the 5 seconds", async () => {
+    const { runner, workers } = rig();
+    const outcome = runner.run("x = 1", "");
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(workers[0]?.terminated).toBe(false);
+    workers[0]?.reply({ kind: "started", id: 1 });
+    await vi.advanceTimersByTimeAsync(100);
+    workers[0]?.reply({
+      id: 1,
+      kind: "result",
+      passed: 1,
+      failed: 0,
+      failures: [],
+      error: null,
+      load_ms: 7000,
+      run_ms: 100,
+    });
+    await expect(outcome).resolves.toMatchObject({ kind: "result", loadMs: 7000 });
+  });
+
+  it("gives up when Python takes too long to load", async () => {
+    const { runner, workers } = rig();
+    const outcome = runner.run("x = 1", "");
+    await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS);
+    await expect(outcome).resolves.toEqual({
+      kind: "error",
+      message: "Python took too long to load.",
+    });
+    expect(workers[0]?.terminated).toBe(true);
+  });
+
   it("ignores a late answer to a run that already timed out", async () => {
     const { runner, workers } = rig();
     const first = runner.run("while True: pass", "");
+    workers[0]?.reply({ kind: "started", id: 1 });
     await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS);
     await first;
     const second = runner.run("x = 1", "");

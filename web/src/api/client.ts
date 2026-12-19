@@ -14,7 +14,10 @@ import {
   type SessionState,
   sessionDecoder,
   stateDecoder,
+  type TestSuite,
+  testSuiteDecoder,
 } from "./schemas";
+import type { BrowserTestRun } from "../runner/testRun";
 import { EventStreamParser, toFrame } from "./sse";
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -88,6 +91,16 @@ export class ApiClient {
       code,
       language,
     });
+  }
+
+  /** The visible tests of a coding session. A design session answers 404 `no_tests`. */
+  getVisibleTests(sessionId: string): Promise<TestSuite> {
+    return this.json("GET", `/api/sessions/${enc(sessionId)}/visible-tests`, testSuiteDecoder);
+  }
+
+  /** Records a test run from the browser. The server marks its provenance as `browser`. */
+  sendTestRun(sessionId: string, run: BrowserTestRun): Promise<LogEvent> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/test-runs`, eventDecoder, run);
   }
 
   /** Records a paste or a focus loss. A paste sends its length, never its text. */

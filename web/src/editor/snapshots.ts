@@ -44,10 +44,22 @@ export class SnapshotScheduler {
     }, this.options.pauseMs ?? PAUSE_MS);
   }
 
-  /** Saves the code now if it changed. Resolves with the seq of the snapshot that holds it. */
-  async flush(): Promise<number | null> {
+  /**
+   * Saves the code now if it changed. Resolves with the seq of the snapshot that holds it, or
+   * null when there is none. With `force`, unchanged starter code is saved too, because a test
+   * run must name a snapshot.
+   */
+  async flush(options: { force?: boolean } = {}): Promise<number | null> {
     this.clear();
-    return this.saveNow();
+    return this.saveNow(options.force ?? false);
+  }
+
+  /** The code a test run should use and the seq of its snapshot, saving it first if needed. */
+  async snapshotForRun(): Promise<{ code: string; seq: number } | null> {
+    const code = this.current;
+    if (code === null) return null;
+    const seq = await this.flush({ force: true });
+    return seq === null ? null : { code: this.saved?.code ?? code, seq };
   }
 
   stop(): void {
@@ -60,11 +72,11 @@ export class SnapshotScheduler {
     this.timer = null;
   }
 
-  private async saveNow(): Promise<number | null> {
+  private async saveNow(force = false): Promise<number | null> {
     if (this.inFlight) await this.inFlight;
     const code = this.current;
     if (code === null) return null;
-    if (this.saved?.code === code) return this.saved.seq;
+    if (this.saved?.code === code && (this.saved.seq !== null || !force)) return this.saved.seq;
     if (code.length > MAX_CODE_CHARS) {
       this.options.onTooLong(code.length);
       return null;
