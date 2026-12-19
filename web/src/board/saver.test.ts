@@ -49,6 +49,26 @@ describe("DiagramSaver", () => {
     expect(saved).toEqual([{ n: 1 }]);
   });
 
+  it("saves on time when changes that touch no element keep coming", async () => {
+    // Excalidraw reports a selection, a scroll or a cursor move as a change with the same key.
+    const { saver, saved } = rig();
+    saver.change("k1", () => ({ n: 1 }));
+    for (let i = 0; i < 6; i++) {
+      await vi.advanceTimersByTimeAsync(500);
+      saver.change("k1", () => ({ n: 1 }));
+    }
+    expect(saved).toEqual([{ n: 1 }]);
+  });
+
+  it("does not start a wait for a change that leaves the saved drawing as it is", async () => {
+    const { saver, saved } = rig();
+    saver.change("k1", () => ({ n: 1 }));
+    await saver.flush();
+    saver.change("k1", () => ({ n: 1 }));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(saved).toEqual([{ n: 1 }]);
+  });
+
   it("refuses a drawing over 1 MB with a message and sends nothing", async () => {
     const { saver, saved, tooLarge } = rig();
     saver.change("big", () => ({ t: "x".repeat(1_000_000) }));

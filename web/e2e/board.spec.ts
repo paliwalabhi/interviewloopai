@@ -65,7 +65,17 @@ async function drawArrow(page: Page, from: [number, number], to: [number, number
 
 async function waitForSave(page: Page): Promise<number> {
   const board = page.getByTestId("board");
-  await expect(board).toHaveAttribute("data-last-save-ms", /\d+/, { timeout: 15_000 });
+  try {
+    await expect(board).toHaveAttribute("data-last-save-ms", /\d+/, { timeout: 15_000 });
+  } catch (err) {
+    // Say what the board shows, so a failure in CI points at the drawing or at the save.
+    const problem = await page.locator(".board-problem").allTextContents();
+    const shapes = await page.locator(".excalidraw").getAttribute("class");
+    console.log(
+      `No save. Board message: ${JSON.stringify(problem)}. Board classes: ${String(shapes)}`,
+    );
+    throw err;
+  }
   return Number(await board.getAttribute("data-last-save-ms"));
 }
 
