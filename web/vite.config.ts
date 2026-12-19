@@ -9,7 +9,8 @@ export default defineConfig({
   plugins: [react()],
   server: { proxy: { "/api": apiTarget } },
   preview: { proxy: { "/api": apiTarget } },
-  build: { sourcemap: false },
+  // Monaco is one large chunk that loads only when a coding interview opens the editor.
+  build: { sourcemap: false, chunkSizeWarningLimit: 3000 },
   // Unit tests only. The browser tests in e2e/ run with Playwright.
   test: { include: ["src/**/*.test.{ts,tsx}"] },
 });

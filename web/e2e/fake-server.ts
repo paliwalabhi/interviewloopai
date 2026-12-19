@@ -376,6 +376,35 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       send(res, 201, append(s, { kind: "code_snapshot", language, code }));
       return;
     }
+    case "integrity": {
+      allow("POST");
+      const body = fields(await readBody(req), ["signal", "chars", "duration_ms"]);
+      const signal = body.signal;
+      if (signal !== "paste" && signal !== "focus_loss") {
+        throw new HttpError(422, "invalid_request", "body.signal: expected paste or focus_loss");
+      }
+      const count = (key: "chars" | "duration_ms"): number | null => {
+        const value = body[key];
+        if (value === undefined || value === null) return null;
+        if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+          throw new HttpError(
+            422,
+            "invalid_request",
+            `body.${key}: expected an integer of 0 or more`,
+          );
+        }
+        return value;
+      };
+      const chars = count("chars");
+      const durationMs = count("duration_ms");
+      open(s);
+      send(
+        res,
+        201,
+        append(s, { kind: "integrity_signal", signal, chars, duration_ms: durationMs }),
+      );
+      return;
+    }
     case "advance": {
       allow("POST");
       const from = stringField(fields(await readBody(req), ["from_stage"]), "from_stage");

@@ -2,6 +2,9 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 const FAKE = "http://127.0.0.1:8765";
 
+/** The API the tests talk to directly, to read the log. */
+export const API = process.env.E2E_API_URL ?? FAKE;
+
 /** True when the tests run against a real server, which has no test-only routes. */
 export const onRealServer = Boolean(process.env.E2E_API_URL);
 
@@ -32,6 +35,11 @@ export async function start(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
+/** The overrun warning. Monaco adds empty alert regions of its own, so match the text too. */
+export function overrunWarning(page: Page) {
+  return page.getByRole("alert").filter({ hasText: "Time is up for this stage" });
+}
+
 export function currentStage(page: Page) {
   return page.locator('[aria-current="step"] .stage-name');
 }
@@ -40,4 +48,20 @@ export async function say(page: Page, text: string): Promise<void> {
   const box = page.getByLabel("Your message");
   await box.fill(text);
   await box.press("Enter");
+}
+
+export function sessionId(page: Page): string {
+  return new URL(page.url()).searchParams.get("session") ?? "";
+}
+
+interface LoggedEvent {
+  seq: number;
+  event: Record<string, unknown> & { kind: string };
+}
+
+/** The session's log, read straight from the API. */
+export async function readLog(request: APIRequestContext, page: Page): Promise<LoggedEvent[]> {
+  const response = await request.get(`${API}/api/sessions/${sessionId(page)}/events`);
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { events: LoggedEvent[] }).events;
 }

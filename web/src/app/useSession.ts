@@ -34,7 +34,10 @@ export interface SessionView {
   loadError: string | null;
   send: (text: string) => Promise<void>;
   advance: () => Promise<void>;
-  end: () => Promise<void>;
+  /** Ends the interview. `beforeEnd` runs first, such as saving the last code. */
+  end: (beforeEnd?: () => Promise<unknown>) => Promise<void>;
+  /** Shows a line in the conversation, such as a signal that could not be recorded. */
+  notice: (text: string) => void;
 }
 
 function message(err: unknown): string {
@@ -150,9 +153,32 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     if (stage) await act(() => client.advance(sessionId, stage));
   }, [act, client, sessionId]);
 
-  const end = useCallback(() => act(() => client.end(sessionId)), [act, client, sessionId]);
+  const end = useCallback(
+    (beforeEnd?: () => Promise<unknown>) =>
+      act(async () => {
+        await beforeEnd?.();
+        return client.end(sessionId);
+      }),
+    [act, client, sessionId],
+  );
 
-  return { problem, server, chat, sending, busy, connectionError, loadError, send, advance, end };
+  const notice = useCallback((text: string) => {
+    setChat((c) => addNotice(c, text));
+  }, []);
+
+  return {
+    problem,
+    server,
+    chat,
+    sending,
+    busy,
+    connectionError,
+    loadError,
+    send,
+    advance,
+    end,
+    notice,
+  };
 }
 
 /** Re-renders every `intervalMs`, so the timer moves between reads of the state. */
