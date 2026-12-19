@@ -90,6 +90,7 @@ Edits that phase-2.md needs before the work starts, and that the PR for this pla
 
 - [ ] Depends on: the free Gemini quota is fresh, and the owner approves
 - [ ] Edits: `docs/plans/phase-2.md`, `docs/plans/phase-1.md`, `docs/roadmap.md`
+- [ ] Progress (2026-12-19): the evaluator check on Flash-Lite was run in part (planted, padding, injection, quotes) and fails; see phase-1.md, "After the prompt change of #126". The simulate run on the default chain is not done.
 - [ ] Builds: no code. Two runs on separate days, because one day's 500 requests hold only one of them. Day one: the evaluator check on `gemini:gemini-3.1-flash-lite`, about 160 requests. Day two: `interviewloop simulate --runs 20` with the default chain, about 300 requests, then one full design interview through `tools/live_checks/` on the default chain
 - [ ] Result: phase-2.md says which model each gate number came from. If Flash-Lite passes the six evaluator checks, the default in scope.md stands. If it does not, the plan and the roadmap say that only Haiku is offered and why, and Phase 2 still closes on the Haiku numbers, as Phase 1 did
 - [ ] Unit: none

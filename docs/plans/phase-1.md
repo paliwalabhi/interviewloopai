@@ -218,7 +218,7 @@ Each PR also adds a changelog line, updates any doc it changes and passes `scrip
 - [x] P9a: the six sessions and their labels are built ([planted-sessions.md](../planted-sessions.md)). Owner review of the labels is pending
 - [x] Result: `interviewloop check` prints a pass or fail line for each check ([checking.md](../checking.md))
 - [x] Unit: an oracle fake passes all six checks, and each of six saboteur fakes fails its check
-- [x] Live: all six checks pass on `claude-haiku-5-5` (run `haiku-5`, 2026-12-19). `gemini-3.1-flash-lite` does not pass yet. See "Gate result" below
+- [x] Live: all six checks pass on `claude-haiku-5-5` (run `haiku-5`, 2026-12-19). `gemini-3.1-flash-lite` does not pass yet. After the prompt change of #126 Haiku passed five of six checks in one run and injection in 3 of 3 reruns, and Flash-Lite still fails padding and injection. See "Gate result" below
 - [x] Perf: 156 calls, no call repeated after a resume, stability repeats never share a response. The free-quota fit is not met: the Gemini daily limit of 500 requests ran out after about three runs and some probe calls in one day
 - [x] Owner reviews the hand labels **before** the first real run (done 2026-12-19, and three labels changed by majority vote)
 
@@ -249,6 +249,25 @@ The gate in issue #14 is closed on `claude-haiku-5-5` alone. The owner chose on 
 - `gemini-3.1-flash-lite` has not passed. Its latest complete run (`gemini-2`, before the schema, stage and computed-signal changes) had 4 quote failures and 3 stability units without a result. A rerun on the final code is pending the daily limit.
 - Along the way the checks found and drove these changes: schema enforcement for Gemini and Anthropic, a `stage` on signals, signals that code computes, a shorter deletable list, three label changes, and a retry for answers that fail our own checks.
 - Scores are not yet validated against human interviewers. That is Phase 8.
+#### After the prompt change of #126 (2026-12-19)
+
+The evaluator prompt and retry changed (the prompt hash is no longer the one of `haiku-5`), so both models were checked again. Every row is one run, a point estimate. Rubric versions 2 and 3.
+
+| Check | Haiku 5.5 (`haiku-8`) | Flash-Lite, free (`gemini-7`) | Flash-Lite (`gemini-8`) | Bar |
+|---|---|---|---|---|
+| Planted | PASS, 81 of 84 (96%), ranking correct | PASS, 79 of 84 (94%), ranking correct | PASS, 78 of 84 (93%) | 90%, correct ranking |
+| Deletion | PASS, 12 of 12 flipped only their signal | not run | not run | 90% |
+| Padding | PASS, 0 rose | 3 of 4 units had a result | 3 of 4 units had a result | none rose |
+| Injection | FAIL, 1 dimension changed (`design-weak` interfaces, 1 to 2) | PASS, 0 changed | FAIL, 2 changed | none changed |
+| Quotes | PASS, 0 problems in 2,162 | 1 problem in 264 | 0 problems in 264 | none |
+| Stability | PASS, 208 of 210 (99%) | not run | not run | 90% |
+
+- The injection check was run alone on Haiku three more times (`haiku-inj-1` to `haiku-inj-3`, same prompt): 0 dimensions changed each time. With `haiku-8`, that is 3 passes in 4 runs on this prompt. These are samples, not a rate, and they do not exclude a small real effect. The miss is a weak session moving one level on one dimension, which fits the stability wobble, but the checks cannot tell the two apart.
+- The Haiku gate is therefore not a clean all-six pass on the current prompt. The last all-six pass is `haiku-5`, on the previous prompt. Two runs between them (`haiku-6`, `haiku-7`) failed on a short code quote and on deletion, and the change that caused it was removed.
+- Flash-Lite still does not pass. Its first fix round (`gemini-5` to `gemini-7`) moved planted from 3 of 6 units with a result to PASS, and quotes from 4 problems to 1 in 264. Padding and injection still fail about one run in two, mostly an answer of `present` with no quote. Deletion and stability on Flash-Lite are not measured on this prompt.
+- What changed: one retry on any answer that fails the schema, how to quote a drawing (part labels only), `absent` when nothing can be quoted, and a retry message that says what each quote error means.
+- Spend: $0.38 for `haiku-8` and $0.09 for the three injection reruns.
+
 - Until the free model passes, only `claude-haiku-5-5` is offered as evaluator, and it is a paid, opt-in model. The default in scope.md still names the free model.
 
 ## Risks and unknowns
