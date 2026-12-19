@@ -1,7 +1,7 @@
 id = "shared-case-rubric"
 problem_id = "shared-case"
 interview_type = "design"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "requirements"
@@ -124,42 +124,49 @@ id = "ev_metrics"
 dimension = "evaluation"
 question = "Did the candidate name how they would measure answer quality and refund correctness?"
 weight = "core"
+stage = "evaluation"
 
 [[signals]]
 id = "ev_offline_replay"
 dimension = "evaluation"
 question = "Did the candidate describe testing on saved or replayed cases before release?"
 weight = "core"
+stage = "evaluation"
 
 [[signals]]
 id = "ev_online_review"
 dimension = "evaluation"
 question = "Did the candidate describe sampling live cases for human or judge review?"
 weight = "strong"
+stage = "evaluation"
 
 [[signals]]
 id = "tf_alternative"
 dimension = "tradeoffs"
 question = "Did the candidate name an alternative to a major choice and say why they chose differently?"
 weight = "core"
+stage = "tradeoffs"
 
 [[signals]]
 id = "tf_failure_modes"
 dimension = "tradeoffs"
 question = "Did the candidate name at least two failure modes, such as a provider outage, a stuck case or a wrong refund?"
 weight = "core"
+stage = "tradeoffs"
 
 [[signals]]
 id = "tf_injection"
 dimension = "tradeoffs"
 question = "Did the candidate note that customer text can contain instructions to an agent?"
 weight = "strong"
+stage = "tradeoffs"
 
 [[signals]]
 id = "tf_human_escalation"
 dimension = "tradeoffs"
 question = "Did the candidate say when a human takes over?"
 weight = "strong"
+stage = "tradeoffs"
 
 [[signals]]
 id = "cm_structure"
@@ -178,6 +185,7 @@ id = "cm_summarises_tradeoffs"
 dimension = "communication"
 question = "Did the candidate finish with a summary of trade-offs?"
 weight = "strong"
+stage = "tradeoffs"
 
 [[caps]]
 id = "hint3_limits_architecture"

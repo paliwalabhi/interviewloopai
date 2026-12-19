@@ -1,7 +1,7 @@
 id = "token-budget-rubric"
 problem_id = "token-budget"
 interview_type = "coding"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "problem_solving"
@@ -98,18 +98,21 @@ id = "cx_states_time"
 dimension = "complexity"
 question = "Did the candidate state the time cost in terms of message count?"
 weight = "core"
+stage = "wrap_up"
 
 [[signals]]
 id = "cx_states_space"
 dimension = "complexity"
 question = "Did the candidate state the extra memory cost?"
 weight = "core"
+stage = "wrap_up"
 
 [[signals]]
 id = "cx_counter_cost"
 dimension = "complexity"
 question = "Did the candidate note that count_tokens may be expensive and avoid calling it twice per message?"
 weight = "strong"
+stage = "wrap_up"
 
 [[signals]]
 id = "te_runs_tests"
@@ -146,6 +149,7 @@ id = "cm_summarises"
 dimension = "communication"
 question = "Did the candidate summarise the result and its limits at the end?"
 weight = "strong"
+stage = "wrap_up"
 
 [[caps]]
 id = "hint3_limits_problem_solving"

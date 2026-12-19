@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A signal can name a `stage`. When a session never reaches it, code sets the signal to `not_assessed` instead of trusting the model. Both rubrics are now version 2.
+- A rubric writing guide in `docs/rubric-guide.md`.
 - Version 1 scope and phased roadmap in `docs/`.
 - Agent instructions in `AGENTS.md` and `CLAUDE.md`.
 - Project commands in `scripts/task.sh`.
