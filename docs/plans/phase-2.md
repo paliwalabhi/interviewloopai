@@ -224,11 +224,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q4: Stated numbers
 
-- [ ] Depends on: Q2, D5
-- [ ] Edits: `session/numbers.py`, `tests/session/`
-- [ ] Builds: one `complete_json` call per design candidate turn that holds a digit or a number word, and a check that each proposed value occurs in the turn
-- [ ] Result: `stated_number` events for the estimates the candidate gave, and only those
-- [ ] Unit: "about 5 requests a second" gives one number; a model that invents a number gives none; "5k" and "five thousand" are accepted when the model returns 5000 and the text has either form; no call for turns with no digit or number word; a failed call records nothing and does not stop the interview
+- [x] Depends on: Q2, D5
+- [x] Edits: `session/numbers.py` (reading numbers, no model), `interviewer/numbers.py` (the call, because `session/` must not import the model layer), `tests/interviewer/`
+- [x] Builds: one `complete_json` call per design candidate turn that holds a digit or a number word, and a check that each proposed value occurs in the turn
+- [x] Result: `stated_number` events for the estimates the candidate gave, and only those
+- [x] Unit: "about 5 requests a second" gives one number; a model that invents a number gives none; "5k" and "five thousand" are accepted when the model returns 5000 and the text has either form; no call for turns with no digit or number word; a failed call records nothing and does not stop the interview
 - [ ] Live: run the six planted design turns that hold estimates through the default model. At least 90% of the labelled numbers are found, and none is invented
 - [ ] Perf: no more than one extra call per candidate turn that holds a number. Fail above one
 
