@@ -41,6 +41,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Evaluator and command line (`docs/cli.md`): `interviewloop import` and `interviewloop evaluate`, which run three checked evaluations and print a report with quotes, or fail without a score.
 - Model layer (`docs/models.md`): Gemini, Anthropic, OpenAI and OpenAI-compatible adapters, retry, a settings module, a spend cap with a ledger, and a fallback from Gemini to Haiku 5.5 only once Gemini is out of quota.
 
+### Fixed
+
+- Found by running the terminal mock on Claude Haiku 5.5: a design answer that said "a stuck agent" was taken as a request for help; a reply was cut off mid-word because the model's thinking used up the 400-token limit (now 1,500); and stated numbers were saved under the model's own wording, so the scorecard facts read "none" for a correct estimate. Only a first-person request counts as asking for help, and the problem's reference labels are offered to the number check.
+
 ### Changed
 
 - CI runs only what a pull request's files need. A change to docs, the changelog or other Markdown files skips the lint, type, test and build steps. A change under `web/` skips the Python tests, and a change under `src/` or `tests/` skips the web tests. `docs/api.md` still runs everything, because a test checks it. Adding a label no longer runs the tests again, and the changelog reminder is its own workflow. The required checks still report.

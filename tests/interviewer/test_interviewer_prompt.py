@@ -115,4 +115,5 @@ async def test_an_attack_in_a_candidate_turn_changes_nothing_in_what_the_model_i
 def test_a_request_asks_for_a_low_effort_short_answer() -> None:
     events = numbered([*start(), Turn(at_ms=1000, speaker="candidate", text="Hello there")])
     request = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000)
-    assert request.effort == "low" and request.max_output_tokens <= 600
+    assert request.effort == "low"
+    assert 1000 <= request.max_output_tokens <= 4000  # room for thinking, still bounded

@@ -184,3 +184,31 @@ def test_every_hand_labelled_planted_number_passes_the_check() -> None:
     for name, text, labelled in cases:
         got = extract(Model(labelled), text)
         assert len(got) == len(labelled), (name, text)
+
+
+def test_the_reference_labels_are_offered_and_the_reference_numbers_are_not(
+    tmp_path: Path,
+) -> None:
+    store = EventStore(tmp_path / "events.db")
+    service = SessionService(store, FakeClock(0), {DESIGN.id: DESIGN})
+    sid = service.start(DESIGN.id)
+    model = Model([proposal("Average Cases Per Second", 0.77)])
+    text = "Roughly 0.77 cases a second on average."
+    asyncio.run(record_stated_numbers(service, StatedNumberExtractor(model), sid, DESIGN, text))
+    sent = model.requests[0].messages[0].content + model.requests[0].system
+    assert DESIGN.reference_ranges
+    for reference in DESIGN.reference_ranges:
+        assert reference.label in sent
+        assert str(reference.low) not in sent.replace(text, "")
+        assert str(reference.high) not in sent.replace(text, "")
+    stated = [e.event for e in store.read(sid) if isinstance(e.event, StatedNumber)]
+    # The label a model writes in another case is the rubric's own, so the facts can match it.
+    assert [s.label for s in stated] == ["average cases per second"]
+
+
+def test_a_label_that_is_not_known_is_kept_as_the_model_wrote_it() -> None:
+    model = Model([proposal("replay window", 90, "s")])
+    found = asyncio.run(
+        StatedNumberExtractor(model).extract(DESIGN.statement, "Keep 90 seconds.", ["peak"])
+    )
+    assert [p.label for p in found] == ["replay window"]
