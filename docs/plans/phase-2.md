@@ -433,7 +433,7 @@ Each number names its run, model and sample. A count of three or four is a set o
 
 Still open before Phase 2 closes:
 
-- Every live run above used Haiku 5.5, a paid opt-in model, except the two Flash-Lite evaluator rows. The simulated runs now also have one run on the default chain (`default-1`, paid spend $0.0116, so part of the replies came from the Haiku fallback; the report does not split the requests by model). Reply speed and evaluation time have not been run on the default model, and its evaluator check does not pass (see "After the prompt change of #126" in phase-1.md). This is R4 of [phase-2-closure.md](phase-2-closure.md) and needs a day of free quota.
+- Every live run above used Haiku 5.5, a paid opt-in model, except the two Flash-Lite evaluator rows. The simulated runs, reply speed and evaluation time have not been run on the default model, and its evaluator check does not pass (see "After the prompt change of #126" in phase-1.md). This is R4 of [phase-2-closure.md](phase-2-closure.md) and needs a day of free quota.
 - The owner has not sat a design mock (Q5), watched a browser test locally (Q15a) or sat the coding and design mocks on a local install (Q15b).
 - Q15a and Q15b are unticked. Issues #15 to #22 stay open until the owner's mocks are read.
 
