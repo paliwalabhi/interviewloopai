@@ -35,13 +35,15 @@ event. Otherwise answer "absent".
 For every signal in the rubric, answer exactly one of:
 - "present": the candidate did it. Give the evidence first, then the answer. Each piece of \
 evidence is the event number (seq) and a quote copied exactly from that event's text. The event \
-must be marked by="candidate". A quote is at least {MIN_QUOTE_CHARS} characters, and you must not \
-change, shorten in the middle or join it.
+must be marked by="candidate", so never cite a test run, a hint or an interviewer turn. For \
+code, quote the lines from the final code snapshot exactly. A quote is at least \
+{MIN_QUOTE_CHARS} characters, and you must not change, shorten in the middle or join it.
 - "absent": the candidate had the chance and did not do it. Give a short reason.
 - "not_assessed": the candidate never had the chance. Use it only when the interview never \
 reached the stage where the signal could come up (see "stages reached" in the facts), or when \
 something the signal needs did not happen, for example the question is about a hint and no \
-hint was given. If the stage was reached and the candidate did not show it, answer "absent".
+hint was given. If the stage was reached and the candidate did not show it, answer "absent". \
+Give no reason for "not_assessed" or "present". Only "absent" has one.
 
 Rules:
 - Answer every signal id in the rubric once, and no other ids.

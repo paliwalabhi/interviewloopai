@@ -37,7 +37,14 @@ def parse_model_json(text: str, schema: type[T]) -> T:
     if fenced:
         stripped = fenced.group(1)
     try:
-        return schema.model_validate_json(stripped)
+        # Read the first JSON value and ignore any text after it.
+        value: object = json.JSONDecoder().raw_decode(stripped)[0]
+    except json.JSONDecodeError:
+        value = stripped
+    try:
+        if isinstance(value, str):
+            return schema.model_validate_json(value)
+        return schema.model_validate(value)
     except ValidationError as exc:
         errors = tuple(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors())
         raise InvalidModelOutput("model output did not fit the schema", errors) from None
@@ -77,7 +84,14 @@ class HttpProvider:
         return f"{self.provider}:{self._model}"
 
     # Hooks for subclasses.
-    def _build(self, request: ModelRequest, *, json_mode: bool, stream: bool) -> httpx.Request:
+    def _build(
+        self,
+        request: ModelRequest,
+        *,
+        json_mode: bool,
+        stream: bool,
+        schema: dict[str, object] | None = None,
+    ) -> httpx.Request:
         raise NotImplementedError
 
     def _read_reply(self, body: bytes) -> tuple[str, Usage, str | None]:
@@ -91,7 +105,9 @@ class HttpProvider:
         prepared = json_system(request, schema)
         response = await send_with_retry(
             self._client,
-            lambda: self._build(prepared, json_mode=True, stream=False),
+            lambda: self._build(
+                prepared, json_mode=True, stream=False, schema=schema.model_json_schema()
+            ),
             sleep=self._sleep,
             label=self.provider,
         )

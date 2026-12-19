@@ -161,3 +161,17 @@ async def test_gemini_key_is_a_header_not_in_the_url() -> None:
     assert sent.headers["x-goog-api-key"] == "sk-test-SECRET"
     assert "sk-test-SECRET" not in str(sent.url)
     assert json.loads(sent.content)["generationConfig"]["responseMimeType"] == "application/json"
+
+
+async def test_gemini_is_given_the_schema_to_enforce() -> None:
+    script = Script(ok("gemini", '{"colours": []}'))
+    await make("gemini", script).complete_json(request(), Colours)
+    config = json.loads(script.requests[0].content)["generationConfig"]
+    assert config["responseJsonSchema"] == Colours.model_json_schema()
+
+
+@pytest.mark.parametrize("provider", sorted(PROVIDERS))
+async def test_text_after_the_json_is_ignored(provider: str) -> None:
+    script = Script(ok(provider, '{"colours": ["red"]} and some more words'))
+    result = await make(provider, script).complete_json(request(), Colours)
+    assert result.value.colours == ["red"]

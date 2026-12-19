@@ -47,7 +47,14 @@ class _Event(_X):
 class AnthropicProvider(HttpProvider):
     provider = "anthropic"
 
-    def _build(self, request: ModelRequest, *, json_mode: bool, stream: bool) -> httpx.Request:
+    def _build(
+        self,
+        request: ModelRequest,
+        *,
+        json_mode: bool,
+        stream: bool,
+        schema: dict[str, object] | None = None,
+    ) -> httpx.Request:
         body: dict[str, object] = {
             "model": self._model,
             "max_tokens": request.max_output_tokens,
