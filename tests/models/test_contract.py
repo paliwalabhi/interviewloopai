@@ -6,7 +6,7 @@ import logging
 import httpx
 import pytest
 from fakes import PROVIDERS, Script, make, ok, stream
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from interviewloop.models.base import (
     ChatMessage,
@@ -150,7 +150,7 @@ async def test_haiku_request_has_no_sampling_parameters() -> None:
     await make("anthropic", script, model="claude-haiku-5-5").complete_json(effortful, Colours)
     body = json.loads(script.requests[0].content)
     assert not {"temperature", "top_p", "top_k"} & body.keys()
-    assert body["output_config"] == {"effort": "low"}
+    assert body["output_config"]["effort"] == "low"
     assert script.requests[0].headers["anthropic-version"]
 
 
@@ -175,3 +175,31 @@ async def test_text_after_the_json_is_ignored(provider: str) -> None:
     script = Script(ok(provider, '{"colours": ["red"]} and some more words'))
     result = await make(provider, script).complete_json(request(), Colours)
     assert result.value.colours == ["red"]
+
+
+async def test_anthropic_is_given_the_schema_without_unsupported_keywords() -> None:
+    class Bounded(BaseModel):
+        count: int = Field(ge=0, le=9)
+        names: list[str] = Field(min_length=1)
+
+    script = Script(ok("anthropic", '{"count": 1, "names": ["a"]}'))
+    await make("anthropic", script).complete_json(request(), Bounded)
+    sent = json.loads(script.requests[0].content)["output_config"]["format"]
+    assert sent["type"] == "json_schema"
+    text = json.dumps(sent["schema"])
+    assert not any(k in text for k in ("minimum", "maximum", "minItems", "minLength"))
+    assert '"count"' in text and '"names"' in text
+
+
+async def test_anthropic_objects_say_they_take_no_other_properties() -> None:
+    class Inner(BaseModel):
+        name: str
+
+    class Outer(BaseModel):
+        items: list[Inner]
+
+    script = Script(ok("anthropic", '{"items": []}'))
+    await make("anthropic", script).complete_json(request(), Outer)
+    schema = json.loads(script.requests[0].content)["output_config"]["format"]["schema"]
+    assert schema["additionalProperties"] is False
+    assert schema["$defs"]["Inner"]["additionalProperties"] is False
