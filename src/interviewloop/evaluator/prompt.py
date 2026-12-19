@@ -43,7 +43,8 @@ code, quote the lines from the final code snapshot exactly. A quote is at least 
 reached the stage where the signal could come up (see "stages reached" in the facts), or when \
 something the signal needs did not happen, for example the question is about a hint and no \
 hint was given. If the stage was reached and the candidate did not show it, answer "absent". \
-Give no reason for "not_assessed" or "present". Only "absent" has one.
+Every signal has the fields answer, evidence and reason. Use an empty list for evidence and an \
+empty string for reason when they do not apply.
 
 Rules:
 - Answer every signal id in the rubric once, and no other ids.

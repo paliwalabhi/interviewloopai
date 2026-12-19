@@ -44,6 +44,37 @@ class _Event(_X):
     usage: _Usage = _Usage()
 
 
+# Keywords the structured output mode rejects. We validate every reply with pydantic anyway.
+_UNSUPPORTED = frozenset(
+    {
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minLength",
+        "maxLength",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "discriminator",
+    }
+)
+
+
+def anthropic_schema(node: object) -> object:
+    """The JSON schema without the keywords Anthropic's structured output mode rejects."""
+    if isinstance(node, dict):
+        return {
+            ("anyOf" if key == "oneOf" else key): anthropic_schema(value)
+            for key, value in node.items()
+            if key not in _UNSUPPORTED
+        }
+    if isinstance(node, list):
+        return [anthropic_schema(item) for item in node]
+    return node
+
+
 class AnthropicProvider(HttpProvider):
     provider = "anthropic"
 
@@ -61,8 +92,13 @@ class AnthropicProvider(HttpProvider):
             "system": request.system,
             "messages": [{"role": m.role, "content": m.content} for m in request.messages],
         }
+        output_config: dict[str, object] = {}
         if request.effort is not None:
-            body["output_config"] = {"effort": request.effort}
+            output_config["effort"] = request.effort
+        if json_mode and schema is not None:
+            output_config["format"] = {"type": "json_schema", "schema": anthropic_schema(schema)}
+        if output_config:
+            body["output_config"] = output_config
         if stream:
             body["stream"] = True
         headers = {
