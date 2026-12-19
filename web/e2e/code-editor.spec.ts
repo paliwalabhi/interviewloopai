@@ -27,9 +27,10 @@ test("the log holds the edit history, a paste and a focus loss", async ({ page, 
   const [first] = (await readLog(request, page)).filter((e) => e.event.kind === "code_snapshot");
   expect(first?.event.code).toBe("def fit_messages");
 
-  // A paste sends its length only.
+  // A paste sends its length only. Monaco may take input through the focused element rather
+  // than its textarea, so the paste goes to whatever has focus inside the editor.
   await page.evaluate(() => {
-    const target = document.querySelector<HTMLElement>(".monaco-editor textarea");
+    const target = document.activeElement ?? document.querySelector(".monaco-editor textarea");
     const data = new DataTransfer();
     data.setData("text/plain", "\nx = 1");
     target?.dispatchEvent(

@@ -35,6 +35,11 @@ export async function start(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
+/** The overrun warning. Monaco adds empty alert regions of its own, so match the text too. */
+export function overrunWarning(page: Page) {
+  return page.getByRole("alert").filter({ hasText: "Time is up for this stage" });
+}
+
 export function currentStage(page: Page) {
   return page.locator('[aria-current="step"] .stage-name');
 }
