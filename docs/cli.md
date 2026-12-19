@@ -42,6 +42,7 @@ Runs the HTTP API ([api.md](api.md)) with the real interviewer, and serves the b
 - **Address.** The server has no sign-in, so it listens on `127.0.0.1` only. Any other `--host` is refused with exit 1 and nothing starts.
 - **Problems.** It loads every folder in `--problems-dir` at start and stops with the folder's name if one is broken (a missing or oversize starter file, a design problem with starter code, a bad problem file).
 - **Stated numbers.** In a design interview each candidate turn is checked for stated numbers while the reply is written. A failure there is logged and never reaches the candidate.
+- **Scoring.** A session that ends is scored in the background with `INTERVIEWLOOP_EVALUATOR_MODEL`, through the same fallback chain, and the result is stored in the database next to the log ([api.md](api.md), "Scoring"). This is a model call for every ended session, so a paid fallback model counts against the monthly spend cap.
 - **Hint offers.** The web app calls `POST /api/sessions/{id}/nudge` while the candidate is quiet, which is how the offer in `INTERVIEWLOOP_HINT_OFFER_MINUTES_*` reaches the page.
 
 ## import

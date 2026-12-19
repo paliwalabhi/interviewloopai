@@ -3,13 +3,19 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
-from interviewloop.api.errors import NoTestsError, describe
+from interviewloop.api.errors import (
+    EvaluationNotReadyError,
+    EvaluationRunningError,
+    NoTestsError,
+    ScoringUnavailableError,
+    describe,
+)
 from interviewloop.api.models import (
     Accepted,
     AdvanceIn,
@@ -17,8 +23,11 @@ from interviewloop.api.models import (
     CreateSession,
     Delta,
     DiagramIn,
+    DisputeIn,
+    DisputeOut,
     Done,
     ErrorFrame,
+    EvaluationOut,
     EventList,
     Frame,
     Health,
@@ -29,6 +38,9 @@ from interviewloop.api.models import (
     NudgeOut,
     ProblemList,
     ProblemOut,
+    RescoreIn,
+    Scorecard,
+    ScorecardFailed,
     SessionOut,
     StateOut,
     TestSuiteOut,
@@ -36,10 +48,13 @@ from interviewloop.api.models import (
     Withheld,
 )
 from interviewloop.api.parts import AppParts
+from interviewloop.api.scorecard import build_scorecard
+from interviewloop.content_format import Problem
 from interviewloop.events import Event, SessionId
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
 from interviewloop.interviewer.numbers import record_stated_numbers
+from interviewloop.models.base import parse_spec
 from interviewloop.session import (
     ActionRefused,
     BrowserTestRun,
@@ -60,6 +75,31 @@ def _state(parts: AppParts, sid: SessionId) -> StateOut:
     state = parts.service.state(sid)
     meta = parts.service.meta(sid)
     return StateOut.of(state, parts.service.elapsed_ms(sid), meta.deadline_mode, meta.grace_seconds)
+
+
+def _load_for_scoring(parts: AppParts, sid: SessionId) -> tuple[list[Event], Problem]:
+    events = parts.service.events(sid)
+    return events, parts.problems[parts.service.meta(sid).problem_id]
+
+
+async def _start_scoring(
+    parts: AppParts, sid: SessionId, spec: str | None, *, first_only: bool
+) -> bool:
+    scoring = parts.scoring
+    if scoring is None:
+        raise ScoringUnavailableError
+    events, problem = await run_in_threadpool(_load_for_scoring, parts, sid)
+    return scoring.start(
+        sid, spec or scoring.default_model, events, problem, only_if_none_stored=first_only
+    )
+
+
+async def _state_after(parts: AppParts, sid: SessionId) -> StateOut:
+    """The state, and the first evaluation of the session if it has just ended."""
+    state = await run_in_threadpool(_state, parts, sid)
+    if state.ended and parts.scoring is not None:
+        await _start_scoring(parts, sid, None, first_only=True)
+    return state
 
 
 def _sse(frame: Frame) -> str:
@@ -102,8 +142,8 @@ def get_session(session_id: str, request: Request) -> SessionOut:
 
 
 @router.get("/sessions/{session_id}/state")
-def get_state(session_id: str, request: Request) -> StateOut:
-    return _state(_parts(request), SessionId(session_id))
+async def get_state(session_id: str, request: Request) -> StateOut:
+    return await _state_after(_parts(request), SessionId(session_id))
 
 
 @router.get("/sessions/{session_id}/events")
@@ -136,19 +176,19 @@ def post_integrity(session_id: str, body: IntegrityIn, request: Request) -> Even
 
 
 @router.post("/sessions/{session_id}/advance")
-def post_advance(session_id: str, body: AdvanceIn, request: Request) -> StateOut:
+async def post_advance(session_id: str, body: AdvanceIn, request: Request) -> StateOut:
     parts = _parts(request)
     sid = SessionId(session_id)
-    parts.service.advance(sid, body.from_stage)
-    return _state(parts, sid)
+    await run_in_threadpool(parts.service.advance, sid, body.from_stage)
+    return await _state_after(parts, sid)
 
 
 @router.post("/sessions/{session_id}/end")
-def post_end(session_id: str, request: Request) -> StateOut:
+async def post_end(session_id: str, request: Request) -> StateOut:
     parts = _parts(request)
     sid = SessionId(session_id)
-    parts.service.end(sid)
-    return _state(parts, sid)
+    await run_in_threadpool(parts.service.end, sid)
+    return await _state_after(parts, sid)
 
 
 @router.post("/sessions/{session_id}/nudge")
@@ -172,7 +212,114 @@ async def post_nudge(session_id: str, request: Request) -> NudgeOut:
             applied = await run_in_threadpool(apply_part, parts.service, sid, part)
             if applied is not None and applied.kind == "hint_offered":
                 offer = applied.event
-    return NudgeOut(offer=offer, state=await run_in_threadpool(_state, parts, sid))
+    return NudgeOut(offer=offer, state=await _state_after(parts, sid))
+
+
+def _evaluation_out(parts: AppParts, sid: SessionId) -> EvaluationOut:
+    scoring = parts.scoring
+    if scoring is None:
+        raise ScoringUnavailableError
+    parts.service.meta(sid)  # an unknown session is a 404
+    latest = scoring.store.latest(sid)
+    attempts = scoring.store.count(sid)
+    if scoring.is_running(sid):
+        status: Literal["not_started", "running", "evaluated", "failed"] = "running"
+    elif latest is None:
+        status = "not_started"
+    else:
+        status = latest.evaluation.status
+    models = (
+        list(latest.evaluation.models) if latest and latest.evaluation.status == "evaluated" else []
+    )
+    return EvaluationOut(
+        status=status,
+        evaluation_id=None if latest is None else latest.id,
+        models=models,
+        created_at_ms=None if latest is None else latest.created_at_ms,
+        attempts=attempts,
+    )
+
+
+@router.get("/sessions/{session_id}/evaluation")
+async def get_evaluation(session_id: str, request: Request) -> EvaluationOut:
+    return await run_in_threadpool(_evaluation_out, _parts(request), SessionId(session_id))
+
+
+def _scorecard(
+    parts: AppParts, sid: SessionId, evaluation_id: int | None
+) -> Scorecard | ScorecardFailed:
+    scoring = parts.scoring
+    if scoring is None:
+        raise ScoringUnavailableError
+    problem_id = parts.service.meta(sid).problem_id
+    stored = (
+        scoring.store.latest(sid)
+        if evaluation_id is None
+        else scoring.store.get(sid, evaluation_id)
+    )
+    if stored is None:
+        raise EvaluationNotReadyError
+    return build_scorecard(stored, scoring.rubric(problem_id))
+
+
+@router.get("/sessions/{session_id}/scorecard")
+async def get_scorecard(
+    session_id: str, request: Request, evaluation_id: Annotated[int | None, Query(ge=1)] = None
+) -> Scorecard | ScorecardFailed:
+    return await run_in_threadpool(
+        _scorecard, _parts(request), SessionId(session_id), evaluation_id
+    )
+
+
+@router.post("/sessions/{session_id}/rescore", status_code=202)
+async def post_rescore(session_id: str, body: RescoreIn, request: Request) -> EvaluationOut:
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    if parts.scoring is None:
+        raise ScoringUnavailableError
+    if body.model is not None:
+        try:
+            parse_spec(body.model)
+        except ValueError:
+            raise ActionRefused("The model must look like provider:model.") from None
+    state = await run_in_threadpool(parts.service.state, sid)
+    if not state.ended:
+        raise ActionRefused("The interview has not ended, so there is nothing to score.")
+    if not await _start_scoring(parts, sid, body.model, first_only=False):
+        raise EvaluationRunningError
+    out = await run_in_threadpool(_evaluation_out, parts, sid)
+    # The job may already be done by now. The answer says it was started.
+    return out.model_copy(update={"status": "running"})
+
+
+def _dispute(parts: AppParts, sid: SessionId, body: DisputeIn) -> DisputeOut:
+    scoring = parts.scoring
+    if scoring is None:
+        raise ScoringUnavailableError
+    rubric = scoring.rubric(parts.service.meta(sid).problem_id)
+    latest = scoring.store.latest(sid)
+    if latest is None:
+        raise EvaluationNotReadyError
+    if body.dimension_id is not None and body.dimension_id not in {d.id for d in rubric.dimensions}:
+        raise ActionRefused("That dimension is not in the rubric.")
+    if not body.reason.strip():
+        raise ActionRefused("Say why the score is wrong.")
+    stored = scoring.store.add_dispute(
+        sid, latest.id, body.dimension_id, body.reason, scoring.now_ms()
+    )
+    logger.info("score disputed session_id=%s evaluation_id=%d", sid, latest.id)
+    return DisputeOut(
+        id=stored.id,
+        evaluation_id=stored.evaluation_id,
+        dimension_id=stored.dimension_id,
+        reason=stored.reason,
+        created_at_ms=stored.created_at_ms,
+    )
+
+
+@router.post("/sessions/{session_id}/score-disputes", status_code=201)
+async def post_score_dispute(session_id: str, body: DisputeIn, request: Request) -> DisputeOut:
+    return await run_in_threadpool(_dispute, _parts(request), SessionId(session_id), body)
 
 
 @router.get("/sessions/{session_id}/visible-tests")
@@ -254,7 +401,7 @@ async def _reply_stream(
         )
     if numbers is not None:
         await numbers
-    yield _sse(Done(state=await run_in_threadpool(_state, parts, sid)))
+    yield _sse(Done(state=await _state_after(parts, sid)))
 
 
 def _start_numbers(parts: AppParts, sid: SessionId, text: str) -> "asyncio.Task[None] | None":
