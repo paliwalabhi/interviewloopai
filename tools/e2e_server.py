@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
             reply_mode=args.reply_mode,
             scoring=args.scoring,
             test_routes=args.test_routes,
-            web_dir=args.web_dir,
+            web_dir=args.web_dir if args.web_dir.is_dir() else None,
         )
     except ServerSetupError as exc:
         sys.stderr.write(f"{exc}\n")
