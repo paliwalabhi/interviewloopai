@@ -27,6 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Three planted-session labels now follow the majority of four outside models and the owner's label: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step` are `present` (`docs/planted-sessions.md`).
+- The Anthropic adapter sends the reply schema as `output_config.format`. The evaluator's reply schema now has one required property per signal and the same three fields for every signal, so both providers can enforce it. The evaluator turns it back into the checked `present`, `absent` or `not_assessed` types.
+- The Gemini adapter sends the reply schema as `responseJsonSchema`, so the server enforces it. Every adapter now reads the first JSON value and ignores text after it.
+- The evaluator prompt says to quote only candidate events, never a test run, and that only `absent` carries a reason.
 - The evaluator prompt now allows `not_assessed` only for a stage the interview never reached or a missing precondition. A signal in a stage that was reached and not shown is `absent`.
 - `TestRun` events now carry `suite` and `code_seq`. Rubric caps can use the hidden test pass rate.
 - Version 1 problems are original and reviewed by the owner, instead of adapted from public ones.

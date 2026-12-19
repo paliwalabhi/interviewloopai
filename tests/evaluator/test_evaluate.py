@@ -73,7 +73,7 @@ async def test_an_unknown_signal_id_fails_without_a_retry() -> None:
     done = await run(model)
     assert isinstance(done, Failed)
     assert done.calls == 1
-    assert "signal 'made_up' is unknown to the rubric" in done.reasons
+    assert any("made_up" in reason for reason in done.reasons)
 
 
 async def test_a_missing_signal_fails_without_a_retry() -> None:
@@ -81,7 +81,7 @@ async def test_a_missing_signal_fails_without_a_retry() -> None:
     del data["signals"]["t_edge"]
     done = await run(FakeModel(RunFindings.model_validate(data)))
     assert isinstance(done, Failed)
-    assert "signal 't_edge' is missing from the findings" in done.reasons
+    assert any("t_edge" in reason for reason in done.reasons)
 
 
 async def test_a_provider_error_is_a_failed_evaluation_not_an_exception() -> None:
