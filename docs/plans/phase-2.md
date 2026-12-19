@@ -427,10 +427,12 @@ Each number names its run, model and sample. A count of three or four is a set o
 | Replay of 1,000 events | opens in 155 ms; jumps 11, 8, 6, 7 ms | CI Chromium, #120, one run | under 200 ms |
 | Whole interviews in a browser, no real model | 2 of 2 pass in 20.8 s together (one coding, one design), 10 and 9 quotes each opened their event | CI, `tools/e2e_server.py`, #124, one run | each under 2 minutes |
 | Browser tests against the fake server | 37 of 37 pass | CI, #124 | all pass |
+| Evaluator on the current prompt (#126), Haiku 5.5 | 5 of 6 checks pass in `haiku-8`; injection failed once (1 dimension) and passed in 3 of 3 reruns | `haiku-8`, `haiku-inj-1` to `-3`, rubric 2 and 3, one run each | six checks at the bars in docs/checking.md |
+| Evaluator on the current prompt, Flash-Lite (default model, free) | planted PASS 79/84 and 78/84; padding and injection fail about one run in two; deletion and stability not run | `gemini-7`, `gemini-8` | six checks, none lowered |
 
 Still open before Phase 2 closes:
 
-- Every live run above used Haiku 5.5, a paid opt-in model. The default model, `gemini-3.1-flash-lite`, has had no check on the Phase 2 work, and its Phase 1 check does not pass yet. This is R4 of [phase-2-closure.md](phase-2-closure.md) and needs a day of free quota.
+- Every live run above used Haiku 5.5, a paid opt-in model, except the two Flash-Lite evaluator rows. The simulated runs, reply speed and evaluation time have not been run on the default model, and its evaluator check does not pass (see "After the prompt change of #126" in phase-1.md). This is R4 of [phase-2-closure.md](phase-2-closure.md) and needs a day of free quota.
 - The owner has not sat a design mock (Q5), watched a browser test locally (Q15a) or sat the coding and design mocks on a local install (Q15b).
 - Q15a and Q15b are unticked. Issues #15 to #22 stay open until the owner's mocks are read.
 
