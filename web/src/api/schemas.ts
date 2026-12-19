@@ -118,6 +118,13 @@ export type Session = Decoded<typeof sessionDecoder>;
 
 export const eventListDecoder = object({ events: array(eventDecoder) });
 
+export const testSuiteDecoder = object({
+  suite: literal("visible", "hidden"),
+  language: str,
+  source: str,
+});
+export type TestSuite = Decoded<typeof testSuiteDecoder>;
+
 export const errorDetailDecoder = object({ code: str, message: str });
 export type ErrorDetail = Decoded<typeof errorDetailDecoder>;
 

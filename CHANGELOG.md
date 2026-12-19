@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A coding interview runs the visible tests in the browser: "Run tests" saves the code, runs the tests in the pinned Pyodide in a Web Worker, shows which tests failed, and records the run on its snapshot with `provenance = browser` (`docs/web.md`). A run over 5 seconds is stopped and records nothing. Refs #17 (#110)
 - A coding interview's editor opens on the problem's starter code, from `ProblemOut.starter_code`, and a reload opens on the last snapshot (`docs/web.md`). Ending with no edits writes no snapshot. Refs #16 (#109)
 - Starter code and visible tests in the HTTP API (`docs/api.md`): `ProblemOut.starter_code` (null for a design problem) and `GET /api/sessions/{id}/visible-tests`, which returns a `TestSuiteOut` and works in every stage and after the end. The server reads `starter.py` and `tests_visible.py` as text, never imports them, and refuses to start when a coding problem lacks one, a design problem has one, or a file is too long or not UTF-8.
 - Stated numbers in design interviews (`docs/interviewer.md`): one model call per candidate turn that holds a number proposes the estimates the candidate gave, and code keeps only values the turn really writes, in digits or words. A failed call records nothing.

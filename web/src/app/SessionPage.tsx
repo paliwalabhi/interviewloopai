@@ -9,6 +9,7 @@ import { CodeEditor } from "../editor/CodeEditor";
 import { watchFocus } from "../editor/integrity";
 import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
+import { RunTests } from "../runner/RunTests";
 import {
   elapsedNow,
   enteredStages,
@@ -92,13 +93,21 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         className={problem.interview_type === "coding" ? "workspace workspace-coding" : "workspace"}
       >
         {problem.interview_type === "coding" && (
-          <CodeEditor
-            client={client}
-            sessionId={sessionId}
-            initial={initial}
-            readOnly={ended}
-            snapshots={snapshots}
-          />
+          <div className="code-pane">
+            <CodeEditor
+              client={client}
+              sessionId={sessionId}
+              initial={initial}
+              readOnly={ended}
+              snapshots={snapshots}
+            />
+            <RunTests
+              client={client}
+              sessionId={sessionId}
+              snapshots={snapshots}
+              disabled={ended}
+            />
+          </div>
         )}
         <ChatPanel
           messages={messages}

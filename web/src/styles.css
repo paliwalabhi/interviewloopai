@@ -247,3 +247,39 @@ button:disabled {
 .editor-problem {
   color: #a3261b;
 }
+
+.run-tests {
+  margin-top: 0.75rem;
+}
+
+.test-result {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #d9dbe0;
+  background: #fff;
+}
+
+.test-result p {
+  margin: 0;
+}
+
+.test-result-good {
+  border-color: #6b8f71;
+}
+
+.test-result-bad {
+  border-color: #a3261b;
+}
+
+.test-result pre {
+  white-space: pre-wrap;
+  margin: 0.5rem 0 0;
+}
+
+.failures {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+}

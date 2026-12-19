@@ -13,6 +13,7 @@ web/
     app/      the problem list, the session page, the stage bar, the timer, the overrun warning
     chat/     the conversation and the reply stream
     editor/   the code editor, code snapshots, paste and focus-loss signals
+    runner/   the visible tests in Pyodide, in a Web Worker
   e2e/        Playwright tests and the fake server they run against
   scripts/    check-bundle-size.ts
 ```
@@ -76,6 +77,17 @@ A coding interview shows Monaco beside the chat. Monaco loads only when the edit
 - **Starter code:** a new session opens on the problem's `starter_code`. It is not a snapshot: the first snapshot is sent when the candidate changes it, so ending with no edits writes none.
 - **After the end:** the editor is read-only.
 
+## Visible tests
+
+"Run tests" under the editor runs the problem's visible tests in the browser. The server never runs candidate code.
+
+- **Snapshot first:** the editor saves the code before each run, even unchanged starter code, so the recorded run names the snapshot it ran on (`code_seq`).
+- **Tests:** read once per session from `GET /api/sessions/{id}/visible-tests`.
+- **Pyodide:** a Web Worker loads the pinned Pyodide (the `pyodide` package, the same version as `tools/pyodide`) from this site's own `/pyodide/` files, never a CDN. The build copies the files into `web/dist/pyodide/`, and the dev server serves them from `node_modules`. The server that serves `web/dist` must send `.wasm` as `application/wasm`. The worker loads only when the candidate first runs tests, so it is not in the first page load.
+- **Runner:** the worker runs the repository's own `tools/problem_runner/run_suite.py`: the candidate's code, then the tests, in one namespace, so the browser counts tests as CPython does.
+- **Endless loops:** a run that takes more than 5 seconds is stopped by ending the worker, and a new worker starts for the next run (decision D6). Loading Python does not count toward the 5 seconds. A stopped run writes nothing to the log.
+- **Recording:** each finished run is sent to `POST /api/sessions/{id}/test-runs` with `suite = visible`. The server records it with `provenance = browser`, because a browser result can be faked. Code that does not load runs no test: it is recorded with 0 passed, 0 failed and the error as its one failure, and the candidate sees the error.
+
 ## Paste and focus loss
 
 Both are sent as integrity signals. They are recorded and shown, never scored.
@@ -88,6 +100,7 @@ Both are sent as integrity signals. They are recorded and shown, never scored.
 Playwright runs the built app (`vite preview`) in Chromium. Until the server side ships `interviewloop serve` (Q7b), nothing in the repo can run the Python server, so the tests run against `e2e/fake-server.ts`, a small server that follows api.md: the same routes, bodies, error codes and reply stream, with a scripted interviewer.
 
 - The editor tests read the log straight from the API to check the snapshots and the signals.
+- For the coding problem, the fake serves the repository's own `starter.py` and `tests_visible.py`, so the runner tests run the reference solution and a wrong solution from `content/problems/token-budget/`.
 - The fake has test-only routes under `/__fake` to set the deadline mode and the reply mode, and to move a session's clock, so the deadline tests need no waiting.
 - Set `E2E_API_URL` to run the tests against a real server instead. The tests that need the fake's clock or settings are then skipped.
 - CI runs the tests in the Web tests job.
