@@ -78,7 +78,13 @@ def _retry_message(first: str, problems: list[str]) -> str:
     return (
         f"{first}\nYour previous answer had these problems. Quote only candidate text, copied "
         'exactly from the event you name. Every "present" answer needs at least one quote and '
-        'every "absent" answer needs a reason. Fix them or change the answer:\n'
+        'every "absent" answer needs a reason. If you cannot quote anything that shows a signal, '
+        'answer "absent". A quote from a drawing is only the part labels, copied in the order '
+        "listed and separated by single spaces, without the word Parts or the quotation marks. "
+        "not_candidate means the event is not the candidate's own words, such as a stated number "
+        "or a test run. too_short means the quote is under the minimum length, so quote the next "
+        "line too. not_found means the quote is not an exact copy of that event's text. "
+        "Fix them or change the answer:\n"
         f"{listed}\n"
     )
 
@@ -125,7 +131,17 @@ async def evaluate(
             try:
                 completion = await provider.complete_json(request, schema)
             except InvalidModelOutput as exc:
-                return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
+                # The answer did not fit the schema, for example "present" with no quote. The
+                # model gets one more try, as it does for an answer that fails our other checks.
+                problems = [f"the model's answer was not valid: {m}" for m in exc.errors] or [
+                    "the model's answer was not valid"
+                ]
+                findings = None
+                logger.warning(
+                    "self-check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
+                )
+                message = _retry_message(first_message, problems)
+                continue
             except ProviderError as exc:
                 return failed(run, [f"model call failed: {type(exc).__name__}"])
             tokens_in += completion.usage.input_tokens

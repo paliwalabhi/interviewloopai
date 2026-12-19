@@ -60,27 +60,50 @@ async def test_a_quote_that_stays_bad_fails_the_run_and_holds_no_score() -> None
     assert not hasattr(done, "outcomes") and not hasattr(done, "runs")
 
 
-async def test_invalid_json_fails_the_run() -> None:
-    model = FakeModel(InvalidModelOutput("bad", ("signals: Field required",)))
+async def test_invalid_output_that_stays_invalid_fails_the_run() -> None:
+    bad = InvalidModelOutput("bad", ("signals: Field required",))
+    model = FakeModel(bad, bad)
     done = await run(model)
     assert isinstance(done, Failed) and done.run == 1
     assert "signals: Field required" in done.reasons[0]
+    assert done.calls == 2
 
 
-async def test_an_unknown_signal_id_fails_without_a_retry() -> None:
+async def test_invalid_output_gets_one_retry_with_the_problems_and_can_pass() -> None:
+    bad = InvalidModelOutput(
+        "bad", ("signals.a_ask: Tuple should have at least 1 item after validation, not 0",)
+    )
+    model = FakeModel(bad, GOOD, GOOD, GOOD)
+    done = await run(model)
+    assert isinstance(done, Evaluated)
+    assert done.calls == 4
+    retry = model.requests[1].messages[0].content
+    assert "had these problems" in retry and "signals.a_ask: Tuple should have at least 1" in retry
+
+
+def test_the_prompt_says_how_to_quote_a_drawing_and_what_to_quote_for_a_thing_not_done() -> None:
+    from interviewloop.evaluator.prompt import SYSTEM_PROMPT
+
+    assert "never the word Parts" in SYSTEM_PROMPT
+    assert "does not do" in SYSTEM_PROMPT
+
+
+async def test_an_unknown_signal_id_fails_after_one_retry() -> None:
     data = GOOD.model_dump()
     data["signals"]["made_up"] = {"answer": "not_assessed"}
-    model = FakeModel(RunFindings.model_validate(data))
+    bad = RunFindings.model_validate(data)
+    model = FakeModel(bad, bad)
     done = await run(model)
     assert isinstance(done, Failed)
-    assert done.calls == 1
+    assert done.calls == 2
     assert any("made_up" in reason for reason in done.reasons)
 
 
-async def test_a_missing_signal_fails_without_a_retry() -> None:
+async def test_a_missing_signal_fails_after_one_retry() -> None:
     data = GOOD.model_dump()
     del data["signals"]["t_edge"]
-    done = await run(FakeModel(RunFindings.model_validate(data)))
+    bad = RunFindings.model_validate(data)
+    done = await run(FakeModel(bad, bad))
     assert isinstance(done, Failed)
     assert any("t_edge" in reason for reason in done.reasons)
 
