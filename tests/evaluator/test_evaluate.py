@@ -88,20 +88,22 @@ def test_the_prompt_says_how_to_quote_a_drawing_and_what_to_quote_for_a_thing_no
     assert "does not do" in SYSTEM_PROMPT
 
 
-async def test_an_unknown_signal_id_fails_without_a_retry() -> None:
+async def test_an_unknown_signal_id_fails_after_one_retry() -> None:
     data = GOOD.model_dump()
     data["signals"]["made_up"] = {"answer": "not_assessed"}
-    model = FakeModel(RunFindings.model_validate(data))
+    bad = RunFindings.model_validate(data)
+    model = FakeModel(bad, bad)
     done = await run(model)
     assert isinstance(done, Failed)
-    assert done.calls == 1
+    assert done.calls == 2
     assert any("made_up" in reason for reason in done.reasons)
 
 
-async def test_a_missing_signal_fails_without_a_retry() -> None:
+async def test_a_missing_signal_fails_after_one_retry() -> None:
     data = GOOD.model_dump()
     del data["signals"]["t_edge"]
-    done = await run(FakeModel(RunFindings.model_validate(data)))
+    bad = RunFindings.model_validate(data)
+    done = await run(FakeModel(bad, bad))
     assert isinstance(done, Failed)
     assert any("t_edge" in reason for reason in done.reasons)
 
