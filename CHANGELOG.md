@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Signals can be `computed`: code answers them from the log and the model is never asked. `te_runs_tests` in the token-budget rubric (now version 3) is the first.
 - A signal can name a `stage`. When a session never reaches it, code sets the signal to `not_assessed` instead of trusting the model. Both rubrics are now version 2.
 - A rubric writing guide in `docs/rubric-guide.md`.
+- A guide to writing problem tests, wrong solutions and planted sessions in `docs/test-case-guide.md`.
 - `interviewloop check --concurrency N` runs units in parallel, with one shared limiter that keeps the requests per minute limit.
 - `interviewloop check`, which runs the six evaluator checks on the planted sessions with resume, quota and spend limits, and writes a report (`docs/checking.md`).
 - Version 1 scope and phased roadmap in `docs/`.
@@ -31,6 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The monthly spend cap for paid models is now 30 US dollars (was 5), approved by the owner on 2026-12-19. The default in `settings.py`, `.env.example`, `AGENTS.md` and `docs/scope.md` follow.
+- The Phase 1 gate result and measured call counts are recorded in `docs/plans/phase-1.md`.
 - The evaluator gives the model one retry when its answer fails our own checks, such as `absent` with an empty reason or `present` with no quote, as it already did for bad quotes.
 - Two signals left the deletable list, `cm_uses_hint_well` and `rq_states_assumptions`, because the evaluator found other passages that supported them (`docs/planted-sessions.md`).
 - Three planted-session labels now follow the majority of four outside models and the owner's label: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step` are `present` (`docs/planted-sessions.md`).

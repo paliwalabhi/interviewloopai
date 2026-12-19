@@ -6,7 +6,7 @@ These rules apply to every AI agent and every pull request (PR) in this repo.
 
 A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence. Real hiring comes later.
 
-**Status:** planning is done. Phase 1, the evaluation core, is in progress.
+**Status:** planning is done. Phase 1, the evaluation core, passes its gate on Claude Haiku 5.5. The free Gemini model is still to be checked. Phase 2 has not started.
 
 Read these before you design or build anything. They win over this file on product and architecture.
 
@@ -104,7 +104,7 @@ docs/
 - SQL uses parameterized queries. Never build SQL from strings.
 - The server never executes candidate code.
 - Test results from the browser can be faked. Keep their `provenance`.
-- Free tiers are the default. Paid models are opt-in, and the server enforces a spending cap of 5 US dollars a month. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
+- Free tiers are the default. Paid models are opt-in, and the server enforces a spending cap of 30 US dollars a month. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
 - Never commit tester transcripts or session databases.
 
 **Environment variables**

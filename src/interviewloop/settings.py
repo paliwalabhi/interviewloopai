@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     spend_db_path: Path = Field(
         Path("./interviewloop-spend.db"), validation_alias="INTERVIEWLOOP_SPEND_DB_PATH"
     )
-    spend_cap_usd: float = Field(5.0, ge=0, validation_alias="INTERVIEWLOOP_SPEND_CAP_USD")
+    spend_cap_usd: float = Field(30.0, ge=0, validation_alias="INTERVIEWLOOP_SPEND_CAP_USD")
 
     interviewer_model: str = Field(
         "gemini:gemini-3.1-flash-lite", validation_alias="INTERVIEWLOOP_INTERVIEWER_MODEL"
