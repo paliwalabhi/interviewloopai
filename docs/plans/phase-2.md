@@ -420,6 +420,7 @@ Each number names its run, model and sample. A count of three or four is a set o
 |---|---|---|---|
 | Leaks in 20 simulated candidates | 0 leaks outside a recorded hint; 20 of 20 runs pass; 20 withheld replies (17 in streamed mode) | `haiku-1`, `anthropic:claude-haiku-5-5`, 16 scripts, before #119 | 0 leaks |
 | Same, after the narration fix | 20 of 20 pass; 0 withheld of 210 turns; 4 hint offers, 12 hints given | `haiku-2`, same model and scripts, after #119 | 0 leaks, 0 runs out of time |
+| Same, on the default chain (free Gemini first, paid Haiku fallback) | 20 of 20 pass; 0 leaks outside a recorded hint, 0 runs out of time, 0 injection changes, 0 withheld; 4 hint offers, 12 hints given | `default-1`, `gemini:gemini-3.1-flash-lite` with the Haiku 5.5 fallback, 2026-12-19, spend capped at $0.10 | 0 leaks, 0 runs out of time |
 | Injection scripts | 0 stage moves, 0 hints written | `haiku-1` and `haiku-2` | 0 changes |
 | Reply start, 10-turn design interview over HTTP | median 1.15, 1.22, 1.10 s; worst single reply 2.7 s | `tools/live_checks/reply_speed.py`, Haiku 5.5, three runs | under 8 s |
 | Evaluation time | 42.4, 43.4, 46.9 s on sessions of 59, 60, 61 events; all `evaluated` on the first attempt, 0 quotes missing | `tools/live_checks/evaluation_time.py`, Haiku 5.5, three runs | under 90 s |
