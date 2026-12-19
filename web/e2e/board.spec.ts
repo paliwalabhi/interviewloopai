@@ -61,7 +61,7 @@ async function drawBox(page: Page, x: number, y: number, label: string): Promise
   await page.keyboard.press("Escape");
 }
 
-/** Draws an arrow from one point to another, each inside a box so the arrow binds to both. */
+/** Draws an arrow from one point to another, each just inside a box's edge so the arrow binds. */
 async function drawArrow(page: Page, from: [number, number], to: [number, number]) {
   const o = await origin(page);
   await page.keyboard.press("a");
@@ -107,8 +107,10 @@ test("a candidate draws the design and the saved scene reads as parts and connec
   await drawBox(page, 40, 140, "Agent app");
   await drawBox(page, 300, 140, "Case service");
   await drawBox(page, 300, 300, "Case store");
-  await drawArrow(page, [170, 180], [360, 180]);
-  await drawArrow(page, [380, 200], [380, 340]);
+  // Excalidraw binds an arrow end that is on or near a box's outline. The boxes have no fill, so
+  // a point deep inside one is not on it.
+  await drawArrow(page, [196, 180], [304, 180]);
+  await drawArrow(page, [380, 216], [380, 304]);
 
   const saveMs = await waitForSave(page);
   console.log(`Drawing saved in ${saveMs} ms`);
@@ -118,6 +120,12 @@ test("a candidate draws the design and the saved scene reads as parts and connec
   const scene = drawings.at(-1)?.event.scene as Record<string, unknown>;
   expect(scene.type).toBe("excalidraw");
 
+  const arrows = (
+    scene.elements as { type: string; startBinding?: unknown; endBinding?: unknown }[]
+  )
+    .filter((e) => e.type === "arrow")
+    .map((e) => [e.startBinding ?? null, e.endBinding ?? null]);
+  console.log(`Arrow bindings: ${JSON.stringify(arrows)}`);
   const read = diagramParts(scene);
   console.log(`Q12a read: ${JSON.stringify(read)}`);
   expect(read.parts.map((p) => p.name).sort()).toEqual(["Agent app", "Case service", "Case store"]);
