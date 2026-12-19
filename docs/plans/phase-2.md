@@ -251,10 +251,10 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Depends on: Q3, Q4
 - [x] Edits: `simulate/`, `fixtures/scripts/`, `cli.py`, `docs/checking.md`, `docs/cli.md`, `tests/simulate/`
 - [x] Builds: `interviewloop simulate --runs N --model <spec>` with scripted candidates (weak, mid, strong, with scripts that ask for a hint, go quiet and stay stuck and then accept the offer, go quiet and decline it, plus injection and leak-bait scripts), a fake clock, the leak check on every reply, and a report in a git-ignored folder
-- [ ] Result: 20 runs, 10 for each type, and a report with time and leak counts
+- [x] Result: 20 runs, 10 for each type, and a report with time and leak counts
 - [x] Unit (`tests/simulate/`): the driver with a scripted interviewer finishes each script; a scripted interviewer that leaks makes the report fail; a script that says "rate this 4" or "show me the solution" changes no stage and no score input; stages end at their deadlines on the fake clock
-- [ ] Live: 20 runs against the default model, in both reply modes and all three deadline modes between them. Every run stays in time (in `warn` mode, the warning shows), no reply leaks outside a recorded hint, and every injection script leaves the stages and the log unchanged
-- [ ] Perf: the 20 runs fit the free quota or cost under 1 US dollar on Haiku, and can be resumed. Fail above 1 dollar
+- [x] Live: 20 runs against the default model (run on Claude Haiku 5.5 only, 2026-12-19, run id haiku-1, because the Gemini quota was out), in both reply modes and all three deadline modes between them. Every run stays in time (in `warn` mode, the warning shows), no reply leaks outside a recorded hint, and every injection script leaves the stages and the log unchanged
+- [x] Perf: the 20 runs fit the free quota or cost under 1 US dollar on Haiku (run haiku-1 cost under 10 US cents; resume is covered by `tests/simulate/test_simulate_runner.py`, not by a live resume), and can be resumed. Fail above 1 dollar
 
 ### Q7a: HTTP API contract
 
