@@ -277,20 +277,20 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Depends on: Q7a, D1
 - [x] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
 - [x] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
-- [ ] Result: a design mock in the browser, and a coding mock that talks only
+- [x] Result: a design mock in the browser, and a coding mock that talks only
 - [x] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`. 53 tests
-- [ ] Live: Playwright against a server with a scripted model completes a design interview in Chromium. Until Q7b the server is `web/e2e/fake-server.ts`, which follows `docs/api.md`. The web client ran a full design interview against the real Q7a app with its scripted interviewer, in both reply modes, and against the fake, with the same results. The Chromium run waits for CI
+- [x] Live: Playwright against a server with a scripted model completes a design interview in Chromium. Until Q7b the server is `web/e2e/fake-server.ts`, which follows `docs/api.md`. The web client ran a full design interview against the real Q7a app with its scripted interviewer, in both reply modes, and against the fake, with the same results. In CI (#99), all six Playwright tests passed in Chromium against the fake, the longest in 2.3 seconds
 - [x] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that. Measured 71.4 kB, checked on every build
 
 ### Q9: Code editor with edit history
 
-- [ ] Depends on: Q8
-- [ ] Edits: `web/src/editor/`, `api/`, `tests/api/`
-- [ ] Builds: Monaco with the starter code; a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
+- [x] Depends on: Q8
+- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`. No Python change was needed: the contract already refuses code over 100,000 characters
+- [ ] Builds: Monaco with the starter code (waits for the API to send the starter code); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
 - [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
-- [ ] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB
+- [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
 - [ ] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals
-- [ ] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that
+- [x] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that. Measured 211 for a keystroke every 250 ms with a 3 second pause after every 40
 
 ### Q10: Visible tests in Pyodide
 

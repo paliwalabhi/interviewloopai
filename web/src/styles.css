@@ -10,7 +10,7 @@ body {
 }
 
 main {
-  max-width: 960px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 1.5rem;
 }
@@ -211,4 +211,39 @@ button:disabled {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+
+.workspace-coding {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .workspace-coding {
+    grid-template-columns: 1fr;
+  }
+}
+
+.editor {
+  margin-top: 1rem;
+}
+
+.editor-host {
+  height: 60vh;
+  min-height: 20rem;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.editor-note {
+  color: #5b616b;
+  font-size: 0.9rem;
+}
+
+.editor-problem {
+  color: #a3261b;
 }

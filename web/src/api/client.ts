@@ -90,6 +90,14 @@ export class ApiClient {
     });
   }
 
+  /** Records a paste or a focus loss. A paste sends its length, never its text. */
+  sendIntegrity(
+    sessionId: string,
+    signal: { signal: "paste"; chars: number } | { signal: "focus_loss"; duration_ms: number },
+  ): Promise<LogEvent> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/integrity`, eventDecoder, signal);
+  }
+
   /**
    * Sends a candidate turn and hands each reply frame to `onFrame` as it arrives.
    * Resolves with the state from the `done` frame. A refused turn rejects before any frame.

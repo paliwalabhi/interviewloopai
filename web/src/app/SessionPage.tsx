@@ -1,8 +1,14 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+
+import { ApiError } from "../api/client";
 
 import type { ApiClient } from "../api/client";
 import { ChatPanel } from "../chat/ChatPanel";
 import { chatMessages } from "../chat/transcript";
+import { CodeEditor } from "../editor/CodeEditor";
+import { watchFocus } from "../editor/integrity";
+import { latestSnapshot } from "../editor/latest";
+import type { SnapshotScheduler } from "../editor/snapshots";
 import {
   elapsedNow,
   enteredStages,
@@ -30,6 +36,26 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     [problem],
   );
   const messages = useMemo(() => chatMessages(chat, stageNames), [chat, stageNames]);
+  const snapshots = useRef<SnapshotScheduler | null>(null);
+
+  // Focus loss is recorded and shown, never scored.
+  const loaded = server !== null;
+  const { notice } = session;
+  useEffect(() => {
+    if (!loaded || ended) return;
+    return watchFocus((signal) => {
+      client.sendIntegrity(sessionId, signal).catch((err: unknown) => {
+        notice(err instanceof ApiError ? err.message : "A focus change wasn't recorded.");
+      });
+    });
+  }, [client, sessionId, loaded, ended, notice]);
+
+  // The editor opens on the last snapshot in the log. The API does not send starter code yet.
+  const initialCode = useMemo(() => {
+    const last = latestSnapshot(chat.events);
+    return last ? { code: last.code, seq: last.seq } : { code: "", seq: null };
+    // Read once, when the session has loaded; later snapshots come from the editor itself.
+  }, [problem]);
 
   if (session.loadError) {
     return (
@@ -63,12 +89,25 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         <summary>The problem</summary>
         <p>{problem.statement}</p>
       </details>
-      <ChatPanel
-        messages={messages}
-        disabled={ended}
-        sending={session.sending}
-        onSend={session.send}
-      />
+      <div
+        className={problem.interview_type === "coding" ? "workspace workspace-coding" : "workspace"}
+      >
+        {problem.interview_type === "coding" && (
+          <CodeEditor
+            client={client}
+            sessionId={sessionId}
+            initial={initialCode}
+            readOnly={ended}
+            snapshots={snapshots}
+          />
+        )}
+        <ChatPanel
+          messages={messages}
+          disabled={ended}
+          sending={session.sending}
+          onSend={session.send}
+        />
+      </div>
       {!ended && (
         <div className="controls">
           {next !== null && (
@@ -80,7 +119,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             type="button"
             className="end"
             disabled={session.busy}
-            onClick={() => void session.end()}
+            onClick={() => void session.end(() => snapshots.current?.flush() ?? Promise.resolve())}
           >
             End the interview
           </button>

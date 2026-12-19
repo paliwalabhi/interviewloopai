@@ -62,6 +62,27 @@ describe("ApiClient", () => {
     expect(calls[0]?.url).toBe("/api/sessions/s1/events?after=3");
   });
 
+  it("sends a code snapshot and an integrity signal with no pasted text", async () => {
+    const snapshot = {
+      seq: 5,
+      event: { kind: "code_snapshot", at_ms: 9, language: "python", code: "x" },
+    };
+    const signal = {
+      seq: 6,
+      event: { kind: "integrity_signal", at_ms: 9, signal: "paste", chars: 12, duration_ms: null },
+    };
+    const { fetch, calls } = fakeFetch((call) =>
+      jsonResponse(201, call.url.endsWith("/code") ? snapshot : signal),
+    );
+    const client = new ApiClient(fetch);
+    expect((await client.sendCode("s1", "x")).seq).toBe(5);
+    expect((await client.sendIntegrity("s1", { signal: "paste", chars: 12 })).seq).toBe(6);
+    expect(calls).toEqual([
+      { url: "/api/sessions/s1/code", method: "POST", body: { code: "x", language: "python" } },
+      { url: "/api/sessions/s1/integrity", method: "POST", body: { signal: "paste", chars: 12 } },
+    ]);
+  });
+
   it("turns an error body into an ApiError with its code", async () => {
     const { fetch } = fakeFetch(() =>
       jsonResponse(409, { error: { code: "session_closed", message: "The interview is over." } }),
