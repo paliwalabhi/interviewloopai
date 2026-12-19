@@ -24,6 +24,7 @@ interface Problem {
   interview_type: "coding" | "design";
   statement: string;
   stages: Stage[];
+  starter_code: string | null;
 }
 
 type EventBody = { kind: string; at_ms: number } & Record<string, unknown>;
@@ -49,6 +50,9 @@ interface Session {
   offerOpen: boolean;
 }
 
+const STARTER =
+  'def fit_messages(messages, budget, count_tokens):\n    """Return the messages to send."""\n    ...\n';
+
 const PROBLEMS: Problem[] = [
   {
     id: "token-budget",
@@ -62,6 +66,7 @@ const PROBLEMS: Problem[] = [
       { id: "test", name: "Test and extend", minutes: 8 },
       { id: "wrap_up", name: "Complexity and wrap-up", minutes: 5 },
     ],
+    starter_code: STARTER,
   },
   {
     id: "shared-case",
@@ -77,6 +82,7 @@ const PROBLEMS: Problem[] = [
       { id: "evaluation", name: "Evaluation plan", minutes: 5 },
       { id: "tradeoffs", name: "Trade-offs and failures", minutes: 8 },
     ],
+    starter_code: null,
   },
 ];
 

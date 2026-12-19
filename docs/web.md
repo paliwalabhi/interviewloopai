@@ -71,9 +71,9 @@ A coding interview shows Monaco beside the chat. Monaco loads only when the edit
 
 - **Snapshots:** the editor sends a code snapshot when the code has changed and the candidate has paused for 2 seconds, and at once before the interview ends. Code that matches the last snapshot is never sent again. The test runner (Q10) saves the same way before each run, so a test result always names the snapshot it ran on.
 - **Limit:** code over 100,000 characters is not sent, and the editor says so. The server refuses it too.
-- **Reload:** the editor opens on the last snapshot in the log.
+- **Reload:** the editor opens on the last snapshot in the log, or on the starter code if there is none.
 - **Line ends:** code is saved with `\n` line ends on every platform.
-- **Starter code:** the API does not send a problem's starter code yet, so a new session opens on an empty editor. The editor will open on the starter code once `docs/api.md` has it.
+- **Starter code:** a new session opens on the problem's `starter_code`. It is not a snapshot: the first snapshot is sent when the candidate changes it, so ending with no edits writes none.
 - **After the end:** the editor is read-only.
 
 ## Paste and focus loss

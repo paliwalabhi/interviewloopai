@@ -13,8 +13,17 @@ test("the log holds the edit history, a paste and a focus loss", async ({ page, 
   const editor = page.getByTestId("code-editor");
   await expect(editor.locator(".monaco-editor")).toBeVisible();
 
-  // Type, then pause: one snapshot after 2 seconds.
+  // A new session opens on the starter code, which is not a snapshot until the candidate edits it.
+  await expect(editor.locator(".view-lines")).toContainText(
+    "def fit_messages(messages, budget, count_tokens):",
+  );
+  expect(
+    (await readLog(request, page)).filter((e) => e.event.kind === "code_snapshot"),
+  ).toHaveLength(0);
+
+  // Replace it, then pause: one snapshot after 2 seconds.
   await editor.locator(".view-lines").click();
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("def fit_messages");
   await expect
     .poll(
@@ -76,6 +85,7 @@ test("ending the interview saves the last code and locks the editor", async ({ p
   await start(page, CODING);
   const editor = page.getByTestId("code-editor");
   await editor.locator(".view-lines").click();
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("pass");
   // End before the 2 second pause: the code is saved first.
   await page.getByRole("button", { name: "End the interview" }).click();
@@ -88,6 +98,16 @@ test("ending the interview saves the last code and locks the editor", async ({ p
   await editor.locator(".view-lines").click();
   await page.keyboard.type("more");
   await expect(editor.locator(".view-lines")).not.toContainText("more");
+});
+
+test("ending with no edits writes no snapshot", async ({ page, request }) => {
+  await start(page, CODING);
+  await expect(page.getByTestId("code-editor").locator(".view-lines")).toContainText(
+    "def fit_messages",
+  );
+  await page.getByRole("button", { name: "End the interview" }).click();
+  await expect(page.getByRole("timer")).toHaveText("The interview is over.");
+  expect((await readLog(request, page)).some((e) => e.event.kind === "code_snapshot")).toBe(false);
 });
 
 test("a design interview has no editor", async ({ page }) => {

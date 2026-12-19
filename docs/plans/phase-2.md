@@ -297,8 +297,8 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 ### Q9: Code editor with edit history
 
 - [x] Depends on: Q8
-- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`. No Python change was needed: the contract already refuses code over 100,000 characters
-- [ ] Builds: Monaco with the starter code (waits for the API to send the starter code); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
+- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`, and for the starter code `web/src/api/schemas.ts`, `web/src/app/SessionPage.tsx` and `web/e2e/`. No Python change was needed: the contract already refuses code over 100,000 characters
+- [x] Builds: Monaco with the starter code (from `ProblemOut.starter_code`, Q7c #107; `initialCode` in `web/src/editor/latest.test.ts`); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
 - [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
 - [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
 - [x] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals. In CI (#102), Playwright typed, paused, pasted and left the page (window blur and focus events) in Chromium, and the log held the snapshots, a paste of 6 characters and a focus loss
