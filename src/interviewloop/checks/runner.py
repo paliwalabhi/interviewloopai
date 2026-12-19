@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from interviewloop.checks.pacing import PacedProvider, Pacer
 from interviewloop.checks.store import RunStore
 from interviewloop.checks.suite import CHECKS
 from interviewloop.checks.types import Check, CheckResult, Context, Results, Unit
@@ -54,44 +55,50 @@ async def run_checks(
     *,
     pace_seconds: float = 0.0,
     sleep: Sleep = asyncio.sleep,
+    concurrency: int = 1,
     stop_after_units: int | None = None,
     on_unit: Callable[[str, Evaluation], None] | None = None,
 ) -> RunOutcome:
+    """Run the units with no saved result, ``concurrency`` at a time.
+
+    ``pace_seconds`` is the least time between two call starts across all workers, so the
+    requests per minute limit holds at any concurrency."""
     units = plan_units(ctx, checks)
     done = store.load()
-    calls_made = ran = 0
+    pending = [(k, u) for k, u in units.items() if k not in done]
     stopped: str | None = None
-    for key, unit in units.items():
-        if key in done:
-            continue
-        if stop_after_units is not None and ran >= stop_after_units:
-            stopped = "stopped early on request"
-            break
-        case = ctx.cases[unit.session]
-        facts = compute_facts(list(unit.events), case.problem)
-        evaluation = await evaluate(
-            provider,
-            case.rubric,
-            list(unit.events),
-            facts,
-            pace_seconds=pace_seconds,
-            sleep=sleep,
-        )
-        calls_made += evaluation.calls
-        ran += 1
-        if _transient(evaluation):
-            stopped = f"{key}: the model call failed. Run again with the same run id to resume."
-            logger.warning("check run stopped: unit=%s", key)
-            break
-        store.append(key, evaluation)
-        done[key] = evaluation
-        if on_unit is not None:
-            on_unit(key, evaluation)
-        if pace_seconds > 0:
-            await sleep(pace_seconds)
+    if stop_after_units is not None and len(pending) > stop_after_units:
+        pending = pending[:stop_after_units]
+        stopped = "stopped early on request"
+    paced: Provider = (
+        PacedProvider(provider, Pacer(pace_seconds, sleep=sleep)) if pace_seconds > 0 else provider
+    )
+    queue = iter(pending)
+    calls_made = 0
+    failure: str | None = None
+
+    async def worker() -> None:
+        nonlocal calls_made, failure
+        for key, unit in queue:
+            if failure is not None:
+                return
+            case = ctx.cases[unit.session]
+            facts = compute_facts(list(unit.events), case.problem)
+            evaluation = await evaluate(paced, case.rubric, list(unit.events), facts)
+            calls_made += evaluation.calls
+            if _transient(evaluation):
+                failure = f"{key}: the model call failed. Run again with the same run id to resume."
+                logger.warning("check run stopped: unit=%s", key)
+                return
+            store.append(key, evaluation)
+            done[key] = evaluation
+            if on_unit is not None:
+                on_unit(key, evaluation)
+
+    await asyncio.gather(*(worker() for _ in range(max(1, concurrency))))
     results = Results({k: (u, done[k]) for k, u in units.items() if k in done})
     judged = [_finish(c.judge(ctx, results), results) for c in checks]
-    return RunOutcome(judged, results, calls_made, stopped)
+    return RunOutcome(judged, results, calls_made, failure or stopped)
 
 
 def _finish(result: CheckResult, results: Results) -> CheckResult:

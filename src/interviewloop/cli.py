@@ -88,6 +88,12 @@ def _parser() -> argparse.ArgumentParser:
     chk.add_argument("--model", required=True, help="provider:model")
     chk.add_argument("--run-id", default=None, help="resume this run, or name a new one")
     chk.add_argument("--only", nargs="+", choices=NAMES, default=None, help="run only these checks")
+    chk.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="units to run at once. Calls are still spaced to the model's requests per minute",
+    )
     chk.add_argument("--yes-spend", action="store_true", help="allow a paid model")
     chk.add_argument("--fixtures", type=Path, default=Path("fixtures"))
     chk.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
@@ -164,6 +170,9 @@ async def _check(args: argparse.Namespace, connect_exact: Connect) -> int:
     except (CheckSetupError, ValueError) as exc:
         _complain(str(exc))
         return 1
+    if args.concurrency < 1:
+        _complain("--concurrency must be at least 1")
+        return 1
     checks = select(args.only)
     run_id = args.run_id or datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     store = RunStore(args.runs_dir / run_id)
@@ -185,7 +194,12 @@ async def _check(args: argparse.Namespace, connect_exact: Connect) -> int:
     async with connect_exact(args.model) as connection:
         before = connection.month_spend_usd()
         outcome = await run_checks(
-            ctx, connection.provider, store, checks, pace_seconds=plan.pace_seconds
+            ctx,
+            connection.provider,
+            store,
+            checks,
+            pace_seconds=plan.pace_seconds,
+            concurrency=args.concurrency,
         )
         after = connection.month_spend_usd()
     ledger.add(args.model, outcome.calls_made)

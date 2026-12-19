@@ -38,6 +38,14 @@ The full run is 54 units. That is 162 calls, and at most twice that with retries
 3. Spaces calls to the per-minute limit.
 4. For a paid model, prints the worst-case cost and refuses to run without `--yes-spend`. The monthly spend cap in [models.md](models.md) still applies. A model missing from `prices.toml` is refused.
 
+## Concurrency and rate limits
+
+`--concurrency N` runs N units at once (default 1). Use it with a paid model, where each call takes about 30 seconds and the limits are high. With 4 workers a full Haiku run takes about a quarter of the time.
+
+Calls are paced by one shared limiter, so the requests per minute limit in `check_limits.toml` holds at any concurrency. For a free model this means more workers do not make the run faster than the limit allows. Gemini Flash-Lite allows 15 requests a minute, so the 162 calls take at least 11 minutes. Tokens per minute are not the limit: calls average about 3,800 input tokens, which is about 56,000 a minute at 15 calls against 250,000 allowed. The daily limit is the one to watch. A run with retries made 204 calls, so about two full runs fit in a day of 500.
+
+A 429 from a paid model goes through the model layer's retry with backoff. If a call still fails, the run stops and saves the finished units, and the same run id resumes.
+
 ## Resume
 
 Every finished unit is saved to `check-runs/<run-id>/units.jsonl` with its key (`check/session/variant/repeat`). Running again with the same `--run-id` skips finished units, so no call is repeated. A unit that stopped on a failed model call is not saved, and the run stops there. A new run id never reuses an old run. `check-runs/` is git-ignored because it holds model output.
