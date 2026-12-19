@@ -78,7 +78,10 @@ def _retry_message(first: str, problems: list[str]) -> str:
     return (
         f"{first}\nYour previous answer had these problems. Quote only candidate text, copied "
         'exactly from the event you name. Every "present" answer needs at least one quote and '
-        'every "absent" answer needs a reason. Fix them or change the answer:\n'
+        'every "absent" answer needs a reason. If you cannot quote anything that shows a signal, '
+        'answer "absent". A quote from a drawing is only the part labels, copied in the order '
+        "listed and separated by single spaces, without the word Parts or the quotation marks. "
+        "Fix them or change the answer:\n"
         f"{listed}\n"
     )
 
