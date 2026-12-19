@@ -149,7 +149,7 @@ test("a candidate draws the design and the saved scene reads as parts and connec
   // Ending the interview locks the board.
   await page.getByRole("button", { name: "End the interview" }).click();
   await expect(page.getByRole("link", { name: "Start another interview" })).toBeVisible();
-  await expect(page.locator(".excalidraw .App-toolbar")).toHaveCount(0);
+  await expect(page.locator(".excalidraw.excalidraw--view-mode")).toHaveCount(1);
 });
 
 test("a 200 element drawing stays responsive and saves in under 500 ms", async ({
