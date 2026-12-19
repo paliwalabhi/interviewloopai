@@ -48,4 +48,5 @@ mypy_path = "tests"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
-addopts = ["--strict-markers", "--strict-config"]
+addopts = ["--strict-markers", "--strict-config", "-p", "network_guard"]
+markers = ["allow_network: lets one test reach hosts other than this machine (see tests/network_guard.py)"]

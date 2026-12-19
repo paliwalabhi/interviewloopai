@@ -49,10 +49,11 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q5 | Terminal mock interview | #18 | Q3, Q4 | `cli.py`, `session/terminal.py` | Yes |
 | Q6 | Simulated runs, leak and injection tests | #18, #21 | Q3, Q4 | `simulate/`, `fixtures/scripts/` | Yes |
 | Q7a | HTTP API contract, with a scripted interviewer | #18 | Q2, D4, D7 | `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml`, `uv.lock` | Yes |
+| Q7c | Starter code and visible tests in the API | #16, #17 | Q7a | `api/`, `content_format/load.py`, `docs/api.md` | No |
 | Q7b | Real interviewer in the API, and `interviewloop serve` | #18 | Q7a, Q3, Q4, D1, D11 | `api/`, `cli.py`, `pyproject.toml`, `uv.lock` | No |
 | Q8 | Web shell: chat, stage bar, timer, warnings | #18 | Q7a, D1 | `web/`, CI web job | Yes |
-| Q9 | Code editor with edit history | #16 | Q8 | `web/src/editor/` | Yes |
-| Q10 | Run the visible tests in Pyodide | #17 | Q9, D6 | `web/src/runner/` | Yes |
+| Q9 | Code editor with edit history | #16 | Q8, Q7c | `web/src/editor/` | Yes |
+| Q10 | Run the visible tests in Pyodide | #17 | Q9, Q7c, D6 | `web/src/runner/` | Yes |
 | Q11 | Hidden tests at the end of the test stage | #17 | Q10, D2, D8 | `api/`, `web/src/runner/`, `content_format/` | Yes |
 | Q12a | Diagram parts and connections from a scene | #69 | Q2 | `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `docs/scoring.md` | Yes |
 | Q12b | Diagram board | #69 | Q8, Q12a | `web/src/board/` | Yes |
@@ -68,7 +69,8 @@ graph LR
   Q2 --> Q3 & Q4 & Q7a
   Q3 --> Q5 & Q6 & Q7b
   Q4 --> Q5 & Q6 & Q7b
-  Q7a --> Q7b & Q8
+  Q7a --> Q7b & Q7c & Q8
+  Q7c --> Q9 & Q10
   Q2 --> Q12a
   Q8 --> Q9 & Q12b
   Q12a --> Q12b
@@ -262,6 +264,16 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Live: a script runs a full design interview over HTTP with the scripted interviewer, in both reply modes
 - [x] Perf: a route that only reads state answers in under 50 ms on 1,000 events. Fail above that. Measured 21 ms (median of 20)
 
+### Q7c: Starter code and visible tests in the API
+
+- [x] Depends on: Q7a. Asked for by the web side, because Q9 opens the editor on the starter file and Q10 runs the visible tests, and no field carried either
+- [x] Edits: `api/models.py`, `api/routes.py`, `api/parts.py`, `content_format/load.py`, `docs/api.md`, `tests/api/`, `tests/content_format/`
+- [x] Builds: `starter_code` and `tests_visible` as string fields on `ProblemOut`, read as text from `starter.py` and `tests_visible.py` (never imported or run), empty for a design problem. Both fields, not a route, because the visible tests are open from the start, so a route like the hidden-tests one adds a request and nothing else
+- [x] Result: the browser has the starter file and the visible tests from the first response
+- [x] Unit: a coding problem carries both files word for word; a design problem sends empty strings; no line of the solution or the hidden tests is in any problem response; the hidden-tests route is still 403
+- [x] Live: none, no model call
+- [x] Perf: none beyond Q7a
+
 ### Q7b: Real interviewer in the API, and `interviewloop serve`
 
 - [ ] Depends on: Q7a, Q3, Q4, D1, D11
@@ -274,23 +286,23 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q8: Web shell
 
-- [ ] Depends on: Q7a, D1
-- [ ] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
-- [ ] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
-- [ ] Result: a design mock in the browser, and a coding mock that talks only
-- [ ] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`
-- [ ] Live: Playwright against a server with a scripted model completes a design interview in Chromium
-- [ ] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that
+- [x] Depends on: Q7a, D1
+- [x] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
+- [x] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
+- [x] Result: a design mock in the browser, and a coding mock that talks only
+- [x] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`. 53 tests
+- [x] Live: Playwright against a server with a scripted model completes a design interview in Chromium. Until Q7b the server is `web/e2e/fake-server.ts`, which follows `docs/api.md`. The web client ran a full design interview against the real Q7a app with its scripted interviewer, in both reply modes, and against the fake, with the same results. In CI (#99), all six Playwright tests passed in Chromium against the fake, the longest in 2.3 seconds
+- [x] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that. Measured 71.4 kB, checked on every build
 
 ### Q9: Code editor with edit history
 
-- [ ] Depends on: Q8
-- [ ] Edits: `web/src/editor/`, `api/`, `tests/api/`
-- [ ] Builds: Monaco with the starter code; a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
+- [x] Depends on: Q8
+- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`. No Python change was needed: the contract already refuses code over 100,000 characters
+- [ ] Builds: Monaco with the starter code (waits for the API to send the starter code); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
 - [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
-- [ ] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB
-- [ ] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals
-- [ ] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that
+- [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
+- [x] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals. In CI (#102), Playwright typed, paused, pasted and left the page (window blur and focus events) in Chromium, and the log held the snapshots, a paste of 6 characters and a focus loss
+- [x] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that. Measured 211 for a keystroke every 250 ms with a 3 second pause after every 40
 
 ### Q10: Visible tests in Pyodide
 

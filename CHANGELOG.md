@@ -8,7 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `starter_code` and `tests_visible` on `ProblemOut` in the HTTP API, so the web editor can open on the starter file and run the visible tests. Both are empty for a design problem.
 - Stated numbers in design interviews (`docs/interviewer.md`): one model call per candidate turn that holds a number proposes the estimates the candidate gave, and code keeps only values the turn really writes, in digits or words. A failed call records nothing.
+- The code editor for coding interviews (`docs/web.md`): Monaco, loaded only when the editor opens, with a code snapshot after a 2 second pause and before the interview ends, and paste length and focus loss sent as integrity signals. A reload opens the editor on the last snapshot.
+- The web app shell in `web/` (`docs/web.md`): Vite, React and strict TypeScript, a typed client that checks every response against `docs/api.md`, the chat with the reply stream, the stage bar, the timer, the next-stage and end buttons, and the overrun warning for the `grace` and `warn` modes. Playwright tests run in Chromium against a fake server that follows the contract, and the build fails if the first page load passes 300 kB of JavaScript gzipped.
 - The interviewer (`docs/interviewer.md`): a model-backed reply in `checked` and `streamed` modes, a hint given when the candidate asks or seems stuck and the model agrees, a hint offer after a set quiet time that is given only on a yes, and a leak guard that withholds any reply holding the solution, a wrong solution, the hidden tests, rubric text or hint text the code did not give. The interviewer types move from `api/` to `interviewer/`.
 - `docs/plans/phase-2-ownership.md`, which says which side builds which Phase 2 PR, in what order, and how the two sides hand work over.
 - The HTTP API contract (`docs/api.md`): routes to run an interview, a server-sent event stream for the interviewer's reply in `checked` and `streamed` modes, one error shape, and a scripted interviewer. A test keeps the page and the code in step. New settings for the deadline mode, the reply mode and the hint times for each interview type.
@@ -39,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- CI runs only what a pull request's files need. A change to docs, the changelog or other Markdown files skips the lint, type, test and build steps. A change under `web/` skips the Python tests, and a change under `src/` or `tests/` skips the web tests. `docs/api.md` still runs everything, because a test checks it. Adding a label no longer runs the tests again, and the changelog reminder is its own workflow. The required checks still report.
 - The system design interview is about 55 minutes, matching its stage times (was about 45) in `docs/scope.md`.
 - The monthly spend cap for paid models is now 30 US dollars (was 5), approved by the owner on 2026-12-19. The default in `settings.py`, `.env.example`, `AGENTS.md` and `docs/scope.md` follow.
 - The Phase 1 gate result and measured call counts are recorded in `docs/plans/phase-1.md`.

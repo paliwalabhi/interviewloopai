@@ -2,6 +2,7 @@
 
 import logging
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
@@ -69,3 +70,21 @@ def load_pair(directory: Path) -> tuple[Problem, Rubric]:
             )
     logger.info("loaded content problem=%s rubric_version=%s", problem.id, rubric.version)
     return problem, rubric
+
+
+@dataclass(frozen=True)
+class ProblemFiles:
+    """The two files a candidate may see. A design problem has neither, so both are empty."""
+
+    starter_code: str = ""
+    tests_visible: str = ""
+
+
+def load_problem_files(directory: Path) -> ProblemFiles:
+    """Read `starter.py` and `tests_visible.py` as text. They are never imported or run here."""
+
+    def text(name: str) -> str:
+        path = directory / name
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+    return ProblemFiles(starter_code=text("starter.py"), tests_visible=text("tests_visible.py"))
