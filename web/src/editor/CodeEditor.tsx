@@ -69,11 +69,20 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
           setProblem(null);
           scheduler.change(editor.getValue());
         });
+        // Read the pasted text's length before Monaco handles the event. Monaco's own paste
+        // event does not always carry the clipboard, and its inserted range can differ.
+        let clipboardText: string | undefined;
+        const capture = (e: ClipboardEvent): void => {
+          clipboardText = e.clipboardData?.getData("text/plain");
+        };
+        const root = host.current;
+        root.addEventListener("paste", capture, true);
         const paste = editor.onDidPaste((e) => {
           const chars = pastedLength(
-            e.clipboardEvent?.clipboardData?.getData("text/plain"),
+            clipboardText ?? e.clipboardEvent?.clipboardData?.getData("text/plain"),
             editor.getModel()?.getValueLengthInRange(e.range),
           );
+          clipboardText = undefined;
           if (chars > 0) {
             client.sendIntegrity(sessionId, pasteSignal(chars)).catch((err: unknown) => {
               setProblem(`A paste wasn't recorded: ${describe(err)}`);
@@ -86,6 +95,9 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
           },
           () => {
             paste.dispose();
+          },
+          () => {
+            root.removeEventListener("paste", capture, true);
           },
           () => {
             editor.dispose();
