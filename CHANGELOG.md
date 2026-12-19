@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The web app shell in `web/` (`docs/web.md`): Vite, React and strict TypeScript, a typed client that checks every response against `docs/api.md`, the chat with the reply stream, the stage bar, the timer, the next-stage and end buttons, and the overrun warning for the `grace` and `warn` modes. Playwright tests run in Chromium against a fake server that follows the contract, and the build fails if the first page load passes 300 kB of JavaScript gzipped.
 - `docs/plans/phase-2-ownership.md`, which says which side builds which Phase 2 PR, in what order, and how the two sides hand work over.
 - The HTTP API contract (`docs/api.md`): routes to run an interview, a server-sent event stream for the interviewer's reply in `checked` and `streamed` modes, one error shape, and a scripted interviewer. A test keeps the page and the code in step. New settings for the deadline mode, the reply mode and the hint times for each interview type.
 - Session state and the session service, the only writer of the event log: stage deadlines in three modes, hint offers, and refusals that write nothing (`docs/session.md`). The log gains `session_ended`, `phase_entered.reason`, `deadline_mode` in the session metadata, and problems may name a `hidden_tests_stage`.

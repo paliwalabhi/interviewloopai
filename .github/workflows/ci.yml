@@ -84,7 +84,7 @@ jobs:
       - name: End-to-end tests
         if: hashFiles('web/playwright.config.ts') != ''
         run: |
-          (cd web && npx playwright install --with-deps)
+          (cd web && npx playwright install --with-deps chromium)
           scripts/task.sh e2e
 
   build:

@@ -1,0 +1,214 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1d1f23;
+  background: #f7f7f8;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid #8a8f98;
+  background: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.problems {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.problem {
+  background: #fff;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.problem h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.problem-meta,
+.stage-meta,
+.timer-total {
+  color: #5b616b;
+  font-size: 0.9rem;
+}
+
+.session-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.session-header h1 {
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.timer-over {
+  color: #a3261b;
+}
+
+.stage-bar {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+
+.stage {
+  flex: 1;
+  min-width: 7rem;
+  padding: 0.4rem 0.6rem;
+  border-top: 4px solid #d9dbe0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-done {
+  border-color: #6b8f71;
+}
+
+.stage-current {
+  border-color: #2f5fd0;
+  background: #fff;
+  font-weight: 600;
+}
+
+.stage-not_reached {
+  opacity: 0.6;
+}
+
+.overrun {
+  background: #fff4e0;
+  border: 1px solid #e2a23b;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+.connection {
+  color: #a3261b;
+}
+
+.statement {
+  background: #fff;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  white-space: pre-wrap;
+}
+
+.chat {
+  margin-top: 1rem;
+}
+
+.messages {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.message {
+  background: #fff;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+  display: flex;
+  flex-direction: column;
+}
+
+.message-candidate {
+  align-self: flex-end;
+  background: #eaf0fd;
+}
+
+.message-hint,
+.message-hint_offer {
+  border-color: #6b8f71;
+}
+
+.message-stage,
+.message-notice {
+  align-self: center;
+  background: transparent;
+  border: none;
+  color: #5b616b;
+  font-size: 0.9rem;
+}
+
+.message-notice {
+  color: #a3261b;
+}
+
+.message-who {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #5b616b;
+}
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.composer textarea {
+  flex: 1;
+  min-height: 4rem;
+  font: inherit;
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #8a8f98;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

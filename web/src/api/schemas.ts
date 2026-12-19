@@ -1,0 +1,136 @@
+// Checked types for every model and stream frame in docs/api.md, and every event in
+// docs/event-log.md. The browser uses these types only after a decoder has passed.
+
+import {
+  array,
+  bool,
+  type Decoded,
+  int,
+  jsonObject,
+  literal,
+  nullable,
+  num,
+  object,
+  str,
+  tagged,
+} from "./decode";
+
+// -- events ----------------------------------------------------------------------------------
+
+const eventBody = {
+  turn: object({
+    kind: literal("turn"),
+    at_ms: int,
+    speaker: literal("candidate", "interviewer"),
+    text: str,
+  }),
+  code_snapshot: object({ kind: literal("code_snapshot"), at_ms: int, language: str, code: str }),
+  test_run: object({
+    kind: literal("test_run"),
+    at_ms: int,
+    suite: literal("visible", "hidden"),
+    code_seq: int,
+    passed: int,
+    failed: int,
+    failures: array(str),
+    provenance: literal("browser", "imported"),
+  }),
+  diagram: object({ kind: literal("diagram"), at_ms: int, scene: jsonObject }),
+  hint: object({ kind: literal("hint"), at_ms: int, level: int, text: str }),
+  phase_entered: object({
+    kind: literal("phase_entered"),
+    at_ms: int,
+    phase: str,
+    reason: nullable(literal("start", "timer", "candidate")),
+  }),
+  session_ended: object({
+    kind: literal("session_ended"),
+    at_ms: int,
+    reason: literal("timer", "candidate"),
+  }),
+  probe: object({ kind: literal("probe"), at_ms: int, topic: str, text: str }),
+  stated_number: object({
+    kind: literal("stated_number"),
+    at_ms: int,
+    label: str,
+    value: num,
+    unit: str,
+  }),
+  integrity_signal: object({
+    kind: literal("integrity_signal"),
+    at_ms: int,
+    signal: literal("paste", "focus_loss"),
+    chars: nullable(int),
+    duration_ms: nullable(int),
+  }),
+};
+
+export const eventBodyDecoder = tagged("kind", eventBody);
+export type EventBody = Decoded<typeof eventBodyDecoder>;
+
+export const eventDecoder = object({ seq: int, event: eventBodyDecoder });
+export type LogEvent = Decoded<typeof eventDecoder>;
+
+// -- models ----------------------------------------------------------------------------------
+
+export const healthDecoder = object({ status: literal("ok") });
+
+export const stageDecoder = object({ id: str, name: str, minutes: int });
+export type Stage = Decoded<typeof stageDecoder>;
+
+export const problemDecoder = object({
+  id: str,
+  title: str,
+  interview_type: literal("coding", "design"),
+  statement: str,
+  stages: array(stageDecoder),
+});
+export type Problem = Decoded<typeof problemDecoder>;
+
+export const deadlineModeDecoder = literal("auto", "grace", "warn");
+export type DeadlineMode = Decoded<typeof deadlineModeDecoder>;
+
+export const stateDecoder = object({
+  stage: nullable(str),
+  stage_ends_ms: nullable(int),
+  session_ends_ms: nullable(int),
+  elapsed_ms: int,
+  overrun_warning: bool,
+  hints_given: int,
+  hint_offer_open: bool,
+  hidden_tests_released: bool,
+  ended: bool,
+  deadline_mode: deadlineModeDecoder,
+  grace_seconds: int,
+});
+export type SessionState = Decoded<typeof stateDecoder>;
+
+export const problemListDecoder = object({ problems: array(problemDecoder) });
+
+export const sessionDecoder = object({
+  session_id: str,
+  problem: problemDecoder,
+  state: stateDecoder,
+});
+export type Session = Decoded<typeof sessionDecoder>;
+
+export const eventListDecoder = object({ events: array(eventDecoder) });
+
+export const errorDetailDecoder = object({ code: str, message: str });
+export type ErrorDetail = Decoded<typeof errorDetailDecoder>;
+
+export const errorBodyDecoder = object({ error: errorDetailDecoder });
+
+// -- reply stream frames ---------------------------------------------------------------------
+
+export const frameDecoder = tagged("type", {
+  accepted: object({ type: literal("accepted"), event: eventDecoder }),
+  delta: object({ type: literal("delta"), text: str }),
+  interviewer: object({ type: literal("interviewer"), event: eventDecoder }),
+  hint_offered: object({ type: literal("hint_offered"), event: eventDecoder }),
+  hint: object({ type: literal("hint"), event: eventDecoder }),
+  withheld: object({ type: literal("withheld"), event: eventDecoder, reason: str }),
+  error: object({ type: literal("error"), error: errorDetailDecoder }),
+  done: object({ type: literal("done"), state: stateDecoder }),
+});
+export type Frame = Decoded<typeof frameDecoder>;
