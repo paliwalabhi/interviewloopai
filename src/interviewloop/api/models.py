@@ -65,6 +65,7 @@ class ProblemOut(_Model):
     statement: str
     stages: list[StageOut]
     starter_code: str | None
+    hidden_tests_stage: str | None
 
     @classmethod
     def of(cls, problem: Problem, files: CandidateFiles | None = None) -> "ProblemOut":
@@ -75,11 +76,12 @@ class ProblemOut(_Model):
             statement=problem.statement,
             stages=[StageOut(id=s.id, name=s.name, minutes=s.minutes) for s in problem.stages],
             starter_code=files.starter_code if files else None,
+            hidden_tests_stage=problem.hidden_tests_stage,
         )
 
 
 class TestSuiteOut(_Model):
-    """A set of tests the browser runs in Pyodide. The hidden-tests route will use it too."""
+    """A set of tests the browser runs in Pyodide, from the visible-tests or hidden-tests route."""
 
     __test__ = False  # not a pytest class
 

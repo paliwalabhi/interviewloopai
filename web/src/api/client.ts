@@ -98,6 +98,11 @@ export class ApiClient {
     return this.json("GET", `/api/sessions/${enc(sessionId)}/visible-tests`, testSuiteDecoder);
   }
 
+  /** The hidden tests, once the session has released them. Before then the server answers 403. */
+  getHiddenTests(sessionId: string): Promise<TestSuite> {
+    return this.json("GET", `/api/sessions/${enc(sessionId)}/hidden-tests`, testSuiteDecoder);
+  }
+
   /** Records a test run from the browser. The server marks its provenance as `browser`. */
   sendTestRun(sessionId: string, run: BrowserTestRun): Promise<LogEvent> {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/test-runs`, eventDecoder, run);

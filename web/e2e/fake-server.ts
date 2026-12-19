@@ -27,6 +27,7 @@ interface Problem {
   statement: string;
   stages: Stage[];
   starter_code: string | null;
+  hidden_tests_stage: string | null;
 }
 
 type EventBody = { kind: string; at_ms: number } & Record<string, unknown>;
@@ -52,13 +53,14 @@ interface Session {
   offerOpen: boolean;
 }
 
-// The coding problem's own starter code and visible tests, so the browser tests can run the
+// The coding problem's own starter code and tests, so the browser tests can run the
 // reference and the wrong solutions against them.
 const CONTENT = join(import.meta.dirname, "..", "..", "content", "problems", "token-budget");
 const read = (name: string): string =>
   readFileSync(join(CONTENT, name), "utf8").replace(/\r\n/g, "\n");
 const STARTER = read("starter.py");
 const VISIBLE_TESTS = read("tests_visible.py");
+const HIDDEN_TESTS = read("tests_hidden.py");
 
 const PROBLEMS: Problem[] = [
   {
@@ -74,6 +76,7 @@ const PROBLEMS: Problem[] = [
       { id: "wrap_up", name: "Complexity and wrap-up", minutes: 5 },
     ],
     starter_code: STARTER,
+    hidden_tests_stage: "test",
   },
   {
     id: "shared-case",
@@ -90,6 +93,7 @@ const PROBLEMS: Problem[] = [
       { id: "tradeoffs", name: "Trade-offs and failures", minutes: 8 },
     ],
     starter_code: null,
+    hidden_tests_stage: null,
   },
 ];
 
@@ -162,6 +166,12 @@ function tick(s: Session): void {
   }
 }
 
+/** Open once the session has left the hidden tests stage, or ended after entering it. */
+function hiddenReleased(s: Session): boolean {
+  const at = s.problem.stages.findIndex((st) => st.id === s.problem.hidden_tests_stage);
+  return at !== -1 && (s.stageIndex > at || (s.ended && s.stageIndex >= at));
+}
+
 function stateOut(s: Session): Record<string, unknown> {
   tick(s);
   const now = elapsed(s);
@@ -177,7 +187,7 @@ function stateOut(s: Session): Record<string, unknown> {
     overrun_warning: !s.ended && s.deadlineMode !== "auto" && ends !== null && now >= ends,
     hints_given: s.hints,
     hint_offer_open: s.offerOpen,
-    hidden_tests_released: false,
+    hidden_tests_released: hiddenReleased(s),
     ended: s.ended,
     deadline_mode: s.deadlineMode,
     grace_seconds: s.graceSeconds,
@@ -498,8 +508,8 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
         );
       }
       open(s);
-      if (suite === "hidden")
-        throw new HttpError(403, "hidden_tests_locked", "Hidden tests are not available yet.");
+      if (suite === "hidden" && !hiddenReleased(s))
+        throw new HttpError(403, "hidden_tests_locked", "The hidden tests are not open yet.");
       if (s.events[codeSeq - 1]?.event.kind !== "code_snapshot") {
         throw new HttpError(422, "refused", "code_seq is not a code snapshot of this session.");
       }
@@ -520,7 +530,14 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
     }
     case "hidden-tests":
       allow("GET");
-      throw new HttpError(403, "hidden_tests_locked", "Hidden tests are not available yet.");
+      if (s.problem.hidden_tests_stage === null) {
+        throw new HttpError(404, "no_tests", "This problem has no hidden tests.");
+      }
+      tick(s);
+      if (!hiddenReleased(s))
+        throw new HttpError(403, "hidden_tests_locked", "The hidden tests are not open yet.");
+      send(res, 200, { suite: "hidden", language: "python", source: HIDDEN_TESTS });
+      return;
     default:
       throw new HttpError(404, "not_found", "No such route.");
   }

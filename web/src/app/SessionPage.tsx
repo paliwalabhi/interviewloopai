@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "../api/client";
 
@@ -9,7 +9,10 @@ import { CodeEditor } from "../editor/CodeEditor";
 import { watchFocus } from "../editor/integrity";
 import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
-import { RunTests } from "../runner/RunTests";
+import { advanceBeforeEnd } from "../runner/hidden";
+import { RunTests, TestResult } from "../runner/RunTests";
+import { SessionTests } from "../runner/suites";
+import { useHiddenRun } from "../runner/useHiddenRun";
 import {
   elapsedNow,
   enteredStages,
@@ -38,6 +41,28 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   );
   const messages = useMemo(() => chatMessages(chat, stageNames), [chat, stageNames]);
   const snapshots = useRef<SnapshotScheduler | null>(null);
+  const [tests] = useState(() => new SessionTests(client, sessionId));
+  useEffect(
+    () => () => {
+      tests.dispose();
+    },
+    [tests],
+  );
+  const hidden = useHiddenRun(tests, snapshots, problem, server?.state ?? null, chat.events);
+
+  // Save the last code. If the interview ends in the hidden tests stage, leave that stage first,
+  // so the hidden tests open while a run can still be recorded, and run them before the end.
+  const beforeEnd = async (): Promise<void> => {
+    await snapshots.current?.flush();
+    if (problem?.hidden_tests_stage == null) return;
+    const now = await client.getState(sessionId);
+    const from = advanceBeforeEnd(problem, now);
+    const open =
+      from !== null
+        ? (await client.advance(sessionId, from)).hidden_tests_released
+        : now.hidden_tests_released;
+    if (open) await hidden.runOnce();
+  };
 
   // Focus loss is recorded and shown, never scored.
   const loaded = server !== null;
@@ -101,12 +126,8 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
               readOnly={ended}
               snapshots={snapshots}
             />
-            <RunTests
-              client={client}
-              sessionId={sessionId}
-              snapshots={snapshots}
-              disabled={ended}
-            />
+            <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
+            <TestResult status={hidden.status} suite="hidden" />
           </div>
         )}
         <ChatPanel
@@ -127,7 +148,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             type="button"
             className="end"
             disabled={session.busy}
-            onClick={() => void session.end(() => snapshots.current?.flush() ?? Promise.resolve())}
+            onClick={() => void session.end(beforeEnd)}
           >
             End the interview
           </button>

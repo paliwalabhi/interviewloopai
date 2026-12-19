@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Hidden tests after the test stage: `GET /api/sessions/{id}/hidden-tests` serves them once the session leaves the problem's `hidden_tests_stage` (now `test` for token-budget) or ends after entering it, and `ProblemOut.hidden_tests_stage` names that stage (`docs/api.md`). The web app runs them once in the browser on the latest code and records the run with `suite = hidden`, and ending in that stage leaves it first so the run is recorded before the end (`docs/web.md`). Refs #17
 - A coding interview runs the visible tests in the browser: "Run tests" saves the code, runs the tests in the pinned Pyodide in a Web Worker, shows which tests failed, and records the run on its snapshot with `provenance = browser` (`docs/web.md`). A run over 5 seconds is stopped and records nothing. Refs #17 (#110)
 - A coding interview's editor opens on the problem's starter code, from `ProblemOut.starter_code`, and a reload opens on the last snapshot (`docs/web.md`). Ending with no edits writes no snapshot. Refs #16 (#109)
 - `interviewloop mock <problem-id> --model <spec>` (`docs/cli.md`): sit a coding or design interview in the terminal, with `/next`, `/code <file>` and `/end`, the stage clock, hint offers and stated numbers, then the scorecard. The API and the mock now write the interviewer's replies through one shared function.

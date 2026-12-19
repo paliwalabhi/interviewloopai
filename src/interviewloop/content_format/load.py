@@ -74,14 +74,17 @@ def load_pair(directory: Path) -> tuple[Problem, Rubric]:
 
 MAX_STARTER_CHARS = 100_000  # the candidate's first snapshot must fit the code limit of the API
 MAX_VISIBLE_TESTS_CHARS = 200_000
+MAX_HIDDEN_TESTS_CHARS = 200_000
 
 
 @dataclass(frozen=True)
 class CandidateFiles:
-    """The two files a candidate may see. A design problem has neither, so both are None."""
+    """The files a candidate may see. A design problem has none, so all are None. The hidden
+    tests are shown only once the session has released them."""
 
     starter_code: str | None
     visible_tests: str | None
+    hidden_tests: str | None = None
 
 
 def _candidate_text(directory: Path, name: str, limit: int) -> str | None:
@@ -98,13 +101,22 @@ def _candidate_text(directory: Path, name: str, limit: int) -> str | None:
     return text
 
 
-def load_candidate_files(directory: Path, interview_type: str) -> CandidateFiles:
-    """Read `starter.py` and `tests_visible.py` as text, with `\\n` line ends. They are never
-    imported or run here. A coding problem must have both and a design problem neither."""
+def load_candidate_files(
+    directory: Path, interview_type: str, *, needs_hidden_tests: bool = False
+) -> CandidateFiles:
+    """Read `starter.py`, `tests_visible.py` and `tests_hidden.py` as text, with `\\n` line
+    ends. They are never imported or run here. A coding problem must have the first two and a
+    design problem none. A problem with a `hidden_tests_stage` passes `needs_hidden_tests`."""
     files = CandidateFiles(
         starter_code=_candidate_text(directory, "starter.py", MAX_STARTER_CHARS),
         visible_tests=_candidate_text(directory, "tests_visible.py", MAX_VISIBLE_TESTS_CHARS),
+        hidden_tests=_candidate_text(directory, "tests_hidden.py", MAX_HIDDEN_TESTS_CHARS),
     )
+    if needs_hidden_tests and files.hidden_tests is None:
+        raise ContentError(
+            f"tests_hidden.py: a problem with hidden_tests_stage needs this file, "
+            f"not found in {directory}"
+        )
     if interview_type == "coding":
         for name, text in (
             ("starter.py", files.starter_code),
@@ -114,8 +126,9 @@ def load_candidate_files(directory: Path, interview_type: str) -> CandidateFiles
                 raise ContentError(
                     f"{name}: a coding problem needs this file, not found in {directory}"
                 )
-    elif files.starter_code is not None or files.visible_tests is not None:
+    elif any(t is not None for t in (files.starter_code, files.visible_tests, files.hidden_tests)):
         raise ContentError(
-            f"{directory.name}: a design problem must not have starter.py or tests_visible.py"
+            f"{directory.name}: a design problem must not have starter.py, tests_visible.py "
+            "or tests_hidden.py"
         )
     return files

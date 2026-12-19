@@ -317,7 +317,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 ### Q11: Hidden tests at the end of the test stage
 
 - [ ] Depends on: Q10, D2, D8
-- [ ] Edits: `api/`, `content_format/`, `content/problems/token-budget/problem.toml` (`hidden_tests_stage = "test"`), `web/src/runner/`, `tests/`
+- [ ] Edits: `api/`, `content_format/`, `content/problems/token-budget/problem.toml` (`hidden_tests_stage = "test"`), `web/src/runner/`, `tests/`, and also `web/src/api/` (the new field and route), `web/src/app/SessionPage.tsx` (the End flow), `web/src/test/fixtures.ts`, `web/e2e/` (fake server and browser tests), `docs/api.md`, `docs/web.md`, `docs/scope.md`, this plan and `CHANGELOG.md`
 - [ ] Builds: a route that returns the hidden tests only after the named stage has ended, and a browser step that runs them on the last code snapshot and records a `test_run` with `suite = hidden`
 - [ ] Result: the hidden pass rate is in the log before the evaluator runs
 - [ ] Unit: the route refuses before release and serves after; a result is tied to the snapshot it ran on; a later edit does not change an earlier hidden result

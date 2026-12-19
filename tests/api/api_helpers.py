@@ -41,7 +41,12 @@ class Rig:
             interviewer=interviewer or ScriptedInterviewer(script),
             reply_mode=mode,
             files={
-                p: load_candidate_files(f, PROBLEMS[p].interview_type) for p, f in FOLDERS.items()
+                p: load_candidate_files(
+                    f,
+                    PROBLEMS[p].interview_type,
+                    needs_hidden_tests=PROBLEMS[p].hidden_tests_stage is not None,
+                )
+                for p, f in FOLDERS.items()
             },
         )
         self.app = create_app(parts)
