@@ -1,0 +1,8 @@
+Parts:
+- "Reader" (box)
+- "Cache" (box)
+- "Store" (box)
+Connections:
+- "Reader" <-> "Cache"
+- "Cache" -- "Store"
+- "Store" -> "Reader"

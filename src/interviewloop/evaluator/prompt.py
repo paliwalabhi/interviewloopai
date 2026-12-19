@@ -5,9 +5,10 @@ import json
 import re
 
 from interviewloop.content_format import Rubric
+from interviewloop.evaluator.diagram import describe_scene
 from interviewloop.evaluator.facts import Facts
 from interviewloop.evaluator.findings import RunFindings
-from interviewloop.evaluator.quotes import MIN_QUOTE_CHARS, event_text
+from interviewloop.evaluator.quotes import MIN_QUOTE_CHARS
 from interviewloop.events import (
     CodeSnapshot,
     Diagram,
@@ -85,7 +86,7 @@ def render_event(item: Event) -> str:
     if isinstance(body, CodeSnapshot):
         return _block(seq, "candidate", "code_snapshot", body.code, language=body.language)
     if isinstance(body, Diagram):
-        return _block(seq, "candidate", "diagram", event_text(body) or "")
+        return _block(seq, "candidate", "diagram", describe_scene(body.scene))
     if isinstance(body, TestRun):
         text = f"passed {body.passed}, failed {body.failed}"
         if body.failures:

@@ -1,0 +1,6 @@
+Parts:
+- "Case service" (box)
+- "Event log" (box)
+- "Billing agent" (box)
+Groups:
+- Group 1 "Data plane": "Case service", "Event log"

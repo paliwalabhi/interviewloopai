@@ -1,0 +1,6 @@
+Parts:
+- "Orchestrator" (box)
+- "Worker" (box)
+Connections:
+- "Orchestrator" -> (loose end)
+- (loose end) -> "Worker" labelled "result"
