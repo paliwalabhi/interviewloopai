@@ -52,10 +52,20 @@ class _Reply(_X):
 class GeminiProvider(HttpProvider):
     provider = "gemini"
 
-    def _build(self, request: ModelRequest, *, json_mode: bool, stream: bool) -> httpx.Request:
+    def _build(
+        self,
+        request: ModelRequest,
+        *,
+        json_mode: bool,
+        stream: bool,
+        schema: dict[str, object] | None = None,
+    ) -> httpx.Request:
         config: dict[str, object] = {"maxOutputTokens": request.max_output_tokens}
         if json_mode:
             config["responseMimeType"] = "application/json"
+            if schema is not None:
+                # Gemini then cannot reply with extra text or fields. We still validate.
+                config["responseJsonSchema"] = schema
         body: dict[str, object] = {
             "systemInstruction": {"parts": [{"text": request.system}]},
             "contents": [
