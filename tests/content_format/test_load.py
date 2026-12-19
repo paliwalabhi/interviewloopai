@@ -289,3 +289,38 @@ def test_every_problem_in_the_repository_has_the_files_its_type_needs() -> None:
         problem, _ = load_pair(folder)
         files = load_candidate_files(folder, problem.interview_type)
         assert (files.starter_code is None) == (problem.interview_type == "design")
+
+
+def test_a_coding_problem_also_gives_its_hidden_tests_when_it_has_them(tmp_path: Path) -> None:
+    from interviewloop.content_format import load_candidate_files
+
+    folder = candidate_folder(tmp_path, b"def f(): ...\n", b"def test_f(): ...\n")
+    assert load_candidate_files(folder, "coding").hidden_tests is None
+    (folder / "tests_hidden.py").write_bytes(b"def test_g(): ...\r\n")
+    assert load_candidate_files(folder, "coding").hidden_tests == "def test_g(): ...\n"
+
+
+def test_a_problem_with_a_hidden_tests_stage_needs_its_hidden_tests(tmp_path: Path) -> None:
+    from interviewloop.content_format import load_candidate_files
+
+    folder = candidate_folder(tmp_path, b"x", b"x")
+    with pytest.raises(ContentError, match="tests_hidden.py: a problem with hidden_tests_stage"):
+        load_candidate_files(folder, "coding", needs_hidden_tests=True)
+
+
+def test_hidden_tests_have_a_size_limit(tmp_path: Path) -> None:
+    from interviewloop.content_format import load_candidate_files
+
+    folder = candidate_folder(tmp_path, b"x", b"x")
+    (folder / "tests_hidden.py").write_bytes(b"x" * 200_001)
+    with pytest.raises(ContentError, match="tests_hidden.py: 200001 characters"):
+        load_candidate_files(folder, "coding")
+
+
+def test_token_budget_opens_its_hidden_tests_after_the_test_stage() -> None:
+    from interviewloop.content_format import load_candidate_files, load_pair
+
+    folder = Path(__file__).parents[2] / "content" / "problems" / "token-budget"
+    problem, _ = load_pair(folder)
+    assert problem.hidden_tests_stage == "test"
+    assert load_candidate_files(folder, "coding", needs_hidden_tests=True).hidden_tests

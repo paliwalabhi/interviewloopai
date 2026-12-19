@@ -13,6 +13,7 @@ export const designProblem: Problem = {
     { id: "architecture", name: "Architecture", minutes: 12 },
   ],
   starter_code: null,
+  hidden_tests_stage: null,
 };
 
 export const codingProblem: Problem = {
@@ -20,8 +21,13 @@ export const codingProblem: Problem = {
   title: "Fit messages into a token budget",
   interview_type: "coding",
   statement: "Write fit_messages.",
-  stages: [{ id: "clarify", name: "Clarify", minutes: 5 }],
+  stages: [
+    { id: "clarify", name: "Clarify", minutes: 5 },
+    { id: "test", name: "Test and extend", minutes: 8 },
+    { id: "wrap_up", name: "Complexity and wrap-up", minutes: 5 },
+  ],
   starter_code: "def fit_messages(messages, budget, count_tokens):\n    ...\n",
+  hidden_tests_stage: "test",
 };
 
 export function makeState(over: Partial<SessionState> = {}): SessionState {
