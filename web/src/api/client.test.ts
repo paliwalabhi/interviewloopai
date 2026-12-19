@@ -83,6 +83,43 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("reads the visible tests and records a test run", async () => {
+    const suite = { suite: "visible", language: "python", source: "def test_a(): pass\n" };
+    const event = {
+      seq: 9,
+      event: {
+        kind: "test_run",
+        at_ms: 5,
+        suite: "visible",
+        code_seq: 8,
+        passed: 1,
+        failed: 0,
+        failures: [],
+        provenance: "browser",
+      },
+    };
+    const { fetch, calls } = fakeFetch((call) =>
+      call.method === "GET" ? jsonResponse(200, suite) : jsonResponse(201, event),
+    );
+    const client = new ApiClient(fetch);
+    expect(await client.getVisibleTests("s1")).toEqual(suite);
+    const run = { suite: "visible" as const, code_seq: 8, passed: 1, failed: 0, failures: [] };
+    expect((await client.sendTestRun("s1", run)).seq).toBe(9);
+    expect(calls).toEqual([
+      { url: "/api/sessions/s1/visible-tests", method: "GET", body: undefined },
+      { url: "/api/sessions/s1/test-runs", method: "POST", body: run },
+    ]);
+  });
+
+  it("refuses a test suite out of contract", async () => {
+    const { fetch } = fakeFetch(() =>
+      jsonResponse(200, { suite: "secret", language: "python", source: "" }),
+    );
+    await expect(new ApiClient(fetch).getVisibleTests("s1")).rejects.toMatchObject({
+      code: "bad_response",
+    });
+  });
+
   it("turns an error body into an ApiError with its code", async () => {
     const { fetch } = fakeFetch(() =>
       jsonResponse(409, { error: { code: "session_closed", message: "The interview is over." } }),

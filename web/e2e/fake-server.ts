@@ -7,7 +7,9 @@
 // Test-only routes under /__fake let a test change the deadline mode or move a session's clock.
 
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { join } from "node:path";
 
 type DeadlineMode = "auto" | "grace" | "warn";
 type ReplyMode = "checked" | "streamed";
@@ -24,6 +26,7 @@ interface Problem {
   interview_type: "coding" | "design";
   statement: string;
   stages: Stage[];
+  starter_code: string | null;
 }
 
 type EventBody = { kind: string; at_ms: number } & Record<string, unknown>;
@@ -49,6 +52,14 @@ interface Session {
   offerOpen: boolean;
 }
 
+// The coding problem's own starter code and visible tests, so the browser tests can run the
+// reference and the wrong solutions against them.
+const CONTENT = join(import.meta.dirname, "..", "..", "content", "problems", "token-budget");
+const read = (name: string): string =>
+  readFileSync(join(CONTENT, name), "utf8").replace(/\r\n/g, "\n");
+const STARTER = read("starter.py");
+const VISIBLE_TESTS = read("tests_visible.py");
+
 const PROBLEMS: Problem[] = [
   {
     id: "token-budget",
@@ -62,6 +73,7 @@ const PROBLEMS: Problem[] = [
       { id: "test", name: "Test and extend", minutes: 8 },
       { id: "wrap_up", name: "Complexity and wrap-up", minutes: 5 },
     ],
+    starter_code: STARTER,
   },
   {
     id: "shared-case",
@@ -77,6 +89,7 @@ const PROBLEMS: Problem[] = [
       { id: "evaluation", name: "Evaluation plan", minutes: 5 },
       { id: "tradeoffs", name: "Trade-offs and failures", minutes: 8 },
     ],
+    starter_code: null,
   },
 ];
 
@@ -438,6 +451,73 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       }
       send(res, 200, stateOut(s));
       return;
+    case "visible-tests":
+      allow("GET");
+      if (s.problem.interview_type !== "coding") {
+        throw new HttpError(404, "no_tests", "This problem has no tests.");
+      }
+      send(res, 200, { suite: "visible", language: "python", source: VISIBLE_TESTS });
+      return;
+    case "test-runs": {
+      allow("POST");
+      const body = fields(await readBody(req), [
+        "suite",
+        "code_seq",
+        "passed",
+        "failed",
+        "failures",
+      ]);
+      const suite = body.suite;
+      if (suite !== "visible" && suite !== "hidden") {
+        throw new HttpError(422, "invalid_request", "body.suite: expected visible or hidden");
+      }
+      const count = (key: string): number => {
+        const value = body[key];
+        if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+          throw new HttpError(
+            422,
+            "invalid_request",
+            `body.${key}: expected an integer of 0 or more`,
+          );
+        }
+        return value;
+      };
+      const codeSeq = count("code_seq");
+      const passed = count("passed");
+      const failed = count("failed");
+      const failures = body.failures ?? [];
+      if (
+        !Array.isArray(failures) ||
+        failures.length > 200 ||
+        !failures.every((f) => typeof f === "string" && f.length <= 500)
+      ) {
+        throw new HttpError(
+          422,
+          "invalid_request",
+          "body.failures: expected at most 200 strings of at most 500 characters",
+        );
+      }
+      open(s);
+      if (suite === "hidden")
+        throw new HttpError(403, "hidden_tests_locked", "Hidden tests are not available yet.");
+      if (s.events[codeSeq - 1]?.event.kind !== "code_snapshot") {
+        throw new HttpError(422, "refused", "code_seq is not a code snapshot of this session.");
+      }
+      send(
+        res,
+        201,
+        append(s, {
+          kind: "test_run",
+          suite,
+          code_seq: codeSeq,
+          passed,
+          failed,
+          failures,
+          provenance: "browser",
+        }),
+      );
+      return;
+    }
     case "hidden-tests":
       allow("GET");
       throw new HttpError(403, "hidden_tests_locked", "Hidden tests are not available yet.");

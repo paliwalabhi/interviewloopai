@@ -7,8 +7,9 @@ import { ChatPanel } from "../chat/ChatPanel";
 import { chatMessages } from "../chat/transcript";
 import { CodeEditor } from "../editor/CodeEditor";
 import { watchFocus } from "../editor/integrity";
-import { latestSnapshot } from "../editor/latest";
+import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
+import { RunTests } from "../runner/RunTests";
 import {
   elapsedNow,
   enteredStages,
@@ -50,12 +51,11 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     });
   }, [client, sessionId, loaded, ended, notice]);
 
-  // The editor opens on the last snapshot in the log. The API does not send starter code yet.
-  const initialCode = useMemo(() => {
-    const last = latestSnapshot(chat.events);
-    return last ? { code: last.code, seq: last.seq } : { code: "", seq: null };
-    // Read once, when the session has loaded; later snapshots come from the editor itself.
-  }, [problem]);
+  // Read once, when the session has loaded; later snapshots come from the editor itself.
+  const initial = useMemo(
+    () => (problem ? initialCode(problem, chat.events) : { code: "", seq: null }),
+    [problem],
+  );
 
   if (session.loadError) {
     return (
@@ -93,13 +93,21 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         className={problem.interview_type === "coding" ? "workspace workspace-coding" : "workspace"}
       >
         {problem.interview_type === "coding" && (
-          <CodeEditor
-            client={client}
-            sessionId={sessionId}
-            initial={initialCode}
-            readOnly={ended}
-            snapshots={snapshots}
-          />
+          <div className="code-pane">
+            <CodeEditor
+              client={client}
+              sessionId={sessionId}
+              initial={initial}
+              readOnly={ended}
+              snapshots={snapshots}
+            />
+            <RunTests
+              client={client}
+              sessionId={sessionId}
+              snapshots={snapshots}
+              disabled={ended}
+            />
+          </div>
         )}
         <ChatPanel
           messages={messages}

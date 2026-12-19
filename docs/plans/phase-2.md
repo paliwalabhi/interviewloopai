@@ -297,8 +297,8 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 ### Q9: Code editor with edit history
 
 - [x] Depends on: Q8
-- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`. No Python change was needed: the contract already refuses code over 100,000 characters
-- [ ] Builds: Monaco with the starter code (waits for the API to send the starter code); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
+- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`, and for the starter code `web/src/api/schemas.ts`, `web/src/app/SessionPage.tsx` and `web/e2e/`. No Python change was needed: the contract already refuses code over 100,000 characters
+- [x] Builds: Monaco with the starter code (from `ProblemOut.starter_code`, Q7c #107; `initialCode` in `web/src/editor/latest.test.ts`); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
 - [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
 - [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
 - [x] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals. In CI (#102), Playwright typed, paused, pasted and left the page (window blur and focus events) in Chromium, and the log held the snapshots, a paste of 6 characters and a focus loss
@@ -306,13 +306,13 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q10: Visible tests in Pyodide
 
-- [ ] Depends on: Q9, D6
-- [ ] Edits: `web/src/runner/`, the build step that copies the pinned Pyodide files, `docs/web.md`
-- [ ] Builds: a Web Worker that loads the pinned Pyodide from our own files, runs the candidate's code against `tests_visible.py`, and reports passed, failed and failures. The result is sent as a `test_run` with `provenance = browser`
-- [ ] Result: the candidate runs the visible tests and sees the failures
-- [ ] Unit: the runner module with a fake worker; a timeout ends the worker and starts a new one; results are parsed into the checked type
-- [ ] Live: in Chromium, the reference passes all visible tests, a wrong solution fails some, and `while True: pass` stops after 5 seconds with a message, after which a new run works
-- [ ] Perf: cold load of Pyodide under 8 seconds and a visible run under 3 seconds on the owner's machine. Fail above either
+- [x] Depends on: Q9, D6
+- [x] Edits: `web/src/runner/`, the build step that copies the pinned Pyodide files, `docs/web.md`. Also `web/src/api/` (the visible-tests and test-run calls), `web/src/editor/snapshots.ts` (a forced snapshot before a run), `web/src/app/SessionPage.tsx`, `web/src/styles.css`, `web/vite.config.ts` (the copy step), `web/package.json` and `web/e2e/`
+- [x] Builds: a Web Worker that loads the pinned Pyodide from our own files, runs the candidate's code against `tests_visible.py`, and reports passed, failed and failures. The result is sent as a `test_run` with `provenance = browser`
+- [x] Result: the candidate runs the visible tests and sees the failures. "Run tests" shows "4 of 4 visible tests passed." for the reference and lists `test_drops_oldest_first` for `wrong/drops_newest_first.py` (`web/e2e/runner.spec.ts`, CI on #110)
+- [x] Unit: the runner module with a fake worker; a timeout ends the worker and starts a new one; results are parsed into the checked type. `web/src/runner/runner.test.ts` and `testRun.test.ts`, 12 tests
+- [x] Live: in Chromium, the reference passes all visible tests, a wrong solution fails some, and `while True: pass` stops after 5 seconds with a message, after which a new run works. In CI (#110, Chromium, against the fake with the repository's own tests): the starter failed 4, the reference passed 4 of 4, the wrong solution failed 1, and the endless loop stopped with its message, 7.45 s after the click including a 2.3 s Python load, and the next run passed
+- [x] Perf: cold load of Pyodide under 8 seconds and a visible run under 3 seconds on the owner's machine. Fail above either. Measured in CI's Chromium (#110): cold load 2.3 s, visible run 5 ms. Not yet measured on the owner's machine
 
 ### Q11: Hidden tests at the end of the test stage
 

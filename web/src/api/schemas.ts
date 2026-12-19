@@ -84,6 +84,8 @@ export const problemDecoder = object({
   interview_type: literal("coding", "design"),
   statement: str,
   stages: array(stageDecoder),
+  /** The problem's starter.py with \n line ends, or null for a design problem. */
+  starter_code: nullable(str),
 });
 export type Problem = Decoded<typeof problemDecoder>;
 
@@ -115,6 +117,13 @@ export const sessionDecoder = object({
 export type Session = Decoded<typeof sessionDecoder>;
 
 export const eventListDecoder = object({ events: array(eventDecoder) });
+
+export const testSuiteDecoder = object({
+  suite: literal("visible", "hidden"),
+  language: str,
+  source: str,
+});
+export type TestSuite = Decoded<typeof testSuiteDecoder>;
 
 export const errorDetailDecoder = object({ code: str, message: str });
 export type ErrorDetail = Decoded<typeof errorDetailDecoder>;

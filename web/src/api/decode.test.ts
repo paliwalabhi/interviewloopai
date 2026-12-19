@@ -34,6 +34,19 @@ describe("decoders", () => {
     expect(() => decode(sessionDecoder, bad)).toThrow("problem.stages[0].minutes");
   });
 
+  it("reads the starter code, and null for a design problem", () => {
+    const session = (starter: unknown) => ({
+      session_id: "s",
+      problem: { ...designProblem, starter_code: starter },
+      state: makeState(),
+    });
+    expect(decode(sessionDecoder, session("def f():\n    ...\n")).problem.starter_code).toBe(
+      "def f():\n    ...\n",
+    );
+    expect(decode(sessionDecoder, session(null)).problem.starter_code).toBeNull();
+    expect(() => decode(sessionDecoder, session(42))).toThrow("problem.starter_code");
+  });
+
   it("refuses a deadline mode the contract does not list", () => {
     expect(() => decode(stateDecoder, { ...makeState(), deadline_mode: "never" })).toThrow(
       DecodeError,
