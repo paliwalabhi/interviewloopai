@@ -23,6 +23,7 @@ ERROR_CODES = (
     "unknown_problem",
     "session_closed",
     "hidden_tests_locked",
+    "no_tests",
     "refused",
     "invalid_request",
     "not_found",
@@ -35,6 +36,10 @@ ERROR_CODES = (
 INTERNAL = ErrorDetail(code="internal", message="Something went wrong on the server.")
 
 
+class NoTestsError(Exception):
+    """The problem has no visible tests, as a design problem has none."""
+
+
 def describe(exc: BaseException) -> tuple[int, ErrorDetail]:
     """The status and the error body for an exception raised by the session layer."""
     if isinstance(exc, UnknownSessionError):
@@ -45,6 +50,8 @@ def describe(exc: BaseException) -> tuple[int, ErrorDetail]:
         return 409, ErrorDetail(code="session_closed", message="The interview is over.")
     if isinstance(exc, HiddenTestsLockedError):
         return 403, ErrorDetail(code="hidden_tests_locked", message=str(exc))
+    if isinstance(exc, NoTestsError):
+        return 404, ErrorDetail(code="no_tests", message="This problem has no tests.")
     if isinstance(exc, ActionRefused):
         return 422, ErrorDetail(code="refused", message=str(exc))
     return 500, INTERNAL
@@ -58,6 +65,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(UnknownSessionError)
     @app.exception_handler(UnknownProblemError)
     @app.exception_handler(ActionRefused)
+    @app.exception_handler(NoTestsError)
     async def _session_error(request: Request, exc: Exception) -> JSONResponse:
         return _reply(*describe(exc))
 

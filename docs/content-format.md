@@ -51,7 +51,7 @@ It prints the problem, the rubric version, and the core and strong signal count 
 
 ## Coding problem folders
 
-A coding problem adds files next to the two TOML files. The server never imports any of them.
+A coding problem adds files next to the two TOML files. The server never imports any of them. It reads `starter.py` and `tests_visible.py` as UTF-8 text, with `\n` line ends, and sends that text to the browser (`docs/api.md`). It never sends `solution.py`, `tests_hidden.py` or `wrong/`. A coding problem must have `starter.py` (at most 100,000 characters) and `tests_visible.py` (at most 200,000), and a design problem must have neither. The server refuses to start otherwise.
 
 ```text
 content/problems/<id>/

@@ -8,7 +8,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from interviewloop.api.parts import AppParts
-from interviewloop.content_format import load_pair, load_problem_files
+from interviewloop.content_format import load_candidate_files, load_pair
 from interviewloop.events import EventStore
 from interviewloop.interviewer.scripted import ScriptedInterviewer
 from interviewloop.interviewer.types import Interviewer, ReplyPart
@@ -40,7 +40,9 @@ class Rig:
             problems=PROBLEMS,
             interviewer=interviewer or ScriptedInterviewer(script),
             reply_mode=mode,
-            files={p: load_problem_files(f) for p, f in FOLDERS.items()},
+            files={
+                p: load_candidate_files(f, PROBLEMS[p].interview_type) for p, f in FOLDERS.items()
+            },
         )
         self.app = create_app(parts)
         self.client = TestClient(self.app, raise_server_exceptions=False)

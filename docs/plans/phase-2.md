@@ -266,11 +266,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q7c: Starter code and visible tests in the API
 
-- [x] Depends on: Q7a. Asked for by the web side, because Q9 opens the editor on the starter file and Q10 runs the visible tests, and no field carried either
-- [x] Edits: `api/models.py`, `api/routes.py`, `api/parts.py`, `content_format/load.py`, `docs/api.md`, `tests/api/`, `tests/content_format/`
-- [x] Builds: `starter_code` and `tests_visible` as string fields on `ProblemOut`, read as text from `starter.py` and `tests_visible.py` (never imported or run), empty for a design problem. Both fields, not a route, because the visible tests are open from the start, so a route like the hidden-tests one adds a request and nothing else
-- [x] Result: the browser has the starter file and the visible tests from the first response
-- [x] Unit: a coding problem carries both files word for word; a design problem sends empty strings; no line of the solution or the hidden tests is in any problem response; the hidden-tests route is still 403
+- [x] Depends on: Q7a. Asked for by the web side, because Q9 opens the editor on the starter file and Q10 runs the visible tests, and no route or field carried either
+- [x] Edits: `api/models.py`, `api/routes.py`, `api/errors.py`, `api/parts.py`, `content_format/load.py`, `docs/api.md`, `docs/content-format.md`, `tests/api/`, `tests/content_format/`
+- [x] Builds: `ProblemOut.starter_code` (text of `starter.py`, `null` for a design problem) and `GET /api/sessions/{id}/visible-tests` returning `TestSuiteOut` (`suite`, `language`, `source`), which the hidden-tests route reuses in Q11. The files are read as UTF-8 text and never imported. `load_candidate_files` fails at startup if a coding problem lacks a file, a design problem has one, `starter.py` is over 100,000 characters or `tests_visible.py` over 200,000, or a file is not UTF-8. The route works in every stage and after the end, writes nothing, and answers 404 `no_tests` for a design problem
+- [x] Result: the browser has the starter file with the problem and the visible tests from the first request
+- [x] Unit: the starter text matches the file in `/problems` and in both session routes, and is `null` for design; the route returns the tests, works after the end, writes no event, 404 `unknown_session` and `no_tests`; no JSON body of any route holds a line of `solution.py`, `tests_hidden.py` or `wrong/`; the loader fails on each bad folder; the docs test passes
 - [x] Live: none, no model call
 - [x] Perf: none beyond Q7a
 

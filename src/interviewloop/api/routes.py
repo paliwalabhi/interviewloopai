@@ -8,7 +8,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
-from interviewloop.api.errors import describe
+from interviewloop.api.errors import NoTestsError, describe
 from interviewloop.api.models import (
     Accepted,
     AdvanceIn,
@@ -29,6 +29,7 @@ from interviewloop.api.models import (
     ProblemOut,
     SessionOut,
     StateOut,
+    TestSuiteOut,
     TurnIn,
     Withheld,
 )
@@ -145,6 +146,16 @@ def post_end(session_id: str, request: Request) -> StateOut:
     sid = SessionId(session_id)
     parts.service.end(sid)
     return _state(parts, sid)
+
+
+@router.get("/sessions/{session_id}/visible-tests")
+def get_visible_tests(session_id: str, request: Request) -> TestSuiteOut:
+    parts = _parts(request)
+    problem_id = parts.service.meta(SessionId(session_id)).problem_id
+    files = parts.files.get(problem_id)
+    if files is None or files.visible_tests is None:
+        raise NoTestsError
+    return TestSuiteOut(suite="visible", language="python", source=files.visible_tests)
 
 
 @router.get("/sessions/{session_id}/hidden-tests")

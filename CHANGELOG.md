@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `starter_code` and `tests_visible` on `ProblemOut` in the HTTP API, so the web editor can open on the starter file and run the visible tests. Both are empty for a design problem.
+- Starter code and visible tests in the HTTP API (`docs/api.md`): `ProblemOut.starter_code` (null for a design problem) and `GET /api/sessions/{id}/visible-tests`, which returns a `TestSuiteOut` and works in every stage and after the end. The server reads `starter.py` and `tests_visible.py` as text, never imports them, and refuses to start when a coding problem lacks one, a design problem has one, or a file is too long or not UTF-8.
 - Stated numbers in design interviews (`docs/interviewer.md`): one model call per candidate turn that holds a number proposes the estimates the candidate gave, and code keeps only values the turn really writes, in digits or words. A failed call records nothing.
 - The code editor for coding interviews (`docs/web.md`): Monaco, loaded only when the editor opens, with a code snapshot after a 2 second pause and before the interview ends, and paste length and focus loss sent as integrity signals. A reload opens the editor on the last snapshot.
 - The web app shell in `web/` (`docs/web.md`): Vite, React and strict TypeScript, a typed client that checks every response against `docs/api.md`, the chat with the reply stream, the stage bar, the timer, the next-stage and end buttons, and the overrun warning for the `grace` and `warn` modes. Playwright tests run in Chromium against a fake server that follows the contract, and the build fails if the first page load passes 300 kB of JavaScript gzipped.
