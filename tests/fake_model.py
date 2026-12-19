@@ -4,12 +4,15 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import NamedTuple
 
+from pydantic import ValidationError
+
 from interviewloop.content_format import Problem, Rubric, load_pair
 from interviewloop.evaluator.facts import Facts, compute_facts
 from interviewloop.evaluator.findings import RunFindings
+from interviewloop.evaluator.schema import to_wire
 from interviewloop.evaluator.session_file import load_session_file
 from interviewloop.events import Event, SessionMeta
-from interviewloop.models.base import Completion, ModelRequest, T, Usage
+from interviewloop.models.base import Completion, InvalidModelOutput, ModelRequest, T, Usage
 
 FIXTURES = Path(__file__).parent / "evaluator" / "fixtures"
 PROBLEM_DIR = FIXTURES / "problem"
@@ -30,7 +33,13 @@ class FakeModel:
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        value = schema.model_validate(reply.model_dump())
+        try:
+            value = schema.model_validate(to_wire(reply))
+        except ValidationError as exc:
+            errors = tuple(
+                f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
+            )
+            raise InvalidModelOutput("model output did not fit the schema", errors) from None
         return Completion(
             value=value, usage=Usage(input_tokens=100, output_tokens=50), model="fake-model"
         )

@@ -13,6 +13,7 @@ from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
 from interviewloop.evaluator.levels import RunResult, score_run
 from interviewloop.evaluator.prompt import SYSTEM_PROMPT, build_user_message, prompt_hash
 from interviewloop.evaluator.quotes import QuoteError, check_quotes
+from interviewloop.evaluator.schema import findings_model, to_findings
 from interviewloop.evaluator.stages import apply_stage_rule
 from interviewloop.events import Event
 from interviewloop.models.base import (
@@ -90,6 +91,7 @@ async def evaluate(
     sleep: Sleep = asyncio.sleep,
 ) -> Evaluation:
     first_message = build_user_message(rubric, facts, events)
+    schema = findings_model(rubric)
     checked: list[CheckedRun] = []
     calls = 0
     tokens_in = tokens_out = 0
@@ -118,7 +120,7 @@ async def evaluate(
             )
             calls += 1
             try:
-                completion = await provider.complete_json(request, RunFindings)
+                completion = await provider.complete_json(request, schema)
             except InvalidModelOutput as exc:
                 return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
             except ProviderError as exc:
@@ -127,7 +129,10 @@ async def evaluate(
             tokens_out += completion.usage.output_tokens
             if completion.model not in models:
                 models.append(completion.model)
-            findings = completion.value
+            try:
+                findings = to_findings(completion.value)
+            except InvalidModelOutput as exc:
+                return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
             mismatches = rubric_mismatches(findings, rubric)
             if mismatches:
                 return failed(run, mismatches)
