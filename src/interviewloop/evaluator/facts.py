@@ -32,6 +32,8 @@ class Facts(BaseModel):
     hidden_pass_rate: float | None = None
     visible_pass_rate: float | None = None
     test_runs: int = 0
+    visible_test_runs: int = 0
+    first_visible_run_seq: int | None = None
     hint_count: int = 0
     max_hint_level: int = 0
     stages_reached: tuple[str, ...] = ()
@@ -83,7 +85,8 @@ def compute_facts(events: list[Event], problem: Problem) -> Facts:
     final_code_seq: int | None = None
     stages: list[str] = []
     hints: list[int] = []
-    paste = focus_loss = test_runs = 0
+    paste = focus_loss = test_runs = visible_runs = 0
+    first_visible: int | None = None
     for item in events:
         body = item.event
         if isinstance(body, CodeSnapshot):
@@ -99,11 +102,16 @@ def compute_facts(events: list[Event], problem: Problem) -> Facts:
                 focus_loss += 1
         elif isinstance(body, TestRun):
             test_runs += 1
+            if body.suite == "visible":
+                visible_runs += 1
+                first_visible = first_visible or item.seq
     return Facts(
         final_code_seq=final_code_seq,
         hidden_pass_rate=_final_run_rate(events, "hidden", final_code_seq),
         visible_pass_rate=_final_run_rate(events, "visible", final_code_seq),
         test_runs=test_runs,
+        visible_test_runs=visible_runs,
+        first_visible_run_seq=first_visible,
         hint_count=len(hints),
         max_hint_level=max(hints, default=0),
         stages_reached=tuple(stages),

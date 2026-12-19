@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from interviewloop.content_format import Rubric
 from interviewloop.evaluator.combine import DimensionOutcome, combine
+from interviewloop.evaluator.computed import merge_computed
 from interviewloop.evaluator.facts import Facts
 from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
 from interviewloop.evaluator.levels import RunResult, score_run
@@ -133,6 +134,7 @@ async def evaluate(
                 findings = to_findings(completion.value)
             except InvalidModelOutput as exc:
                 return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
+            findings = merge_computed(findings, rubric, facts)
             mismatches = rubric_mismatches(findings, rubric)
             if mismatches:
                 return failed(run, mismatches)

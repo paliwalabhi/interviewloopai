@@ -84,6 +84,8 @@ class Signal(_Strict):
     weight: Literal["core", "strong"]
     # If the interview never reaches this stage, code sets the signal to not assessed.
     stage: Identifier | None = None
+    # Code answers the signal from a named fact, and the model is never asked.
+    computed: Literal["visible_tests_run"] | None = None
 
 
 class Cap(_Strict):

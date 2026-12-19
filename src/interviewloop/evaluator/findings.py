@@ -21,6 +21,9 @@ class Evidence(_Strict):
 class Present(_Strict):
     answer: Literal["present"]
     evidence: tuple[Evidence, ...] = Field(min_length=1)
+    # True when code, not the model, decided the signal. The quote is then a description of
+    # the fact, and the quote check skips it. A model reply can never set this.
+    computed: bool = False
 
 
 class Absent(_Strict):

@@ -62,8 +62,9 @@ class Oracle:
     async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
         self.calls += 1
         message = request.messages[-1].content
-        findings = self.answer(self._case(message), message)
-        value = schema.model_validate(to_wire(findings))
+        case = self._case(message)
+        findings = self.answer(case, message)
+        value = schema.model_validate(to_wire(findings, case.rubric))
         return Completion(
             value=value, usage=Usage(input_tokens=100, output_tokens=50), model="oracle-1"
         )

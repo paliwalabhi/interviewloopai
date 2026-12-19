@@ -10,6 +10,7 @@ For each signal in the rubric the model returns one of three answers.
 |---|---|---|
 | `present` | The candidate showed it | At least one `{seq, quote}` |
 | `absent` | The candidate had the chance and did not show it | A reason |
+| (computed) | Code answered it from the log, for a signal with `computed` set | Same as `present` or `absent` |
 | `not_assessed` | The candidate never had the chance | Nothing. Code sets it for any signal whose `stage` the session never reached |
 
 `rubric_mismatches` reports signals that are unknown to the rubric or missing from the findings. A run with either is a failed run.

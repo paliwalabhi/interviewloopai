@@ -73,7 +73,7 @@ def check_quotes(findings: RunFindings, events: list[Event]) -> list[QuoteError]
     by_seq = {e.seq: e for e in events}
     errors: list[QuoteError] = []
     for signal_id, finding in findings.signals.items():
-        if finding.answer != "present":
+        if finding.answer != "present" or finding.computed:
             continue
         for item in finding.evidence:
             err = _check_one(f"signals.{signal_id}", item, by_seq)

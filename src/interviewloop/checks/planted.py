@@ -29,7 +29,7 @@ def judge(ctx: Context, results: Results) -> CheckResult:
         evaluated = results.required(planted_unit(case).key)
         means[case.name] = _mean_level(levels(evaluated))
         for signal in case.rubric.signals:
-            if signal.weight != "core":
+            if signal.weight != "core" or signal.computed is not None:
                 continue
             label = case.labels.signals[signal.id].answer
             given = answers(evaluated, signal.id)

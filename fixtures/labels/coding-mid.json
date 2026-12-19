@@ -105,10 +105,11 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 16,
-     "quote": "Let me run the visible tests"
+     "seq": 17,
+     "quote": "The visible tests were run 2 time(s)."
     }
-   ]
+   ],
+   "computed": true
   },
   "te_writes_own_case": {
    "answer": "present",

@@ -27,6 +27,8 @@ class FakeModel:
     def __init__(self, *replies: RunFindings | Exception) -> None:
         self.replies = list(replies)
         self.requests: list[ModelRequest] = []
+        # Set it when the rubric has computed signals, so the fake leaves them out of its replies.
+        self.rubric: Rubric | None = None
 
     async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
         self.requests.append(request)
@@ -34,7 +36,7 @@ class FakeModel:
         if isinstance(reply, Exception):
             raise reply
         try:
-            value = schema.model_validate(to_wire(reply))
+            value = schema.model_validate(to_wire(reply, self.rubric))
         except ValidationError as exc:
             errors = tuple(
                 f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
