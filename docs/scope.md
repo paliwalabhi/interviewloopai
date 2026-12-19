@@ -143,7 +143,7 @@ Checked on 2026-12-18 against Google's [pricing](https://ai.google.dev/gemini-ap
 - **Free quota.** `gemini-3.1-flash-lite` allows about 15 requests a minute, 250,000 input tokens a minute and 500 requests a day. The larger Flash models allow only 20 requests a day, which is too few. A full check run needs about 170 requests. Use a key from a project on the free tier, not one with billing.
 - **Paid price.** Haiku 5.5 costs 0.10 US dollars per million input tokens and 0.50 per million output tokens for prompts up to 100,000 tokens. The API has no free tier. A session costs roughly 0.05 to 0.10 dollars, and a full check run 0.30 to 0.65 dollars (estimates, to be measured in P3).
 - **Order.** Gemini answers first. The paid model is called only after Gemini returns a quota error. See [models.md](models.md).
-- **Spending cap.** The server tracks the token usage each response reports and refuses paid calls once the month's cap is reached. The default cap is 5 dollars.
+- **Spending cap.** The server tracks the token usage each response reports and refuses paid calls once the month's cap is reached. The default cap is 30 dollars.
 - **Haiku settings.** Do not send `temperature`, `top_p` or `top_k`. Pin the model ID for repeatable runs.
 - **Data use.** On Gemini's free tier Google uses prompts and responses to improve its products, and human reviewers may read them. Its terms say not to submit personal information. On the paid Claude path, interview text goes to Anthropic's API.
 - **Region.** Google's terms require the paid service for users in the European Economic Area, Switzerland and the United Kingdom.
