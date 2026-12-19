@@ -70,7 +70,9 @@ def health() -> Health:
 @router.get("/problems")
 def list_problems(request: Request) -> ProblemList:
     parts = _parts(request)
-    return ProblemList(problems=[ProblemOut.of(p) for p in parts.problems.values()])
+    return ProblemList(
+        problems=[ProblemOut.of(p, parts.files.get(p.id)) for p in parts.problems.values()]
+    )
 
 
 @router.post("/sessions", status_code=201)
@@ -79,7 +81,7 @@ def create_session(body: CreateSession, request: Request) -> SessionOut:
     sid = parts.service.start(body.problem_id)
     return SessionOut(
         session_id=sid,
-        problem=ProblemOut.of(parts.problems[body.problem_id]),
+        problem=ProblemOut.of(parts.problems[body.problem_id], parts.files.get(body.problem_id)),
         state=_state(parts, sid),
     )
 
@@ -90,7 +92,9 @@ def get_session(session_id: str, request: Request) -> SessionOut:
     sid = SessionId(session_id)
     state = _state(parts, sid)
     problem = parts.problems[parts.service.meta(sid).problem_id]
-    return SessionOut(session_id=sid, problem=ProblemOut.of(problem), state=state)
+    return SessionOut(
+        session_id=sid, problem=ProblemOut.of(problem, parts.files.get(problem.id)), state=state
+    )
 
 
 @router.get("/sessions/{session_id}/state")

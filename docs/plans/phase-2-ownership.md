@@ -23,14 +23,15 @@ Status as of 2026-12-19. "Done" means merged to `main`.
 | Q3 | Interviewer, hint offers, solution-leak guard | Server | Next | Q2 (done) |
 | Q4 | Stated numbers | Server | Next | Q2 |
 | Q5 | Terminal mock interview | Server | | Q3, Q4 |
+| Q7c | Starter code and visible tests in the API | Server | Next | Q7a (done). Web Q9 and Q10 wait on it |
 | Q7b | Real interviewer in the API, `interviewloop serve` | Server | | Q7a, Q3, Q4 |
 | Q12a | Diagram parts and connections | Server | | Q2 |
 | Q13a | Evaluation job, stored evaluations, scorecard routes | Server | | Q7b |
 | Q6 | Simulated runs, leak and injection tests | Server | | Q3, Q4 |
 | Q15b | Gate report, close of Phase 2 | Server | | Q15a |
 | Q8 | Web shell | Web | Next | Q7a |
-| Q9 | Code editor with edit history | Web | | Q8 |
-| Q10 | Visible tests in Pyodide | Web | | Q9 |
+| Q9 | Code editor with edit history | Web | | Q8, Q7c |
+| Q10 | Visible tests in Pyodide | Web | | Q9, Q7c |
 | Q11 | Hidden tests after the test stage | Web, with a small server part | | Q10 |
 | Q12b | Diagram board | Web | | Q8, Q12a |
 | Q13b | Scorecard page | Web | | Q13a, Q8 |
@@ -39,9 +40,9 @@ Status as of 2026-12-19. "Done" means merged to `main`.
 
 ## Order of work
 
-**Server.** Q3, Q4, Q5, Q7b, Q12a, Q13a, Q6, Q15b. This order has two reasons. Q5 comes early so the owner can sit a first mock in the terminal and judge the interviewer's questions. Q7b, Q12a and Q13a come before Q6 because the web side waits on them.
+**Server.** Q7c, Q3, Q4, Q5, Q7b, Q12a, Q13a, Q6, Q15b. Q7c goes first because it is small and Q9 waits on it. The rest of the order has two reasons. Q5 comes early so the owner can sit a first mock in the terminal and judge the interviewer's questions. Q7b, Q12a and Q13a come before Q6 because the web side waits on them.
 
-**Web.** Q8, Q9, Q10, Q11, Q12b, Q13b, Q14, Q15a. Q8 to Q11 need nothing more from the server side. Q12b waits for Q12a, and Q13b waits for Q13a, so the server side finishes those first.
+**Web.** Q8, Q9, Q10, Q11, Q12b, Q13b, Q14, Q15a. Q8 needs nothing more from the server side. Q9 and Q10 need Q7c, which adds the starter code and the visible tests to the problem response. Q12b waits for Q12a, and Q13b waits for Q13a, so the server side finishes those first.
 
 **Handoffs.**
 
@@ -109,7 +110,7 @@ Each side works on its own branch, in its own checkout, from `main` or from its 
 
 These PRs wait for the owner's review before merge. The others can merge once CI is green and the owner has looked at them.
 
-- Server: Q3, Q5, Q6, Q7b, Q12a, Q13a, Q15b.
+- Server: Q3, Q5, Q6, Q7b, Q7c, Q12a, Q13a, Q15b.
 - Web: Q8 to Q15a.
 
 A PR that changes what the candidate sees or what the interviewer says needs a real run by the owner before approval, as the plan's live boxes say.

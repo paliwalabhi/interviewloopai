@@ -154,6 +154,22 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 | `interview_type` | `coding` or `design` |
 | `statement` | string |
 | `stages` | list of `StageOut`, in order |
+| `starter_code` | string, the contents of the problem's `starter.py`. The editor opens on it. `""` for a design problem |
+| `tests_visible` | string, the contents of the problem's `tests_visible.py`. The browser runs it in Pyodide. Available from the start of the session, unlike the hidden tests. `""` for a design problem |
+
+Example of a coding problem in `GET /api/problems` (text shortened):
+
+```json
+{
+  "id": "token-budget",
+  "title": "Fit messages into a token budget",
+  "interview_type": "coding",
+  "statement": "Write fit_messages(...) ...",
+  "stages": [{"id": "clarify", "name": "Clarify", "minutes": 5}],
+  "starter_code": "from collections.abc import Callable\n...\ndef fit_messages(...): ...\n",
+  "tests_visible": "from starter import ...\n\ndef test_...\n"
+}
+```
 
 #### `StateOut`
 

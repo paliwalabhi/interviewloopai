@@ -224,3 +224,13 @@ def test_hidden_tests_stage_is_optional_and_accepts_a_stage(tmp_path: Path) -> N
         tmp_path, problem=text[:first] + f'hidden_tests_stage = "{stage}"\n' + text[first:]
     )
     assert load_problem(path / "problem.toml").hidden_tests_stage == stage
+
+
+def test_problem_files_are_read_as_text_and_missing_ones_are_empty(tmp_path: Path) -> None:
+    from interviewloop.content_format import ProblemFiles, load_problem_files
+
+    assert load_problem_files(tmp_path) == ProblemFiles("", "")
+    (tmp_path / "starter.py").write_text("def f(): ...\n", encoding="utf-8")
+    assert load_problem_files(tmp_path) == ProblemFiles("def f(): ...\n", "")
+    (tmp_path / "tests_visible.py").write_text("def test_f(): ...\n", encoding="utf-8")
+    assert load_problem_files(tmp_path).tests_visible == "def test_f(): ...\n"
