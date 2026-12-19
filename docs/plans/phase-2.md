@@ -284,7 +284,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Result: a client can run a whole interview over HTTP with the real model
 - [x] Unit: a scripted model drives each route through the real interviewer; a withheld reply reaches the client as the fixed line; the server refuses to bind outside `127.0.0.1` (`tests/api/test_serve.py`)
 - [x] Live: a script runs a full design interview through the real server with the default model (run on Claude Haiku 5.5, 2026-12-19, because the Gemini quota was out: 10 turns over real HTTP, 10 numbers recorded, no error or withheld frame, the web index served)
-- [x] Perf: the reply to a turn begins within 8 seconds on the default model, median of 10. Fail above that
+- [x] Perf (measured on `anthropic:claude-haiku-5-5`, not the default Gemini model, which had no free quota; `tools/live_checks/reply_speed.py`, 10 turns each, 2026-12-19): median reply start 1.15, 1.22 and 1.10 s in three runs, worst single reply 2.7 s. Three samples, not a rate. Fail above 8 s
 
 ### Q8: Web shell
 
@@ -367,7 +367,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 - [x] Result: a finished session has a stored evaluation that a client can read
 - [x] Unit (`tests/api/test_scoring_routes.py`): a failed evaluation reads as failed and never as a score; a dispute stores its reason and changes no score; a rescore adds a row and keeps the old one; paste and focus appear and move no level; the tables are additive and a database made before this PR still opens
 - [x] Live: finish a session through the API and read the scorecard with the default chain (run on Claude Haiku 5.5 only, 2026-12-19, because the Gemini quota was out: 20 turns over real HTTP, session ended, scorecard read, every quote points at a stored event, dispute stored)
-- [x] Perf: the evaluation of a 60 event session finishes in under 90 seconds on the default chain. Fail above that
+- [x] Perf (measured on `anthropic:claude-haiku-5-5`, not the default Gemini model; `tools/live_checks/evaluation_time.py`, 2026-12-19): evaluation of 59, 60 and 61 event sessions took 42.4, 43.4 and 46.9 s, each `evaluated` on the first attempt with 0 quotes pointing at a missing event. Three samples, not a rate. Fail above 90 s
 
 ### Q13b: Scorecard page
 
