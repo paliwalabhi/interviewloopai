@@ -8,7 +8,7 @@ Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap]
 
 Rules for contributors and AI agents are in [AGENTS.md](AGENTS.md). Changes are recorded in the [changelog](CHANGELOG.md).
 
-Project commands run through `scripts/task.sh`, for example `scripts/task.sh check`. Run `scripts/task.sh install` first. It skips the web checks until there is web code. The server supports Python 3.11 or later, and CI tests 3.11 to 3.15. Developing needs [uv](https://docs.astral.sh/uv/), Node 26 with npm, and Git.
+Project commands run through `scripts/task.sh`, for example `scripts/task.sh check`. Run `scripts/task.sh install` first. It skips the web checks until there is web code. The server supports Python 3.11 or later, and CI tests 3.11 to 3.15. CI looks at the files a pull request changes (`scripts/ci-changes.sh`): a change to docs, the changelog or other Markdown files skips the lint, type, test and build steps, and a change under `web/` or under `src/` and `tests/` runs only its own tests. `docs/api.md` counts as code, because a test checks it against the server. The jobs still report, so the required checks pass. Developing needs [uv](https://docs.astral.sh/uv/), Node 26 with npm, and Git.
 
 ## Licence
 

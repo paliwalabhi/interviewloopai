@@ -294,43 +294,82 @@ def test_reading_the_state_with_1000_events_is_fast(rig: Rig) -> None:
     assert sorted(timings)[5] < 0.05
 
 
-def test_a_coding_problem_carries_its_starter_code_and_visible_tests(rig: Rig) -> None:
-    folder = ROOT / "content" / "problems" / "token-budget"
-    problems = {p["id"]: p for p in rig.client.get("/api/problems").json()["problems"]}
-    coding = problems["token-budget"]
-    assert coding["starter_code"] == (folder / "starter.py").read_text()
-    assert coding["tests_visible"] == (folder / "tests_visible.py").read_text()
-    assert "def fit_messages" in coding["starter_code"]
-    assert "def test_" in coding["tests_visible"]
+FOLDER = ROOT / "content" / "problems" / "token-budget"
 
 
-def test_the_hidden_tests_and_the_solution_are_not_in_any_problem_response(rig: Rig) -> None:
-    folder = ROOT / "content" / "problems" / "token-budget"
-    shown = (folder / "starter.py").read_text() + (folder / "tests_visible.py").read_text()
-    secret = [
-        line.strip()
-        for name in ("solution.py", "tests_hidden.py")
-        for line in (folder / name).read_text().splitlines()
-        if len(line.strip()) > 30 and '"' not in line and "\\" not in line
-    ]
-    secret = [line for line in secret if line not in shown]
-    assert len(secret) > 10
-    sid = rig.start("token-budget")
-    for body in (rig.client.get("/api/problems").text, rig.client.get(f"/api/sessions/{sid}").text):
-        assert [line for line in secret if line in body] == []
+def test_a_coding_problem_carries_the_starter_text_and_a_design_problem_null(rig: Rig) -> None:
+    starter = (FOLDER / "starter.py").read_text()
+    listed = {p["id"]: p for p in rig.client.get("/api/problems").json()["problems"]}
+    assert listed["token-budget"]["starter_code"] == starter
+    assert listed["shared-case"]["starter_code"] is None
+    assert "\r" not in starter
+    for pid, expected in (("token-budget", starter), ("shared-case", None)):
+        created = rig.client.post("/api/sessions", json={"problem_id": pid}).json()
+        assert created["problem"]["starter_code"] == expected
+        got = rig.client.get(f"/api/sessions/{created['session_id']}").json()
+        assert got["problem"]["starter_code"] == expected
+        assert "tests_visible" not in got["problem"]
 
 
-def test_a_design_problem_sends_empty_starter_and_tests(rig: Rig) -> None:
-    sid = rig.start("shared-case")
-    problem = rig.client.get(f"/api/sessions/{sid}").json()["problem"]
-    assert problem["starter_code"] == "" and problem["tests_visible"] == ""
-    created = rig.client.post("/api/sessions", json={"problem_id": "token-budget"}).json()
-    assert created["problem"]["starter_code"].startswith("from collections")
-
-
-def test_the_visible_tests_are_there_from_the_start_while_the_hidden_ones_are_locked(
+def test_the_visible_tests_come_from_the_start_and_after_the_end_and_write_nothing(
     rig: Rig,
 ) -> None:
     sid = rig.start("token-budget")
-    assert rig.client.get(f"/api/sessions/{sid}").json()["problem"]["tests_visible"]
+    before = rig.client.get(f"/api/sessions/{sid}/events").json()
+    first = rig.client.get(f"/api/sessions/{sid}/visible-tests")
+    assert first.status_code == 200
+    assert first.json() == {
+        "suite": "visible",
+        "language": "python",
+        "source": (FOLDER / "tests_visible.py").read_text(),
+    }
+    rig.client.post(f"/api/sessions/{sid}/end")
+    after_end = rig.client.get(f"/api/sessions/{sid}/visible-tests")
+    assert after_end.status_code == 200 and after_end.json() == first.json()
+    events = rig.client.get(f"/api/sessions/{sid}/events").json()["events"]
+    assert [e["event"]["kind"] for e in events][: len(before["events"])] == [
+        e["event"]["kind"] for e in before["events"]
+    ]
+    assert not [e for e in events if e["event"]["kind"] == "test_run"]
+    assert len(events) == len(before["events"]) + 1  # only the end
+
+
+def test_the_visible_tests_route_refuses_a_bad_id_and_a_design_problem(rig: Rig) -> None:
+    missing = rig.client.get("/api/sessions/nope/visible-tests")
+    assert missing.status_code == 404 and missing.json()["error"]["code"] == "unknown_session"
+    design = rig.client.get(f"/api/sessions/{rig.start('shared-case')}/visible-tests")
+    assert design.status_code == 404
+    assert design.json() == {"error": {"code": "no_tests", "message": "This problem has no tests."}}
+
+
+def test_no_response_holds_a_line_of_the_solution_the_hidden_tests_or_a_wrong_solution(
+    rig: Rig,
+) -> None:
+    shown = (FOLDER / "starter.py").read_text() + (FOLDER / "tests_visible.py").read_text()
+    files = [
+        FOLDER / "solution.py",
+        FOLDER / "tests_hidden.py",
+        *sorted((FOLDER / "wrong").glob("*.py")),
+    ]
+    secret = {
+        line.strip()
+        for path in files
+        for line in path.read_text().splitlines()
+        if len(line.strip()) > 30 and '"' not in line and "\\" not in line
+    }
+    secret = {line for line in secret if line not in shown}
+    assert len(secret) > 10
+    sid = rig.start("token-budget")
+    rig.client.post(f"/api/sessions/{sid}/code", json={"code": "x = 1"})
+    paths = [
+        "/api/problems",
+        f"/api/sessions/{sid}",
+        f"/api/sessions/{sid}/state",
+        f"/api/sessions/{sid}/events",
+        f"/api/sessions/{sid}/visible-tests",
+        f"/api/sessions/{sid}/hidden-tests",
+    ]
+    for path in paths:
+        body = rig.client.get(path).text
+        assert [line for line in secret if line in body] == [], path
     assert rig.client.get(f"/api/sessions/{sid}/hidden-tests").status_code == 403

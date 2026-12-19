@@ -226,11 +226,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q4: Stated numbers
 
-- [ ] Depends on: Q2, D5
-- [ ] Edits: `session/numbers.py`, `tests/session/`
-- [ ] Builds: one `complete_json` call per design candidate turn that holds a digit or a number word, and a check that each proposed value occurs in the turn
-- [ ] Result: `stated_number` events for the estimates the candidate gave, and only those
-- [ ] Unit: "about 5 requests a second" gives one number; a model that invents a number gives none; "5k" and "five thousand" are accepted when the model returns 5000 and the text has either form; no call for turns with no digit or number word; a failed call records nothing and does not stop the interview
+- [x] Depends on: Q2, D5
+- [x] Edits: `session/numbers.py` (reading numbers, no model), `interviewer/numbers.py` (the call, because `session/` must not import the model layer), `tests/interviewer/`
+- [x] Builds: one `complete_json` call per design candidate turn that holds a digit or a number word, and a check that each proposed value occurs in the turn
+- [x] Result: `stated_number` events for the estimates the candidate gave, and only those
+- [x] Unit: "about 5 requests a second" gives one number; a model that invents a number gives none; "5k" and "five thousand" are accepted when the model returns 5000 and the text has either form; no call for turns with no digit or number word; a failed call records nothing and does not stop the interview
 - [ ] Live: run the six planted design turns that hold estimates through the default model. At least 90% of the labelled numbers are found, and none is invented
 - [ ] Perf: no more than one extra call per candidate turn that holds a number. Fail above one
 
@@ -266,11 +266,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q7c: Starter code and visible tests in the API
 
-- [x] Depends on: Q7a. Asked for by the web side, because Q9 opens the editor on the starter file and Q10 runs the visible tests, and no field carried either
-- [x] Edits: `api/models.py`, `api/routes.py`, `api/parts.py`, `content_format/load.py`, `docs/api.md`, `tests/api/`, `tests/content_format/`
-- [x] Builds: `starter_code` and `tests_visible` as string fields on `ProblemOut`, read as text from `starter.py` and `tests_visible.py` (never imported or run), empty for a design problem. Both fields, not a route, because the visible tests are open from the start, so a route like the hidden-tests one adds a request and nothing else
-- [x] Result: the browser has the starter file and the visible tests from the first response
-- [x] Unit: a coding problem carries both files word for word; a design problem sends empty strings; no line of the solution or the hidden tests is in any problem response; the hidden-tests route is still 403
+- [x] Depends on: Q7a. Asked for by the web side, because Q9 opens the editor on the starter file and Q10 runs the visible tests, and no route or field carried either
+- [x] Edits: `api/models.py`, `api/routes.py`, `api/errors.py`, `api/parts.py`, `content_format/load.py`, `docs/api.md`, `docs/content-format.md`, `tests/api/`, `tests/content_format/`
+- [x] Builds: `ProblemOut.starter_code` (text of `starter.py`, `null` for a design problem) and `GET /api/sessions/{id}/visible-tests` returning `TestSuiteOut` (`suite`, `language`, `source`), which the hidden-tests route reuses in Q11. The files are read as UTF-8 text and never imported. `load_candidate_files` fails at startup if a coding problem lacks a file, a design problem has one, `starter.py` is over 100,000 characters or `tests_visible.py` over 200,000, or a file is not UTF-8. The route works in every stage and after the end, writes nothing, and answers 404 `no_tests` for a design problem
+- [x] Result: the browser has the starter file with the problem and the visible tests from the first request
+- [x] Unit: the starter text matches the file in `/problems` and in both session routes, and is `null` for design; the route returns the tests, works after the end, writes no event, 404 `unknown_session` and `no_tests`; no JSON body of any route holds a line of `solution.py`, `tests_hidden.py` or `wrong/`; the loader fails on each bad folder; the docs test passes
 - [x] Live: none, no model call
 - [x] Perf: none beyond Q7a
 
@@ -286,23 +286,23 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q8: Web shell
 
-- [ ] Depends on: Q7a, D1
-- [ ] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
-- [ ] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
-- [ ] Result: a design mock in the browser, and a coding mock that talks only
-- [ ] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`
-- [ ] Live: Playwright against a server with a scripted model completes a design interview in Chromium
-- [ ] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that
+- [x] Depends on: Q7a, D1
+- [x] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
+- [x] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
+- [x] Result: a design mock in the browser, and a coding mock that talks only
+- [x] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`. 53 tests
+- [x] Live: Playwright against a server with a scripted model completes a design interview in Chromium. Until Q7b the server is `web/e2e/fake-server.ts`, which follows `docs/api.md`. The web client ran a full design interview against the real Q7a app with its scripted interviewer, in both reply modes, and against the fake, with the same results. In CI (#99), all six Playwright tests passed in Chromium against the fake, the longest in 2.3 seconds
+- [x] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that. Measured 71.4 kB, checked on every build
 
 ### Q9: Code editor with edit history
 
-- [ ] Depends on: Q8
-- [ ] Edits: `web/src/editor/`, `api/`, `tests/api/`
-- [ ] Builds: Monaco with the starter code; a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
+- [x] Depends on: Q8
+- [x] Edits: `web/src/editor/`, `api/`, `tests/api/`. No Python change was needed: the contract already refuses code over 100,000 characters
+- [ ] Builds: Monaco with the starter code (waits for the API to send the starter code); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
 - [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
-- [ ] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB
-- [ ] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals
-- [ ] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that
+- [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
+- [x] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals. In CI (#102), Playwright typed, paused, pasted and left the page (window blur and focus events) in Chromium, and the log held the snapshots, a paste of 6 characters and a focus loss
+- [x] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that. Measured 211 for a keystroke every 250 ms with a 3 second pause after every 40
 
 ### Q10: Visible tests in Pyodide
 

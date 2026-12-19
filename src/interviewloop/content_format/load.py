@@ -72,19 +72,50 @@ def load_pair(directory: Path) -> tuple[Problem, Rubric]:
     return problem, rubric
 
 
+MAX_STARTER_CHARS = 100_000  # the candidate's first snapshot must fit the code limit of the API
+MAX_VISIBLE_TESTS_CHARS = 200_000
+
+
 @dataclass(frozen=True)
-class ProblemFiles:
-    """The two files a candidate may see. A design problem has neither, so both are empty."""
+class CandidateFiles:
+    """The two files a candidate may see. A design problem has neither, so both are None."""
 
-    starter_code: str = ""
-    tests_visible: str = ""
+    starter_code: str | None
+    visible_tests: str | None
 
 
-def load_problem_files(directory: Path) -> ProblemFiles:
-    """Read `starter.py` and `tests_visible.py` as text. They are never imported or run here."""
+def _candidate_text(directory: Path, name: str, limit: int) -> str | None:
+    path = directory / name
+    if not path.is_file():
+        return None
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ContentError(f"{name}: not valid UTF-8 at {path}") from exc
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    if len(text) > limit:
+        raise ContentError(f"{name}: {len(text)} characters, the limit is {limit}")
+    return text
 
-    def text(name: str) -> str:
-        path = directory / name
-        return path.read_text(encoding="utf-8") if path.is_file() else ""
 
-    return ProblemFiles(starter_code=text("starter.py"), tests_visible=text("tests_visible.py"))
+def load_candidate_files(directory: Path, interview_type: str) -> CandidateFiles:
+    """Read `starter.py` and `tests_visible.py` as text, with `\\n` line ends. They are never
+    imported or run here. A coding problem must have both and a design problem neither."""
+    files = CandidateFiles(
+        starter_code=_candidate_text(directory, "starter.py", MAX_STARTER_CHARS),
+        visible_tests=_candidate_text(directory, "tests_visible.py", MAX_VISIBLE_TESTS_CHARS),
+    )
+    if interview_type == "coding":
+        for name, text in (
+            ("starter.py", files.starter_code),
+            ("tests_visible.py", files.visible_tests),
+        ):
+            if text is None:
+                raise ContentError(
+                    f"{name}: a coding problem needs this file, not found in {directory}"
+                )
+    elif files.starter_code is not None or files.visible_tests is not None:
+        raise ContentError(
+            f"{directory.name}: a design problem must not have starter.py or tests_visible.py"
+        )
+    return files

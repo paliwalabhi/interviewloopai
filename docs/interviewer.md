@@ -38,3 +38,9 @@ Code writes every hint, word for word from the problem file. The model only deci
 The guard is a word-window check, so it catches copied text, not a paraphrase of the idea. Paraphrase is limited by the prompt and measured in the simulated runs (Q6).
 
 A reply that talks about "the candidate" or about its own instructions is treated like a leak, because the model sometimes writes its reasoning into the reply (seen live on Claude Haiku 5.5). It is asked for again once, then withheld as `narration_leak`.
+
+## Stated numbers
+
+In a design interview, each candidate turn that holds a digit or a number word gets one extra model call (`StatedNumberExtractor`, `interviewer/numbers.py`). The model proposes a label, a value and a unit for each estimate the candidate gave as their own. Code keeps a proposal only if its value is a number the turn writes, in digits (`5`, `18,000`, `2.6 million`, `5k`) or in words (`five thousand`). `session/numbers.py` does that reading. A number the model made up is dropped, the same number twice counts once, and a turn keeps at most eight.
+
+`record_stated_numbers` writes a `stated_number` event for each kept number through the session service. A coding interview, a turn with no number, and a failed call all write nothing and never stop the interview. The server wires this in after each candidate turn (Q7b).

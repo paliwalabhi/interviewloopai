@@ -1,9 +1,9 @@
 from interviewloop.content_format.load import (
+    CandidateFiles,
     ContentError,
-    ProblemFiles,
+    load_candidate_files,
     load_pair,
     load_problem,
-    load_problem_files,
     load_rubric,
 )
 from interviewloop.content_format.models import (
@@ -23,13 +23,13 @@ __all__ = [
     "Dimension",
     "HintStep",
     "Problem",
-    "ProblemFiles",
+    "CandidateFiles",
     "ReferenceRange",
     "Rubric",
     "Signal",
     "Stage",
     "load_pair",
     "load_problem",
-    "load_problem_files",
+    "load_candidate_files",
     "load_rubric",
 ]

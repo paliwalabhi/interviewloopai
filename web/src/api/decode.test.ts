@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+
+import { DecodeError, decode } from "./decode";
+import { eventDecoder, frameDecoder, sessionDecoder, stateDecoder } from "./schemas";
+import { designProblem, makeState } from "../test/fixtures";
+
+describe("decoders", () => {
+  it("accepts a state that follows the contract", () => {
+    const state = makeState({ overrun_warning: true, deadline_mode: "grace" });
+    expect(decode(stateDecoder, state)).toEqual(state);
+  });
+
+  it("accepts null for the stage after the end", () => {
+    const state = makeState({
+      stage: null,
+      stage_ends_ms: null,
+      session_ends_ms: null,
+      ended: true,
+    });
+    expect(decode(stateDecoder, state).stage).toBeNull();
+  });
+
+  it("names the field that is wrong", () => {
+    const bad = { ...makeState(), elapsed_ms: "soon" };
+    expect(() => decode(stateDecoder, bad)).toThrow(new DecodeError("elapsed_ms", "an integer"));
+  });
+
+  it("names a missing nested field with its path", () => {
+    const bad = {
+      session_id: "s",
+      problem: { ...designProblem, stages: [{ id: "a", name: "A" }] },
+      state: makeState(),
+    };
+    expect(() => decode(sessionDecoder, bad)).toThrow("problem.stages[0].minutes");
+  });
+
+  it("refuses a deadline mode the contract does not list", () => {
+    expect(() => decode(stateDecoder, { ...makeState(), deadline_mode: "never" })).toThrow(
+      DecodeError,
+    );
+  });
+
+  it("refuses an event kind the log does not have", () => {
+    expect(() => decode(eventDecoder, { seq: 1, event: { kind: "score", at_ms: 0 } })).toThrow(
+      "event.kind",
+    );
+  });
+
+  it("parses each event kind", () => {
+    const events = [
+      { kind: "turn", at_ms: 1, speaker: "candidate", text: "hi" },
+      { kind: "code_snapshot", at_ms: 1, language: "python", code: "x = 1" },
+      {
+        kind: "test_run",
+        at_ms: 1,
+        suite: "visible",
+        code_seq: 2,
+        passed: 3,
+        failed: 1,
+        failures: ["t"],
+        provenance: "browser",
+      },
+      { kind: "diagram", at_ms: 1, scene: { elements: [] } },
+      { kind: "hint", at_ms: 1, level: 1, text: "h" },
+      { kind: "phase_entered", at_ms: 0, phase: "requirements", reason: null },
+      { kind: "session_ended", at_ms: 1, reason: "candidate" },
+      { kind: "probe", at_ms: 1, topic: "hint_offer", text: "Would you like a hint?" },
+      { kind: "stated_number", at_ms: 1, label: "qps", value: 5.5, unit: "per second" },
+      { kind: "integrity_signal", at_ms: 1, signal: "paste", chars: 40, duration_ms: null },
+    ];
+    for (const [i, event] of events.entries()) {
+      expect(decode(eventDecoder, { seq: i + 1, event }).event.kind).toBe(event.kind);
+    }
+  });
+
+  it("treats an old phase_entered with no reason as null", () => {
+    const e = decode(eventDecoder, {
+      seq: 1,
+      event: { kind: "phase_entered", at_ms: 0, phase: "a" },
+    });
+    expect(e.event).toEqual({ kind: "phase_entered", at_ms: 0, phase: "a", reason: null });
+  });
+
+  it("tells frames apart by type", () => {
+    expect(decode(frameDecoder, { type: "delta", text: "Go " })).toEqual({
+      type: "delta",
+      text: "Go ",
+    });
+    expect(() => decode(frameDecoder, { type: "surprise" })).toThrow("type");
+  });
+});
