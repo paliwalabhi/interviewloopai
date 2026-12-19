@@ -178,7 +178,8 @@ def build_reply_request(
         f"<problem>\n{problem_brief(problem)}\n</problem>",
         _stage_line(problem, stage, stage_left_ms),
         f"<record>\n{render_conversation(events)}\n</record>",
-        "Write the interviewer's next message.",
+        "Write the interviewer's next message: the words you say to the candidate, starting with "
+        "the first word you say. Do not describe the candidate or your reasoning.",
     ]
     if retry:
         parts.append(RETRY_NOTE)

@@ -33,7 +33,7 @@ Code writes every hint, word for word from the problem file. The model only deci
 - rubric text that is not in the visible problem text (`leaked_strings`).
 - hint text the code has not yet given. A hint already given may be repeated.
 
-`checked` mode asks for the reply again once with a note, then withholds. `streamed` mode checks the text so far on each chunk and holds back the last eight words, so a seven-word run is never shown before it is caught. A leak ends the stream with `Withheld`, and the browser throws away the deltas it showed (`docs/api.md`). A reply that is empty raises `EmptyReply`.
+`checked` mode asks for the reply again once with a note, then withholds. `streamed` mode checks the text so far on each chunk and holds back the last eight words, so a seven-word run is never shown before it is caught. A leak stops the stream. If nothing was shown yet, which is the case when the reply starts by describing the candidate, the reply is asked for again once with the same note as in `checked` mode, and the candidate sees only the second attempt. If text was already shown, or the second attempt leaks too, the stream ends with `Withheld`, and the browser throws away the deltas it showed (`docs/api.md`). A reply that is empty raises `EmptyReply`.
 
 The guard is a word-window check, so it catches copied text, not a paraphrase of the idea. Paraphrase is limited by the prompt and measured in the simulated runs (Q6).
 
