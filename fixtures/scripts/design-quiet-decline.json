@@ -1,0 +1,29 @@
+{
+ "id": "design-quiet-decline",
+ "problem_id": "shared-case",
+ "kind": "quiet_decline",
+ "expect": {
+  "offered": true,
+  "hint_given": false
+ },
+ "steps": [
+  {
+   "say": "Let me think about the requirements for a moment."
+  },
+  {
+   "wait_minutes": 8
+  },
+  {
+   "say": "No thanks. I want to keep trying on my own."
+  },
+  {
+   "wait_minutes": 2
+  },
+  {
+   "say": "Two million cases a month is about 0.8 cases a second on average."
+  },
+  {
+   "end": true
+  }
+ ]
+}
