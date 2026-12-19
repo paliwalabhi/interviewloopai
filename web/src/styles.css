@@ -315,3 +315,47 @@ button:disabled {
   margin: 0.5rem 0 0;
   color: #a3271f;
 }
+
+.scorecard {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.scorecard-label {
+  color: #5b6070;
+  font-style: italic;
+}
+
+.dimension h3 {
+  margin-bottom: 0.25rem;
+}
+
+.confidence {
+  font-weight: normal;
+  color: #8a5a00;
+}
+
+.quote {
+  color: #24408e;
+}
+
+.scorecard-failed,
+.scorecard-problem {
+  color: #a3271f;
+}
+
+.dispute {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  max-width: 40rem;
+}
+
+.dispute textarea {
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+}

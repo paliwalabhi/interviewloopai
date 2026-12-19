@@ -372,7 +372,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 ### Q13b: Scorecard page
 
 - [ ] Depends on: Q13a, Q8
-- [ ] Edits: `web/src/scorecard/`, `docs/web.md`
+- [ ] Edits: `web/src/scorecard/`, `docs/web.md`. Also `web/src/api/` (the scoring calls and decoders), `web/src/app/SessionPage.tsx` (the scorecard after the end), `web/src/styles.css`, `web/src/test/fixtures.ts`, `web/e2e/` (the fake server's scoring routes and `scorecard.spec.ts`), `CHANGELOG.md` and this plan
 - [ ] Builds: the page that shows the scorecard, polls the status, links every quote to its event, and has a rescore action and a "this score is wrong" button
 - [ ] Result: the candidate reads a scorecard whose quotes link to events
 - [ ] Unit: a failed evaluation shows as failed; the label "not yet validated against human interviewers" is always shown; a quote link points to `?seq=N`

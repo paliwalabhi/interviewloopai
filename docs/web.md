@@ -113,6 +113,18 @@ A design interview shows a drawing board, Excalidraw (`@excalidraw/excalidraw`),
 - **Fonts:** Excalidraw loads its fonts from this site's own `/excalidraw/fonts/`, copied from `node_modules` at build and served from there in development, never from a CDN.
 - **Browser tests:** `web/e2e/board.spec.ts` draws three labelled boxes and two arrows, then runs the evaluator's own `diagram_parts` on the saved scene through `uv`, so the web job needs the Python environment.
 
+## The scorecard
+
+Once the interview ends, the page shows the scorecard under it. The server starts one evaluation when a session ends, and the page polls `GET /api/sessions/{id}/evaluation` every 2 seconds until the latest evaluation is `evaluated` or `failed`, then reads that evaluation's `GET .../scorecard`.
+
+- **What it shows:** each dimension's level out of 4, or "Not assessed", what held the level down, the signals the candidate showed with their quotes, and "For a higher level" with the signals behind the next level. A level the three scoring runs disagreed on is marked as low confidence. Unscored strengths and the paste and focus loss counts come after, and the counts move no level.
+- **The label:** "Scores are not yet validated against human interviewers." is always shown, on a failed evaluation too, as the server sends it.
+- **Quotes:** each quote links to `?session=<id>&seq=<N>`, the event it came from. The session page opens there, and Q14's replay marks the event.
+- **A failed evaluation:** it says the scoring failed and lists the server's reasons, with no level.
+- **Score again:** asks for a rescore with the default model, then polls again. Every earlier evaluation stays on the server.
+- **This score is wrong:** a reason, for the whole scorecard or one dimension, sent to `POST .../score-disputes`. It is stored and changes no score.
+- **No scoring:** a server started without a scoring model answers 503 `scoring_unavailable`, and the page says that scoring is turned off.
+
 ## Paste and focus loss
 
 Both are sent as integrity signals. They are recorded and shown, never scored.

@@ -2,6 +2,12 @@
 
 import { DecodeError, type Decoder, decode } from "./decode";
 import {
+  type Dispute,
+  disputeDecoder,
+  type Evaluation,
+  evaluationDecoder,
+  type Scorecard,
+  scorecardDecoder,
   errorBodyDecoder,
   eventDecoder,
   eventListDecoder,
@@ -86,6 +92,32 @@ export class ApiClient {
 
   end(sessionId: string): Promise<SessionState> {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/end`, stateDecoder);
+  }
+
+  /** Where the session's latest evaluation stands. Poll it after the end. */
+  getEvaluation(sessionId: string): Promise<Evaluation> {
+    return this.json("GET", `/api/sessions/${enc(sessionId)}/evaluation`, evaluationDecoder);
+  }
+
+  /** The latest scorecard, or the one of `evaluationId`. 409 while none is stored. */
+  getScorecard(sessionId: string, evaluationId?: number): Promise<Scorecard> {
+    const query = evaluationId === undefined ? "" : `?evaluation_id=${String(evaluationId)}`;
+    return this.json("GET", `/api/sessions/${enc(sessionId)}/scorecard${query}`, scorecardDecoder);
+  }
+
+  /** Evaluates the ended session again with the default model. Every older evaluation stays. */
+  rescore(sessionId: string): Promise<Evaluation> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/rescore`, evaluationDecoder, {
+      model: null,
+    });
+  }
+
+  /** "This score is wrong": stores the reason. It changes no score. */
+  sendDispute(sessionId: string, reason: string, dimensionId: string | null): Promise<Dispute> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/score-disputes`, disputeDecoder, {
+      reason,
+      dimension_id: dimensionId,
+    });
   }
 
   /** Lets the interviewer offer a hint after quiet time. It writes at most one offer. */

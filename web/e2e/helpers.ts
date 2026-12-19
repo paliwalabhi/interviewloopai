@@ -15,6 +15,8 @@ export async function fakeConfig(
     grace_seconds?: number;
     reply_mode?: string;
     hint_offer_minutes?: number;
+    scoring?: "evaluated" | "failed" | "big" | "off";
+    scoring_delay_ms?: number;
   },
 ): Promise<void> {
   const response = await request.post(`${FAKE}/__fake/config`, { data: config });

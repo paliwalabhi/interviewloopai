@@ -54,6 +54,16 @@ interface Session {
   /** When the candidate last sent a turn or new code, for the quiet-time hint offer. */
   lastActivityMs: number;
   lastOfferMs: number | null;
+  evaluations: StoredEvaluation[];
+  /** `Date.now()` when the running evaluation started, or null when none runs. */
+  scoringSince: number | null;
+  disputes: number;
+}
+
+interface StoredEvaluation {
+  id: number;
+  createdAtMs: number;
+  card: Record<string, unknown>;
 }
 
 // The coding problem's own starter code and tests, so the browser tests can run the
@@ -113,7 +123,107 @@ const config = {
   replyMode: "checked" as ReplyMode,
   /** Quiet minutes before a nudge offers a hint. 0 is off, so other tests see no offer. */
   hintOfferMinutes: 0,
+  /** What an evaluation gives: a scorecard, a failure, a 30 quote scorecard, or no scoring. */
+  scoring: "evaluated" as "evaluated" | "failed" | "big" | "off",
+  scoringDelayMs: 1500,
 };
+
+const LABEL = "Scores are not yet validated against human interviewers.";
+let nextEvaluationId = 1;
+
+/** A scorecard whose quotes are the candidate's own turns, so each quote is in its event. */
+function scorecardFor(s: Session, id: number, createdAtMs: number): Record<string, unknown> {
+  if (config.scoring === "failed") {
+    return {
+      status: "failed",
+      evaluation_id: id,
+      created_at_ms: createdAtMs,
+      label: LABEL,
+      reasons: ["The model's answer did not match the rubric."],
+    };
+  }
+  const turns = s.events.filter((e) => e.event.kind === "turn" && e.event.speaker === "candidate");
+  const quotes = (n: number, from: number) =>
+    turns.length === 0
+      ? []
+      : Array.from({ length: n }, (_, i) => {
+          const e = turns[(from + i) % turns.length];
+          const text = e?.event.text;
+          return { seq: e?.seq ?? 0, quote: typeof text === "string" ? text : "" };
+        });
+  const big = config.scoring === "big";
+  const names = big
+    ? ["Requirements", "Estimation", "Interfaces", "Architecture", "Deep dive", "Trade-offs"]
+    : ["Requirements", "Architecture"];
+  const dimensions = names.map((name, i) => ({
+    id: name.toLowerCase().replace(/\W+/g, "_"),
+    name,
+    level: i === 0 ? 3 : 2,
+    confidence: i === 1 ? "low" : "high",
+    run_levels: i === 1 ? [2, 3, 2] : [3, 3, 3],
+    why_not_higher: [{ id: `${String(i)}_next`, question: "Did they name a failure mode?" }],
+    caps_applied: [],
+    signals: [
+      {
+        id: `${String(i)}_said`,
+        question: "Did they ask about the load?",
+        answer: "present",
+        evidence: quotes(big ? 5 : 1, i),
+        reason: "",
+      },
+    ],
+  }));
+  return {
+    status: "evaluated",
+    evaluation_id: id,
+    created_at_ms: createdAtMs,
+    models: ["fake:scorer"],
+    rubric_id: s.problem.id,
+    rubric_version: "2",
+    label: LABEL,
+    dimensions,
+    unscored_strengths: [],
+    integrity: {
+      paste_count: s.events.filter((e) => e.event.signal === "paste").length,
+      focus_loss_count: s.events.filter((e) => e.event.signal === "focus_loss").length,
+    },
+  };
+}
+
+/** Starts the evaluation once the session has ended, and stores it after the fake delay. */
+function scoring(s: Session): void {
+  tick(s);
+  if (!s.ended) return;
+  if (s.evaluations.length === 0 && s.scoringSince === null) s.scoringSince = Date.now();
+  if (s.scoringSince !== null && Date.now() - s.scoringSince >= config.scoringDelayMs) {
+    const id = nextEvaluationId++;
+    const createdAtMs = Date.now();
+    s.evaluations.push({ id, createdAtMs, card: scorecardFor(s, id, createdAtMs) });
+    s.scoringSince = null;
+  }
+}
+
+function evaluationOut(s: Session): Record<string, unknown> {
+  const latest = s.evaluations.at(-1);
+  const status =
+    s.scoringSince !== null
+      ? "running"
+      : latest === undefined
+        ? "not_started"
+        : String(latest.card.status);
+  return {
+    status,
+    evaluation_id: latest?.id ?? null,
+    models: latest?.card.status === "evaluated" ? ["fake:scorer"] : [],
+    created_at_ms: latest?.createdAtMs ?? null,
+    attempts: s.evaluations.length,
+  };
+}
+
+function scoringOn(): void {
+  if (config.scoring === "off")
+    throw new HttpError(503, "scoring_unavailable", "Scoring is not set up on this server.");
+}
 const sessions = new Map<string, Session>();
 
 class HttpError extends Error {
@@ -313,7 +423,11 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
         "grace_seconds",
         "reply_mode",
         "hint_offer_minutes",
+        "scoring",
+        "scoring_delay_ms",
       ]);
+      if (typeof body.scoring === "string") config.scoring = body.scoring as typeof config.scoring;
+      if (typeof body.scoring_delay_ms === "number") config.scoringDelayMs = body.scoring_delay_ms;
       if (typeof body.hint_offer_minutes === "number")
         config.hintOfferMinutes = body.hint_offer_minutes;
       if (body.deadline_mode !== undefined)
@@ -372,6 +486,9 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       offerOpen: false,
       lastActivityMs: 0,
       lastOfferMs: null,
+      evaluations: [],
+      scoringSince: null,
+      disputes: 0,
     };
     append(s, { kind: "phase_entered", phase: problem.stages[0]?.id, reason: "start" }, 0);
     sessions.set(s.id, s);
@@ -415,6 +532,56 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       const snapshot = append(s, { kind: "code_snapshot", language, code });
       s.lastActivityMs = snapshot.event.at_ms;
       send(res, 201, snapshot);
+      return;
+    }
+    case "evaluation":
+      allow("GET");
+      scoringOn();
+      scoring(s);
+      send(res, 200, evaluationOut(s));
+      return;
+    case "scorecard": {
+      allow("GET");
+      scoringOn();
+      scoring(s);
+      const wanted = url.searchParams.get("evaluation_id");
+      const stored =
+        wanted === null ? s.evaluations.at(-1) : s.evaluations.find((e) => String(e.id) === wanted);
+      if (!stored) throw new HttpError(409, "evaluation_not_ready", "No evaluation is stored yet.");
+      send(res, 200, stored.card);
+      return;
+    }
+    case "rescore": {
+      allow("POST");
+      fields(await readBody(req), ["model"]);
+      scoringOn();
+      scoring(s);
+      if (!s.ended) throw new HttpError(422, "refused", "The interview has not ended.");
+      if (s.scoringSince !== null)
+        throw new HttpError(409, "evaluation_running", "An evaluation is already running.");
+      s.scoringSince = Date.now();
+      send(res, 202, evaluationOut(s));
+      return;
+    }
+    case "score-disputes": {
+      allow("POST");
+      const body = fields(await readBody(req), ["reason", "dimension_id"]);
+      scoringOn();
+      scoring(s);
+      const latest = s.evaluations.at(-1);
+      if (!latest) throw new HttpError(409, "evaluation_not_ready", "No evaluation is stored yet.");
+      const reason = stringField(body, "reason");
+      if (reason.length < 1 || reason.length > 2000)
+        throw new HttpError(422, "refused", "A reason must hold 1 to 2,000 characters.");
+      const dimension = typeof body.dimension_id === "string" ? body.dimension_id : null;
+      s.disputes += 1;
+      send(res, 201, {
+        id: s.disputes,
+        evaluation_id: latest.id,
+        dimension_id: dimension,
+        reason,
+        created_at_ms: Date.now(),
+      });
       return;
     }
     case "nudge": {
