@@ -64,6 +64,9 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
           readOnly: readOnlyRef.current,
           ariaLabel: "Code editor",
         });
+        // Save code with \n line ends whatever the browser's platform, so snapshots compare
+        // and run the same everywhere. Monaco may pick \r\n by default.
+        editor.getModel()?.setEOL(monaco.editor.EndOfLineSequence.LF);
         editorRef.current = editor;
         const change = editor.onDidChangeModelContent(() => {
           setProblem(null);
