@@ -83,6 +83,23 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("nudges the interviewer and returns the offer it wrote, if any", async () => {
+    const offer = {
+      seq: 8,
+      event: { kind: "probe", at_ms: 9, topic: "hint_offer", text: "Would you like a hint?" },
+    };
+    const state = makeState({ hint_offer_open: true });
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, { offer, state }));
+    expect(await new ApiClient(fetch).nudge("s1")).toEqual({ offer, state });
+    expect(calls).toEqual([{ url: "/api/sessions/s1/nudge", method: "POST", body: undefined }]);
+  });
+
+  it("reads a nudge that wrote nothing", async () => {
+    const state = makeState();
+    const { fetch } = fakeFetch(() => jsonResponse(200, { offer: null, state }));
+    expect((await new ApiClient(fetch).nudge("s1")).offer).toBeNull();
+  });
+
   it("sends a drawing as its scene", async () => {
     const scene = { type: "excalidraw", elements: [] };
     const event = { seq: 7, event: { kind: "diagram", at_ms: 9, scene } };

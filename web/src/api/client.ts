@@ -8,6 +8,8 @@ import {
   type Frame,
   healthDecoder,
   type LogEvent,
+  type Nudge,
+  nudgeDecoder,
   type Problem,
   problemListDecoder,
   type Session,
@@ -84,6 +86,11 @@ export class ApiClient {
 
   end(sessionId: string): Promise<SessionState> {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/end`, stateDecoder);
+  }
+
+  /** Lets the interviewer offer a hint after quiet time. It writes at most one offer. */
+  nudge(sessionId: string): Promise<Nudge> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/nudge`, nudgeDecoder);
   }
 
   sendCode(sessionId: string, code: string, language = "python"): Promise<LogEvent> {

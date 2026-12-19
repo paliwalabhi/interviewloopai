@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
 import type { Problem, SessionState } from "../api/schemas";
+import { NUDGE_MS, nudgeDue } from "./nudge";
 import {
   addEvents,
   addNotice,
@@ -57,6 +58,8 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
   chatRef.current = chat;
   const serverRef = useRef(server);
   serverRef.current = server;
+  const sendingRef = useRef(sending);
+  sendingRef.current = sending;
 
   const keepState = useCallback((state: SessionState) => {
     setServer({ state, readAt: performance.now() });
@@ -110,6 +113,31 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
         }
       })();
     }, STATE_POLL_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [client, sessionId, loaded, ended, keepState, refreshEvents]);
+
+  // Nudge the interviewer while the candidate is quiet, so a hint offer can come after the offer
+  // time. A failed nudge is tried again at the next one and shows nothing.
+  useEffect(() => {
+    if (!loaded || ended) return;
+    let inFlight = false;
+    const timer = setInterval(() => {
+      if (inFlight || !nudgeDue(serverRef.current?.state ?? null, sendingRef.current)) return;
+      inFlight = true;
+      void (async () => {
+        try {
+          const nudge = await client.nudge(sessionId);
+          keepState(nudge.state);
+          if (nudge.offer) await refreshEvents();
+        } catch {
+          // The state poll reports a server that cannot be reached.
+        } finally {
+          inFlight = false;
+        }
+      })();
+    }, NUDGE_MS);
     return () => {
       clearInterval(timer);
     };
