@@ -12,6 +12,7 @@ web/
     api/      the typed client, checked decoders for every model, event and frame, the stream reader
     app/      the problem list, the session page, the stage bar, the timer, the overrun warning
     chat/     the conversation and the reply stream
+    editor/   the code editor, code snapshots, paste and focus-loss signals
   e2e/        Playwright tests and the fake server they run against
   scripts/    check-bundle-size.ts
 ```
@@ -62,12 +63,31 @@ The log is the record. The chat is built from the session's events, and a frame 
 | `error` | A notice that the interviewer could not answer. Their turn is kept, so they can send another |
 | `done` | Nothing new. The page keeps the state it carries |
 
-Code snapshots, test runs, diagrams, stated numbers and integrity signals are in the log but not in the chat. A coding interview in this version is talk only. The editor and the tests come with Q9 and Q10.
+Code snapshots, test runs, diagrams, stated numbers and integrity signals are in the log but not in the chat.
+
+## The code editor
+
+A coding interview shows Monaco beside the chat. Monaco loads only when the editor opens, so it stays out of the first page load.
+
+- **Snapshots:** the editor sends a code snapshot when the code has changed and the candidate has paused for 2 seconds, and at once before the interview ends. Code that matches the last snapshot is never sent again. The test runner (Q10) saves the same way before each run, so a test result always names the snapshot it ran on.
+- **Limit:** code over 100,000 characters is not sent, and the editor says so. The server refuses it too.
+- **Reload:** the editor opens on the last snapshot in the log.
+- **Line ends:** code is saved with `\n` line ends on every platform.
+- **Starter code:** the API does not send a problem's starter code yet, so a new session opens on an empty editor. The editor will open on the starter code once `docs/api.md` has it.
+- **After the end:** the editor is read-only.
+
+## Paste and focus loss
+
+Both are sent as integrity signals. They are recorded and shown, never scored.
+
+- **Paste:** the editor sends the pasted length (`chars`), never the text.
+- **Focus loss:** leaving the page (another window or a hidden tab) and coming back sends one `focus_loss` with how long the page was away (`duration_ms`). A blur and a hidden tab at the same time count once. This applies to both interview types.
 
 ## Browser tests
 
 Playwright runs the built app (`vite preview`) in Chromium. Until the server side ships `interviewloop serve` (Q7b), nothing in the repo can run the Python server, so the tests run against `e2e/fake-server.ts`, a small server that follows api.md: the same routes, bodies, error codes and reply stream, with a scripted interviewer.
 
+- The editor tests read the log straight from the API to check the snapshots and the signals.
 - The fake has test-only routes under `/__fake` to set the deadline mode and the reply mode, and to move a session's clock, so the deadline tests need no waiting.
 - Set `E2E_API_URL` to run the tests against a real server instead. The tests that need the fake's clock or settings are then skipped.
 - CI runs the tests in the Web tests job.
