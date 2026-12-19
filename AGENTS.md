@@ -174,6 +174,11 @@ The `skip-changelog` and `skip-docs` labels silence the CI reminder. Use one onl
 - Only the owner merges. An agent never merges, and checks that the squash message is the PR title and summary before asking the owner to merge. Delete the branch after the merge.
 - To undo a merged change, open a PR with `git revert`. Never rewrite `main`.
 
+## Asking the owner
+
+- When more than two questions are open, ask them together as a carousel, with up to four questions to a call and two to four options each. Put the recommended option first, and say what each option costs.
+- Ask only what the owner must decide. Take the obvious default for the rest and say so.
+
 ## Stop and ask first
 
 - Adding a dependency that the Stack table does not name

@@ -45,7 +45,7 @@ The examples show the intent. They are not the problem set.
 
 Code controls the stages and time limits. The model chooses only what to say inside a stage.
 
-| Coding (about 45 min) | System design (about 45 min) |
+| Coding (about 45 min) | System design (about 55 min) |
 |---|---|
 | Read an intentionally underspecified problem | Read a short, vague product request |
 | Ask clarifying questions | Gather requirements |
