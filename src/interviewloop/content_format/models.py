@@ -82,6 +82,8 @@ class Signal(_Strict):
     dimension: Identifier
     question: NonEmpty
     weight: Literal["core", "strong"]
+    # If the interview never reaches this stage, code sets the signal to not assessed.
+    stage: Identifier | None = None
 
 
 class Cap(_Strict):

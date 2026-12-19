@@ -60,5 +60,12 @@ def load_pair(directory: Path) -> tuple[Problem, Rubric]:
             f"{RUBRIC_FILE}: interview_type '{rubric.interview_type}' does not match "
             f"the problem's '{problem.interview_type}'"
         )
+    stage_ids = {s.id for s in problem.stages}
+    for signal in rubric.signals:
+        if signal.stage is not None and signal.stage not in stage_ids:
+            raise ContentError(
+                f"{RUBRIC_FILE}: signal '{signal.id}': stage '{signal.stage}' is not a stage "
+                f"of problem '{problem.id}'"
+            )
     logger.info("loaded content problem=%s rubric_version=%s", problem.id, rubric.version)
     return problem, rubric

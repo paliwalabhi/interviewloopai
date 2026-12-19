@@ -191,3 +191,15 @@ def test_a_cap_needs_exactly_one_valid_condition(tmp_path: Path, old: str, new: 
     with pytest.raises(ContentError) as info:
         load_rubric(root / "rubric.toml")
     assert "caps" in str(info.value)
+
+
+def test_a_signal_stage_must_be_a_stage_of_the_problem(tmp_path: Path) -> None:
+    text = (SAMPLE / "rubric.toml").read_text()
+    root = copy_sample(
+        tmp_path,
+        rubric=text.replace(
+            'id = "ps_names_edge_cases"', 'id = "ps_names_edge_cases"\nstage = "nowhere"', 1
+        ),
+    )
+    with pytest.raises(ContentError, match="stage 'nowhere' is not a stage"):
+        load_pair(root)

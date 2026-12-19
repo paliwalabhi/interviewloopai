@@ -14,6 +14,7 @@ from interviewloop.evaluator.levels import RunResult, score_run
 from interviewloop.evaluator.prompt import SYSTEM_PROMPT, build_user_message, prompt_hash
 from interviewloop.evaluator.quotes import QuoteError, check_quotes
 from interviewloop.evaluator.schema import findings_model, to_findings
+from interviewloop.evaluator.stages import apply_stage_rule
 from interviewloop.events import Event
 from interviewloop.models.base import (
     ChatMessage,
@@ -135,6 +136,7 @@ async def evaluate(
             mismatches = rubric_mismatches(findings, rubric)
             if mismatches:
                 return failed(run, mismatches)
+            findings = apply_stage_rule(findings, rubric, facts)
             problems = _quote_problems(check_quotes(findings, events))
             if not problems:
                 break

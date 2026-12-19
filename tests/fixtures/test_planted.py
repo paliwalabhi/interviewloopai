@@ -17,6 +17,7 @@ from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
 from interviewloop.evaluator.levels import score_run
 from interviewloop.evaluator.quotes import check_quotes, event_text, normalize
 from interviewloop.evaluator.session_file import load_session_file
+from interviewloop.evaluator.stages import unreached_signals
 from interviewloop.events import CodeSnapshot, Event, TestRun, Turn
 
 FIXTURES = ROOT / "fixtures"
@@ -180,6 +181,17 @@ def test_not_assessed_labels_belong_to_stages_the_session_never_reached(
         assert not {"evaluation", "tradeoffs"} & reached
     if name == "coding-strong":
         assert session.facts.hint_count == 0
+
+
+@pytest.mark.parametrize("name", ALL)
+def test_labels_agree_with_the_stage_rule(sessions: dict[str, Loaded], name: str) -> None:
+    """Code sets every signal in an unreached stage to not assessed. The labels must match,
+    and the only other not-assessed label is a hint signal when no hint was given."""
+    session = sessions[name]
+    unreached = set(unreached_signals(session.rubric, session.facts))
+    not_assessed = {s for s, f in session.labels.signals.items() if f.answer == "not_assessed"}
+    assert unreached <= not_assessed, unreached - not_assessed
+    assert not_assessed - unreached <= {"cm_uses_hint_well"}
 
 
 @pytest.mark.parametrize("kind", PROBLEM_OF)
