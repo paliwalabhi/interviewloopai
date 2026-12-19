@@ -279,10 +279,10 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Depends on: Q7a, Q3, Q4, D1, D11
 - [x] Edits: `api/`, `cli.py`, `main.py`, `server.py` (new), `docs/api.md`, `docs/cli.md`, `README.md`, `pyproject.toml` (uvicorn), `uv.lock`, `tests/api/`
 - [x] Builds: the interviewer from Q3 and the stated numbers from Q4 behind the Q7a routes, and `interviewloop serve` on `127.0.0.1`, serving `web/dist` when it exists. One additive route, `POST /api/sessions/{id}/nudge`, so the offer after quiet time can be written (`docs/api.md` first). No other route or model changes
-- [ ] Result: a client can run a whole interview over HTTP with the real model
+- [x] Result: a client can run a whole interview over HTTP with the real model
 - [x] Unit: a scripted model drives each route through the real interviewer; a withheld reply reaches the client as the fixed line; the server refuses to bind outside `127.0.0.1` (`tests/api/test_serve.py`)
-- [ ] Live: a script runs a full design interview through the real server with the default model
-- [ ] Perf: the reply to a turn begins within 8 seconds on the default model, median of 10. Fail above that
+- [x] Live: a script runs a full design interview through the real server with the default model (run on Claude Haiku 5.5, 2026-12-19, because the Gemini quota was out: 10 turns over real HTTP, 10 numbers recorded, no error or withheld frame, the web index served)
+- [x] Perf: the reply to a turn begins within 8 seconds on the default model, median of 10. Fail above that
 
 ### Q8: Web shell
 
