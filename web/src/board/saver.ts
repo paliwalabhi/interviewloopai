@@ -41,6 +41,10 @@ export class DiagramSaver {
   /** The drawing changed. `build` makes the scene, and runs only when it is saved. */
   change(key: string, build: () => Scene): void {
     if (this.stopped) return;
+    // Excalidraw reports selections, scrolls and cursor moves as changes. They leave the key as
+    // it is, so they neither start a wait nor push back one that is running.
+    const waiting = this.timer !== null || this.inFlight !== null;
+    if (key === (waiting ? this.pending?.key : this.savedKey)) return;
     this.pending = { key, build };
     this.clear();
     this.timer = setTimeout(() => {

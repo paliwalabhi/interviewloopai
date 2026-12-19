@@ -32,6 +32,15 @@ function canvas(page: Page) {
   return page.locator("canvas.excalidraw__canvas.interactive");
 }
 
+/** Scrolls the whole board into the window, since the mouse only reaches what is on screen. */
+async function showBoard(page: Page): Promise<void> {
+  await expect(canvas(page)).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("board").evaluate((el) => {
+    el.scrollIntoView({ block: "start" });
+  });
+  await page.waitForTimeout(300); // let Excalidraw read its new position
+}
+
 async function origin(page: Page): Promise<{ x: number; y: number }> {
   const box = await canvas(page).boundingBox();
   if (!box) throw new Error("The board has no canvas.");
@@ -46,8 +55,8 @@ async function drawBox(page: Page, x: number, y: number, label: string): Promise
   await page.mouse.down();
   await page.mouse.move(o.x + x + 160, o.y + y + 80, { steps: 8 });
   await page.mouse.up();
-  // With the new box selected, Enter starts its label.
-  await page.keyboard.press("Enter");
+  // Double-clicking a box starts its label.
+  await page.mouse.dblclick(o.x + x + 80, o.y + y + 40);
   await page.keyboard.type(label);
   await page.keyboard.press("Escape");
 }
@@ -89,15 +98,17 @@ test("a candidate draws the design and the saved scene reads as parts and connec
 }) => {
   test.setTimeout(90_000);
   await start(page, DESIGN);
-  await expect(canvas(page)).toBeVisible({ timeout: 30_000 });
+  await showBoard(page);
   const o = await origin(page);
-  await page.mouse.click(o.x + 20, o.y + 400);
+  // Stay clear of Excalidraw's menu (top left), its toolbar (top centre) and its zoom and undo
+  // buttons (bottom left), which sit over the canvas.
+  await page.mouse.click(o.x + 600, o.y + 300);
 
-  await drawBox(page, 40, 60, "Agent app");
-  await drawBox(page, 300, 60, "Case service");
-  await drawBox(page, 300, 260, "Case store");
-  await drawArrow(page, [170, 100], [360, 100]);
-  await drawArrow(page, [380, 120], [380, 300]);
+  await drawBox(page, 40, 140, "Agent app");
+  await drawBox(page, 300, 140, "Case service");
+  await drawBox(page, 300, 300, "Case store");
+  await drawArrow(page, [170, 180], [360, 180]);
+  await drawArrow(page, [380, 200], [380, 340]);
 
   const saveMs = await waitForSave(page);
   console.log(`Drawing saved in ${saveMs} ms`);
@@ -119,7 +130,9 @@ test("a candidate draws the design and the saved scene reads as parts and connec
 
   // A reload opens the board on the saved drawing, and moving the view saves nothing new.
   await page.reload();
-  await expect(canvas(page)).toBeVisible({ timeout: 30_000 });
+  await showBoard(page);
+  const view = await origin(page);
+  await page.mouse.move(view.x + 600, view.y + 300);
   await page.mouse.wheel(0, 200);
   await page.waitForTimeout(4000);
   const after = (await readLog(request, page)).filter((e) => e.event.kind === "diagram");
@@ -153,15 +166,15 @@ test("a 200 element drawing stays responsive and saves in under 500 ms", async (
   });
   expect(saved.status()).toBe(201);
   await page.reload();
-  await expect(canvas(page)).toBeVisible({ timeout: 30_000 });
+  await showBoard(page);
   const o = await origin(page);
-  await page.mouse.click(o.x + 20, o.y + 20);
+  await page.mouse.click(o.x + 600, o.y + 300);
 
   const started = Date.now();
   await page.keyboard.press("r");
-  await page.mouse.move(o.x + 40, o.y + 40);
+  await page.mouse.move(o.x + 150, o.y + 140);
   await page.mouse.down();
-  await page.mouse.move(o.x + 240, o.y + 140, { steps: 20 });
+  await page.mouse.move(o.x + 350, o.y + 240, { steps: 20 });
   await page.mouse.up();
   const drawMs = Date.now() - started;
   const saveMs = await waitForSave(page);
