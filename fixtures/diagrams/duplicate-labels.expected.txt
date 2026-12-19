@@ -1,0 +1,6 @@
+Parts:
+- "Agent" (no. 1) (box)
+- "Agent" (no. 2) (box)
+- "Writer" (box)
+Connections:
+- "Agent" (no. 1) -> "Agent" (no. 2)

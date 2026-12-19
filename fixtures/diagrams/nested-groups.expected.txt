@@ -1,0 +1,8 @@
+Parts:
+- "Agent A" (box)
+- "Agent B" (box)
+- "Router" (box)
+- "Operator console" (box)
+Groups:
+- Group 1 (inside group 2): "Agent A", "Agent B"
+- Group 2: "Agent A", "Agent B", "Router"

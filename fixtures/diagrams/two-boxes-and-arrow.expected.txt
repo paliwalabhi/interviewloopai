@@ -1,0 +1,5 @@
+Parts:
+- "API gateway" (box)
+- "Case service" (box)
+Connections:
+- "API gateway" -> "Case service" labelled "writes"

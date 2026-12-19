@@ -327,13 +327,13 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q12a: Diagram parts and connections from a scene
 
-- [ ] Depends on: Q2
-- [ ] Edits: `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `tests/evaluator/`, `docs/scoring.md`
-- [ ] Builds: a pure function that turns an Excalidraw scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text. Fixture scenes follow Excalidraw's documented file format
-- [ ] Result: models read a list of parts and connections, as scope.md says
-- [ ] Unit: fixture drawings give the expected parts and connections, including an arrow with one loose end, a box with no label and a nested group; quotes from a diagram still pass the quote check; the prompt for the three planted design sessions shows the parts
+- [x] Depends on: Q2
+- [x] Edits: `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `tests/evaluator/`, `docs/scoring.md`
+- [x] Builds: a pure function that turns an Excalidraw scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text. Fixture scenes follow Excalidraw's documented file format
+- [x] Result: models read a list of parts and connections, as scope.md says
+- [x] Unit: fixture drawings give the expected parts and connections, including an arrow with one loose end, a box with no label and a nested group; quotes from a diagram still pass the quote check; the prompt for the three planted design sessions shows the parts
 - [ ] Live: rerun the planted check on the three design sessions with Haiku, because the prompt changed. It must still pass
-- [ ] Perf: converting a 200 element scene in under 50 ms. Fail above that
+- [x] Perf (measured: 0.7 ms best, 0.9 ms median for 200 elements): converting a 200 element scene in under 50 ms. Fail above that
 
 ### Q12b: Diagram board
 

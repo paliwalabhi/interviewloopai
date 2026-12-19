@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from interviewloop.evaluator.diagram import visible_texts
 from interviewloop.evaluator.findings import Evidence, RunFindings
 from interviewloop.events import CodeSnapshot, Diagram, Event, NewEvent, Turn
 
@@ -26,20 +27,6 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
-def _diagram_text(value: object) -> list[str]:
-    found: list[str] = []
-    if isinstance(value, dict):
-        for key, item in value.items():
-            if key == "text" and isinstance(item, str):
-                found.append(item)
-            else:
-                found.extend(_diagram_text(item))
-    elif isinstance(value, list):
-        for item in value:
-            found.extend(_diagram_text(item))
-    return found
-
-
 def event_text(event: NewEvent) -> str | None:
     """The text a quote may come from, or None if the candidate did not write the event."""
     if isinstance(event, Turn):
@@ -47,7 +34,7 @@ def event_text(event: NewEvent) -> str | None:
     if isinstance(event, CodeSnapshot):
         return event.code
     if isinstance(event, Diagram):
-        return "\n".join(_diagram_text(event.scene))
+        return "\n".join(visible_texts(event.scene))
     return None
 
 

@@ -1,0 +1,4 @@
+Parts:
+- "Queue" (box)
+Connections:
+- "Queue" -> (loose end)

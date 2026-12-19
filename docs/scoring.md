@@ -26,6 +26,33 @@ A quote is valid when all of these hold.
 
 Unscored strengths are checked the same way.
 
+## Drawings
+
+The evaluator does not see a picture or raw Excalidraw JSON. Code turns the scene into a list of parts and connections (`evaluator/diagram.py`), and the prompt shows that list:
+
+```text
+Parts:
+- "API gateway" (box)
+- unlabeled box 1 (box)
+Connections:
+- "API gateway" -> "Case service" labelled "writes"
+- "Orchestrator" -> (loose end)
+Groups:
+- Group 1 (inside group 2): "Agent A", "Agent B"
+Text not on a box:
+- "peak is 46 calls a second"
+Not read: 2 freehand strokes
+```
+
+- A part is a box, diamond, ellipse or image. Its label is the text bound to it. A box with no label is named by its kind and a number. A label used twice is numbered, so a connection says which one.
+- An arrow joins the two parts it is bound to. An end bound to nothing, or to a deleted part, is a loose end. The arrow heads give the direction, a line with no head is `--`, and an arrow with heads at both ends is `<->`.
+- Groups and frames are listed with the parts in them and the group they are inside.
+- Deleted elements are ignored. Freehand strokes are counted, not read.
+- A scene that cannot be read gives "The drawing is empty." and never an error.
+- Every label is shown word for word, and a quote from a drawing is checked against the text the candidate can see in it (labels, arrow labels, frame names and free text, not deleted elements).
+
+The interviewer still sees only the labels of the latest drawing.
+
 ## Facts
 
 Code computes these from the log. The model never sets them.
