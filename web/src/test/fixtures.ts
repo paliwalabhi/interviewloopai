@@ -12,6 +12,16 @@ export const designProblem: Problem = {
     { id: "estimation", name: "Estimation", minutes: 7 },
     { id: "architecture", name: "Architecture", minutes: 12 },
   ],
+  starter_code: null,
+};
+
+export const codingProblem: Problem = {
+  id: "token-budget",
+  title: "Fit messages into a token budget",
+  interview_type: "coding",
+  statement: "Write fit_messages.",
+  stages: [{ id: "clarify", name: "Clarify", minutes: 5 }],
+  starter_code: "def fit_messages(messages, budget, count_tokens):\n    ...\n",
 };
 
 export function makeState(over: Partial<SessionState> = {}): SessionState {
