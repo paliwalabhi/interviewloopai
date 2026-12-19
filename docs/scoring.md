@@ -20,7 +20,7 @@ For each signal in the rubric the model returns one of three answers.
 A quote is valid when all of these hold.
 
 1. The event number exists (`unknown_event` otherwise).
-2. The candidate wrote the event: a candidate turn, a code snapshot, or text in a diagram (`not_candidate` otherwise). Interviewer turns and hints are rejected.
+2. The candidate wrote the event: a candidate turn, a code snapshot, or a drawing (`not_candidate` otherwise). Interviewer turns and hints are rejected.
 3. The quote has at least 10 characters after runs of whitespace are collapsed (`too_short`).
 4. It is a case-sensitive substring of that one event's text, after the same collapse (`not_found`). A quote cannot span two events.
 
@@ -49,7 +49,7 @@ Not read: 2 freehand strokes
 - Groups and frames are listed with the parts in them and the group they are inside.
 - Deleted elements are ignored. Freehand strokes are counted, not read.
 - A scene that cannot be read gives "The drawing is empty." and never an error.
-- Every label is shown word for word, and a quote from a drawing is checked against the text the candidate can see in it (labels, arrow labels, frame names and free text, not deleted elements).
+- Every label is shown word for word. A quote from a drawing is checked against this list, so it may be a label or a line such as `"API gateway" -> "Case service"`, and a deleted element can never be quoted.
 
 The interviewer still sees only the labels of the latest drawing.
 

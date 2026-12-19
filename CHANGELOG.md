@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Drawings in the evaluator (`docs/scoring.md`): an Excalidraw scene is turned into named parts, connections (with loose ends and arrow direction), groups and frames, and the prompt shows that list instead of raw label text. A quote from a drawing is checked against the text the candidate can see, and deleted elements do not count. Fixture drawings in Excalidraw's file format are in `fixtures/diagrams/`.
+- Drawings in the evaluator (`docs/scoring.md`): an Excalidraw scene is turned into named parts, connections (with loose ends and arrow direction), groups and frames, and the prompt shows that list instead of raw label text. A quote from a drawing may be a label or a connection line, and deleted elements cannot be quoted. Fixture drawings in Excalidraw's file format are in `fixtures/diagrams/`.
 - A coding interview runs the visible tests in the browser: "Run tests" saves the code, runs the tests in the pinned Pyodide in a Web Worker, shows which tests failed, and records the run on its snapshot with `provenance = browser` (`docs/web.md`). A run over 5 seconds is stopped and records nothing. Refs #17 (#110)
 - A coding interview's editor opens on the problem's starter code, from `ProblemOut.starter_code`, and a reload opens on the last snapshot (`docs/web.md`). Ending with no edits writes no snapshot. Refs #16 (#109)
 - `interviewloop mock <problem-id> --model <spec>` (`docs/cli.md`): sit a coding or design interview in the terminal, with `/next`, `/code <file>` and `/end`, the stage clock, hint offers and stated numbers, then the scorecard. The API and the mock now write the interviewer's replies through one shared function.

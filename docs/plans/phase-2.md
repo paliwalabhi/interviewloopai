@@ -329,10 +329,10 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 - [x] Depends on: Q2
 - [x] Edits: `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `tests/evaluator/`, `docs/scoring.md`
-- [x] Builds: a pure function that turns an Excalidraw scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text. Fixture scenes follow Excalidraw's documented file format
+- [x] Builds: a pure function (a quote may be any line of the list the model was shown) that turns an Excalidraw scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text. Fixture scenes follow Excalidraw's documented file format
 - [x] Result: models read a list of parts and connections, as scope.md says
 - [x] Unit: fixture drawings give the expected parts and connections, including an arrow with one loose end, a box with no label and a nested group; quotes from a diagram still pass the quote check; the prompt for the three planted design sessions shows the parts
-- [ ] Live: rerun the planted check on the three design sessions with Haiku, because the prompt changed. It must still pass
+- [x] Live (Haiku 5.5, the three design sessions, run three times: 42/45 core signals and a pass; a failed unit because the model quoted a connection line the quote check did not accept, which led to the fix below; then 43/45 (96%), levels 2.88, 3.62 and 1.33, ranking correct, the same as Phase 1; about 7 cents in all): rerun the planted check on the three design sessions with Haiku, because the prompt changed. It must still pass
 - [x] Perf (measured: 0.7 ms best, 0.9 ms median for 200 elements): converting a 200 element scene in under 50 ms. Fail above that
 
 ### Q12b: Diagram board

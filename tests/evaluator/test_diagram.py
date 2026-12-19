@@ -9,7 +9,6 @@ from interviewloop.evaluator.diagram import (
     Connection,
     describe_scene,
     diagram_parts,
-    visible_texts,
 )
 from interviewloop.evaluator.findings import Evidence, Present, RunFindings
 from interviewloop.evaluator.prompt import render_event
@@ -118,7 +117,6 @@ def test_a_scene_written_the_simple_way_reads_the_same() -> None:
 )
 def test_a_scene_that_is_not_a_scene_reads_as_empty_and_never_raises(junk: object) -> None:
     assert describe_scene(junk).startswith("The drawing is empty.")
-    assert visible_texts(junk) == []
 
 
 def test_an_element_it_cannot_read_is_counted_not_fatal() -> None:
@@ -126,13 +124,6 @@ def test_an_element_it_cannot_read_is_counted_not_fatal() -> None:
     assert describe_scene(odd) == (
         "Parts:\n- unlabeled box 1 (box)\nNot read: 1 elements it could not read"
     )
-
-
-def test_the_text_a_quote_may_come_from_is_what_the_candidate_can_see() -> None:
-    texts = visible_texts(scene("two-boxes-and-arrow"))
-    assert {"API gateway", "Case service", "writes"} <= set(texts)
-    assert "Old idea" not in visible_texts(scene("deleted-freehand-and-free-text"))
-    assert "peak is 46 calls a second" in visible_texts(scene("deleted-freehand-and-free-text"))
 
 
 def drawing_event(name: str, seq: int = 1) -> Event:
@@ -145,6 +136,8 @@ def test_a_quote_from_a_label_passes_and_one_from_a_deleted_box_does_not() -> No
         return [e.kind for e in check_quotes(findings, [drawing_event(name)])]
 
     assert errors("two-boxes-and-arrow", "Case service") == []
+    assert errors("two-boxes-and-arrow", '"API gateway" -> "Case service" labelled "writes"') == []
+    assert errors("arrow-with-loose-ends", '"Orchestrator" -> (loose end)') == []
     assert errors("two-boxes-and-arrow", "writes to the case log") == ["not_found"]
     assert errors("deleted-freehand-and-free-text", "peak is 46 calls a second") == []
     assert errors("arrow-to-a-deleted-box", "Retired queue") == ["not_found"]
@@ -164,8 +157,7 @@ def test_the_prompt_for_a_planted_design_session_shows_parts_not_raw_json(name: 
         shown = render_event(item)
         assert 'kind="diagram"' in shown and "Parts:" in shown
         assert '"elements"' not in shown and '"x"' not in shown
-        for text in visible_texts(item.event.scene):  # type: ignore[union-attr]
-            assert text in shown
+        assert (event_text(item.event) or "") in shown
     if name == "design-strong":
         assert len(drawings) == 2
 

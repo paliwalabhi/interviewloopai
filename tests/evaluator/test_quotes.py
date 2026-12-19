@@ -99,4 +99,4 @@ def test_errors_say_which_signal_failed() -> None:
 def test_event_text_covers_only_candidate_material() -> None:
     assert event_text(EVENTS[0].event) is None
     assert event_text(EVENTS[4].event) is None
-    assert event_text(EVENTS[3].event) == "Case log with version number"
+    assert event_text(EVENTS[3].event) == 'Text not on a box:\n- "Case log with version number"'

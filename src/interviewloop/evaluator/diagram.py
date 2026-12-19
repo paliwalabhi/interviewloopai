@@ -6,8 +6,8 @@ boxes at its two ends in `startBinding` and `endBinding`. A scene written the si
 `text` on the box itself, reads the same. A deleted element is ignored.
 
 The function is pure and never raises for an odd scene: an element it cannot read is counted and
-skipped. Every label appears word for word, so a quote taken from the list is a quote from the
-candidate's own drawing, and `visible_texts` is what a quote may be checked against.
+skipped. Every label appears word for word. A quote from a drawing is checked against this list,
+which is what the model was shown, so a deleted element can never be quoted.
 """
 
 from collections import Counter
@@ -236,15 +236,6 @@ def _connection(element: _Element, names: dict[str, str], labels: dict[str, str]
         target=target,
         label=_clean(labels.get(element.id) or element.text),
     )
-
-
-def visible_texts(scene: object) -> list[str]:
-    """Every piece of text the candidate can see in the drawing, in reading order. A quote from the
-    drawing is checked against this."""
-    elements, _ = _read(scene)
-    found = [t for e in elements if (t := _clean(e.text)) is not None]
-    found += [t for e in elements if e.type == "frame" and (t := _clean(e.name)) is not None]
-    return found
 
 
 def render_parts(drawing: DiagramParts) -> str:

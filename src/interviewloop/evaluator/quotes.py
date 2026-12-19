@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from interviewloop.evaluator.diagram import visible_texts
+from interviewloop.evaluator.diagram import describe_scene
 from interviewloop.evaluator.findings import Evidence, RunFindings
 from interviewloop.events import CodeSnapshot, Diagram, Event, NewEvent, Turn
 
@@ -34,7 +34,8 @@ def event_text(event: NewEvent) -> str | None:
     if isinstance(event, CodeSnapshot):
         return event.code
     if isinstance(event, Diagram):
-        return "\n".join(visible_texts(event.scene))
+        # What the model is shown, so a line such as `"API" -> "Queue"` can be quoted.
+        return describe_scene(event.scene)
     return None
 
 
