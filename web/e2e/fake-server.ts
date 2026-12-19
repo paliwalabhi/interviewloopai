@@ -51,6 +51,9 @@ interface Session {
   graceSeconds: number;
   hints: number;
   offerOpen: boolean;
+  /** When the candidate last sent a turn or new code, for the quiet-time hint offer. */
+  lastActivityMs: number;
+  lastOfferMs: number | null;
 }
 
 // The coding problem's own starter code and tests, so the browser tests can run the
@@ -108,6 +111,8 @@ const config = {
   deadlineMode: "auto" as DeadlineMode,
   graceSeconds: 60,
   replyMode: "checked" as ReplyMode,
+  /** Quiet minutes before a nudge offers a hint. 0 is off, so other tests see no offer. */
+  hintOfferMinutes: 0,
 };
 const sessions = new Map<string, Session>();
 
@@ -256,6 +261,7 @@ async function turn(s: Session, body: unknown, res: ServerResponse): Promise<voi
     throw new HttpError(422, "refused", "A turn must hold 1 to 20,000 characters.");
   }
   const accepted = append(s, { kind: "turn", speaker: "candidate", text });
+  s.lastActivityMs = accepted.event.at_ms;
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
   const frame = (f: { type: string } & Record<string, unknown>): void => {
     res.write(`event: ${f.type}\ndata: ${JSON.stringify(f)}\n\n`);
@@ -273,6 +279,7 @@ async function turn(s: Session, body: unknown, res: ServerResponse): Promise<voi
     }
   } else if (/\bhint\b/i.test(text) && s.hints < HINTS.length) {
     s.offerOpen = true;
+    s.lastOfferMs = elapsed(s);
     frame({
       type: "hint_offered",
       event: append(s, { kind: "probe", topic: "hint_offer", text: "Would you like a hint?" }),
@@ -301,7 +308,14 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
 
   if (parts[0] === "__fake") {
     if (method === "POST" && parts[1] === "config") {
-      const body = fields(await readBody(req), ["deadline_mode", "grace_seconds", "reply_mode"]);
+      const body = fields(await readBody(req), [
+        "deadline_mode",
+        "grace_seconds",
+        "reply_mode",
+        "hint_offer_minutes",
+      ]);
+      if (typeof body.hint_offer_minutes === "number")
+        config.hintOfferMinutes = body.hint_offer_minutes;
       if (body.deadline_mode !== undefined)
         config.deadlineMode = body.deadline_mode as DeadlineMode;
       if (typeof body.grace_seconds === "number") config.graceSeconds = body.grace_seconds;
@@ -356,6 +370,8 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       graceSeconds: config.graceSeconds,
       hints: 0,
       offerOpen: false,
+      lastActivityMs: 0,
+      lastOfferMs: null,
     };
     append(s, { kind: "phase_entered", phase: problem.stages[0]?.id, reason: "start" }, 0);
     sessions.set(s.id, s);
@@ -396,7 +412,30 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       if (code.length > 100_000)
         throw new HttpError(422, "refused", "Code over 100,000 characters.");
       const language = typeof body.language === "string" ? body.language : "python";
-      send(res, 201, append(s, { kind: "code_snapshot", language, code }));
+      const snapshot = append(s, { kind: "code_snapshot", language, code });
+      s.lastActivityMs = snapshot.event.at_ms;
+      send(res, 201, snapshot);
+      return;
+    }
+    case "nudge": {
+      allow("POST");
+      tick(s);
+      let offer: LoggedEvent | null = null;
+      const quietFor = config.hintOfferMinutes * MINUTE;
+      const now = elapsed(s);
+      if (
+        !s.ended &&
+        quietFor > 0 &&
+        !s.offerOpen &&
+        s.hints < HINTS.length &&
+        now - s.lastActivityMs >= quietFor &&
+        (s.lastOfferMs === null || now - s.lastOfferMs >= quietFor)
+      ) {
+        s.offerOpen = true;
+        s.lastOfferMs = now;
+        offer = append(s, { kind: "probe", topic: "hint_offer", text: "Would you like a hint?" });
+      }
+      send(res, 200, { offer, state: stateOut(s) });
       return;
     }
     case "diagram": {

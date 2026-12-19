@@ -52,6 +52,7 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q7c | Starter code and visible tests in the API | #16, #17 | Q7a | `api/`, `content_format/load.py`, `docs/api.md` | No |
 | Q7b | Real interviewer in the API, and `interviewloop serve` | #18 | Q7a, Q3, Q4, D1, D11 | `api/`, `cli.py`, `main.py`, `server.py`, `pyproject.toml`, `uv.lock` | No |
 | Q8 | Web shell: chat, stage bar, timer, warnings | #18 | Q7a, D1 | `web/`, CI web job | Yes |
+| Q8b | Hint offer after quiet time in the browser (added after Q7b) | #18 | Q8, Q7b | `web/src/app/`, `web/src/api/` | Yes |
 | Q9 | Code editor with edit history | #16 | Q8, Q7c | `web/src/editor/` | Yes |
 | Q10 | Run the visible tests in Pyodide | #17 | Q9, Q7c, D6 | `web/src/runner/` | Yes |
 | Q11 | Hidden tests at the end of the test stage | #17 | Q10, D2, D8 | `api/`, `web/src/runner/`, `content_format/` | Yes |
@@ -82,6 +83,7 @@ graph LR
   Q6 --> Q15a
   Q11 --> Q15a
   Q12b --> Q15a
+  Q7b --> Q8b
   Q14 --> Q15a
   Q15a --> Q15b
 ```
@@ -293,6 +295,18 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`. 53 tests
 - [x] Live: Playwright against a server with a scripted model completes a design interview in Chromium. Until Q7b the server is `web/e2e/fake-server.ts`, which follows `docs/api.md`. The web client ran a full design interview against the real Q7a app with its scripted interviewer, in both reply modes, and against the fake, with the same results. In CI (#99), all six Playwright tests passed in Chromium against the fake, the longest in 2.3 seconds
 - [x] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that. Measured 71.4 kB, checked on every build
+
+### Q8b: Hint offer after quiet time in the browser
+
+Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer after quiet time can be written.
+
+- [ ] Depends on: Q8, Q7b
+- [ ] Edits: `web/src/app/` (`nudge.ts`, `useSession.ts`), `web/src/api/` (the nudge call and its decoder), `web/e2e/` (the fake server's nudge route and `hint-offer.spec.ts`), `docs/web.md`, `CHANGELOG.md` and this plan
+- [ ] Builds: the page nudges every 10 seconds while the interview is open, no offer waits and no turn is sending, and shows an offer the nudge writes in the chat
+- [ ] Result: a candidate who is quiet past the offer time sees "Would you like a hint?" without typing, and a yes gives the hint
+- [ ] Unit: when the page nudges; the nudge answer is checked, with and without an offer
+- [ ] Live: in Chromium against the fake server, quiet time past the offer time shows one offer however many nudges follow, and a candidate who keeps talking gets none
+- [ ] Perf: none beyond Q8's first-load budget
 
 ### Q9: Code editor with edit history
 

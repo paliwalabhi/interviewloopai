@@ -109,6 +109,10 @@ export const stateDecoder = object({
 });
 export type SessionState = Decoded<typeof stateDecoder>;
 
+/** The answer to a nudge: the hint offer it wrote, if any, and the state after it. */
+export const nudgeDecoder = object({ offer: nullable(eventDecoder), state: stateDecoder });
+export type Nudge = Decoded<typeof nudgeDecoder>;
+
 export const problemListDecoder = object({ problems: array(problemDecoder) });
 
 export const sessionDecoder = object({

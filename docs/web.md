@@ -66,6 +66,10 @@ The log is the record. The chat is built from the session's events, and a frame 
 
 Code snapshots, test runs, diagrams, stated numbers and integrity signals are in the log but not in the chat.
 
+### Hint offers after quiet time
+
+While the interview is open, the page calls `POST /api/sessions/{id}/nudge` every 10 seconds, except while a turn is sending or an offer already waits. The server decides whether the candidate has been quiet long enough (the offer time is a setting for each interview type) and writes at most one offer. When a nudge returns an offer, the page reads the new events, so "Would you like a hint?" appears in the chat as an offer from the reply stream does. The candidate's next turn answers it. A failed nudge shows nothing and is tried again at the next one.
+
 ## The code editor
 
 A coding interview shows Monaco beside the chat. Monaco loads only when the editor opens, so it stays out of the first page load.
