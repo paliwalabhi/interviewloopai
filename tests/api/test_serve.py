@@ -26,6 +26,14 @@ CLEAN = "Which rule would you check first, and why?"
 PROBLEMS_DIR = ROOT / "content" / "problems"
 
 
+def source_of(provider: ScriptedProvider):  # type: ignore[no-untyped-def]
+    @asynccontextmanager
+    async def source(spec: str) -> AsyncIterator[ScriptedProvider]:
+        yield provider
+
+    return source
+
+
 class Served:
     def __init__(
         self,
@@ -43,6 +51,9 @@ class Served:
             store=self.store,
             clock=self.clock,
             settings=InterviewSettings(_env_file=None),
+            db_path=tmp_path / "events.db",
+            scoring_source=source_of(self.model),
+            scoring_model="fake:m",
         )
         self.client = TestClient(create_app(self.parts, web_dir), raise_server_exceptions=False)
 
@@ -172,6 +183,9 @@ def test_a_problem_folder_that_fails_to_load_stops_startup(tmp_path: Path) -> No
             store=EventStore(tmp_path / "e.db"),
             clock=FakeClock(0),
             settings=InterviewSettings(_env_file=None),
+            db_path=tmp_path / "e.db",
+            scoring_source=source_of(ScriptedProvider()),
+            scoring_model="fake:m",
         )
 
 

@@ -47,6 +47,15 @@ class AdvanceIn(_Model):
     from_stage: str
 
 
+class RescoreIn(_Model):
+    model: str | None = None
+
+
+class DisputeIn(_Model):
+    reason: str = Field(min_length=1, max_length=2000)
+    dimension_id: str | None = None
+
+
 # -- what the server sends ---------------------------------------------------------------------
 
 
@@ -122,6 +131,82 @@ class StateOut(_Model):
             deadline_mode=deadline_mode,
             grace_seconds=grace_seconds,
         )
+
+
+class EvaluationOut(_Model):
+    status: Literal["not_started", "running", "evaluated", "failed"]
+    evaluation_id: int | None
+    models: list[str]
+    created_at_ms: int | None
+    attempts: int
+
+
+class EvidenceOut(_Model):
+    seq: int
+    quote: str
+
+
+class StrengthOut(_Model):
+    text: str
+    evidence: list[EvidenceOut]
+
+
+class MissingSignal(_Model):
+    id: str
+    question: str
+
+
+class SignalOut(_Model):
+    id: str
+    question: str
+    answer: Literal["present", "absent", "not_assessed"]
+    evidence: list[EvidenceOut]
+    reason: str
+
+
+class DimensionScore(_Model):
+    id: str
+    name: str
+    level: int | None
+    confidence: Literal["high", "low"]
+    run_levels: list[int | None]
+    why_not_higher: list[MissingSignal]
+    caps_applied: list[str]
+    signals: list[SignalOut]
+
+
+class IntegrityOut(_Model):
+    paste_count: int
+    focus_loss_count: int
+
+
+class Scorecard(_Model):
+    status: Literal["evaluated"] = "evaluated"
+    evaluation_id: int
+    created_at_ms: int
+    models: list[str]
+    rubric_id: str
+    rubric_version: str
+    label: str
+    dimensions: list[DimensionScore]
+    unscored_strengths: list[StrengthOut]
+    integrity: IntegrityOut
+
+
+class ScorecardFailed(_Model):
+    status: Literal["failed"] = "failed"
+    evaluation_id: int
+    created_at_ms: int
+    label: str
+    reasons: list[str]
+
+
+class DisputeOut(_Model):
+    id: int
+    evaluation_id: int
+    dimension_id: str | None
+    reason: str
+    created_at_ms: int
 
 
 class NudgeOut(_Model):

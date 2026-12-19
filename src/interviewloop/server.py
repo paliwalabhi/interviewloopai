@@ -9,8 +9,16 @@ import logging
 from pathlib import Path
 
 from interviewloop.api.parts import AppParts
-from interviewloop.content_format import ContentError, Problem, load_candidate_files, load_pair
+from interviewloop.content_format import (
+    ContentError,
+    Problem,
+    Rubric,
+    load_candidate_files,
+    load_pair,
+)
 from interviewloop.content_format.models import InterviewType
+from interviewloop.evaluator.job import ProviderSource, Scoring
+from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import EventStore
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
@@ -49,11 +57,15 @@ def build_parts(
     store: EventStore,
     clock: Clock,
     settings: InterviewSettings,
+    db_path: Path,
+    scoring_source: ProviderSource,
+    scoring_model: str,
 ) -> AppParts:
     """Load every problem and fail loudly if one is broken."""
     problems: dict[str, Problem] = {}
     guards: dict[str, LeakGuard] = {}
     files = {}
+    rubrics: dict[str, Rubric] = {}
     folders = (
         sorted(p for p in problems_dir.iterdir() if (p / "problem.toml").is_file())
         if (problems_dir.is_dir())
@@ -63,12 +75,13 @@ def build_parts(
         raise ServerSetupError(f"no problems found in {problems_dir}")
     for folder in folders:
         try:
-            problem, _ = load_pair(folder)
+            problem, rubric = load_pair(folder)
             files[problem.id] = load_candidate_files(folder, problem.interview_type)
             guards[problem.id] = LeakGuard.from_folder(folder)
         except (ContentError, OSError) as exc:
             raise ServerSetupError(f"{folder.name}: {exc}") from exc
         problems[problem.id] = problem
+        rubrics[problem.id] = rubric
     timings: dict[InterviewType, HintTiming] = {
         "coding": settings.hint_timing("coding"),
         "design": settings.hint_timing("design"),
@@ -81,4 +94,5 @@ def build_parts(
         reply_mode=settings.reply_mode,
         files=files,
         numbers=StatedNumberExtractor(provider),
+        scoring=Scoring(EvaluationStore(db_path), rubrics, scoring_source, scoring_model, clock),
     )

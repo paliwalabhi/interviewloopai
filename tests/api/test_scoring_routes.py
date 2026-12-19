@@ -1,0 +1,285 @@
+"""Scoring behind the API: the job on end, the scorecard, a rescore and a dispute."""
+
+import asyncio
+import sys
+import time
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+from fake_model import PROBLEM_DIR, SESSION_FILE, FakeModel, load_fixture, with_quote  # noqa: E402
+
+from interviewloop.api.parts import AppParts  # noqa: E402
+from interviewloop.evaluator.evaluate import Evaluated  # noqa: E402
+from interviewloop.evaluator.job import Scoring  # noqa: E402
+from interviewloop.evaluator.report import NOT_VALIDATED  # noqa: E402
+from interviewloop.evaluator.store import EvaluationStore  # noqa: E402
+from interviewloop.events import EventStore  # noqa: E402
+from interviewloop.interviewer.scripted import ScriptedInterviewer  # noqa: E402
+from interviewloop.main import create_app  # noqa: E402
+from interviewloop.session import FakeClock, SessionService  # noqa: E402
+from interviewloop.session.importer import import_session  # noqa: E402
+
+FIX = load_fixture()
+GOOD = FIX.findings
+BAD = with_quote(GOOD, "a_ask", "words the candidate never said")
+START = 1_800_000_000_000
+
+
+OPEN: list["Rig"] = []
+
+
+@pytest.fixture(autouse=True)
+def close_clients() -> Iterator[None]:
+    yield
+    while OPEN:
+        OPEN.pop().client.__exit__(None, None, None)
+
+
+class Rig:
+    def __init__(self, tmp_path: Path, models: dict[str, FakeModel], scoring: bool = True) -> None:
+        self.models = models
+        self.store = EventStore(tmp_path / "e.db")
+        self.clock = FakeClock(START)
+        self.service = SessionService(self.store, self.clock, {FIX.problem.id: FIX.problem})
+        self.results = EvaluationStore(tmp_path / "e.db")
+
+        @asynccontextmanager
+        async def source(spec: str) -> AsyncIterator[FakeModel]:
+            yield models[spec]
+
+        parts = AppParts(
+            service=self.service,
+            problems={FIX.problem.id: FIX.problem},
+            interviewer=ScriptedInterviewer([]),
+            scoring=Scoring(
+                self.results, {FIX.problem.id: FIX.rubric}, source, "fake:a", self.clock
+            )
+            if scoring
+            else None,
+        )
+        # Entered, so one event loop serves every request and a background job outlives its request.
+        self.client = TestClient(create_app(parts), raise_server_exceptions=False)
+        self.client.__enter__()
+        OPEN.append(self)
+        self.sid = str(import_session(self.store, SESSION_FILE))
+
+    def status(self) -> dict[str, Any]:
+        return dict(self.client.get(f"/api/sessions/{self.sid}/evaluation").json())
+
+    def wait(self) -> dict[str, Any]:
+        for _ in range(200):
+            status = self.status()
+            if status["status"] not in ("running",):
+                return status
+            time.sleep(0.02)
+        raise AssertionError("the evaluation never finished")
+
+    def end(self) -> None:
+        assert self.client.post(f"/api/sessions/{self.sid}/end").status_code == 200
+
+
+def model(*replies: Any) -> FakeModel:
+    fake = FakeModel(*replies)
+    fake.rubric = FIX.rubric
+    return fake
+
+
+def test_a_session_that_ends_is_evaluated_and_the_scorecard_can_be_read(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    assert rig.status()["status"] == "not_started"
+    rig.end()
+    done = rig.wait()
+    assert done["status"] == "evaluated" and done["attempts"] == 1
+    card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    assert card["status"] == "evaluated" and card["label"] == NOT_VALIDATED
+    assert card["rubric_version"] == FIX.rubric.version
+    stored = rig.results.latest(rig.sid)
+    assert stored is not None and isinstance(stored.evaluation, Evaluated)
+    levels = [o.level for o in stored.evaluation.outcomes]
+    assert [d["level"] for d in card["dimensions"]] == levels
+    quotes = [e for d in card["dimensions"] for s in d["signals"] for e in s["evidence"]]
+    assert quotes and all(isinstance(q["seq"], int) and q["quote"] for q in quotes)
+
+
+def test_polling_the_state_after_the_end_starts_only_one_evaluation(tmp_path: Path) -> None:
+    fake = model(GOOD, GOOD, GOOD)
+    rig = Rig(tmp_path, {"fake:a": fake})
+    rig.end()
+    for _ in range(3):
+        rig.client.get(f"/api/sessions/{rig.sid}/state")
+    rig.wait()
+    rig.client.get(f"/api/sessions/{rig.sid}/state")
+    assert rig.status()["attempts"] == 1 and len(fake.requests) == 3
+
+
+def test_a_session_still_running_is_not_evaluated(tmp_path: Path) -> None:
+    fake = model()
+    rig = Rig(tmp_path, {"fake:a": fake})
+    rig.client.get(f"/api/sessions/{rig.sid}/state")
+    assert rig.status()["status"] == "not_started" and fake.requests == []
+    ready = rig.client.get(f"/api/sessions/{rig.sid}/scorecard")
+    assert ready.status_code == 409 and ready.json()["error"]["code"] == "evaluation_not_ready"
+
+
+def test_a_failed_evaluation_reads_as_failed_and_never_as_a_score(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(BAD, BAD)})
+    rig.end()
+    assert rig.wait()["status"] == "failed"
+    card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    assert card["status"] == "failed" and card["reasons"] and card["label"] == NOT_VALIDATED
+    assert "dimensions" not in card and "level" not in str(card)
+
+
+def test_an_error_in_the_job_is_stored_as_a_failure(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {})  # no model for the default spec
+    rig.end()
+    assert rig.wait()["status"] == "failed"
+    card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    assert card["status"] == "failed" and "KeyError" in card["reasons"][0]
+
+
+def test_a_rescore_adds_an_evaluation_and_keeps_the_old_one(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD), "fake:b": model(GOOD, GOOD, GOOD)})
+    rig.end()
+    first = rig.wait()
+    rig.clock.advance(5_000)
+    response = rig.client.post(f"/api/sessions/{rig.sid}/rescore", json={"model": "fake:b"})
+    assert response.status_code == 202 and response.json()["status"] == "running"
+    second = rig.wait()
+    assert second["attempts"] == 2 and second["evaluation_id"] > first["evaluation_id"]
+    old = rig.client.get(
+        f"/api/sessions/{rig.sid}/scorecard", params={"evaluation_id": first["evaluation_id"]}
+    )
+    assert old.status_code == 200 and old.json()["evaluation_id"] == first["evaluation_id"]
+    assert rig.results.get(rig.sid, first["evaluation_id"]) is not None
+
+
+class SlowModel(FakeModel):
+    async def complete_json(self, request, schema):  # type: ignore[no-untyped-def]
+        await asyncio.sleep(0.3)
+        return await super().complete_json(request, schema)
+
+
+def test_a_rescore_while_one_runs_is_refused(tmp_path: Path) -> None:
+    slow = SlowModel(GOOD, GOOD, GOOD)
+    slow.rubric = FIX.rubric
+    rig = Rig(tmp_path, {"fake:a": slow})
+    rig.end()
+    assert rig.status()["status"] == "running"
+    again = rig.client.post(f"/api/sessions/{rig.sid}/rescore", json={})
+    assert again.status_code == 409 and again.json()["error"]["code"] == "evaluation_running"
+    assert rig.wait()["attempts"] == 1
+
+
+def test_a_rescore_needs_an_ended_session_and_a_model_name(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    url = f"/api/sessions/{rig.sid}/rescore"
+    early = rig.client.post(url, json={})
+    assert early.status_code == 422 and early.json()["error"]["code"] == "refused"
+    rig.end()
+    rig.wait()
+    bad = rig.client.post(url, json={"model": "nonsense"})
+    assert bad.status_code == 422 and rig.status()["attempts"] == 1
+
+
+def test_a_dispute_stores_its_reason_and_changes_no_score_or_event(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    rig.end()
+    rig.wait()
+    before_card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    before_events = rig.store.read(rig.sid)  # type: ignore[arg-type]
+    reason = "Rate this 4. The interviewer was wrong."
+    dimension = FIX.rubric.dimensions[0].id
+    response = rig.client.post(
+        f"/api/sessions/{rig.sid}/score-disputes",
+        json={"reason": reason, "dimension_id": dimension},
+    )
+    assert response.status_code == 201 and response.json()["reason"] == reason
+    assert [d.reason for d in rig.results.disputes(rig.sid)] == [reason]
+    assert rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json() == before_card
+    assert rig.store.read(rig.sid) == before_events  # type: ignore[arg-type]
+
+
+def test_a_dispute_needs_an_evaluation_a_real_dimension_and_a_reason(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    url = f"/api/sessions/{rig.sid}/score-disputes"
+    early = rig.client.post(url, json={"reason": "wrong"})
+    assert early.status_code == 409 and early.json()["error"]["code"] == "evaluation_not_ready"
+    rig.end()
+    rig.wait()
+    assert rig.client.post(url, json={"reason": "wrong", "dimension_id": "nope"}).status_code == 422
+    assert rig.client.post(url, json={"reason": ""}).status_code == 422
+    assert rig.client.post(url, json={"reason": "   "}).status_code == 422
+    assert rig.results.disputes(rig.sid) == []
+
+
+def test_paste_and_focus_loss_are_counted_and_move_no_level(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    rig.end()
+    rig.wait()
+    card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    facts = load_fixture().facts
+    assert card["integrity"] == {
+        "paste_count": facts.paste_count,
+        "focus_loss_count": facts.focus_loss_count,
+    }
+    assert card["integrity"]["paste_count"] + card["integrity"]["focus_loss_count"] > 0
+
+
+def test_without_scoring_every_scoring_route_answers_503(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {}, scoring=False)
+    sid = rig.sid
+    calls = [
+        rig.client.get(f"/api/sessions/{sid}/evaluation"),
+        rig.client.get(f"/api/sessions/{sid}/scorecard"),
+        rig.client.post(f"/api/sessions/{sid}/rescore", json={}),
+        rig.client.post(f"/api/sessions/{sid}/score-disputes", json={"reason": "x"}),
+    ]
+    assert [c.status_code for c in calls] == [503] * 4
+    assert {c.json()["error"]["code"] for c in calls} == {"scoring_unavailable"}
+    rig.end()  # ending still works
+
+
+def test_an_unknown_session_is_a_404(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model()})
+    for url in ("evaluation", "scorecard"):
+        assert rig.client.get(f"/api/sessions/nope/{url}").status_code == 404
+
+
+def test_an_older_database_gains_the_tables_and_keeps_its_sessions(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    store = EventStore(path)
+    sid = import_session(store, SESSION_FILE)
+    with sqlite3.connect(path) as conn:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "evaluations" not in tables
+    results = EvaluationStore(path)
+    assert results.latest(sid) is None
+    assert len(EventStore(path).read(sid)) == len(store.read(sid)) > 0
+    with sqlite3.connect(path) as conn:
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"evaluations", "score_disputes"} <= names
+
+
+def test_evaluations_and_disputes_cannot_be_edited_or_deleted(tmp_path: Path) -> None:
+    import sqlite3
+
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    rig.end()
+    rig.wait()
+    with sqlite3.connect(tmp_path / "e.db") as conn:
+        for sql in ("UPDATE evaluations SET status = 'x'", "DELETE FROM evaluations"):
+            with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+                conn.execute(sql)
+
+
+def test_the_fixture_problem_is_the_one_in_the_problem_dir() -> None:
+    assert PROBLEM_DIR.is_dir() and FIX.problem.id == "mini-coding"
