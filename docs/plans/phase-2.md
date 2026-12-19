@@ -259,7 +259,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Depends on: Q2, D4, D7
 - [x] Edits: `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml` (FastAPI), `uv.lock`, `tests/api/`
 - [x] Builds: `create_app(parts)` with routes to start a session, send a turn, send code, a diagram, an integrity signal, next stage and end, and to read the log and the state (no hint route, because the interviewer offers hints). Every request and response is a Pydantic model, written up in `docs/api.md`. The reply to a turn is a server-sent event stream in both reply modes: `checked` sends one event, `streamed` sends many. The interviewer is a protocol with a scripted version here. The settings `INTERVIEWLOOP_DEADLINE_MODE`, `INTERVIEWLOOP_GRACE_SECONDS`, `INTERVIEWLOOP_REPLY_MODE`, and for each interview type `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` (default 3) and `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` (default 6, 0 is off), with `.env.example`. The hidden-test route answers 403 until Q11
-- [x] Result: a client can run a whole interview over HTTP against a scripted interviewer, and the web side can build on the documented contract
+- [ ] Result: a client can run a whole interview over HTTP against a scripted interviewer, and the web side can build on the documented contract
 - [x] Unit: each route against the scripted interviewer; a bad body gets a 422 with no internal detail; an unknown session gets a 404; an action after the end gets a 409; no stack trace in any error; the response never holds a key; the documented models and the code agree (a test compares `docs/api.md` with the generated OpenAPI schema)
 - [x] Live: a script runs a full design interview over HTTP with the scripted interviewer, in both reply modes
 - [x] Perf: a route that only reads state answers in under 50 ms on 1,000 events. Fail above that. Measured 21 ms (median of 20)
@@ -279,7 +279,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Depends on: Q7a, Q3, Q4, D1, D11
 - [x] Edits: `api/`, `cli.py`, `main.py`, `server.py` (new), `docs/api.md`, `docs/cli.md`, `README.md`, `pyproject.toml` (uvicorn), `uv.lock`, `tests/api/`
 - [x] Builds: the interviewer from Q3 and the stated numbers from Q4 behind the Q7a routes, and `interviewloop serve` on `127.0.0.1`, serving `web/dist` when it exists. One additive route, `POST /api/sessions/{id}/nudge`, so the offer after quiet time can be written (`docs/api.md` first). No other route or model changes
-- [x] Result: a client can run a whole interview over HTTP with the real model
+- [ ] Result: a client can run a whole interview over HTTP with the real model
 - [x] Unit: a scripted model drives each route through the real interviewer; a withheld reply reaches the client as the fixed line; the server refuses to bind outside `127.0.0.1` (`tests/api/test_serve.py`)
 - [ ] Live: a script runs a full design interview through the real server with the default model
 - [ ] Perf: the reply to a turn begins within 8 seconds on the default model, median of 10. Fail above that
