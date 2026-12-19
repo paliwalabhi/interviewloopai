@@ -1,9 +1,9 @@
-"""What the API needs from an interviewer, and a scripted one for tests and demos.
+"""What an interviewer is given and what it may answer with.
 
-The real interviewer arrives in a later change. It returns the same parts.
+The API writes each part through the session service, so the interviewer never writes the log.
 """
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -22,6 +22,7 @@ class TurnContext:
     events: list[Event]  # the log, with the candidate's turn already recorded
     state: SessionState
     mode: ReplyMode
+    elapsed_ms: int  # now, since the session began
 
 
 @dataclass(frozen=True)
@@ -59,32 +60,10 @@ ReplyPart = Delta | Said | Withheld | GiveHint | OfferHint
 
 
 class Interviewer(Protocol):
-    def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]: ...
+    def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        """The answer to the candidate's last turn, which is already in ``ctx.events``."""
+        ...
 
-
-class ScriptedInterviewer:
-    """Answers each candidate turn from a script. A string is a reply; a list is parts.
-
-    After the script runs out it keeps saying "Go on."
-    """
-
-    def __init__(self, turns: Sequence[str | Sequence[ReplyPart]] = ()) -> None:
-        self._turns = list(turns)
-        self._next = 0
-
-    async def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
-        item: str | Sequence[ReplyPart] = (
-            self._turns[self._next] if self._next < len(self._turns) else "Go on."
-        )
-        self._next += 1
-        parts: Sequence[ReplyPart]
-        if isinstance(item, str):
-            words = item.split(" ")
-            parts = [
-                *([Delta(w + " ") for w in words] if ctx.mode == "streamed" else []),
-                Said(item),
-            ]
-        else:
-            parts = item
-        for part in parts:
-            yield part
+    def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        """What to do when the candidate has been quiet. Usually nothing or a hint offer."""
+        ...

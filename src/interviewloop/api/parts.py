@@ -3,8 +3,8 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from interviewloop.api.interviewer import Interviewer
 from interviewloop.content_format import Problem
+from interviewloop.interviewer.types import Interviewer
 from interviewloop.session import SessionService
 from interviewloop.settings import ReplyMode
 

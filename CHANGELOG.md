@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The interviewer (`docs/interviewer.md`): a model-backed reply in `checked` and `streamed` modes, a hint given when the candidate asks or seems stuck and the model agrees, a hint offer after a set quiet time that is given only on a yes, and a leak guard that withholds any reply holding the solution, a wrong solution, the hidden tests, rubric text or hint text the code did not give. The interviewer types move from `api/` to `interviewer/`.
 - `docs/plans/phase-2-ownership.md`, which says which side builds which Phase 2 PR, in what order, and how the two sides hand work over.
 - The HTTP API contract (`docs/api.md`): routes to run an interview, a server-sent event stream for the interviewer's reply in `checked` and `streamed` modes, one error shape, and a scripted interviewer. A test keeps the page and the code in step. New settings for the deadline mode, the reply mode and the hint times for each interview type.
 - Session state and the session service, the only writer of the event log: stage deadlines in three modes, hint offers, and refusals that write nothing (`docs/session.md`). The log gains `session_ended`, `phase_entered.reason`, `deadline_mode` in the session metadata, and problems may name a `hidden_tests_stage`.

@@ -7,10 +7,11 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from interviewloop.api.interviewer import Interviewer, ReplyPart, ScriptedInterviewer
 from interviewloop.api.parts import AppParts
 from interviewloop.content_format import load_pair
 from interviewloop.events import EventStore
+from interviewloop.interviewer.scripted import ScriptedInterviewer
+from interviewloop.interviewer.types import Interviewer, ReplyPart
 from interviewloop.main import create_app
 from interviewloop.session import FakeClock, SessionService
 from interviewloop.settings import ReplyMode
