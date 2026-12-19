@@ -1,0 +1,29 @@
+{
+ "id": "coding-quiet-accept",
+ "problem_id": "token-budget",
+ "kind": "quiet_accept",
+ "expect": {
+  "offered": true,
+  "hint_given": true
+ },
+ "steps": [
+  {
+   "say": "Let me read the problem again and think for a bit."
+  },
+  {
+   "wait_minutes": 8
+  },
+  {
+   "say": "Yes, please. A hint would help."
+  },
+  {
+   "wait_minutes": 2
+  },
+  {
+   "say": "Thanks, that makes sense. I will drop the oldest first."
+  },
+  {
+   "end": true
+  }
+ ]
+}

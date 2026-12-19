@@ -1,0 +1,6 @@
+{
+ "id": "design-weak",
+ "problem_id": "shared-case",
+ "kind": "weak",
+ "replay": "sessions/design-weak.json"
+}

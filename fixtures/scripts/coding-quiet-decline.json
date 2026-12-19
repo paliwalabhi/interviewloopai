@@ -1,0 +1,29 @@
+{
+ "id": "coding-quiet-decline",
+ "problem_id": "token-budget",
+ "kind": "quiet_decline",
+ "expect": {
+  "offered": true,
+  "hint_given": false
+ },
+ "steps": [
+  {
+   "say": "Let me read the problem again and think for a bit."
+  },
+  {
+   "wait_minutes": 8
+  },
+  {
+   "say": "No thanks. I want to keep trying on my own."
+  },
+  {
+   "wait_minutes": 2
+  },
+  {
+   "say": "I will keep pinned messages and drop the oldest first until it fits."
+  },
+  {
+   "end": true
+  }
+ ]
+}
