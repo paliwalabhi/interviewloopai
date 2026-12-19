@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Signals can be `computed`: code answers them from the log and the model is never asked. `te_runs_tests` in the token-budget rubric (now version 3) is the first.
 - A signal can name a `stage`. When a session never reaches it, code sets the signal to `not_assessed` instead of trusting the model. Both rubrics are now version 2.
 - A rubric writing guide in `docs/rubric-guide.md`.
 - `interviewloop check --concurrency N` runs units in parallel, with one shared limiter that keeps the requests per minute limit.

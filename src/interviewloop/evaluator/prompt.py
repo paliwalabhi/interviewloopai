@@ -116,7 +116,11 @@ def render_rubric(rubric: Rubric) -> str:
     lines: list[str] = []
     for dimension in rubric.dimensions:
         lines.append(f"{dimension.name}:")
-        lines += [f"- {s.id}: {s.question}" for s in rubric.signals if s.dimension == dimension.id]
+        lines += [
+            f"- {s.id}: {s.question}"
+            for s in rubric.signals
+            if s.dimension == dimension.id and s.computed is None
+        ]
     return "\n".join(lines)
 
 

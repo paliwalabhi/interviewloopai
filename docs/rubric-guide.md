@@ -40,6 +40,15 @@ Set a signal's `stage` when the signal can only be shown in that stage and the i
 - Do not set `stage` on a signal that a candidate could show earlier. A candidate who raises failure modes during the architecture stage and never reaches the trade-offs stage would be marked not assessed. If a signal can come up anywhere, leave `stage` out.
 - Signals that depend on something other than a stage, such as a hint that may never be given, stay without a `stage`. Say so in the question, for example "If given a hint, did the candidate...". The evaluator prompt covers that case.
 
+## Computed signals
+
+Some signals are facts the log already holds, such as whether the candidate ran the visible tests. Do not ask the model. Set `computed` on the signal and code answers it. Today the only name is `visible_tests_run`, which is `present` when at least one visible test run was recorded and `absent` otherwise.
+
+- The model never sees a computed signal, so it cannot answer it, quote for it or change it.
+- A `present` computed answer cites the first visible run as its evidence, and the quote check skips it, because the evidence is a system event and not the candidate's words.
+- Add a new name only when the answer is a yes or no from the log. A new name needs a function in `evaluator/computed.py` and a test.
+- The planted label must equal what code computes. A test checks this.
+
 ## Caps
 
 A cap lowers a dimension's level because of a fact that code computes, such as the hint level used or the share of hidden tests passed. Use a cap when a fact should limit a score whatever the candidate said. Each cap names exactly one condition. A cap never raises a level.

@@ -37,7 +37,9 @@ class WireFinding(BaseModel):
 
 def findings_model(rubric: Rubric) -> type[BaseModel]:
     signals = create_model(  # type: ignore[call-overload]
-        "Signals", __config__=_STRICT, **{s.id: (WireFinding, ...) for s in rubric.signals}
+        "Signals",
+        __config__=_STRICT,
+        **{s.id: (WireFinding, ...) for s in rubric.signals if s.computed is None},
     )
     model: type[BaseModel] = create_model(
         "RubricFindings",
@@ -73,10 +75,13 @@ def to_findings(reply: BaseModel) -> RunFindings:
     )
 
 
-def to_wire(findings: RunFindings) -> dict[str, Any]:
+def to_wire(findings: RunFindings, rubric: Rubric | None = None) -> dict[str, Any]:
     """The reply a model would send for these findings. Used by test fakes."""
+    skipped = {s.id for s in rubric.signals if s.computed} if rubric is not None else set()
     signals: dict[str, Any] = {}
     for sid, finding in findings.signals.items():
+        if sid in skipped:
+            continue
         if isinstance(finding, Present):
             signals[sid] = {
                 "answer": "present",

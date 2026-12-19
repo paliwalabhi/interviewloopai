@@ -125,10 +125,11 @@
    "answer": "present",
    "evidence": [
     {
-     "seq": 22,
-     "quote": "Running the visible tests now"
+     "seq": 23,
+     "quote": "The visible tests were run 2 time(s)."
     }
-   ]
+   ],
+   "computed": true
   },
   "te_writes_own_case": {
    "answer": "present",

@@ -1,7 +1,7 @@
 id = "token-budget-rubric"
 problem_id = "token-budget"
 interview_type = "coding"
-version = "2"
+version = "3"
 
 [[dimensions]]
 id = "problem_solving"
@@ -117,8 +117,9 @@ stage = "wrap_up"
 [[signals]]
 id = "te_runs_tests"
 dimension = "testing"
-question = "Did the candidate run the visible tests before saying they were done?"
+question = "Did the candidate run the visible tests?"
 weight = "core"
+computed = "visible_tests_run"
 
 [[signals]]
 id = "te_writes_own_case"

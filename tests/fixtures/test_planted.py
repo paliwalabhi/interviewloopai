@@ -12,8 +12,9 @@ from content_helpers import ROOT, run_source
 
 from interviewloop.content_format import Problem, Rubric, load_pair
 from interviewloop.evaluator.combine import combine_levels
+from interviewloop.evaluator.computed import computed_findings
 from interviewloop.evaluator.facts import Facts, compute_facts
-from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
+from interviewloop.evaluator.findings import Present, RunFindings, rubric_mismatches
 from interviewloop.evaluator.levels import score_run
 from interviewloop.evaluator.quotes import check_quotes, event_text, normalize
 from interviewloop.evaluator.session_file import load_session_file
@@ -83,7 +84,7 @@ def test_each_present_signal_has_its_own_passage(sessions: dict[str, Loaded], na
     session = sessions[name]
     by_event: dict[int, list[tuple[str, str]]] = {}
     for signal_id, finding in session.labels.signals.items():
-        if finding.answer != "present":
+        if finding.answer != "present" or finding.computed:
             continue
         assert len(finding.evidence) == 1, signal_id
         item = finding.evidence[0]
@@ -219,7 +220,7 @@ def test_code_labels_cite_the_final_snapshot(sessions: dict[str, Loaded], name: 
     session = sessions[name]
     assert session.facts.final_code_seq is not None
     for signal_id, finding in session.labels.signals.items():
-        if finding.answer != "present":
+        if finding.answer != "present" or finding.computed:
             continue
         for item in finding.evidence:
             if isinstance(session.events[item.seq - 1].event, CodeSnapshot):
@@ -247,3 +248,13 @@ def test_deletable_signals_are_present_in_one_candidate_turn_that_nothing_else_r
                 text = event_text(other.event)
                 if other.seq != item.seq and text is not None:
                     assert opening not in normalize(text), (name, signal_id, other.seq)
+
+
+@pytest.mark.parametrize("name", ALL)
+def test_computed_labels_are_what_code_computes(sessions: dict[str, Loaded], name: str) -> None:
+    session = sessions[name]
+    for signal_id, expected in computed_findings(session.rubric, session.facts).items():
+        label = session.labels.signals[signal_id]
+        assert label.answer == expected.answer
+        if isinstance(label, Present) and isinstance(expected, Present):
+            assert label.computed and label.evidence == expected.evidence

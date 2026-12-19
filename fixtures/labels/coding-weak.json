@@ -70,7 +70,7 @@
   },
   "te_runs_tests": {
    "answer": "absent",
-   "reason": "The candidate ran no tests before the hidden suite."
+   "reason": "No run of the visible tests was recorded."
   },
   "te_writes_own_case": {
    "answer": "absent",
