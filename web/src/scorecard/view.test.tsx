@@ -1,0 +1,75 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { failedScorecard, scorecard } from "../test/fixtures";
+import { ScorecardView } from "./ScorecardView";
+import { levelText, pollStep, quoteHref, quoteCount } from "./view";
+
+describe("quoteHref", () => {
+  it("points at the session with ?seq=N, so the quote opens on its event", () => {
+    expect(quoteHref("s1", 12)).toBe("?session=s1&seq=12");
+  });
+});
+
+describe("pollStep", () => {
+  it("waits while the evaluation has not finished and shows it once it has", () => {
+    const at = (status: "not_started" | "running" | "evaluated" | "failed") => ({
+      status,
+      evaluation_id: 1,
+      models: [],
+      created_at_ms: null,
+      attempts: 1,
+    });
+    expect(pollStep(at("not_started"))).toBe("wait");
+    expect(pollStep(at("running"))).toBe("wait");
+    expect(pollStep(at("evaluated"))).toBe("show");
+    expect(pollStep(at("failed"))).toBe("show");
+  });
+});
+
+describe("levelText", () => {
+  it("names a level out of 4, or says it was not assessed", () => {
+    expect(levelText(3)).toBe("Level 3 of 4");
+    expect(levelText(null)).toBe("Not assessed");
+  });
+});
+
+describe("quoteCount", () => {
+  it("counts every quote on the scorecard", () => {
+    expect(quoteCount(scorecard)).toBe(2);
+  });
+});
+
+describe("ScorecardView", () => {
+  it("shows each dimension's level, why not higher, caps and quotes that link to their events", () => {
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={scorecard} />);
+    expect(html).toContain("Scores are not yet validated against human interviewers.");
+    expect(html).toContain("Requirements");
+    expect(html).toContain("Level 3 of 4");
+    expect(html).toContain("Did they set a latency target?");
+    expect(html).toContain("Not assessed");
+    expect(html).toContain("The session ended before this stage.");
+    expect(html).toContain('href="?session=s1&amp;seq=12"');
+    expect(html).toContain("What peak load should I plan for?");
+    expect(html).toContain("Named the trade-off clearly.");
+    expect(html).toContain("1 paste");
+    expect(html).toContain("2 focus losses");
+  });
+
+  it("shows a failed evaluation as failed, with its reasons and no level", () => {
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={failedScorecard} />);
+    expect(html).toContain("Scores are not yet validated against human interviewers.");
+    expect(html).toContain("The scoring failed");
+    expect(html).toContain("The model&#x27;s answer did not match the rubric.");
+    expect(html).not.toContain("Level ");
+  });
+
+  it("marks a level the three runs disagreed on, and not a dimension that was not assessed", () => {
+    const [first, second] = scorecard.dimensions;
+    if (!first || !second) throw new Error("fixture");
+    const disagreed = { ...first, level: 2, confidence: "low" as const, run_levels: [2, 3, 2] };
+    const card = { ...scorecard, dimensions: [disagreed, second] };
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={card} />);
+    expect(html.match(/Low confidence/g)).toHaveLength(1);
+  });
+});

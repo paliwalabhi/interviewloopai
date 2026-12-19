@@ -5,7 +5,9 @@ import type { Frame } from "./schemas";
 import {
   designProblem,
   jsonResponse,
+  failedScorecard,
   makeState,
+  scorecard,
   sse,
   streamResponse,
   turn,
@@ -98,6 +100,76 @@ describe("ApiClient", () => {
     const state = makeState();
     const { fetch } = fakeFetch(() => jsonResponse(200, { offer: null, state }));
     expect((await new ApiClient(fetch).nudge("s1")).offer).toBeNull();
+  });
+
+  it("reads the evaluation status and the scorecard", async () => {
+    const evaluation = {
+      status: "evaluated",
+      evaluation_id: 4,
+      models: ["gemini:gemini-3-flash"],
+      created_at_ms: 1,
+      attempts: 1,
+    };
+    const { fetch, calls } = fakeFetch((call) =>
+      jsonResponse(200, call.url.includes("/evaluation") ? evaluation : scorecard),
+    );
+    const client = new ApiClient(fetch);
+    expect(await client.getEvaluation("s1")).toEqual(evaluation);
+    expect(await client.getScorecard("s1")).toEqual(scorecard);
+    expect(await client.getScorecard("s1", 4)).toEqual(scorecard);
+    expect(calls.map((c) => c.url)).toEqual([
+      "/api/sessions/s1/evaluation",
+      "/api/sessions/s1/scorecard",
+      "/api/sessions/s1/scorecard?evaluation_id=4",
+    ]);
+  });
+
+  it("reads a failed scorecard, which holds no level", async () => {
+    const { fetch } = fakeFetch(() => jsonResponse(200, failedScorecard));
+    const card = await new ApiClient(fetch).getScorecard("s1");
+    expect(card.status).toBe("failed");
+  });
+
+  it("refuses a scorecard with a level out of contract", async () => {
+    const bad = { ...scorecard, dimensions: [{ ...scorecard.dimensions[0], level: "high" }] };
+    const { fetch } = fakeFetch(() => jsonResponse(200, bad));
+    await expect(new ApiClient(fetch).getScorecard("s1")).rejects.toMatchObject({
+      code: "bad_response",
+    });
+  });
+
+  it("asks for a rescore and sends a dispute", async () => {
+    const evaluation = {
+      status: "running",
+      evaluation_id: 4,
+      models: [],
+      created_at_ms: null,
+      attempts: 1,
+    };
+    const dispute = {
+      id: 1,
+      evaluation_id: 4,
+      dimension_id: null,
+      reason: "Too low",
+      created_at_ms: 2,
+    };
+    const { fetch, calls } = fakeFetch((call) =>
+      jsonResponse(
+        call.url.endsWith("/rescore") ? 202 : 201,
+        call.url.endsWith("/rescore") ? evaluation : dispute,
+      ),
+    );
+    const client = new ApiClient(fetch);
+    expect(await client.rescore("s1")).toEqual(evaluation);
+    expect(await client.sendDispute("s1", "Too low", null)).toEqual(dispute);
+    expect(calls).toEqual([
+      { url: "/api/sessions/s1/rescore", method: "POST", body: { model: null } },
+      {
+        url: "/api/sessions/s1/score-disputes",
+        method: "POST",
+        body: { reason: "Too low", dimension_id: null },
+      },
+    ]);
   });
 
   it("sends a drawing as its scene", async () => {

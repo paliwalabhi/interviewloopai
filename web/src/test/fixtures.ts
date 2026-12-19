@@ -81,3 +81,62 @@ export function streamResponse(chunks: readonly string[]): Response {
 export function sse(frame: { type: string }): string {
   return `event: ${frame.type}\ndata: ${JSON.stringify(frame)}\n\n`;
 }
+
+export const scorecard = {
+  status: "evaluated" as const,
+  evaluation_id: 4,
+  created_at_ms: 1_800_000_000_000,
+  models: ["gemini:gemini-3-flash"],
+  rubric_id: "shared-case",
+  rubric_version: "2",
+  label: "Scores are not yet validated against human interviewers.",
+  dimensions: [
+    {
+      id: "requirements",
+      name: "Requirements",
+      level: 3,
+      confidence: "high" as const,
+      run_levels: [3, 3, 3],
+      why_not_higher: [{ id: "req_slo", question: "Did they set a latency target?" }],
+      caps_applied: [],
+      signals: [
+        {
+          id: "req_scale",
+          question: "Did they ask about scale?",
+          answer: "present" as const,
+          evidence: [{ seq: 12, quote: "What peak load should I plan for?" }],
+          reason: "",
+        },
+        {
+          id: "req_slo",
+          question: "Did they set a latency target?",
+          answer: "absent" as const,
+          evidence: [],
+          reason: "No target was named.",
+        },
+      ],
+    },
+    {
+      id: "estimation",
+      name: "Estimation",
+      level: null,
+      confidence: "low" as const,
+      run_levels: [null, null, null],
+      why_not_higher: [],
+      caps_applied: ["The session ended before this stage."],
+      signals: [],
+    },
+  ],
+  unscored_strengths: [
+    { text: "Named the trade-off clearly.", evidence: [{ seq: 20, quote: "locking costs" }] },
+  ],
+  integrity: { paste_count: 1, focus_loss_count: 2 },
+};
+
+export const failedScorecard = {
+  status: "failed" as const,
+  evaluation_id: 5,
+  created_at_ms: 1_800_000_000_000,
+  label: "Scores are not yet validated against human interviewers.",
+  reasons: ["The model's answer did not match the rubric."],
+};

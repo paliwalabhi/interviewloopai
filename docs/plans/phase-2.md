@@ -371,13 +371,13 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 
 ### Q13b: Scorecard page
 
-- [ ] Depends on: Q13a, Q8
-- [ ] Edits: `web/src/scorecard/`, `docs/web.md`
-- [ ] Builds: the page that shows the scorecard, polls the status, links every quote to its event, and has a rescore action and a "this score is wrong" button
-- [ ] Result: the candidate reads a scorecard whose quotes link to events
-- [ ] Unit: a failed evaluation shows as failed; the label "not yet validated against human interviewers" is always shown; a quote link points to `?seq=N`
-- [ ] Live: finish a session in Chromium and read the scorecard. Each quote link resolves to the event that holds the quote
-- [ ] Perf: the page renders a scorecard of 6 dimensions with 30 quotes in under 200 ms. Fail above that
+- [x] Depends on: Q13a, Q8
+- [x] Edits: `web/src/scorecard/`, `docs/web.md`. Also `web/src/api/` (the scoring calls and decoders), `web/src/app/SessionPage.tsx` (the scorecard after the end), `web/src/styles.css`, `web/src/test/fixtures.ts`, `web/e2e/` (the fake server's scoring routes and `scorecard.spec.ts`), `CHANGELOG.md` and this plan
+- [x] Builds: the page that shows the scorecard, polls the status, links every quote to its event, and has a rescore action and a "this score is wrong" button
+- [x] Result: the candidate reads a scorecard whose quotes link to events. In CI (#117, Chromium) a finished design interview shows the scorecard, and a click on a quote opens `?session=…&seq=N` (`web/e2e/scorecard.spec.ts`)
+- [x] Unit: a failed evaluation shows as failed; the label "not yet validated against human interviewers" is always shown; a quote link points to `?seq=N`. `web/src/scorecard/view.test.tsx` (7 tests) and four scoring tests in `web/src/api/client.test.ts`, including a level outside 1 to 4 refused
+- [x] Live: finish a session in Chromium and read the scorecard. Each quote link resolves to the event that holds the quote. In CI (#117) both quote links named events whose text holds the quote; a failed evaluation, a rescore, a dispute and a server without scoring also passed. Against the real scoring routes with the server tests' fake model, every quote was in the event its `seq` names and the web decoders read the scorecard, the failure and the dispute
+- [x] Perf: the page renders a scorecard of 6 dimensions with 30 quotes in under 200 ms. Fail above that. Measured in CI's Chromium (#117), from the answer arriving to the rendered page: 1 ms. Not yet measured on the owner's machine
 
 ### Q14: Session replay
 
