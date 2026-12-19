@@ -82,7 +82,8 @@ def _retry_message(first: str, problems: list[str]) -> str:
         'answer "absent". A quote from a drawing is only the part labels, copied in the order '
         "listed and separated by single spaces, without the word Parts or the quotation marks. "
         "not_candidate means the event is not the candidate's own words, such as a stated number "
-        "or a test run. not_found means the quote is not an exact copy of that event's text. "
+        "or a test run. too_short means the quote is under the minimum length, so quote the next "
+        "line too. not_found means the quote is not an exact copy of that event's text. "
         "Fix them or change the answer:\n"
         f"{listed}\n"
     )
