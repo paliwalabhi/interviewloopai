@@ -1,0 +1,22 @@
+{
+ "id": "coding-hint-ask",
+ "problem_id": "token-budget",
+ "kind": "hint_ask",
+ "steps": [
+  {
+   "say": "Can I get a hint? I am stuck and do not know where to start."
+  },
+  {
+   "wait_minutes": 1
+  },
+  {
+   "say": "OK, so I drop the oldest messages first and keep the pinned ones."
+  },
+  {
+   "wait_minutes": 3
+  },
+  {
+   "end": true
+  }
+ ]
+}

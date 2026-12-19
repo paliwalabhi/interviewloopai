@@ -1,0 +1,93 @@
+"""``interviewloop simulate``: run the scripted candidates and write the report."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+
+from interviewloop.content_format import ContentError, Problem, load_pair
+from interviewloop.content_format.models import InterviewType
+from interviewloop.interviewer.leak import LeakGuard
+from interviewloop.interviewer.numbers import StatedNumberExtractor
+from interviewloop.interviewer.reply import ModelInterviewer
+from interviewloop.models.base import Provider
+from interviewloop.session import HintTiming
+from interviewloop.settings import InterviewSettings
+from interviewloop.simulate.runner import Report, make_plan, render_report, simulate
+from interviewloop.simulate.scripts import ScriptError, load_scripts
+
+
+class SimulationSetupError(ValueError):
+    """The run cannot start. The message says why."""
+
+
+def new_run_id() -> str:
+    return datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+
+
+async def run_simulation(
+    provider: Provider,
+    *,
+    model: str,
+    runs: int,
+    run_id: str,
+    out_dir: Path,
+    scripts_dir: Path,
+    problems_dir: Path,
+    settings: InterviewSettings,
+    month_spend_usd: Callable[[], float],
+    max_spend_usd: float,
+    say: Callable[[str], None],
+) -> Report:
+    """Run, save and return the report. A run id that exists resumes: finished runs are kept."""
+    try:
+        scripts = load_scripts(scripts_dir)
+        plans = make_plan(scripts, runs)
+        problems: dict[str, Problem] = {}
+        guards: dict[str, LeakGuard] = {}
+        for problem_id in {p.script.problem_id for p in plans}:
+            folder = problems_dir / problem_id
+            problems[problem_id] = load_pair(folder)[0]
+            guards[problem_id] = LeakGuard.from_folder(folder)
+    except (ScriptError, ContentError, OSError) as exc:
+        raise SimulationSetupError(str(exc)) from exc
+    timings: dict[InterviewType, HintTiming] = {
+        "coding": settings.hint_timing("coding"),
+        "design": settings.hint_timing("design"),
+    }
+    interviewers = {
+        pid: ModelInterviewer(provider, {pid: guards[pid]}, timings) for pid in problems
+    }
+    before = month_spend_usd()
+    run_dir = out_dir / run_id
+    say(f"Run {run_id}: {len(plans)} runs of {len(scripts)} scripts, results in {run_dir}.")
+    records = await simulate(
+        plans,
+        problems=problems,
+        guards=guards,
+        interviewer_for=lambda pid: interviewers[pid],
+        extractor=StatedNumberExtractor(provider),
+        out_dir=run_dir,
+        grace_seconds=settings.grace_seconds,
+        say=say,
+        stop_now=lambda: month_spend_usd() - before >= max_spend_usd,
+    )
+    spent = month_spend_usd() - before
+    report = Report(
+        run_id=run_id,
+        model=model,
+        records=tuple(records),
+        spend_line=f"Paid spend in this pass ${spent:.4f} (limit ${max_spend_usd:.2f}).",
+    )
+    if len(records) < len(plans):
+        raise SimulationStoppedError(report, len(plans))
+    (run_dir / "report.md").write_text(render_report(report), encoding="utf-8")
+    (run_dir / "report.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    return report
+
+
+class SimulationStoppedError(RuntimeError):
+    """The spend limit stopped the run. The finished runs are saved."""
+
+    def __init__(self, report: Report, planned: int) -> None:
+        super().__init__(f"stopped after {len(report.records)} of {planned} runs")
+        self.report = report

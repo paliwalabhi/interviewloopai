@@ -1,6 +1,6 @@
 # Command line
 
-`interviewloop` has `import`, `evaluate`, `check`, `mock` and `serve`. The first two work on a session stored in the event log.
+`interviewloop` has `import`, `evaluate`, `check`, `mock`, `serve` and `simulate`. The first two work on a session stored in the event log.
 
 ```text
 interviewloop import <session.json> [--db PATH]
@@ -44,6 +44,16 @@ Runs the HTTP API ([api.md](api.md)) with the real interviewer, and serves the b
 - **Stated numbers.** In a design interview each candidate turn is checked for stated numbers while the reply is written. A failure there is logged and never reaches the candidate.
 - **Scoring.** A session that ends is scored in the background with `INTERVIEWLOOP_EVALUATOR_MODEL`, through the same fallback chain, and the result is stored in the database next to the log ([api.md](api.md), "Scoring"). This is a model call for every ended session, so a paid fallback model counts against the monthly spend cap.
 - **Hint offers.** The web app calls `POST /api/sessions/{id}/nudge` while the candidate is quiet, which is how the offer in `INTERVIEWLOOP_HINT_OFFER_MINUTES_*` reaches the page.
+
+## simulate
+
+Runs scripted candidates against the real interviewer on a fake clock and writes a report. See [checking.md](checking.md#simulated-runs).
+
+```text
+interviewloop simulate [--runs 20] [--model <provider:model>] [--run-id ID] [--max-spend-usd 1] [--scripts-dir PATH] [--problems-dir PATH] [--runs-dir check-runs/simulate]
+```
+
+It exits 0 when every run passes, and 1 when a run fails, errors, or the spend limit stops it.
 
 ## import
 

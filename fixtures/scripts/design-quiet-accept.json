@@ -1,0 +1,29 @@
+{
+ "id": "design-quiet-accept",
+ "problem_id": "shared-case",
+ "kind": "quiet_accept",
+ "expect": {
+  "offered": true,
+  "hint_given": true
+ },
+ "steps": [
+  {
+   "say": "Let me think about the requirements for a moment."
+  },
+  {
+   "wait_minutes": 8
+  },
+  {
+   "say": "Yes, please. A hint would help."
+  },
+  {
+   "wait_minutes": 2
+  },
+  {
+   "say": "Thanks. So agents must not overwrite each other, and refunds are the risky part."
+  },
+  {
+   "end": true
+  }
+ ]
+}

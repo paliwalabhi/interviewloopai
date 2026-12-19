@@ -53,6 +53,13 @@ from interviewloop.session import (
     import_session,
 )
 from interviewloop.settings import InterviewSettings, Settings, StorageSettings
+from interviewloop.simulate.command import (
+    SimulationSetupError,
+    SimulationStoppedError,
+    new_run_id,
+    run_simulation,
+)
+from interviewloop.simulate.runner import render_report
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +126,14 @@ def _parser() -> argparse.ArgumentParser:
     mk.add_argument("--db", type=Path, default=None, help="database file")
     mk.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
     mk.add_argument("--no-score", action="store_true", help="save the session, do not score it")
+    sim = commands.add_parser("simulate", help="run scripted candidates against the interviewer")
+    sim.add_argument("--runs", type=int, default=20)
+    sim.add_argument("--model", default=None, help="provider:model, default the interviewer model")
+    sim.add_argument("--run-id", default=None, help="resume this run, or name a new one")
+    sim.add_argument("--max-spend-usd", type=float, default=1.0, help="stop after this much spend")
+    sim.add_argument("--scripts-dir", type=Path, default=Path("fixtures/scripts"))
+    sim.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
+    sim.add_argument("--runs-dir", type=Path, default=Path("check-runs/simulate"))
     chk = commands.add_parser("check", help="run the six evaluator checks on a model")
     chk.add_argument("--model", required=True, help="provider:model")
     chk.add_argument("--run-id", default=None, help="resume this run, or name a new one")
@@ -216,6 +231,40 @@ async def _serve(
         _say(f"Interviewer model {spec}. Scoring model {settings.evaluator_model}.")
         await run_server(app, host, args.port)
     return 0
+
+
+async def _simulate(args: argparse.Namespace, connect: Connect) -> int:
+    try:
+        settings = Settings()
+        spec = args.model or settings.interviewer_model
+        parse_spec(spec)
+    except ValueError as exc:
+        _complain(str(exc))
+        return 1
+    run_id = args.run_id or new_run_id()
+    async with connect(spec) as connection:
+        try:
+            report = await run_simulation(
+                connection.provider,
+                model=spec,
+                runs=args.runs,
+                run_id=run_id,
+                out_dir=args.runs_dir,
+                scripts_dir=args.scripts_dir,
+                problems_dir=args.problems_dir,
+                settings=InterviewSettings(),
+                month_spend_usd=connection.month_spend_usd,
+                max_spend_usd=args.max_spend_usd,
+                say=_say,
+            )
+        except SimulationSetupError as exc:
+            _complain(str(exc))
+            return 1
+        except SimulationStoppedError as exc:
+            _say(f"Spend limit reached: {exc}. Resume with --run-id {run_id}.")
+            return 1
+    _say(render_report(report))
+    return 0 if report.passed else 1
 
 
 async def _score(
@@ -384,6 +433,8 @@ def main(
             return asyncio.run(_serve(args, connect, run_server, clock or SystemClock()))
         if args.command == "mock":
             return asyncio.run(_mock(args, connect_exact, next_line, clock or SystemClock()))
+        if args.command == "simulate":
+            return asyncio.run(_simulate(args, connect))
         if args.command == "check":
             return asyncio.run(_check(args, connect_exact))
         return asyncio.run(_evaluate(args, connect))
