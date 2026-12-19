@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Session state and the session service, the only writer of the event log: stage deadlines in three modes, hint offers, and refusals that write nothing (`docs/session.md`). The log gains `session_ended`, `phase_entered.reason`, `deadline_mode` in the session metadata, and problems may name a `hidden_tests_stage`.
 - A rule in `AGENTS.md` to ask three or more open questions as a carousel.
 - A Phase 2 plan in `docs/plans/phase-2.md`, with 19 pull requests and the owner's answers to 11 decisions.
 - Signals can be `computed`: code answers them from the log and the model is never asked. `te_runs_tests` in the token-budget rubric (now version 3) is the first.

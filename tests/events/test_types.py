@@ -9,6 +9,7 @@ from interviewloop.events import (
     NewEvent,
     PhaseEntered,
     Probe,
+    SessionEnded,
     StatedNumber,
     TestRun,
     Turn,
@@ -28,7 +29,8 @@ SAMPLES: list[NewEvent] = [
     ),
     Diagram(at_ms=40, scene={"elements": [{"id": "a", "type": "rectangle"}]}),
     Hint(at_ms=50, level=2, text="Think about the budget."),
-    PhaseEntered(at_ms=60, phase="design"),
+    PhaseEntered(at_ms=60, phase="design", reason="timer"),
+    SessionEnded(at_ms=65, reason="candidate"),
     Probe(at_ms=70, topic="failure modes", text="What if the queue backs up?"),
     StatedNumber(at_ms=80, label="requests per second", value=120.5, unit="1/s"),
     IntegritySignal(at_ms=90, signal="paste", chars=400, duration_ms=None),
@@ -39,7 +41,7 @@ ADAPTER: TypeAdapter[NewEvent] = TypeAdapter(NewEvent)
 
 def test_samples_cover_every_event_kind() -> None:
     kinds = {event.kind for event in SAMPLES}
-    assert len(kinds) == 9
+    assert len(kinds) == 10
 
 
 @pytest.mark.parametrize("event", SAMPLES, ids=lambda e: e.kind)
@@ -84,3 +86,15 @@ def test_a_test_run_must_say_which_suite_and_which_code() -> None:
         TestRun(at_ms=1, suite="secret", code_seq=1, passed=1, failed=0, provenance="browser")
     with pytest.raises(ValidationError):
         TestRun(at_ms=1, suite="visible", code_seq=0, passed=1, failed=0, provenance="browser")
+
+
+def test_an_old_phase_event_without_a_reason_still_loads() -> None:
+    event = ADAPTER.validate_python({"kind": "phase_entered", "at_ms": 5, "phase": "clarify"})
+    assert isinstance(event, PhaseEntered) and event.reason is None
+
+
+def test_an_unknown_phase_reason_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        ADAPTER.validate_python(
+            {"kind": "phase_entered", "at_ms": 5, "phase": "clarify", "reason": "whim"}
+        )

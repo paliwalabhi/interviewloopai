@@ -1,6 +1,6 @@
 # Phase 2 plan: interview loop
 
-Status: decisions D1 to D11 answered by the owner on 2026-12-19. The plan itself waits for the owner's go. Scope: [scope.md](../scope.md). Rules: [AGENTS.md](../../AGENTS.md). Phase 1 plan: [phase-1.md](phase-1.md).
+Status: decisions D1 to D11 answered by the owner on 2026-12-19. Phase 2 started on 2026-12-19 with Q1 and Q2 in one PR. Scope: [scope.md](../scope.md). Rules: [AGENTS.md](../../AGENTS.md). Phase 1 plan: [phase-1.md](phase-1.md).
 
 Phase 2 ends with a candidate who sits a full text interview in the browser, coding or system design, and reads a scorecard whose every quote opens the event it came from. The server runs the stages and the clock. The model only chooses what to say inside a stage.
 
@@ -194,23 +194,23 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q1: Stage clock and session state
 
-- [ ] Depends on: D4, D8, D10
-- [ ] Edits: `session/clock.py`, `session/state.py`, `events/types.py`, `tests/session/`
-- [ ] Builds: `Clock`, a fake clock, `state_from_events`, deadlines per stage, the three deadline modes (D4), `stuck_for_ms` and `hint_offer_open` in the state, and the additive fields (`phase_entered.reason`, `session_ended`, `hidden_tests_stage`, and `deadline_mode` in the session metadata). The shortened design time in scope.md (D10)
-- [ ] Result: from any log and a clock reading, the current stage, its deadline and the hints used
-- [ ] Unit: a log with the stages in order gives each stage and deadline; in `auto` mode a deadline passed gives the next stage on `tick`; in `grace` mode the warning shows first and the move comes after the grace period; in `warn` mode the stage never changes and the warning stays on; the total never passes the sum of the stage minutes; `stuck_for_ms` resets on new code or a candidate turn; `hint_offer_open` is true after an offer and false after a hint, an answer or a new offer; a log from Phase 1 (`fixtures/sessions/`) still loads and gives a sensible state; an old log without `reason` loads
-- [ ] Live: print the state at 0, 5, 12 and 45 minutes of a fake clock for each problem
-- [ ] Perf: rebuild state from 1,000 events. Fail above 50 ms
+- [x] Depends on: D4, D8, D10
+- [x] Edits: `session/clock.py`, `session/state.py`, `events/types.py`, `tests/session/`
+- [x] Builds: `Clock`, a fake clock, `state_from_events`, deadlines per stage, the three deadline modes (D4), `stuck_for_ms` and `hint_offer_open` in the state, and the additive fields (`phase_entered.reason`, `session_ended`, `hidden_tests_stage`, and `deadline_mode` in the session metadata). The shortened design time in scope.md (D10)
+- [x] Result: from any log and a clock reading, the current stage, its deadline and the hints used
+- [x] Unit: a log with the stages in order gives each stage and deadline; in `auto` mode a deadline passed gives the next stage on `tick`; in `grace` mode the warning shows first and the move comes after the grace period; in `warn` mode the stage never changes and the warning stays on; the total never passes the sum of the stage minutes; `stuck_for_ms` resets on new code or a candidate turn; `hint_offer_open` is true after an offer and false after a hint, an answer or a new offer; a log from Phase 1 (`fixtures/sessions/`) still loads and gives a sensible state; an old log without `reason` loads
+- [x] Live: print the state at 0, 5, 12 and 45 minutes of a fake clock for each problem
+- [x] Perf: rebuild state from 1,000 events. Fail above 50 ms. Measured 1.3 ms
 
 ### Q2: Session service
 
-- [ ] Depends on: Q1
-- [ ] Edits: `session/service.py`, `events/`, `evaluator/prompt.py` (shows `session_ended`), `tests/session/`
-- [ ] Builds: the service in the Types section. It is the only code that calls `EventStore.append`
-- [ ] Result: every candidate action becomes an event, in order, and a refused action writes nothing
-- [ ] Unit: each action writes the right event; `advance` twice from the same stage writes one event; `give_hint` returns the ladder in order and then `NoMoreHints`; a test run with `provenance = server` is refused; hidden tests before release are refused; an action after the end is refused; no import of a provider SDK or `models/`
-- [ ] Live: drive one full coding and one full design session through the service with the fake clock, import the result with `interviewloop import`, and evaluate it with a scripted model
-- [ ] Perf: 200 actions in 2 seconds, including SQLite writes. Fail above 2 seconds
+- [x] Depends on: Q1
+- [x] Edits: `session/service.py`, `events/`, `evaluator/prompt.py` (shows `session_ended`), `tests/session/`
+- [x] Builds: the service in the Types section. It is the only code that calls `EventStore.append`
+- [x] Result: every candidate action becomes an event, in order, and a refused action writes nothing
+- [x] Unit: each action writes the right event; `advance` twice from the same stage writes one event; `give_hint` returns the ladder in order and then `NoMoreHints`; a test run with `provenance = server` is refused; hidden tests before release are refused; an action after the end is refused; no import of a provider SDK or `models/`
+- [x] Live: drive one full coding and one full design session through the service with the fake clock, import the result with `interviewloop import`, and evaluate it with a scripted model
+- [x] Perf: 200 actions in 2 seconds, including SQLite writes. Fail above 2 seconds. Measured 0.5 s
 
 ### Q3: Interviewer and solution-leak guard
 

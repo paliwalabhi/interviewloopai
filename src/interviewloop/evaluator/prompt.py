@@ -16,6 +16,7 @@ from interviewloop.events import (
     IntegritySignal,
     PhaseEntered,
     Probe,
+    SessionEnded,
     StatedNumber,
     TestRun,
     Turn,
@@ -104,6 +105,8 @@ def render_event(item: Event) -> str:
         return _block(seq, "interviewer", "probe", body.text, topic=body.topic)
     if isinstance(body, PhaseEntered):
         return _block(seq, "system", "phase_entered", body.phase)
+    if isinstance(body, SessionEnded):
+        return _block(seq, "system", "session_ended", body.reason)
     if isinstance(body, StatedNumber):
         return _block(seq, "system", "stated_number", f"{body.label}: {body.value:g} {body.unit}")
     if isinstance(body, IntegritySignal):

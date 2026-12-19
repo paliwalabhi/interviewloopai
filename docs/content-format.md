@@ -13,6 +13,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `source`, `licence` | Required. Every problem records where it came from and under what licence |
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
 | `[[hints]]` | Optional. `level` 1 to 3, unique and rising, with `text` |
+| `hidden_tests_stage` | Optional. A stage id. Hidden tests may be reported once that stage has ended |
 | `[[reference_ranges]]` | Optional, for design estimates. `label`, `low`, `high` (low not above high) and `unit` |
 
 ## rubric.toml
