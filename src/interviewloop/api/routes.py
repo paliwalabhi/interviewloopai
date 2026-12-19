@@ -8,7 +8,6 @@ from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
-from interviewloop.api import interviewer as iv
 from interviewloop.api.errors import describe
 from interviewloop.api.models import (
     Accepted,
@@ -35,6 +34,7 @@ from interviewloop.api.models import (
 )
 from interviewloop.api.parts import AppParts
 from interviewloop.events import Event, SessionId
+from interviewloop.interviewer import types as iv
 from interviewloop.session import (
     ActionRefused,
     BrowserTestRun,
@@ -172,12 +172,14 @@ async def _reply_stream(parts: AppParts, sid: SessionId, accepted: Event) -> Asy
         state = await run_in_threadpool(parts.service.state, sid)
         events = await run_in_threadpool(parts.service.events, sid)
         meta = await run_in_threadpool(parts.service.meta, sid)
+        elapsed = await run_in_threadpool(parts.service.elapsed_ms, sid)
         ctx = iv.TurnContext(
             session_id=sid,
             problem=parts.problems[meta.problem_id],
             events=events,
             state=state,
             mode=parts.reply_mode,
+            elapsed_ms=elapsed,
         )
         async for part in parts.interviewer.reply(ctx):
             frame = await _apply(parts, sid, part)

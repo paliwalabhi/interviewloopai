@@ -80,7 +80,7 @@ Order: `accepted`, then any `delta`, `interviewer`, `hint_offered`, `hint` or `w
 | `interviewer` | The interviewer's reply is in the log |
 | `hint_offered` | The interviewer asked "Would you like a hint?". No hint is given yet. The candidate's next turn answers it |
 | `hint` | The next hint from the problem file is in the log, word for word |
-| `withheld` | The reply was not allowed. The fixed line is in the log instead. `reason` is a short code |
+| `withheld` | The reply was not allowed. The fixed line is in the log instead. `reason` is a short code. In `streamed` mode the browser throws away the `delta` text it showed for this reply and shows the fixed line |
 | `error` | The interviewer failed. The turn is kept. Offer a retry by sending another turn |
 | `done` | Last. Carries the state after the turn, which may include a new stage |
 

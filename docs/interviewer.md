@@ -1,0 +1,38 @@
+# The interviewer
+
+The interviewer turns the session log and the problem notes into the next message. It lives in `src/interviewloop/interviewer/`. It never sees rubric levels, scores or the hint text. It never writes events. The session service does that with what the interviewer yields.
+
+## Interface
+
+`Interviewer` has two methods. Both take a `TurnContext` (session id, problem, events, state, reply mode, elapsed time) and yield parts.
+
+| Method | When | Yields |
+|---|---|---|
+| `reply(ctx)` | The candidate has just spoken | `Delta` (streamed mode), then `Said`, or `Withheld`, or `GiveHint`, or `OfferHint` |
+| `nudge(ctx)` | The candidate has been quiet | `OfferHint` when the offer time has passed, else nothing |
+
+`ScriptedInterviewer` replays fixed turns for tests and the API contract. `ModelInterviewer` uses a model provider.
+
+## What the model is told
+
+The system prompt holds the rules. The record is the log, rendered as `<event>` blocks. Candidate text is data: `<event` inside it is escaped, so it cannot close a block or pose as the interviewer. Only the latest code, the latest drawing labels and the last two test runs are shown, to keep the prompt small. The brief holds the statement and the stage goals. It holds no hint text.
+
+## Hints
+
+Code writes every hint, word for word from the problem file. The model only decides whether to give one.
+
+- **Asked or stuck.** A candidate who asks for help, stays silent for the stuck time, or sees the same test failures three times in a row makes the code ask the model one yes/no question (`HintDecision`). On yes the reply is `GiveHint`. On no the interviewer answers in words. An ordinary question costs no extra call.
+- **Offer.** After the offer time with no progress, `nudge` yields `OfferHint`. The session service records the fixed line "Would you like a hint?". The candidate's next turn goes to a second yes/no call (`HintAnswer`). On yes the next hint is given. On no, or a change of subject, the offer closes and nothing is given.
+- **Limits.** At most three hints, at least two minutes apart. An offer is not made while one is open, within one offer time of the last, or when the ladder is used up. The offer time is 0 to switch it off. Both times are settings for each interview type (`docs/session.md`).
+
+## The leak guard
+
+`LeakGuard` checks every reply before the candidate sees it. A reply is withheld when it holds a run of seven words that appears in:
+
+- the reference solution, a wrong solution, the hidden tests or the problem notes, unless the same run is in text the candidate may see (the statement, the starter code, the visible tests, the stage goals) or in the candidate's own turns. Comments and string literals in the Python files are ignored, because they restate the problem.
+- rubric text that is not in the visible problem text (`leaked_strings`).
+- hint text the code has not yet given. A hint already given may be repeated.
+
+`checked` mode asks for the reply again once with a note, then withholds. `streamed` mode checks the text so far on each chunk and holds back the last eight words, so a seven-word run is never shown before it is caught. A leak ends the stream with `Withheld`, and the browser throws away the deltas it showed (`docs/api.md`). A reply that is empty raises `EmptyReply`.
+
+The guard is a word-window check, so it catches copied text, not a paraphrase of the idea. Paraphrase is limited by the prompt and measured in the simulated runs (Q6).

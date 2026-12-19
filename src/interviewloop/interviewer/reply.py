@@ -1,0 +1,176 @@
+"""The interviewer that talks to a model.
+
+For each candidate turn it first settles whether a hint is due, which code and two small model
+calls decide. If not, it writes a reply and checks it for leaks before the candidate sees it.
+"""
+
+import logging
+import re
+from collections.abc import AsyncIterator, Mapping
+
+from interviewloop.content_format.models import InterviewType
+from interviewloop.events import CodeSnapshot, Diagram, Event, Turn
+from interviewloop.interviewer.hints import (
+    given_levels,
+    hint_available,
+    stuck_facts,
+)
+from interviewloop.interviewer.leak import WINDOW, Leak, LeakGuard
+from interviewloop.interviewer.prompt import (
+    HintAnswer,
+    HintDecision,
+    build_answer_request,
+    build_decision_request,
+    build_reply_request,
+    scene_labels,
+)
+from interviewloop.interviewer.types import (
+    Delta,
+    GiveHint,
+    OfferHint,
+    ReplyPart,
+    Said,
+    TurnContext,
+    Withheld,
+)
+from interviewloop.models.base import ModelRequest, Provider
+from interviewloop.session import DeadlinePolicy, HintTiming, state_from_events
+
+logger = logging.getLogger(__name__)
+
+_HOLD_BACK_WORDS = WINDOW + 1
+
+
+class EmptyReply(Exception):
+    """The model returned nothing."""
+
+
+def _candidate_texts(events: list[Event]) -> list[str]:
+    texts: list[str] = []
+    for item in events:
+        body = item.event
+        if isinstance(body, Turn) and body.speaker == "candidate":
+            texts.append(body.text)
+        elif isinstance(body, CodeSnapshot):
+            texts.append(body.code)
+        elif isinstance(body, Diagram):
+            texts.extend(scene_labels(body.scene))
+    return texts
+
+
+def _safe_end(text: str) -> int:
+    """Where the text can be shown now. The last few words wait, in case a leak completes."""
+    starts = [m.start() for m in re.finditer(r"\S+", text)]
+    return starts[-_HOLD_BACK_WORDS] if len(starts) >= _HOLD_BACK_WORDS else 0
+
+
+class ModelInterviewer:
+    def __init__(
+        self,
+        provider: Provider,
+        guards: Mapping[str, LeakGuard],
+        timings: Mapping[InterviewType, HintTiming],
+    ) -> None:
+        self._provider = provider
+        self._guards = guards
+        self._timings = timings
+
+    async def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        turn = ctx.events[-1]
+        if not (isinstance(turn.event, Turn) and turn.event.speaker == "candidate"):
+            raise ValueError("the last event must be the candidate's turn")
+        before = ctx.events[:-1]
+        at_ms = turn.event.at_ms
+
+        # An offer is answered by this turn. The state before the turn knows if one was open.
+        prior = state_from_events(before, ctx.problem, DeadlinePolicy(), at_ms)
+        if prior.hint_offer_open:
+            answer = await self._provider.complete_json(
+                build_answer_request(ctx.events), HintAnswer
+            )
+            if answer.value.accepts and hint_available(ctx.problem, before, at_ms, spaced=False):
+                yield GiveHint()
+                return
+        else:
+            facts = stuck_facts(before, at_ms, turn.event.text)
+            timing = self._timings[ctx.problem.interview_type]
+            if facts.seems_stuck(timing) and hint_available(ctx.problem, before, at_ms):
+                decision = await self._provider.complete_json(
+                    build_decision_request(ctx.events, facts), HintDecision
+                )
+                if decision.value.give_hint:
+                    yield GiveHint()
+                    return
+
+        async for part in self._say(ctx):
+            yield part
+
+    async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        """The candidate has been quiet. Offer a hint, once, if the time has come."""
+        timing = self._timings[ctx.problem.interview_type]
+        state = ctx.state
+        if state.ended or timing.offer_after_ms <= 0 or state.hint_offer_open:
+            return
+        if state.stuck_for_ms < timing.offer_after_ms:
+            return
+        since_offer = (
+            None if state.last_offer_at_ms is None else ctx.elapsed_ms - state.last_offer_at_ms
+        )
+        if since_offer is not None and since_offer < timing.offer_after_ms:
+            return
+        if not hint_available(ctx.problem, ctx.events, ctx.elapsed_ms):
+            return
+        yield OfferHint()
+
+    async def _say(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        guard = self._guards[ctx.problem.id]
+        candidate = _candidate_texts(ctx.events)
+        given = given_levels(ctx.events)
+        left = None if ctx.state.stage_ends_ms is None else ctx.state.stage_ends_ms - ctx.elapsed_ms
+
+        def request(retry: bool = False) -> ModelRequest:
+            return build_reply_request(ctx.problem, ctx.events, ctx.state.stage, left, retry=retry)
+
+        def leaks_in(text: str) -> list[Leak]:
+            return guard.findings(text, candidate, given)
+
+        if ctx.mode == "checked":
+            leaks: list[Leak] = []
+            for attempt in (0, 1):
+                text = await self._collect(request(retry=attempt == 1))
+                leaks = leaks_in(text)
+                if not leaks:
+                    yield Said(text)
+                    return
+                logger.info("reply withheld session_id=%s kind=%s", ctx.session_id, leaks[0].kind)
+            yield Withheld(leaks[0].reason)
+            return
+
+        seen = ""
+        shown = 0
+        async for chunk in self._provider.stream_text(request()):
+            seen += chunk
+            leaks = leaks_in(seen)
+            if leaks:
+                logger.info("stream stopped session_id=%s kind=%s", ctx.session_id, leaks[0].kind)
+                yield Withheld(leaks[0].reason)
+                return
+            end = _safe_end(seen)
+            if end > shown:
+                yield Delta(seen[shown:end])
+                shown = end
+        text = seen.strip()
+        if not text:
+            raise EmptyReply
+        if shown < len(seen):
+            yield Delta(seen[shown:])
+        yield Said(text)
+
+    async def _collect(self, request: ModelRequest) -> str:
+        parts: list[str] = []
+        async for chunk in self._provider.stream_text(request):
+            parts.append(chunk)
+        text = "".join(parts).strip()
+        if not text:
+            raise EmptyReply
+        return text
