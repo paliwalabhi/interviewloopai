@@ -236,11 +236,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q5: Terminal mock interview
 
-- [ ] Depends on: Q3, Q4
-- [ ] Edits: `cli.py`, `session/terminal.py`, `docs/cli.md`, `tests/session/`
-- [ ] Builds: `interviewloop mock <problem-id> --model <spec>`. The candidate types turns. `/next`, `/code <file>` (records a snapshot, runs nothing) and `/end` are commands. It prints the stage and time left, then the scorecard after `/end`
-- [ ] Result: the owner can sit a design interview and a coding interview in a terminal, talking it through without running code
-- [ ] Unit: a scripted stdin and a scripted model give the expected log; a candidate who types "can I get a hint?" gets the level 1 text and a recorded hint; the clock ends a stage
+- [x] Depends on: Q3, Q4
+- [x] Edits: `cli.py`, `mock.py` (not `session/`, which must not import the model layer), `interviewer/apply.py` (shared with the API), `docs/cli.md`, `tests/interviewer/`
+- [x] Builds: `interviewloop mock <problem-id> --model <spec>`. The candidate types turns. `/next`, `/code <file>` (records a snapshot, runs nothing) and `/end` are commands. It prints the stage and time left, then the scorecard after `/end`
+- [x] Result: the owner can sit a design interview and a coding interview in a terminal, talking it through without running code
+- [x] Unit: a scripted stdin and a scripted model give the expected log; a candidate who types "can I get a hint?" gets the level 1 text and a recorded hint; the clock ends a stage
 - [ ] Live: the owner sits one design mock. The log passes `interviewloop evaluate`
 - [ ] Perf: none beyond Q3
 

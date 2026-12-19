@@ -1,13 +1,34 @@
 # Command line
 
-`interviewloop` has two commands. Both work on a session stored in the event log.
+`interviewloop` has `import`, `evaluate`, `check` and `mock`. The first two work on a session stored in the event log.
 
 ```text
 interviewloop import <session.json> [--db PATH]
 interviewloop evaluate <session-id> --model <provider:model> [--db PATH] [--problem-dir PATH] [--out report.json]
 ```
 
+```text
+interviewloop mock <problem-id> --model <provider:model> [--db PATH] [--problems-dir PATH] [--no-score]
+```
+
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
+
+## mock
+
+Sit a whole interview in the terminal. It runs the same session service, interviewer and stated-number check as the HTTP API, so the log it writes is the log a browser session writes. It uses the named model only, with no fallback to another model, so a paid model is used only when you name one.
+
+It prints the problem and the stages, then a prompt such as `[requirements, 9:41 left] you>`. Type to talk to the interviewer. Commands:
+
+| Command | Does |
+|---|---|
+| `/next` | Go to the next stage. The last stage cannot be advanced |
+| `/code <file>` | Record a snapshot of a file. Nothing is run |
+| `/end` | End the interview |
+| `/help` | List the commands |
+
+The stage clock runs as in the browser (`INTERVIEWLOOP_DEADLINE_MODE`). While you are quiet, a stage that runs out moves on, and after the offer time the interviewer offers a hint, which is given only if you say yes. Asking for a hint in a turn works as in the browser. In `INTERVIEWLOOP_REPLY_MODE=streamed` the reply prints as it arrives. A withheld reply shows the fixed line and the reason, and the text already printed cannot be taken back.
+
+When the interview ends, or the input ends, the session is saved and scored with the same model, as in `evaluate`. `--no-score` saves it and prints the `evaluate` command to run later. A failed evaluation prints that no score was produced and the command exits 1.
 
 ## import
 

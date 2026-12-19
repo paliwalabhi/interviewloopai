@@ -36,11 +36,11 @@ from interviewloop.api.models import (
 from interviewloop.api.parts import AppParts
 from interviewloop.events import Event, SessionId
 from interviewloop.interviewer import types as iv
+from interviewloop.interviewer.apply import apply_part
 from interviewloop.session import (
     ActionRefused,
     BrowserTestRun,
     HiddenTestsLockedError,
-    NoMoreHints,
 )
 
 logger = logging.getLogger(__name__)
@@ -219,17 +219,15 @@ async def _reply_stream(parts: AppParts, sid: SessionId, accepted: Event) -> Asy
 
 async def _apply(parts: AppParts, sid: SessionId, part: iv.ReplyPart) -> Frame | None:
     """Write what the interviewer asked for through the service, and return the frame."""
-    service = parts.service
     if isinstance(part, iv.Delta):
         return Delta(text=part.text) if parts.reply_mode == "streamed" else None
-    if isinstance(part, iv.Said):
-        said = await run_in_threadpool(service.interviewer_turn, sid, part.text)
-        return InterviewerSaid(event=said)
-    if isinstance(part, iv.Withheld):
-        line = await run_in_threadpool(service.interviewer_turn, sid, iv.FALLBACK_LINE)
-        return Withheld(event=line, reason=part.reason)
-    if isinstance(part, iv.GiveHint):
-        hint = await run_in_threadpool(service.give_hint, sid)
-        return None if isinstance(hint, NoMoreHints) else HintGiven(event=hint)
-    offer = await run_in_threadpool(service.offer_hint, sid)
-    return None if isinstance(offer, NoMoreHints) else HintOffered(event=offer)
+    applied = await run_in_threadpool(apply_part, parts.service, sid, part)
+    if applied is None:
+        return None
+    if applied.kind == "said":
+        return InterviewerSaid(event=applied.event)
+    if applied.kind == "withheld":
+        return Withheld(event=applied.event, reason=applied.reason or "withheld")
+    if applied.kind == "hint":
+        return HintGiven(event=applied.event)
+    return HintOffered(event=applied.event)
