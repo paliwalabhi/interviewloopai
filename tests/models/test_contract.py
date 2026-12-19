@@ -189,3 +189,17 @@ async def test_anthropic_is_given_the_schema_without_unsupported_keywords() -> N
     text = json.dumps(sent["schema"])
     assert not any(k in text for k in ("minimum", "maximum", "minItems", "minLength"))
     assert '"count"' in text and '"names"' in text
+
+
+async def test_anthropic_objects_say_they_take_no_other_properties() -> None:
+    class Inner(BaseModel):
+        name: str
+
+    class Outer(BaseModel):
+        items: list[Inner]
+
+    script = Script(ok("anthropic", '{"items": []}'))
+    await make("anthropic", script).complete_json(request(), Outer)
+    schema = json.loads(script.requests[0].content)["output_config"]["format"]["schema"]
+    assert schema["additionalProperties"] is False
+    assert schema["$defs"]["Inner"]["additionalProperties"] is False

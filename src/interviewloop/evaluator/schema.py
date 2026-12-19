@@ -29,9 +29,10 @@ class WireFinding(BaseModel):
 
     model_config = _STRICT
 
-    answer: Literal["present", "absent", "not_assessed"]
+    # The order is the order the model writes them: evidence first, then the answer.
     evidence: tuple[Evidence, ...]
     reason: str
+    answer: Literal["present", "absent", "not_assessed"]
 
 
 def findings_model(rubric: Rubric) -> type[BaseModel]:

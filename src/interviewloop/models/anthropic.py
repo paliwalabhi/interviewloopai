@@ -65,11 +65,15 @@ _UNSUPPORTED = frozenset(
 def anthropic_schema(node: object) -> object:
     """The JSON schema without the keywords Anthropic's structured output mode rejects."""
     if isinstance(node, dict):
-        return {
+        out = {
             ("anyOf" if key == "oneOf" else key): anthropic_schema(value)
             for key, value in node.items()
             if key not in _UNSUPPORTED
         }
+        if out.get("type") == "object" and "additionalProperties" not in out:
+            # Anthropic requires every object to say it takes no other properties.
+            out["additionalProperties"] = False
+        return out
     if isinstance(node, list):
         return [anthropic_schema(item) for item in node]
     return node

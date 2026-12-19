@@ -29,3 +29,8 @@ def test_present_without_evidence_is_rejected() -> None:
     reply = findings_model(FIX.rubric).model_validate(wire)
     with pytest.raises(InvalidModelOutput, match="did not fit"):
         to_findings(reply)
+
+
+def test_evidence_comes_before_the_answer_in_each_signal() -> None:
+    wire = findings_model(FIX.rubric).model_json_schema()["$defs"]["WireFinding"]
+    assert list(wire["properties"]) == ["evidence", "reason", "answer"]

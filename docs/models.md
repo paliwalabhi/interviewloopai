@@ -44,7 +44,7 @@ At most 3 attempts, with 1 s then 2 s of backoff and a little jitter.
 ## Provider notes
 
 - **Keys** go in headers (`x-goog-api-key`, `x-api-key`, `Authorization`), never in a URL.
-- **JSON.** Every adapter puts the schema in the system prompt and validates the reply itself. Gemini and the OpenAI-style adapters also ask for JSON mode. Gemini is also sent the schema as `responseJsonSchema`, so the server enforces it (checked live on 2026-12-19 with the evaluator's schema). Anthropic is sent it as `output_config.format`, with the keywords that mode rejects (`minimum`, `minLength` and the like) removed. We validate every reply anyway. A reply wrapped in a code fence is accepted, and text after the first JSON value is ignored.
+- **JSON.** Every adapter puts the schema in the system prompt and validates the reply itself. Gemini and the OpenAI-style adapters also ask for JSON mode. Gemini is also sent the schema as `responseJsonSchema`, so the server enforces it (checked live on 2026-12-19 with the evaluator's schema). Anthropic is sent it as `output_config.format`, with the keywords that mode rejects (`minimum`, `minLength` and the like) removed and `additionalProperties: false` added to every object, which it requires. We validate every reply anyway. A reply wrapped in a code fence is accepted, and text after the first JSON value is ignored.
 - **Haiku 5.5** is sent no `temperature`, `top_p` or `top_k`, because it rejects them. `effort` goes in `output_config`. Its thinking tokens count toward `max_output_tokens`, so a small limit can leave no room for text (a limit of 100 returned an empty reply in the live check). Use 1,000 or more.
 - **Gemini** thinking tokens are counted as output.
 
