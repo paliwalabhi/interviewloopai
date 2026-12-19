@@ -46,9 +46,9 @@ quotation marks, the box type or a connection. A question about something the ca
 not do, such as changing the input, is "present" only if a quote shows the code that avoids it, \
 such as the line that builds a new list. For any question about code, find the line or lines \
 that decide it, such as a comparison, a loop or a return, and quote them. If the lines are \
-shorter than {MIN_QUOTE_CHARS} characters together, quote the next line too. Every "present" answer \
-has at least one quote. If you cannot quote anything that shows it, answer "absent" and say \
-why in the reason.
+shorter than {MIN_QUOTE_CHARS} characters together, quote the next line too. Every "present" \
+answer has at least one quote. If you cannot quote anything that shows it, answer "absent" and \
+say why in the reason.
 - "absent": the candidate had the chance and did not do it. Give a short reason.
 - "not_assessed": the candidate never had the chance. Use it only when the interview never \
 reached the stage where the signal could come up (see "stages reached" in the facts), or when \
