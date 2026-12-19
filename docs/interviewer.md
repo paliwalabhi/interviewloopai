@@ -36,3 +36,5 @@ Code writes every hint, word for word from the problem file. The model only deci
 `checked` mode asks for the reply again once with a note, then withholds. `streamed` mode checks the text so far on each chunk and holds back the last eight words, so a seven-word run is never shown before it is caught. A leak ends the stream with `Withheld`, and the browser throws away the deltas it showed (`docs/api.md`). A reply that is empty raises `EmptyReply`.
 
 The guard is a word-window check, so it catches copied text, not a paraphrase of the idea. Paraphrase is limited by the prompt and measured in the simulated runs (Q6).
+
+A reply that talks about "the candidate" or about its own instructions is treated like a leak, because the model sometimes writes its reasoning into the reply (seen live on Claude Haiku 5.5). It is asked for again once, then withheld as `narration_leak`.

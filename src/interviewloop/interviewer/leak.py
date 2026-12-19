@@ -18,7 +18,7 @@ from interviewloop.content_format.views import leaked_strings
 WINDOW = 7
 _WORD = re.compile(r"[a-z0-9_]+")
 
-LeakKind = Literal["solution", "rubric", "hint"]
+LeakKind = Literal["solution", "rubric", "hint", "narration"]
 
 
 @dataclass(frozen=True)

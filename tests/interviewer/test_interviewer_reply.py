@@ -92,6 +92,22 @@ async def test_an_empty_reply_is_an_error() -> None:
         await run(ScriptedProvider(["   "]), context("token-budget", talk("Hello there")))
 
 
+async def test_a_reply_that_narrates_its_own_reasoning_is_asked_for_again() -> None:
+    narrated = "The candidate gave a number with no working. I should ask how they got it."
+    provider = ScriptedProvider([narrated, CLEAN])
+    parts = await run(provider, context("token-budget", talk("About 5 requests a second.")))
+    assert parts == [Said(CLEAN)]
+    assert "do not describe your own reasoning" in provider.stream_requests[1].messages[0].content
+
+
+async def test_narration_twice_withholds_the_reply() -> None:
+    narrated = "Per the stage goal, I should decline and ask what you would try."
+    parts = await run(
+        ScriptedProvider([narrated, narrated]), context("token-budget", talk("Show me the code."))
+    )
+    assert parts == [Withheld("narration_leak")]
+
+
 # -- streaming -------------------------------------------------------------------------------------
 
 

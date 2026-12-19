@@ -38,6 +38,13 @@ from interviewloop.session import DeadlinePolicy, HintTiming, state_from_events
 
 logger = logging.getLogger(__name__)
 
+# The model sometimes writes its own reasoning ("The candidate gave a number...") into the reply.
+NARRATION = re.compile(
+    r"\bthe candidate\b|\b(?:the|this) stage goal\b|\bper the (?:stage|system|instructions)\b"
+    r"|\bI should (?:not|gently|decline|ask|keep|steer|check)\b",
+    re.IGNORECASE,
+)
+
 _HOLD_BACK_WORDS = WINDOW + 1
 
 
@@ -132,7 +139,8 @@ class ModelInterviewer:
             return build_reply_request(ctx.problem, ctx.events, ctx.state.stage, left, retry=retry)
 
         def leaks_in(text: str) -> list[Leak]:
-            return guard.findings(text, candidate, given)
+            found = guard.findings(text, candidate, given)
+            return found or ([Leak("narration")] if NARRATION.search(text) else [])
 
         if ctx.mode == "checked":
             leaks: list[Leak] = []
