@@ -114,8 +114,15 @@ class SessionService:
     def tick(self, sid: SessionId) -> SessionState:
         return self.state(sid)
 
-    def events(self, sid: SessionId) -> list[Event]:
-        return self._store.read(sid)
+    def events(self, sid: SessionId, after: int = 0) -> list[Event]:
+        return [e for e in self._store.read(sid) if e.seq > after]
+
+    def meta(self, sid: SessionId) -> SessionMeta:
+        return self._meta(sid)
+
+    def elapsed_ms(self, sid: SessionId) -> int:
+        """Milliseconds since the session began, on the server's clock."""
+        return self._now(sid, self._store.read(sid))
 
     # -- starting and ending ---------------------------------------------------------------
 

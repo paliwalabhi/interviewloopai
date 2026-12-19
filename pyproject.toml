@@ -6,7 +6,12 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["httpx", "pydantic", "pydantic-settings"]
+dependencies = [
+    "fastapi>=0.168.3",
+    "httpx",
+    "pydantic",
+    "pydantic-settings",
+]
 
 [project.scripts]
 interviewloop = "interviewloop.cli:main"

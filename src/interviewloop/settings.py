@@ -1,11 +1,14 @@
 """The one place environment variables are read."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from interviewloop.content_format.models import InterviewType
 from interviewloop.models.base import MissingKeyError, parse_spec
+from interviewloop.session.hints import HintTiming
 
 NO_FALLBACK = "none"
 
@@ -82,3 +85,39 @@ class StorageSettings(BaseSettings):
     )
 
     db_path: Path = Field(Path("./interviewloop.db"), validation_alias="INTERVIEWLOOP_DB_PATH")
+
+
+ReplyMode = Literal["checked", "streamed"]
+
+
+class InterviewSettings(BaseSettings):
+    """How an interview behaves. It needs no model keys."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+    )
+
+    deadline_mode: Literal["auto", "grace", "warn"] = Field(
+        "auto", validation_alias="INTERVIEWLOOP_DEADLINE_MODE"
+    )
+    grace_seconds: int = Field(60, ge=0, validation_alias="INTERVIEWLOOP_GRACE_SECONDS")
+    reply_mode: ReplyMode = Field("checked", validation_alias="INTERVIEWLOOP_REPLY_MODE")
+    stuck_minutes_coding: int = Field(
+        3, ge=1, validation_alias="INTERVIEWLOOP_STUCK_MINUTES_CODING"
+    )
+    stuck_minutes_design: int = Field(
+        3, ge=1, validation_alias="INTERVIEWLOOP_STUCK_MINUTES_DESIGN"
+    )
+    hint_offer_minutes_coding: int = Field(
+        6, ge=0, validation_alias="INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING"
+    )
+    hint_offer_minutes_design: int = Field(
+        6, ge=0, validation_alias="INTERVIEWLOOP_HINT_OFFER_MINUTES_DESIGN"
+    )
+
+    def hint_timing(self, interview_type: InterviewType) -> HintTiming:
+        if interview_type == "coding":
+            stuck, offer = self.stuck_minutes_coding, self.hint_offer_minutes_coding
+        else:
+            stuck, offer = self.stuck_minutes_design, self.hint_offer_minutes_design
+        return HintTiming(stuck_after_ms=stuck * 60_000, offer_after_ms=offer * 60_000)

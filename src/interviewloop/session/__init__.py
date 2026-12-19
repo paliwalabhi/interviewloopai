@@ -1,6 +1,7 @@
 """The session service writes the event log. Nothing else does."""
 
 from interviewloop.session.clock import Clock, FakeClock, SystemClock
+from interviewloop.session.hints import HintTiming
 from interviewloop.session.importer import import_session
 from interviewloop.session.service import (
     ActionRefused,
@@ -31,6 +32,7 @@ __all__ = [
     "DueMove",
     "FakeClock",
     "HiddenTestsLockedError",
+    "HintTiming",
     "NoMoreHints",
     "SessionClosedError",
     "SessionService",
