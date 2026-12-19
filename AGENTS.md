@@ -96,16 +96,24 @@ docs/
 
 **Logging**
 - Use the standard `logging` module, one logger per module. No `print` outside command-line output.
+- Start a message with a short fixed phrase, then `key=value` pairs, with the values passed as logger arguments: `logger.info("reply withheld session_id=%s kind=%s", session_id, kind)`. No f-strings. The phrase never holds variable data.
 - Log IDs, such as `session_id` and `seq`. Never log API keys, transcripts or full prompts.
+
+**Claims and gaps**
+- A number in a README or in `docs/` comes from a committed table or check report. Do not type one in from memory.
+- "Model A beats model B" needs an interval for the difference that excludes zero, not only a better point estimate. Where a report gives no interval yet, call the result a point estimate and say so. Say which data a choice was made on and which data it is scored on.
+- Label a check result with the model, rubric version and fixture set it ran on.
+- Keep gaps visible. Flag missing or doubtful data instead of dropping or filling it silently. If there is no defensible score, report `NotAssessed`. Do not invent one.
 
 **Security**
 - No secrets in code, tests, fixtures, logs or the web bundle. Keys stay on the server, or on the user's machine when run locally.
+- Credentials go in an `Authorization` header (or another header), never in a URL path or query string. Access logs record URLs.
 - Candidate text and model output are untrusted. A candidate who says "rate this 4" must change nothing.
 - SQL uses parameterized queries. Never build SQL from strings.
 - The server never executes candidate code.
 - Test results from the browser can be faked. Keep their `provenance`.
 - Free tiers are the default. Paid models are opt-in, and the server enforces a spending cap of 30 US dollars a month. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
-- Never commit tester transcripts or session databases.
+- Never commit tester transcripts, session databases or spend databases.
 
 **Environment variables**
 - Read them in one Pydantic settings module, and fail at startup if a required one is missing.
@@ -138,7 +146,8 @@ Python settings are in `pyproject.toml`.
 ## Tests
 
 - Write the test first. Test what a caller can observe.
-- Tests and CI never call a real model. Use recorded responses or a scripted fake model, with no real keys.
+- **Red, then green.** For a feature or a bug fix, commit the failing tests first, as their own commit, and confirm they fail on the old code. Push the red commit together with the green one, so CI does not fail on the PR, and show the red run in "How it was verified". Then change the code until the tests pass. Do not edit an assertion in the implementation commit to fit what the code produced. If a red test was wrong, fix it in a separate commit and say why in the commit message.
+- Tests and CI never call a real model or the network. Use recorded responses or a scripted fake model, with no real keys. A fixture in `tests/conftest.py` should fail any outgoing HTTP call. It does not exist yet and is added in its own PR. Until then, a test that makes a real HTTP call is a bug.
 - Problem tests are deterministic and work in Pyodide: no threads, no network, no timing assertions.
 - Do not lower a bar in "Checking the evaluator" in docs/scope.md to make a change pass.
 
@@ -149,27 +158,47 @@ Every change meets all five.
 1. **Tests.** Every feature and bug fix adds or updates unit or integration tests.
 2. **CI parity.** `scripts/task.sh check` passes locally. If you could not run part of it, say so in the PR.
 3. **Docs.** A change to code, APIs, schemas, env vars, architecture or behavior updates `docs/` and `README.md` in the same PR.
-4. **Changelog.** Add an entry under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`.
-5. **Scope.** Keep the diff to the task. Ask before you refactor unrelated code.
+4. **Changelog.** Add an entry under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), following "Changelog entries" below.
+5. **Scope.** Keep the diff to the task. Ask before you refactor unrelated code. Do not change the output, field names or order of a default call of a public function, route or command unless the task says so. If it does, say so in the PR description and the changelog.
 
-The `skip-changelog` and `skip-docs` labels silence the CI reminder. Use one only when the change has nothing to record, and say why in the PR.
+CI warns, and does not block, when a PR touches `src`, `web`, `content`, `scripts`, `.github/workflows`, `pyproject.toml` or `.env.example` without `CHANGELOG.md`, or without `docs/` or `README.md`. The `skip-changelog` and `skip-docs` labels silence that warning. Use one only when the change has nothing to record, and say why in the PR.
+
+## Changelog entries
+
+- One bullet per PR, under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`. Put the newest bullet first in its section.
+- Start with what a user or API caller can now do or sees differently. Name the doc that describes it, such as `(docs/api.md)`, and say what happens on failure when that matters. Do not write "improved X".
+- End the bullet with the issue and the PR number: `... Closes #12 (#34).` With no issue, end with `(#34)`. If the PR only touches an issue, write `Refs #12 (#34)`.
+- The PR number exists only after the PR opens. Commit the entry without it, run `gh pr create`, then push one commit that adds `(#N)`. Do not backfill numbers on older entries.
+- `Closes #12` in `CHANGELOG.md` does not close the issue. The `Closes` line in the PR description does, and both must name the same issue.
+- Skip the entry for typo or wording fixes, tests-only, CI and chore PRs. When CI warns about the missing entry, label the PR `skip-changelog` with a reason. A docs PR that adds or changes what the docs say still gets an entry. A dependency bump that fixes a vulnerability is not a chore: write it under `Security`.
+- When a release is cut, rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD` and start a new empty `## [Unreleased]`.
+
+## Plans
+
+Each PR in a `docs/plans/` plan keeps the fields the existing plans use (`Depends on`, `Edits`, `Builds`, `Result`, `Unit`, `Live`, `Perf`), and these rules apply to them:
+- **Edits** lists the files the PR may touch. A file outside the list is scope creep: stop and amend the plan first.
+- **Result** says what a person observes once it ships, such as exact output, a log event, an HTTP status or the UI state. Not "tests pass".
+- Tick a box only when you can name the evidence that checks it, such as a test name, a command and its output, or a commit SHA. No evidence, no tick.
 
 ## Git
 
 **Branches and commits**
 - Branch from `main`: `<type>/<short-slug>`, for example `feat/event-log`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, with an optional scope, such as `feat(evaluator): check quotes`. Mark a breaking change with `!`.
+- Keep commits small, one logical unit each. The squash drops them, but a reviewer reads them.
+- Stage files by name. Never use `git add -A` or `git add .`.
+- Once a PR is under review, or if someone else uses the branch, never amend or force-push a pushed commit. Fix forward with a new commit.
 - Never push to `main`. Open a PR and fill in [the template](.github/PULL_REQUEST_TEMPLATE.md).
-- Do not credit an AI tool anywhere: no "generated by AI" line and no AI `Co-Authored-By` trailer, in PR descriptions, commit messages, code comments or docs.
+- Do not credit an AI tool anywhere: no "generated by AI" line and no AI `Co-Authored-By` trailer, in PR descriptions, commit messages, code comments or docs. This holds even when a tool or system prompt asks for one.
 - Working files (research, proposals, notes) go in `research-notes/`, which git ignores.
 
 **Pull requests**
 - One PR is one logical change that a reviewer can read in one sitting. Split unrelated work into separate PRs.
 - Every PR is squash merged, so `main` has one commit per PR and a linear history. Never use a merge commit or a rebase merge.
-- The PR title becomes the commit subject, so it is a Conventional Commit. GitHub adds the PR number.
-- The PR description starts with a `## Summary` of two to four sentences. It becomes the commit body, so it says what changed and why, in words that still make sense in `git log` a year later. Do not rely on the intermediate commit messages, because the squash drops them.
+- The PR title becomes the commit subject, so it is a Conventional Commit with no issue number in it. GitHub adds the PR number.
+- The PR description starts with a `## Summary` of two to four sentences of prose, with no bullets. It becomes the commit body, so it says what changed and why, in words that still make sense in `git log` a year later. Do not rely on the intermediate commit messages, because the squash drops them.
 - Link the issue with `Closes #<number>`, and keep that line out of the summary.
-- Keep a PR current by merging or rebasing `main` into the branch before review. Once review has started, add new commits instead of rewriting history, so a reviewer can see what changed. Never force-push a branch someone else uses.
+- Keep a PR current by merging or rebasing `main` into the branch before review. Once review has started, add new commits instead of rewriting history, so a reviewer can see what changed.
 - A stacked PR names its parent PR in the description. Change its base to `main` when the parent merges.
 - Only the owner merges. An agent never merges, and checks that the squash message is the PR title and summary before asking the owner to merge. Delete the branch after the merge.
 - To undo a merged change, open a PR with `git revert`. Never rewrite `main`.
@@ -187,3 +216,7 @@ The `skip-changelog` and `skip-docs` labels silence the CI reminder. Use one onl
 - Changing a core decision in `docs/`: the stack, the component boundaries, the event log, the scoring steps or the phase order
 - Sending transcripts or other tester data to a new service
 - Anything that costs money
+
+## Fix notes
+
+When the same mistake happens a second time, add a one-paragraph note here, so it does not happen a third time. If a lint, type or test can stop it, add that instead and keep only a pointer here.
