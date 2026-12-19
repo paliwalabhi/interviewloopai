@@ -1,0 +1,43 @@
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+
+const FAKE = "http://127.0.0.1:8765";
+
+/** True when the tests run against a real server, which has no test-only routes. */
+export const onRealServer = Boolean(process.env.E2E_API_URL);
+
+export async function fakeConfig(
+  request: APIRequestContext,
+  config: { deadline_mode?: string; grace_seconds?: number; reply_mode?: string },
+): Promise<void> {
+  const response = await request.post(`${FAKE}/__fake/config`, { data: config });
+  expect(response.ok()).toBe(true);
+}
+
+export async function moveClock(request: APIRequestContext, page: Page, ms: number): Promise<void> {
+  const id = new URL(page.url()).searchParams.get("session");
+  const response = await request.post(`${FAKE}/__fake/sessions/${id ?? ""}/clock`, {
+    data: { advance_ms: ms },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+export async function start(page: Page, title: string): Promise<void> {
+  await page.goto("/");
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: title })
+    .getByRole("button", { name: "Start" })
+    .click();
+  await expect(page).toHaveURL(/\?session=[A-Za-z0-9_-]+$/);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+}
+
+export function currentStage(page: Page) {
+  return page.locator('[aria-current="step"] .stage-name');
+}
+
+export async function say(page: Page, text: string): Promise<void> {
+  const box = page.getByLabel("Your message");
+  await box.fill(text);
+  await box.press("Enter");
+}

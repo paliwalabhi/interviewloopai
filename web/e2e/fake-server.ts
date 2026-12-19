@@ -1,0 +1,436 @@
+// A fake InterviewLoop server for the browser tests. It follows docs/api.md: the same routes,
+// bodies, error codes and reply stream, with a scripted interviewer and no model.
+//
+// It exists because no Python server can run until the server side ships `interviewloop serve`
+// (Q7b). After that the browser tests can point at the real server with E2E_API_URL.
+//
+// Test-only routes under /__fake let a test change the deadline mode or move a session's clock.
+
+import { randomBytes } from "node:crypto";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+
+type DeadlineMode = "auto" | "grace" | "warn";
+type ReplyMode = "checked" | "streamed";
+
+interface Stage {
+  id: string;
+  name: string;
+  minutes: number;
+}
+
+interface Problem {
+  id: string;
+  title: string;
+  interview_type: "coding" | "design";
+  statement: string;
+  stages: Stage[];
+}
+
+type EventBody = { kind: string; at_ms: number } & Record<string, unknown>;
+
+interface LoggedEvent {
+  seq: number;
+  event: EventBody;
+}
+
+interface Session {
+  id: string;
+  problem: Problem;
+  startedAt: number;
+  /** Added to the real clock, so a test can jump to a deadline. */
+  offsetMs: number;
+  events: LoggedEvent[];
+  stageIndex: number;
+  stageStartMs: number;
+  ended: boolean;
+  deadlineMode: DeadlineMode;
+  graceSeconds: number;
+  hints: number;
+  offerOpen: boolean;
+}
+
+const PROBLEMS: Problem[] = [
+  {
+    id: "token-budget",
+    title: "Fit messages into a token budget",
+    interview_type: "coding",
+    statement: "Write fit_messages(messages, budget, count_tokens).",
+    stages: [
+      { id: "clarify", name: "Clarify", minutes: 5 },
+      { id: "approach", name: "Approach", minutes: 7 },
+      { id: "code", name: "Code", minutes: 20 },
+      { id: "test", name: "Test and extend", minutes: 8 },
+      { id: "wrap_up", name: "Complexity and wrap-up", minutes: 5 },
+    ],
+  },
+  {
+    id: "shared-case",
+    title: "Support agents sharing one customer case",
+    interview_type: "design",
+    statement: "A company handles 2 million customer support cases a month. Design the system.",
+    stages: [
+      { id: "requirements", name: "Requirements", minutes: 7 },
+      { id: "estimation", name: "Estimation", minutes: 7 },
+      { id: "interfaces", name: "Interfaces and data model", minutes: 8 },
+      { id: "architecture", name: "Architecture", minutes: 12 },
+      { id: "deep_dive", name: "Deep dive", minutes: 8 },
+      { id: "evaluation", name: "Evaluation plan", minutes: 5 },
+      { id: "tradeoffs", name: "Trade-offs and failures", minutes: 8 },
+    ],
+  },
+];
+
+const HINTS = [
+  "Think about who may write to a case at the same time.",
+  "Consider a version number on the case.",
+  "Compare optimistic and pessimistic locking.",
+];
+const MINUTE = 60_000;
+
+const config = {
+  deadlineMode: "auto" as DeadlineMode,
+  graceSeconds: 60,
+  replyMode: "checked" as ReplyMode,
+};
+const sessions = new Map<string, Session>();
+
+class HttpError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+// -- the session, rebuilt the way docs/session.md describes it ----------------------------
+
+function elapsed(s: Session): number {
+  return Date.now() - s.startedAt + s.offsetMs;
+}
+
+function append(s: Session, body: Omit<EventBody, "at_ms">, atMs = elapsed(s)): LoggedEvent {
+  const e: LoggedEvent = { seq: s.events.length + 1, event: { ...body, at_ms: atMs } as EventBody };
+  s.events.push(e);
+  return e;
+}
+
+function stageEnds(s: Session): number {
+  const stage = s.problem.stages[s.stageIndex];
+  return s.stageStartMs + (stage ? stage.minutes : 0) * MINUTE;
+}
+
+/** Makes any stage change the clock has made due, as the real service does on each read. */
+function tick(s: Session): void {
+  for (;;) {
+    if (s.ended) return;
+    const ends = stageEnds(s);
+    const moveAt =
+      s.deadlineMode === "auto"
+        ? ends
+        : s.deadlineMode === "grace"
+          ? ends + s.graceSeconds * 1000
+          : Infinity;
+    if (elapsed(s) < moveAt) return;
+    if (s.stageIndex + 1 >= s.problem.stages.length) {
+      s.ended = true;
+      append(s, { kind: "session_ended", reason: "timer" }, moveAt);
+      return;
+    }
+    s.stageIndex += 1;
+    s.stageStartMs = moveAt;
+    append(
+      s,
+      { kind: "phase_entered", phase: s.problem.stages[s.stageIndex]?.id, reason: "timer" },
+      moveAt,
+    );
+  }
+}
+
+function stateOut(s: Session): Record<string, unknown> {
+  tick(s);
+  const now = elapsed(s);
+  const ends = s.ended ? null : stageEnds(s);
+  const later = s.problem.stages
+    .slice(s.stageIndex + 1)
+    .reduce((sum, st) => sum + st.minutes * MINUTE, 0);
+  return {
+    stage: s.ended ? null : (s.problem.stages[s.stageIndex]?.id ?? null),
+    stage_ends_ms: ends,
+    session_ends_ms: ends === null ? null : ends + later,
+    elapsed_ms: s.ended ? (s.events.at(-1)?.event.at_ms ?? now) : now,
+    overrun_warning: !s.ended && s.deadlineMode !== "auto" && ends !== null && now >= ends,
+    hints_given: s.hints,
+    hint_offer_open: s.offerOpen,
+    hidden_tests_released: false,
+    ended: s.ended,
+    deadline_mode: s.deadlineMode,
+    grace_seconds: s.graceSeconds,
+  };
+}
+
+function sessionOut(s: Session): Record<string, unknown> {
+  return { session_id: s.id, problem: s.problem, state: stateOut(s) };
+}
+
+function open(s: Session): void {
+  tick(s);
+  if (s.ended) throw new HttpError(409, "session_closed", "The interview is over.");
+}
+
+// -- requests -----------------------------------------------------------------------------
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const text = Buffer.concat(chunks).toString("utf8");
+  if (text === "") return {};
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new HttpError(422, "invalid_request", "body: not valid JSON");
+  }
+}
+
+function fields(body: unknown, allowed: readonly string[]): Record<string, unknown> {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new HttpError(422, "invalid_request", "body: expected an object");
+  }
+  const record = body as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!allowed.includes(key))
+      throw new HttpError(422, "invalid_request", `body.${key}: extra field`);
+  }
+  return record;
+}
+
+function stringField(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  if (typeof value !== "string")
+    throw new HttpError(422, "invalid_request", `body.${key}: expected a string`);
+  return value;
+}
+
+function send(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+function sessionFor(id: string | undefined): Session {
+  const s = id === undefined ? undefined : sessions.get(id);
+  if (!s) throw new HttpError(404, "unknown_session", "No interview has this id.");
+  return s;
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+async function turn(s: Session, body: unknown, res: ServerResponse): Promise<void> {
+  const text = stringField(fields(body, ["text"]), "text").trim();
+  open(s);
+  if (text.length === 0 || text.length > 20_000) {
+    throw new HttpError(422, "refused", "A turn must hold 1 to 20,000 characters.");
+  }
+  const accepted = append(s, { kind: "turn", speaker: "candidate", text });
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+  const frame = (f: { type: string } & Record<string, unknown>): void => {
+    res.write(`event: ${f.type}\ndata: ${JSON.stringify(f)}\n\n`);
+  };
+  frame({ type: "accepted", event: accepted });
+
+  if (s.offerOpen) {
+    s.offerOpen = false;
+    if (/^\s*yes\b/i.test(text) && s.hints < HINTS.length) {
+      s.hints += 1;
+      frame({
+        type: "hint",
+        event: append(s, { kind: "hint", level: s.hints, text: HINTS[s.hints - 1] }),
+      });
+    }
+  } else if (/\bhint\b/i.test(text) && s.hints < HINTS.length) {
+    s.offerOpen = true;
+    frame({
+      type: "hint_offered",
+      event: append(s, { kind: "probe", topic: "hint_offer", text: "Would you like a hint?" }),
+    });
+  } else {
+    const reply = "Go on.";
+    if (config.replyMode === "streamed") {
+      for (const word of reply.split(" ")) {
+        frame({ type: "delta", text: `${word} ` });
+        await sleep(50);
+      }
+    }
+    frame({
+      type: "interviewer",
+      event: append(s, { kind: "turn", speaker: "interviewer", text: reply }),
+    });
+  }
+  frame({ type: "done", state: stateOut(s) });
+  res.end();
+}
+
+async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const url = new URL(req.url ?? "/", "http://127.0.0.1");
+  const method = req.method ?? "GET";
+  const parts = url.pathname.split("/").filter(Boolean);
+
+  if (parts[0] === "__fake") {
+    if (method === "POST" && parts[1] === "config") {
+      const body = fields(await readBody(req), ["deadline_mode", "grace_seconds", "reply_mode"]);
+      if (body.deadline_mode !== undefined)
+        config.deadlineMode = body.deadline_mode as DeadlineMode;
+      if (typeof body.grace_seconds === "number") config.graceSeconds = body.grace_seconds;
+      if (body.reply_mode !== undefined) config.replyMode = body.reply_mode as ReplyMode;
+      send(res, 200, config);
+      return;
+    }
+    if (method === "POST" && parts[1] === "sessions" && parts[3] === "clock") {
+      const s = sessionFor(parts[2]);
+      const body = fields(await readBody(req), ["advance_ms"]);
+      s.offsetMs += typeof body.advance_ms === "number" ? body.advance_ms : 0;
+      send(res, 200, stateOut(s));
+      return;
+    }
+    throw new HttpError(404, "not_found", "No such route.");
+  }
+
+  if (parts[0] !== "api") throw new HttpError(404, "not_found", "No such route.");
+  const path = parts.slice(1);
+  const allow = (expected: string): void => {
+    if (method !== expected)
+      throw new HttpError(405, "method_not_allowed", "The route does not take that method.");
+  };
+
+  if (path.length === 1 && path[0] === "health") {
+    allow("GET");
+    send(res, 200, { status: "ok" });
+    return;
+  }
+  if (path.length === 1 && path[0] === "problems") {
+    allow("GET");
+    send(res, 200, { problems: PROBLEMS });
+    return;
+  }
+  if (path[0] !== "sessions") throw new HttpError(404, "not_found", "No such route.");
+
+  if (path.length === 1) {
+    allow("POST");
+    const problemId = stringField(fields(await readBody(req), ["problem_id"]), "problem_id");
+    const problem = PROBLEMS.find((p) => p.id === problemId);
+    if (!problem) throw new HttpError(404, "unknown_problem", "No problem has this id.");
+    const s: Session = {
+      id: randomBytes(16).toString("hex"),
+      problem,
+      startedAt: Date.now(),
+      offsetMs: 0,
+      events: [],
+      stageIndex: 0,
+      stageStartMs: 0,
+      ended: false,
+      deadlineMode: config.deadlineMode,
+      graceSeconds: config.graceSeconds,
+      hints: 0,
+      offerOpen: false,
+    };
+    append(s, { kind: "phase_entered", phase: problem.stages[0]?.id, reason: "start" }, 0);
+    sessions.set(s.id, s);
+    send(res, 201, sessionOut(s));
+    return;
+  }
+
+  const s = sessionFor(path[1]);
+  const action = path[2];
+  if (path.length === 2) {
+    allow("GET");
+    send(res, 200, sessionOut(s));
+    return;
+  }
+  if (path.length !== 3) throw new HttpError(404, "not_found", "No such route.");
+
+  switch (action) {
+    case "state":
+      allow("GET");
+      send(res, 200, stateOut(s));
+      return;
+    case "events": {
+      allow("GET");
+      tick(s);
+      const after = Number(url.searchParams.get("after") ?? "0");
+      send(res, 200, { events: s.events.filter((e) => e.seq > after) });
+      return;
+    }
+    case "turn":
+      allow("POST");
+      await turn(s, await readBody(req), res);
+      return;
+    case "code": {
+      allow("POST");
+      const body = fields(await readBody(req), ["code", "language"]);
+      const code = stringField(body, "code");
+      open(s);
+      if (code.length > 100_000)
+        throw new HttpError(422, "refused", "Code over 100,000 characters.");
+      const language = typeof body.language === "string" ? body.language : "python";
+      send(res, 201, append(s, { kind: "code_snapshot", language, code }));
+      return;
+    }
+    case "advance": {
+      allow("POST");
+      const from = stringField(fields(await readBody(req), ["from_stage"]), "from_stage");
+      open(s);
+      const current = s.problem.stages[s.stageIndex];
+      if (current?.id === from) {
+        if (s.stageIndex + 1 >= s.problem.stages.length) {
+          throw new HttpError(
+            422,
+            "refused",
+            "The last stage cannot be advanced. End the interview.",
+          );
+        }
+        s.stageIndex += 1;
+        s.stageStartMs = elapsed(s);
+        append(s, {
+          kind: "phase_entered",
+          phase: s.problem.stages[s.stageIndex]?.id,
+          reason: "candidate",
+        });
+      }
+      send(res, 200, stateOut(s));
+      return;
+    }
+    case "end":
+      allow("POST");
+      tick(s);
+      if (!s.ended) {
+        s.ended = true;
+        append(s, { kind: "session_ended", reason: "candidate" });
+      }
+      send(res, 200, stateOut(s));
+      return;
+    case "hidden-tests":
+      allow("GET");
+      throw new HttpError(403, "hidden_tests_locked", "Hidden tests are not available yet.");
+    default:
+      throw new HttpError(404, "not_found", "No such route.");
+  }
+}
+
+const port = Number(process.env.FAKE_API_PORT ?? "8765");
+
+createServer((req, res) => {
+  route(req, res).catch((err: unknown) => {
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
+    if (err instanceof HttpError) {
+      send(res, err.status, { error: { code: err.code, message: err.message } });
+      return;
+    }
+    send(res, 500, { error: { code: "internal", message: "Something went wrong." } });
+  });
+}).listen(port, "127.0.0.1", () => {
+  console.log(`fake InterviewLoop server on http://127.0.0.1:${port}`);
+});

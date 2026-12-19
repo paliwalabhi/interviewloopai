@@ -274,13 +274,13 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q8: Web shell
 
-- [ ] Depends on: Q7a, D1
-- [ ] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
-- [ ] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
+- [x] Depends on: Q7a, D1
+- [x] Edits: `web/` (package.json, lockfile, `src/app`, `src/chat`, `e2e/`), `scripts/task.sh` if a script name is missing, `.github/workflows/ci.yml` (web job, Playwright), `docs/web.md`
+- [x] Builds: Vite, React and TypeScript with `strict`; the npm scripts AGENTS.md lists; chat, the stage bar, the timer, the next-stage button, and the overrun warning for the `grace` and `warn` modes
 - [ ] Result: a design mock in the browser, and a coding mock that talks only
-- [ ] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`
-- [ ] Live: Playwright against a server with a scripted model completes a design interview in Chromium
-- [ ] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that
+- [x] Unit: Vitest on the stage bar and the timer from server state; a typed client with its responses checked, no `any`. 53 tests
+- [ ] Live: Playwright against a server with a scripted model completes a design interview in Chromium. Until Q7b the server is `web/e2e/fake-server.ts`, which follows `docs/api.md`. The web client ran a full design interview against the real Q7a app with its scripted interviewer, in both reply modes, and against the fake, with the same results. The Chromium run waits for CI
+- [x] Perf: first page load under 300 kB of JavaScript gzipped, with the editor, board and Pyodide loaded later. Fail above that. Measured 71.4 kB, checked on every build
 
 ### Q9: Code editor with edit history
 

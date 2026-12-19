@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+
+import { ApiClient, ApiError, type Fetch } from "./client";
+import type { Frame } from "./schemas";
+import {
+  designProblem,
+  jsonResponse,
+  makeState,
+  sse,
+  streamResponse,
+  turn,
+} from "../test/fixtures";
+
+interface Call {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
+function fakeFetch(answer: (call: Call) => Response): { fetch: Fetch; calls: Call[] } {
+  const calls: Call[] = [];
+  const fetch: Fetch = (url, init) => {
+    const call = {
+      url,
+      method: init?.method ?? "GET",
+      body: typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : undefined,
+    };
+    calls.push(call);
+    return Promise.resolve(answer(call));
+  };
+  return { fetch, calls };
+}
+
+describe("ApiClient", () => {
+  it("starts a session and returns the checked session", async () => {
+    const session = { session_id: "s1", problem: designProblem, state: makeState() };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
+    const result = await new ApiClient(fetch).createSession("shared-case");
+    expect(result).toEqual(session);
+    expect(calls).toEqual([
+      { url: "/api/sessions", method: "POST", body: { problem_id: "shared-case" } },
+    ]);
+  });
+
+  it("sends the stage it believes it is in when advancing", async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, makeState({ stage: "estimation" })));
+    const state = await new ApiClient(fetch).advance("s1", "requirements");
+    expect(state.stage).toBe("estimation");
+    expect(calls[0]).toEqual({
+      url: "/api/sessions/s1/advance",
+      method: "POST",
+      body: { from_stage: "requirements" },
+    });
+  });
+
+  it("asks for events after a seq", async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      jsonResponse(200, { events: [turn(4, "candidate", "hi")] }),
+    );
+    const events = await new ApiClient(fetch).getEvents("s1", 3);
+    expect(events).toHaveLength(1);
+    expect(calls[0]?.url).toBe("/api/sessions/s1/events?after=3");
+  });
+
+  it("turns an error body into an ApiError with its code", async () => {
+    const { fetch } = fakeFetch(() =>
+      jsonResponse(409, { error: { code: "session_closed", message: "The interview is over." } }),
+    );
+    await expect(new ApiClient(fetch).end("s1")).rejects.toMatchObject({
+      status: 409,
+      code: "session_closed",
+      message: "The interview is over.",
+    });
+  });
+
+  it("refuses a success body that does not follow the contract", async () => {
+    const { fetch } = fakeFetch(() => jsonResponse(200, { ...makeState(), ended: "no" }));
+    await expect(new ApiClient(fetch).getState("s1")).rejects.toMatchObject({
+      code: "bad_response",
+    });
+  });
+
+  it("reports a network failure with its own code", async () => {
+    const fetch: Fetch = () => Promise.reject(new TypeError("offline"));
+    await expect(new ApiClient(fetch).health()).rejects.toMatchObject({ code: "network" });
+  });
+
+  it("hands each reply frame over in order and resolves with the done state", async () => {
+    const accepted = { type: "accepted", event: turn(7, "candidate", "Hello") };
+    const frames = [
+      accepted,
+      { type: "delta", text: "Go " },
+      { type: "delta", text: "on." },
+      { type: "interviewer", event: turn(8, "interviewer", "Go on.") },
+      { type: "done", state: makeState({ elapsed_ms: 61_000 }) },
+    ];
+    const text = frames.map(sse).join("");
+    // Split the body in awkward places, as a network would.
+    const { fetch, calls } = fakeFetch(() =>
+      streamResponse([text.slice(0, 13), text.slice(13, 90), text.slice(90)]),
+    );
+    const seen: Frame["type"][] = [];
+    const state = await new ApiClient(fetch).sendTurn("s1", "Hello", (f) => seen.push(f.type));
+    expect(seen).toEqual(["accepted", "delta", "delta", "interviewer", "done"]);
+    expect(state.elapsed_ms).toBe(61_000);
+    expect(calls[0]).toEqual({
+      url: "/api/sessions/s1/turn",
+      method: "POST",
+      body: { text: "Hello" },
+    });
+  });
+
+  it("rejects a refused turn before any frame", async () => {
+    const { fetch } = fakeFetch(() =>
+      jsonResponse(422, { error: { code: "refused", message: "The turn is empty." } }),
+    );
+    const seen: Frame[] = [];
+    await expect(
+      new ApiClient(fetch).sendTurn("s1", " ", (f) => seen.push(f)),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(seen).toEqual([]);
+  });
+
+  it("rejects a stream that ends without done", async () => {
+    const { fetch } = fakeFetch(() =>
+      streamResponse([
+        sse({ type: "accepted", event: turn(1, "candidate", "x") } as { type: string }),
+      ]),
+    );
+    await expect(new ApiClient(fetch).sendTurn("s1", "x", () => undefined)).rejects.toMatchObject({
+      code: "stream_ended",
+    });
+  });
+
+  it("rejects a frame out of contract", async () => {
+    const { fetch } = fakeFetch(() =>
+      streamResponse(['event: delta\ndata: {"type": "delta"}\n\n']),
+    );
+    await expect(new ApiClient(fetch).sendTurn("s1", "x", () => undefined)).rejects.toMatchObject({
+      code: "bad_response",
+    });
+  });
+});
