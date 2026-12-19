@@ -107,3 +107,31 @@ The report, `report.md` and `report.json` in `check-runs/simulate/<run-id>/`, ha
 ## Tests
 
 The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each deadline mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that stages end at their deadlines on the fake clock and `warn` never moves on; that a failing interviewer is counted and the run still ends; and that a run id resumes without repeating a run.
+
+## The scripted server
+
+`tools/e2e_server.py` runs the real server for the browser tests. The session service, event store,
+interviewer, leak guard, stated-number check and scoring job are the real ones. Only the model is
+scripted, so the command needs no key, makes no network call and costs nothing.
+
+```bash
+uv run python tools/e2e_server.py --port 8770
+```
+
+It prints one line with the address, serves `web/dist` at `/` and uses a new temporary database. It
+refuses any host but `127.0.0.1`. The browser tests point at it with `E2E_API_URL`.
+
+| Flag | Does |
+|---|---|
+| `--port` | The port. Default 8770. |
+| `--deadline-mode`, `--reply-mode` | The settings the real server takes. |
+| `--scoring ok\|fail\|off` | `ok` stores an evaluation. `fail` stores a failed one. `off` answers 503 on the scoring routes. |
+| `--test-routes` | Uses a fake clock and adds `POST /__test/advance` with `{"minutes": N}`. |
+| `--db`, `--web-dir` | Use a given database file or build folder. |
+
+The scripted scorer marks every second signal present with a quote copied from a candidate turn, and
+marks the rest absent with a reason. A scorecard from it checks the plumbing. It says nothing about
+how well a model scores.
+
+Tests are in `tests/tools/test_e2e_server.py`. They play a whole coding and a whole design interview
+through the routes and check that every quote is in the event it names.
