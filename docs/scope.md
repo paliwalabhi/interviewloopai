@@ -31,7 +31,7 @@ The examples show the intent. They are not the problem set.
 | Code execution | In the browser (Pyodide). A locked server container arrives in Phase 8 |
 | Problems | Original, drafted with AI agents and reviewed by the owner before use |
 | Rubric review | The owner |
-| Spending | Free tiers first. Paid Haiku 5.5 is used only once Gemini is out of quota, and is capped at 5 US dollars a month, enforced by the server |
+| Spending | Free tiers first. Paid Haiku 5.5 is used only once Gemini is out of quota, and is capped at 30 US dollars a month, enforced by the server |
 | Licence | MIT |
 | Testers | Friends and family only |
 

@@ -2,7 +2,7 @@
 
 A rubric turns a transcript into levels without a model setting a level. The model answers yes, no or not applicable for each signal and quotes its evidence. Code checks the quotes and computes the levels ([scoring.md](scoring.md)). A rubric is good when two readers of the same transcript give the same answers. This guide says how to write one, and how to test that it is.
 
-Read [content-format.md](content-format.md) for the file format. Read [planted-sessions.md](planted-sessions.md) and [checking.md](checking.md) for the tests.
+Read [content-format.md](content-format.md) for the file format and [test-case-guide.md](test-case-guide.md) for the problem tests. Read [planted-sessions.md](planted-sessions.md) and [checking.md](checking.md) for the tests.
 
 ## Before you write
 
