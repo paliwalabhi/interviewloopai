@@ -1,13 +1,17 @@
 """The FastAPI app. ``create_app`` takes its parts, so tests pass a scripted interviewer."""
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from interviewloop.api.errors import install_error_handlers
 from interviewloop.api.parts import AppParts
 from interviewloop.api.routes import router
 
 
-def create_app(parts: AppParts) -> FastAPI:
+def create_app(parts: AppParts, web_dir: Path | None = None) -> FastAPI:
+    """`web_dir` is the built web app. When it exists it is served at `/`, after the API."""
     app = FastAPI(
         title="InterviewLoop AI",
         docs_url=None,
@@ -17,4 +21,6 @@ def create_app(parts: AppParts) -> FastAPI:
     app.state.parts = parts
     app.include_router(router)
     install_error_handlers(app)
+    if web_dir is not None and web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
     return app

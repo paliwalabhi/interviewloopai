@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from interviewloop.content_format import CandidateFiles, Problem
+from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.types import Interviewer
 from interviewloop.session import SessionService
 from interviewloop.settings import ReplyMode
@@ -17,3 +18,5 @@ class AppParts:
     reply_mode: ReplyMode = "checked"
     # Starter code and visible tests by problem id. No entry means the problem has neither.
     files: Mapping[str, CandidateFiles] = field(default_factory=dict)
+    # Finds the numbers a design candidate states. None turns it off, as in tests with no model.
+    numbers: StatedNumberExtractor | None = None
