@@ -53,3 +53,5 @@ Passing here means the sessions can be told apart and the labels agree with the 
 ## Label revisions
 
 On 2026-12-19 four models (two evaluator models and two outside models) rated the four weak and mid sessions blind, and the owner chose to treat the majority of those answers and the hand label together as correct. Three labels changed to `present`: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step`. The two `cx_states_*` labels in `coding-weak` stay `not_assessed`, because the session never reached the wrap-up stage and the evaluator rule says that case is `not_assessed`. The four models gave `absent` there because the rubric does not say which stage a signal belongs to.
+
+Two signals were taken off the deletable list after the first Haiku run: `coding-mid` `cm_uses_hint_well` and `design-mid` `rq_states_assumptions`. When their turn was removed, the model cited a different passage that also counted (a later turn about the hint, and a stated peak ratio). The turn's opening words were not repeated, so the test did not catch it, but the evidence was not as separable as it looked.

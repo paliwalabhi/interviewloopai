@@ -234,7 +234,7 @@ def test_deletable_signals_are_present_in_one_candidate_turn_that_nothing_else_r
     appear anywhere else."""
     deletable: dict[str, list[str]] = json.loads((FIXTURES / "deletable.json").read_text("utf-8"))
     assert set(deletable) == set(ALL)
-    assert sum(len(v) for v in deletable.values()) >= 14
+    assert sum(len(v) for v in deletable.values()) >= 12
     for name, signal_ids in deletable.items():
         session = sessions[name]
         for signal_id in signal_ids:
