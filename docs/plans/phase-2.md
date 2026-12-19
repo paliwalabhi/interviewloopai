@@ -6,6 +6,8 @@ Phase 2 ends with a candidate who sits a full text interview in the browser, cod
 
 **Done when** a full interview of each type runs end to end, and the solution-leak and prompt-injection tests pass (issues #18 to #22).
 
+What remains after the features merged is in [phase-2-closure.md](phase-2-closure.md).
+
 Phase 2 does not start until the owner says so ([roadmap.md](../roadmap.md)). Phase 1 passed its gate on Claude Haiku 5.5. The free Gemini model has not passed the evaluator checks yet, so every evaluation in this phase uses the default chain with Haiku as the paid fallback.
 
 ## When can the owner try a mock
@@ -392,7 +394,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 ### Q15a: Gate tests
 
 - [ ] Depends on: Q6, Q11, Q12b, Q14
-- [ ] Edits: `web/e2e/`
+- [ ] Edits: `web/e2e/`, `.github/workflows/ci.yml`, `tools/` (the scripted server, built in R1 of [phase-2-closure.md](phase-2-closure.md))
 - [ ] Builds: one Playwright test for each interview type that runs a whole interview in Chromium against a server with a scripted model, ends it, reads the scorecard and opens a quote in the replay
 - [ ] Result: both interviews run end to end in the browser with no real model
 - [ ] Unit: none new
@@ -402,7 +404,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 ### Q15b: Gate report and close of Phase 2
 
 - [ ] Depends on: Q15a
-- [ ] Edits: `docs/plans/phase-2.md`, `docs/roadmap.md`, `README.md`, `CHANGELOG.md`
+- [ ] Edits: `docs/plans/phase-2.md`, `docs/roadmap.md`, `README.md`, `AGENTS.md` (its Status line), `CHANGELOG.md`
 - [ ] Builds: the gate report (numbers only), updated status text, and the closing of issues #15 to #22
 - [ ] Result: both interviews run end to end, and the leak and injection checks have passed on the real model (issue #22)
 - [ ] Unit: none
