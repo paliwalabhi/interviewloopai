@@ -1,6 +1,6 @@
 # Command line
 
-`interviewloop` has `import`, `evaluate`, `check` and `mock`. The first two work on a session stored in the event log.
+`interviewloop` has `import`, `evaluate`, `check`, `mock` and `serve`. The first two work on a session stored in the event log.
 
 ```text
 interviewloop import <session.json> [--db PATH]
@@ -9,6 +9,10 @@ interviewloop evaluate <session-id> --model <provider:model> [--db PATH] [--prob
 
 ```text
 interviewloop mock <problem-id> --model <provider:model> [--db PATH] [--problems-dir PATH] [--no-score]
+```
+
+```text
+interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] [--db PATH] [--problems-dir PATH] [--web-dir PATH]
 ```
 
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
@@ -29,6 +33,16 @@ It prints the problem and the stages, then a prompt such as `[requirements, 9:41
 The stage clock runs as in the browser (`INTERVIEWLOOP_DEADLINE_MODE`). While you are quiet, a stage that runs out moves on, and after the offer time the interviewer offers a hint, which is given only if you say yes. Asking for a hint in a turn works as in the browser. In `INTERVIEWLOOP_REPLY_MODE=streamed` the reply prints as it arrives. A withheld reply shows the fixed line and the reason, and the text already printed cannot be taken back.
 
 When the interview ends, or the input ends, the session is saved and scored with the same model, as in `evaluate`. `--no-score` saves it and prints the `evaluate` command to run later. A failed evaluation prints that no score was produced and the command exits 1.
+
+## serve
+
+Runs the HTTP API ([api.md](api.md)) with the real interviewer, and serves the built web app at `/` when `--web-dir` (default `web/dist`) exists. Build it first with `scripts/task.sh build`. Without it only the API answers, and the command says so.
+
+- **Model.** `--model` defaults to `INTERVIEWLOOP_INTERVIEWER_MODEL`. The chain falls back to the configured fallback model when the first is out of quota, as `evaluate` does. A paid fallback is held to the monthly spend cap.
+- **Address.** The server has no sign-in, so it listens on `127.0.0.1` only. Any other `--host` is refused with exit 1 and nothing starts.
+- **Problems.** It loads every folder in `--problems-dir` at start and stops with the folder's name if one is broken (a missing or oversize starter file, a design problem with starter code, a bad problem file).
+- **Stated numbers.** In a design interview each candidate turn is checked for stated numbers while the reply is written. A failure there is logged and never reaches the candidate.
+- **Hint offers.** The web app calls `POST /api/sessions/{id}/nudge` while the candidate is quiet, which is how the offer in `INTERVIEWLOOP_HINT_OFFER_MINUTES_*` reaches the page.
 
 ## import
 

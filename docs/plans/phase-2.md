@@ -50,7 +50,7 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q6 | Simulated runs, leak and injection tests | #18, #21 | Q3, Q4 | `simulate/`, `fixtures/scripts/` | Yes |
 | Q7a | HTTP API contract, with a scripted interviewer | #18 | Q2, D4, D7 | `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml`, `uv.lock` | Yes |
 | Q7c | Starter code and visible tests in the API | #16, #17 | Q7a | `api/`, `content_format/load.py`, `docs/api.md` | No |
-| Q7b | Real interviewer in the API, and `interviewloop serve` | #18 | Q7a, Q3, Q4, D1, D11 | `api/`, `cli.py`, `pyproject.toml`, `uv.lock` | No |
+| Q7b | Real interviewer in the API, and `interviewloop serve` | #18 | Q7a, Q3, Q4, D1, D11 | `api/`, `cli.py`, `main.py`, `server.py`, `pyproject.toml`, `uv.lock` | No |
 | Q8 | Web shell: chat, stage bar, timer, warnings | #18 | Q7a, D1 | `web/`, CI web job | Yes |
 | Q9 | Code editor with edit history | #16 | Q8, Q7c | `web/src/editor/` | Yes |
 | Q10 | Run the visible tests in Pyodide | #17 | Q9, Q7c, D6 | `web/src/runner/` | Yes |
@@ -276,11 +276,11 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q7b: Real interviewer in the API, and `interviewloop serve`
 
-- [ ] Depends on: Q7a, Q3, Q4, D1, D11
-- [ ] Edits: `api/`, `cli.py`, `docs/api.md`, `pyproject.toml` (uvicorn), `uv.lock`, `tests/api/`
-- [ ] Builds: the interviewer from Q3 and the stated numbers from Q4 behind the Q7a routes, and `interviewloop serve` on `127.0.0.1`, serving `web/dist` when it exists. No change to a route or model, because the contract is fixed in Q7a. A needed change is made in `docs/api.md` first
-- [ ] Result: a client can run a whole interview over HTTP with the real model
-- [ ] Unit: a scripted model drives each route through the real interviewer; a withheld reply reaches the client as the fixed line; the server refuses to bind outside `127.0.0.1`
+- [x] Depends on: Q7a, Q3, Q4, D1, D11
+- [x] Edits: `api/`, `cli.py`, `main.py`, `server.py` (new), `docs/api.md`, `docs/cli.md`, `README.md`, `pyproject.toml` (uvicorn), `uv.lock`, `tests/api/`
+- [x] Builds: the interviewer from Q3 and the stated numbers from Q4 behind the Q7a routes, and `interviewloop serve` on `127.0.0.1`, serving `web/dist` when it exists. One additive route, `POST /api/sessions/{id}/nudge`, so the offer after quiet time can be written (`docs/api.md` first). No other route or model changes
+- [x] Result: a client can run a whole interview over HTTP with the real model
+- [x] Unit: a scripted model drives each route through the real interviewer; a withheld reply reaches the client as the fixed line; the server refuses to bind outside `127.0.0.1` (`tests/api/test_serve.py`)
 - [ ] Live: a script runs a full design interview through the real server with the default model
 - [ ] Perf: the reply to a turn begins within 8 seconds on the default model, median of 10. Fail above that
 

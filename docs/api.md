@@ -26,6 +26,7 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions/{session_id}/integrity` | `IntegrityIn` | 201 `Event` | Paste and focus loss. Recorded and shown, never scored |
 | `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage cannot be advanced; end the interview |
 | `POST` | `/api/sessions/{session_id}/end` | | 200 `StateOut` | A repeat does nothing |
+| `POST` | `/api/sessions/{session_id}/nudge` | | 200 `NudgeOut` | Call it while the candidate is quiet, for example every 10 seconds while the page is open. After the offer time (a setting for each interview type) the interviewer offers a hint and `offer` holds the event. It writes at most one offer, so a repeat does nothing. After the end it returns `offer` null and does not fail |
 | `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests, from the start of the session, in every stage and after the end. Writes nothing to the log. 404 `no_tests` for a design problem |
 | `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended after entering it. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests |
 
@@ -192,6 +193,15 @@ Example from `GET /api/sessions/{id}/visible-tests`:
 ```json
 {"suite": "visible", "language": "python", "source": "from collections.abc import Callable\n..."}
 ```
+
+#### `NudgeOut`
+
+| Field | Type |
+|---|---|
+| `offer` | `Event`, the `probe` event of the hint offer ("Would you like a hint?") written by this call, or `null` |
+| `state` | `StateOut`. `hint_offer_open` is true while the offer waits for the candidate's answer |
+
+The offer is the same one the reply stream announces in a `hint_offered` frame. The candidate's next turn answers it, and a yes gives the hint in that turn's reply stream.
 
 #### `StateOut`
 

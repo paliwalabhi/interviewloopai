@@ -4,11 +4,13 @@ import argparse
 import asyncio
 import logging
 import sys
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+import uvicorn
+from fastapi import FastAPI
 from pydantic import ValidationError
 
 from interviewloop.checks.context import load_context
@@ -35,10 +37,12 @@ from interviewloop.events import (
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
+from interviewloop.main import create_app
 from interviewloop.mock import MockInterview, NextLine, StdinLines
 from interviewloop.models.base import Provider, parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
+from interviewloop.server import ServerSetupError, build_parts, check_host
 from interviewloop.session import (
     Clock,
     DeadlinePolicy,
@@ -67,6 +71,7 @@ class Connection:
 
 
 Connect = Callable[[str], AbstractAsyncContextManager[Connection]]
+RunServer = Callable[[FastAPI, str, int], Awaitable[None]]
 
 
 @asynccontextmanager
@@ -102,6 +107,13 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument("--db", type=Path, default=None, help="database file")
     ev.add_argument("--problem-dir", type=Path, default=None, help="default content/problems/<id>")
     ev.add_argument("--out", type=Path, default=None, help="also write the report as JSON")
+    sv = commands.add_parser("serve", help="run the server for the web app on this machine")
+    sv.add_argument("--host", default="127.0.0.1", help="only 127.0.0.1 is allowed")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--model", default=None, help="provider:model for the interviewer")
+    sv.add_argument("--db", type=Path, default=None, help="database file")
+    sv.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
+    sv.add_argument("--web-dir", type=Path, default=Path("web/dist"), help="the built web app")
     mk = commands.add_parser("mock", help="sit a mock interview in the terminal")
     mk.add_argument("problem_id")
     mk.add_argument("--model", required=True, help="provider:model, used for the interviewer")
@@ -149,6 +161,44 @@ def _import(args: argparse.Namespace) -> int:
         _complain(str(exc))
         return 1
     _say(session_id)
+    return 0
+
+
+async def _run_uvicorn(app: FastAPI, host: str, port: int) -> None:
+    config = uvicorn.Config(app, host=host, port=port, log_level="info", access_log=False)
+    await uvicorn.Server(config).serve()
+
+
+async def _serve(
+    args: argparse.Namespace, connect: Connect, run_server: RunServer, clock: Clock
+) -> int:
+    try:
+        host = check_host(args.host)
+        spec = args.model or Settings().interviewer_model
+        parse_spec(spec)
+    except (ServerSetupError, ValueError) as exc:
+        _complain(str(exc))
+        return 1
+    async with connect(spec) as connection:
+        try:
+            parts = build_parts(
+                connection.provider,
+                problems_dir=args.problems_dir,
+                store=EventStore(_db_path(args.db)),
+                clock=clock,
+                settings=InterviewSettings(),
+            )
+        except ServerSetupError as exc:
+            _complain(str(exc))
+            return 1
+        app = create_app(parts, args.web_dir)
+        built = (
+            "serving the web app"
+            if args.web_dir.is_dir()
+            else (f"no web app at {args.web_dir}, so only the API (run scripts/task.sh build)")
+        )
+        _say(f"InterviewLoop at http://{host}:{args.port} ({built}). Interviewer model: {spec}.")
+        await run_server(app, host, args.port)
     return 0
 
 
@@ -308,11 +358,14 @@ def main(
     connect_exact: Connect = connect_exact_with_settings,
     next_line: NextLine | None = None,
     clock: Clock | None = None,
+    run_server: RunServer = _run_uvicorn,
 ) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "import":
             return _import(args)
+        if args.command == "serve":
+            return asyncio.run(_serve(args, connect, run_server, clock or SystemClock()))
         if args.command == "mock":
             return asyncio.run(_mock(args, connect_exact, next_line, clock or SystemClock()))
         if args.command == "check":

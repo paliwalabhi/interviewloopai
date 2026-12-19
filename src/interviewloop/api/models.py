@@ -124,6 +124,13 @@ class StateOut(_Model):
         )
 
 
+class NudgeOut(_Model):
+    """The answer to a nudge. `offer` is the hint offer that was just written, or null."""
+
+    offer: Event | None
+    state: StateOut
+
+
 class ProblemList(_Model):
     problems: list[ProblemOut]
 
