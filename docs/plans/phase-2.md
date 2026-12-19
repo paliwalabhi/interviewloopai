@@ -300,13 +300,13 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer after quiet time can be written.
 
-- [ ] Depends on: Q8, Q7b
-- [ ] Edits: `web/src/app/` (`nudge.ts`, `useSession.ts`), `web/src/api/` (the nudge call and its decoder), `web/e2e/` (the fake server's nudge route and `hint-offer.spec.ts`), `docs/web.md`, `CHANGELOG.md` and this plan
-- [ ] Builds: the page nudges every 10 seconds while the interview is open, no offer waits and no turn is sending, and shows an offer the nudge writes in the chat
-- [ ] Result: a candidate who is quiet past the offer time sees "Would you like a hint?" without typing, and a yes gives the hint
-- [ ] Unit: when the page nudges; the nudge answer is checked, with and without an offer
-- [ ] Live: in Chromium against the fake server, quiet time past the offer time shows one offer however many nudges follow, and a candidate who keeps talking gets none
-- [ ] Perf: none beyond Q8's first-load budget
+- [x] Depends on: Q8, Q7b
+- [x] Edits: `web/src/app/` (`nudge.ts`, `useSession.ts`), `web/src/api/` (the nudge call and its decoder), `web/e2e/` (the fake server's nudge route and `hint-offer.spec.ts`), `docs/web.md`, `CHANGELOG.md` and this plan
+- [x] Builds: the page nudges every 10 seconds while the interview is open, no offer waits and no turn is sending, and shows an offer the nudge writes in the chat
+- [x] Result: a candidate who is quiet past the offer time sees "Would you like a hint?" without typing, and a yes gives the hint. In CI (#116, Chromium) the offer appeared after the fake clock moved 6 minutes and "Yes please" gave Hint 1 (`web/e2e/hint-offer.spec.ts`)
+- [x] Unit: when the page nudges; the nudge answer is checked, with and without an offer. `web/src/app/nudge.test.ts` (3 tests) and two tests in `web/src/api/client.test.ts`
+- [x] Live: in Chromium against the fake server, quiet time past the offer time shows one offer however many nudges follow, and a candidate who keeps talking gets none. Both passed in CI (#116). The real interviewer's nudge answer, from a scripted model with its clock moved 7 minutes, decodes in the web client
+- [x] Perf: none beyond Q8's first-load budget. First load 76.5 kB gzipped against 300 kB
 
 ### Q9: Code editor with edit history
 
