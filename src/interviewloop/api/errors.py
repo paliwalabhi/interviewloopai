@@ -24,6 +24,9 @@ ERROR_CODES = (
     "session_closed",
     "hidden_tests_locked",
     "no_tests",
+    "evaluation_not_ready",
+    "evaluation_running",
+    "scoring_unavailable",
     "refused",
     "invalid_request",
     "not_found",
@@ -40,6 +43,18 @@ class NoTestsError(Exception):
     """The problem has no visible tests, as a design problem has none."""
 
 
+class EvaluationNotReadyError(Exception):
+    """No evaluation is stored for the session yet."""
+
+
+class EvaluationRunningError(Exception):
+    """An evaluation of the session is already running."""
+
+
+class ScoringUnavailableError(Exception):
+    """The server has no model to score with."""
+
+
 def describe(exc: BaseException) -> tuple[int, ErrorDetail]:
     """The status and the error body for an exception raised by the session layer."""
     if isinstance(exc, UnknownSessionError):
@@ -52,6 +67,18 @@ def describe(exc: BaseException) -> tuple[int, ErrorDetail]:
         return 403, ErrorDetail(code="hidden_tests_locked", message=str(exc))
     if isinstance(exc, NoTestsError):
         return 404, ErrorDetail(code="no_tests", message="This problem has no tests.")
+    if isinstance(exc, EvaluationNotReadyError):
+        return 409, ErrorDetail(
+            code="evaluation_not_ready", message="No evaluation is stored for this session yet."
+        )
+    if isinstance(exc, EvaluationRunningError):
+        return 409, ErrorDetail(
+            code="evaluation_running", message="An evaluation of this session is running."
+        )
+    if isinstance(exc, ScoringUnavailableError):
+        return 503, ErrorDetail(
+            code="scoring_unavailable", message="This server has no model to score with."
+        )
     if isinstance(exc, ActionRefused):
         return 422, ErrorDetail(code="refused", message=str(exc))
     return 500, INTERNAL
@@ -66,6 +93,9 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(UnknownProblemError)
     @app.exception_handler(ActionRefused)
     @app.exception_handler(NoTestsError)
+    @app.exception_handler(EvaluationNotReadyError)
+    @app.exception_handler(EvaluationRunningError)
+    @app.exception_handler(ScoringUnavailableError)
     async def _session_error(request: Request, exc: Exception) -> JSONResponse:
         return _reply(*describe(exc))
 

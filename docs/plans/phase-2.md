@@ -58,7 +58,7 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q11 | Hidden tests at the end of the test stage | #17 | Q10, D2, D8 | `api/`, `web/src/runner/`, `content_format/` | Yes |
 | Q12a | Diagram parts and connections from a scene | #69 | Q2 | `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `docs/scoring.md` | Yes |
 | Q12b | Diagram board | #69 | Q8, Q12a | `web/src/board/` | Yes |
-| Q13a | Evaluation job, stored evaluations and scorecard routes | #19 | Q7b, D9 | `api/`, `evaluations` and `score_disputes` tables, `docs/api.md` | Yes |
+| Q13a | Evaluation job, stored evaluations and scorecard routes | #19 | Q7b, D9 | `api/`, `evaluator/store.py`, `evaluator/job.py`, `server.py`, `cli.py`, `evaluations` and `score_disputes` tables, `docs/api.md` | Yes |
 | Q13b | Scorecard page | #19 | Q13a, Q8 | `web/src/scorecard/` | Yes |
 | Q14 | Session replay | #20 | Q13b | `web/src/replay/` | Yes |
 | Q15a | Gate tests: full interviews end to end in the browser | #22 | Q6, Q11, Q12b, Q14 | `web/e2e/` | Yes |
@@ -361,13 +361,13 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 
 ### Q13a: Evaluation job, stored evaluations and scorecard routes
 
-- [ ] Depends on: Q7b, D9
-- [ ] Edits: `api/`, `evaluations` and `score_disputes` tables, `docs/api.md`, `tests/api/`
-- [ ] Builds: a background evaluation on session end, a status route the browser polls, a route that returns a scorecard (levels, "why not higher", unscored strengths, confidence, caps, the integrity signals, and the label "not yet validated against human interviewers"), a rescore route that takes a model, and a route that stores a "this score is wrong" reason
-- [ ] Result: a finished session has a stored evaluation that a client can read
-- [ ] Unit: a failed evaluation reads as failed and never as a score; a dispute stores its reason and changes no score; a rescore adds a row and keeps the old one; paste and focus appear and move no level; the tables are additive and a database made before this PR still opens
-- [ ] Live: finish a session through the API and read the scorecard with the default chain
-- [ ] Perf: the evaluation of a 60 event session finishes in under 90 seconds on the default chain. Fail above that
+- [x] Depends on: Q7b, D9
+- [x] Edits: `api/`, `evaluator/store.py` and `evaluator/job.py` (new), `server.py`, `cli.py`, `evaluations` and `score_disputes` tables, `docs/api.md`, `docs/cli.md`, `tests/api/`
+- [x] Builds: a background evaluation on session end, a status route the browser polls, a route that returns a scorecard (levels, "why not higher", unscored strengths, confidence, caps, the integrity signals, and the label "not yet validated against human interviewers"), a rescore route that takes a model, and a route that stores a "this score is wrong" reason
+- [x] Result: a finished session has a stored evaluation that a client can read
+- [x] Unit (`tests/api/test_scoring_routes.py`): a failed evaluation reads as failed and never as a score; a dispute stores its reason and changes no score; a rescore adds a row and keeps the old one; paste and focus appear and move no level; the tables are additive and a database made before this PR still opens
+- [x] Live: finish a session through the API and read the scorecard with the default chain (run on Claude Haiku 5.5 only, 2026-12-19, because the Gemini quota was out: 20 turns over real HTTP, session ended, scorecard read, every quote points at a stored event, dispute stored)
+- [x] Perf: the evaluation of a 60 event session finishes in under 90 seconds on the default chain. Fail above that
 
 ### Q13b: Scorecard page
 

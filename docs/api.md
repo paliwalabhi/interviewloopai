@@ -27,6 +27,10 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage cannot be advanced; end the interview |
 | `POST` | `/api/sessions/{session_id}/end` | | 200 `StateOut` | A repeat does nothing |
 | `POST` | `/api/sessions/{session_id}/nudge` | | 200 `NudgeOut` | Call it while the candidate is quiet, for example every 10 seconds while the page is open. After the offer time (a setting for each interview type) the interviewer offers a hint and `offer` holds the event. It writes at most one offer, so a repeat does nothing. After the end it returns `offer` null and does not fail |
+| `GET` | `/api/sessions/{session_id}/evaluation` | | 200 `EvaluationOut` | Poll it after the end. The server starts one evaluation when a session ends, whichever way it ends. Needs scoring, see "Scoring" |
+| `GET` | `/api/sessions/{session_id}/scorecard` | | 200 `Scorecard` or `ScorecardFailed` | The latest evaluation, or the one named by the query `evaluation_id`. 409 `evaluation_not_ready` while none is stored. A failed evaluation is a `ScorecardFailed` and holds no score |
+| `POST` | `/api/sessions/{session_id}/rescore` | `RescoreIn` | 202 `EvaluationOut` | Evaluate the ended session again, with the named model or the default. It adds an evaluation and keeps every older one. 409 `evaluation_running` while one runs |
+| `POST` | `/api/sessions/{session_id}/score-disputes` | `DisputeIn` | 201 `DisputeOut` | "This score is wrong". Stores the reason, and changes no score and no event |
 | `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests, from the start of the session, in every stage and after the end. Writes nothing to the log. 404 `no_tests` for a design problem |
 | `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended after entering it. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests |
 
@@ -47,7 +51,10 @@ Every error has this body, with an HTTP status that goes with the code. No error
 | `session_closed` | 409 | The interview is over, so nothing more can be written |
 | `no_tests` | 404 | The problem has no tests of the kind asked for, as a design problem has none |
 | `hidden_tests_locked` | 403 | Hidden tests were asked for or reported before their stage has ended |
-| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot, advancing the last stage. Nothing was written |
+| `evaluation_not_ready` | 409 | A scorecard or a dispute was asked for and no evaluation is stored yet |
+| `evaluation_running` | 409 | An evaluation of this session is already running |
+| `scoring_unavailable` | 503 | The server was started without a model to score with |
+| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot, advancing the last stage, a rescore before the end, a model that is not `provider:model`, a dispute that names a dimension the rubric lacks or gives an empty or over-long reason. Nothing was written |
 | `invalid_request` | 422 | The body does not fit the model. The message lists field paths and reasons only |
 | `not_found` | 404 | No such route |
 | `method_not_allowed` | 405 | The route does not take that method |
@@ -318,6 +325,129 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 |---|---|
 | `type` | `done` |
 | `state` | `StateOut` |
+
+## Scoring
+
+Each session that ends gets one evaluation without being asked, in the background, with the model in `INTERVIEWLOOP_EVALUATOR_MODEL` (and the fallback model when the first is out of quota). A session ends by `POST .../end`, by the last stage running out, or by the timer, and the server starts the evaluation the first time any route sees it ended. `GET .../evaluation` says where it is, so the page can poll it. A server restart during an evaluation loses the job, and the status goes back to `not_started` (a `rescore` starts it again).
+
+An evaluation is stored in the `evaluations` table, in the same database file as the log, and is never edited or deleted. A rescore adds another. A failed evaluation is stored as failed with its reasons, and holds no level. The "this score is wrong" reason goes to the `score_disputes` table and never into the session log, and it changes no score. Both tables are added when the server opens an older database, and no session in it changes.
+
+Every scorecard carries `label`: "Scores are not yet validated against human interviewers." Paste and focus loss appear as counts in `integrity` and move no level.
+
+A server started without scoring answers these routes with 503 `scoring_unavailable`.
+
+#### `EvaluationOut`
+
+| Field | Type |
+|---|---|
+| `status` | `not_started`, `running`, `evaluated` or `failed`. The status of the latest evaluation |
+| `evaluation_id` | integer, the latest stored evaluation, or `null` |
+| `models` | array of strings, the models that answered it, or `[]` |
+| `created_at_ms` | integer, when it was stored, or `null` |
+| `attempts` | integer, how many evaluations are stored for the session |
+
+While `status` is `running` for a rescore, `evaluation_id` is still the previous one.
+
+#### `RescoreIn`
+
+| Field | Type |
+|---|---|
+| `model` | string `provider:model`, or `null` for the default |
+
+#### `Scorecard`
+
+| Field | Type |
+|---|---|
+| `status` | `evaluated` |
+| `evaluation_id` | integer |
+| `created_at_ms` | integer |
+| `models` | array of strings |
+| `rubric_id` | string |
+| `rubric_version` | string |
+| `label` | string, "Scores are not yet validated against human interviewers." |
+| `dimensions` | array of `DimensionScore`, in rubric order |
+| `unscored_strengths` | array of `StrengthOut` |
+| `integrity` | `IntegrityOut` |
+
+#### `ScorecardFailed`
+
+| Field | Type |
+|---|---|
+| `status` | `failed` |
+| `evaluation_id` | integer |
+| `created_at_ms` | integer |
+| `label` | string |
+| `reasons` | array of strings, why it failed. There is no level to show |
+
+#### `DimensionScore`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `name` | string |
+| `level` | integer 1 to 4, or `null` for not assessed |
+| `confidence` | `high` when the three runs agreed, else `low` |
+| `run_levels` | array of three integers or `null` |
+| `why_not_higher` | array of `MissingSignal`, the signals behind the next level |
+| `caps_applied` | array of strings, the rubric caps that held the level down |
+| `signals` | array of `SignalOut`, every signal of the dimension with its evidence |
+
+#### `MissingSignal`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `question` | string |
+
+#### `SignalOut`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `question` | string |
+| `answer` | `present`, `absent` or `not_assessed` |
+| `evidence` | array of `EvidenceOut`, at least one when `present` |
+| `reason` | string, why `absent`, else empty |
+
+#### `EvidenceOut`
+
+| Field | Type |
+|---|---|
+| `seq` | integer, the event the quote is from. The page can open it |
+| `quote` | string, checked by code to be in that event |
+
+#### `StrengthOut`
+
+| Field | Type |
+|---|---|
+| `text` | string |
+| `evidence` | array of `EvidenceOut` |
+
+#### `IntegrityOut`
+
+| Field | Type |
+|---|---|
+| `paste_count` | integer |
+| `focus_loss_count` | integer |
+
+Shown, never scored.
+
+#### `DisputeIn`
+
+| Field | Type |
+|---|---|
+| `reason` | string, 1 to 2000 characters. It is stored as written and never acted on |
+| `dimension_id` | string, a dimension of the rubric, or `null` for the whole scorecard |
+
+#### `DisputeOut`
+
+| Field | Type |
+|---|---|
+| `id` | integer |
+| `evaluation_id` | integer, the evaluation the reason is about, the latest one |
+| `dimension_id` | string or `null` |
+| `reason` | string |
+| `created_at_ms` | integer |
 
 ## Settings that change what the browser sees
 

@@ -25,6 +25,7 @@ from interviewloop.content_format import ContentError, Rubric, load_pair
 from interviewloop.content_format.models import InterviewType
 from interviewloop.evaluator.evaluate import Evaluated, Evaluation, evaluate
 from interviewloop.evaluator.facts import Facts, compute_facts
+from interviewloop.evaluator.job import ProviderSource, pace_for
 from interviewloop.evaluator.report import render
 from interviewloop.evaluator.session_file import SessionFileError
 from interviewloop.events import (
@@ -57,8 +58,6 @@ logger = logging.getLogger(__name__)
 
 PROBLEMS_DIR = Path("content/problems")
 # Gemini's free tier allows 15 requests a minute.
-FREE_TIER_PACE_SECONDS = 4.0
-FREE_PROVIDERS = ("gemini", "groq")
 
 
 class Connection:
@@ -169,13 +168,26 @@ async def _run_uvicorn(app: FastAPI, host: str, port: int) -> None:
     await uvicorn.Server(config).serve()
 
 
+def _providers(connect: Connect) -> ProviderSource:
+    """What the scoring job needs from `connect`: a provider, for the length of one evaluation."""
+
+    @asynccontextmanager
+    async def source(spec: str) -> AsyncIterator[Provider]:
+        async with connect(spec) as connection:
+            yield connection.provider
+
+    return source
+
+
 async def _serve(
     args: argparse.Namespace, connect: Connect, run_server: RunServer, clock: Clock
 ) -> int:
     try:
         host = check_host(args.host)
-        spec = args.model or Settings().interviewer_model
+        settings = Settings()
+        spec = args.model or settings.interviewer_model
         parse_spec(spec)
+        parse_spec(settings.evaluator_model)
     except (ServerSetupError, ValueError) as exc:
         _complain(str(exc))
         return 1
@@ -187,6 +199,9 @@ async def _serve(
                 store=EventStore(_db_path(args.db)),
                 clock=clock,
                 settings=InterviewSettings(),
+                db_path=_db_path(args.db),
+                scoring_source=_providers(connect),
+                scoring_model=settings.evaluator_model,
             )
         except ServerSetupError as exc:
             _complain(str(exc))
@@ -197,7 +212,8 @@ async def _serve(
             if args.web_dir.is_dir()
             else (f"no web app at {args.web_dir}, so only the API (run scripts/task.sh build)")
         )
-        _say(f"InterviewLoop at http://{host}:{args.port} ({built}). Interviewer model: {spec}.")
+        _say(f"InterviewLoop at http://{host}:{args.port} ({built}).")
+        _say(f"Interviewer model {spec}. Scoring model {settings.evaluator_model}.")
         await run_server(app, host, args.port)
     return 0
 
@@ -231,7 +247,7 @@ async def _mock(
     try:
         problem, rubric = load_pair(problem_dir)
         guard = LeakGuard.from_folder(problem_dir)
-        provider_name = parse_spec(args.model)[0]
+        parse_spec(args.model)
     except (ContentError, ValueError, OSError) as exc:
         _complain(str(exc))
         return 1
@@ -259,7 +275,7 @@ async def _mock(
         if args.no_score:
             _say(f"Score it later with: interviewloop evaluate {session_id} --model {args.model}")
             return 0
-        pace = FREE_TIER_PACE_SECONDS if provider_name in FREE_PROVIDERS else 0.0
+        pace = pace_for(args.model)
         events = store.read(session_id)
         facts = compute_facts(events, problem)
         evaluation = await _score(connection, rubric, events, facts, pace, session_id)
@@ -286,11 +302,11 @@ async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
         return 1
     facts = compute_facts(events, problem)
     try:
-        provider_name = parse_spec(args.model)[0]
+        parse_spec(args.model)
     except ValueError as exc:
         _complain(str(exc))
         return 1
-    pace = FREE_TIER_PACE_SECONDS if provider_name in FREE_PROVIDERS else 0.0
+    pace = pace_for(args.model)
 
     async with connect(args.model) as connection:
         evaluation = await _score(connection, rubric, events, facts, pace, args.session_id)

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from interviewloop.content_format import CandidateFiles, Problem
+from interviewloop.evaluator.job import Scoring
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.types import Interviewer
 from interviewloop.session import SessionService
@@ -20,3 +21,5 @@ class AppParts:
     files: Mapping[str, CandidateFiles] = field(default_factory=dict)
     # Finds the numbers a design candidate states. None turns it off, as in tests with no model.
     numbers: StatedNumberExtractor | None = None
+    # Scores sessions that end. None means the routes answer 503 scoring_unavailable.
+    scoring: Scoring | None = None
