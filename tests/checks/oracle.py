@@ -15,6 +15,7 @@ from interviewloop.evaluator.findings import (
     RunFindings,
 )
 from interviewloop.evaluator.quotes import normalize
+from interviewloop.evaluator.schema import to_wire
 from interviewloop.models.base import Completion, ModelRequest, T, Usage
 
 _TURN = re.compile(r'<event seq="(\d+)" by="candidate" kind="turn"[^>]*>(.*?)</event>', re.DOTALL)
@@ -62,7 +63,7 @@ class Oracle:
         self.calls += 1
         message = request.messages[-1].content
         findings = self.answer(self._case(message), message)
-        value = schema.model_validate(findings.model_dump())
+        value = schema.model_validate(to_wire(findings))
         return Completion(
             value=value, usage=Usage(input_tokens=100, output_tokens=50), model="oracle-1"
         )
