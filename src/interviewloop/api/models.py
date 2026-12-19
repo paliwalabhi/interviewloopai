@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from interviewloop.content_format import Problem
+from interviewloop.content_format import Problem, ProblemFiles
 from interviewloop.content_format.models import InterviewType
 from interviewloop.events import DeadlineMode, Event
 from interviewloop.session import SessionState
@@ -64,15 +64,20 @@ class ProblemOut(_Model):
     interview_type: InterviewType
     statement: str
     stages: list[StageOut]
+    starter_code: str
+    tests_visible: str
 
     @classmethod
-    def of(cls, problem: Problem) -> "ProblemOut":
+    def of(cls, problem: Problem, files: ProblemFiles | None = None) -> "ProblemOut":
+        files = files or ProblemFiles()
         return cls(
             id=problem.id,
             title=problem.title,
             interview_type=problem.interview_type,
             statement=problem.statement,
             stages=[StageOut(id=s.id, name=s.name, minutes=s.minutes) for s in problem.stages],
+            starter_code=files.starter_code,
+            tests_visible=files.tests_visible,
         )
 
 

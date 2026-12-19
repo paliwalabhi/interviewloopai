@@ -49,10 +49,11 @@ Answered by the owner on 2026-12-19. A change to one of them changes the PRs nam
 | Q5 | Terminal mock interview | #18 | Q3, Q4 | `cli.py`, `session/terminal.py` | Yes |
 | Q6 | Simulated runs, leak and injection tests | #18, #21 | Q3, Q4 | `simulate/`, `fixtures/scripts/` | Yes |
 | Q7a | HTTP API contract, with a scripted interviewer | #18 | Q2, D4, D7 | `main.py`, `api/`, `settings.py`, `.env.example`, `docs/api.md`, `pyproject.toml`, `uv.lock` | Yes |
+| Q7c | Starter code and visible tests in the API | #16, #17 | Q7a | `api/`, `content_format/load.py`, `docs/api.md` | No |
 | Q7b | Real interviewer in the API, and `interviewloop serve` | #18 | Q7a, Q3, Q4, D1, D11 | `api/`, `cli.py`, `pyproject.toml`, `uv.lock` | No |
 | Q8 | Web shell: chat, stage bar, timer, warnings | #18 | Q7a, D1 | `web/`, CI web job | Yes |
-| Q9 | Code editor with edit history | #16 | Q8 | `web/src/editor/` | Yes |
-| Q10 | Run the visible tests in Pyodide | #17 | Q9, D6 | `web/src/runner/` | Yes |
+| Q9 | Code editor with edit history | #16 | Q8, Q7c | `web/src/editor/` | Yes |
+| Q10 | Run the visible tests in Pyodide | #17 | Q9, Q7c, D6 | `web/src/runner/` | Yes |
 | Q11 | Hidden tests at the end of the test stage | #17 | Q10, D2, D8 | `api/`, `web/src/runner/`, `content_format/` | Yes |
 | Q12a | Diagram parts and connections from a scene | #69 | Q2 | `evaluator/diagram.py`, `evaluator/prompt.py`, `fixtures/diagrams/`, `docs/scoring.md` | Yes |
 | Q12b | Diagram board | #69 | Q8, Q12a | `web/src/board/` | Yes |
@@ -68,7 +69,8 @@ graph LR
   Q2 --> Q3 & Q4 & Q7a
   Q3 --> Q5 & Q6 & Q7b
   Q4 --> Q5 & Q6 & Q7b
-  Q7a --> Q7b & Q8
+  Q7a --> Q7b & Q7c & Q8
+  Q7c --> Q9 & Q10
   Q2 --> Q12a
   Q8 --> Q9 & Q12b
   Q12a --> Q12b
@@ -261,6 +263,16 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Unit: each route against the scripted interviewer; a bad body gets a 422 with no internal detail; an unknown session gets a 404; an action after the end gets a 409; no stack trace in any error; the response never holds a key; the documented models and the code agree (a test compares `docs/api.md` with the generated OpenAPI schema)
 - [x] Live: a script runs a full design interview over HTTP with the scripted interviewer, in both reply modes
 - [x] Perf: a route that only reads state answers in under 50 ms on 1,000 events. Fail above that. Measured 21 ms (median of 20)
+
+### Q7c: Starter code and visible tests in the API
+
+- [x] Depends on: Q7a. Asked for by the web side, because Q9 opens the editor on the starter file and Q10 runs the visible tests, and no field carried either
+- [x] Edits: `api/models.py`, `api/routes.py`, `api/parts.py`, `content_format/load.py`, `docs/api.md`, `tests/api/`, `tests/content_format/`
+- [x] Builds: `starter_code` and `tests_visible` as string fields on `ProblemOut`, read as text from `starter.py` and `tests_visible.py` (never imported or run), empty for a design problem. Both fields, not a route, because the visible tests are open from the start, so a route like the hidden-tests one adds a request and nothing else
+- [x] Result: the browser has the starter file and the visible tests from the first response
+- [x] Unit: a coding problem carries both files word for word; a design problem sends empty strings; no line of the solution or the hidden tests is in any problem response; the hidden-tests route is still 403
+- [x] Live: none, no model call
+- [x] Perf: none beyond Q7a
 
 ### Q7b: Real interviewer in the API, and `interviewloop serve`
 

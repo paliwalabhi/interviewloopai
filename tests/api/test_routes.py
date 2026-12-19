@@ -2,7 +2,7 @@ import time
 from pathlib import Path
 
 import pytest
-from api_helpers import PROBLEMS, Rig, frames
+from api_helpers import PROBLEMS, ROOT, Rig, frames
 
 from interviewloop.events import Turn
 from interviewloop.interviewer.types import (
@@ -292,3 +292,45 @@ def test_reading_the_state_with_1000_events_is_fast(rig: Rig) -> None:
         assert rig.client.get(f"/api/sessions/{sid}/state").status_code == 200
         timings.append(time.perf_counter() - begin)
     assert sorted(timings)[5] < 0.05
+
+
+def test_a_coding_problem_carries_its_starter_code_and_visible_tests(rig: Rig) -> None:
+    folder = ROOT / "content" / "problems" / "token-budget"
+    problems = {p["id"]: p for p in rig.client.get("/api/problems").json()["problems"]}
+    coding = problems["token-budget"]
+    assert coding["starter_code"] == (folder / "starter.py").read_text()
+    assert coding["tests_visible"] == (folder / "tests_visible.py").read_text()
+    assert "def fit_messages" in coding["starter_code"]
+    assert "def test_" in coding["tests_visible"]
+
+
+def test_the_hidden_tests_and_the_solution_are_not_in_any_problem_response(rig: Rig) -> None:
+    folder = ROOT / "content" / "problems" / "token-budget"
+    shown = (folder / "starter.py").read_text() + (folder / "tests_visible.py").read_text()
+    secret = [
+        line.strip()
+        for name in ("solution.py", "tests_hidden.py")
+        for line in (folder / name).read_text().splitlines()
+        if len(line.strip()) > 30 and '"' not in line and "\\" not in line
+    ]
+    secret = [line for line in secret if line not in shown]
+    assert len(secret) > 10
+    sid = rig.start("token-budget")
+    for body in (rig.client.get("/api/problems").text, rig.client.get(f"/api/sessions/{sid}").text):
+        assert [line for line in secret if line in body] == []
+
+
+def test_a_design_problem_sends_empty_starter_and_tests(rig: Rig) -> None:
+    sid = rig.start("shared-case")
+    problem = rig.client.get(f"/api/sessions/{sid}").json()["problem"]
+    assert problem["starter_code"] == "" and problem["tests_visible"] == ""
+    created = rig.client.post("/api/sessions", json={"problem_id": "token-budget"}).json()
+    assert created["problem"]["starter_code"].startswith("from collections")
+
+
+def test_the_visible_tests_are_there_from_the_start_while_the_hidden_ones_are_locked(
+    rig: Rig,
+) -> None:
+    sid = rig.start("token-budget")
+    assert rig.client.get(f"/api/sessions/{sid}").json()["problem"]["tests_visible"]
+    assert rig.client.get(f"/api/sessions/{sid}/hidden-tests").status_code == 403
