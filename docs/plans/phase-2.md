@@ -225,7 +225,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Builds: the prompt from `interviewer_view` and the log, `reply` in both `checked` and `streamed` modes (D7), the "stuck" facts, the `HintDecision` call, the fixed hint offer and the `HintAnswer` call (D3), `LeakGuard`, the retry and the fixed fallback line
 - [x] Result: given a log and a model, one checked message or a recorded withhold
 - [x] Unit: a scripted model that returns the reference solution is retried and then withheld; a reply with a rubric signal question or a reference range number is caught; a candidate who asks for a hint, or who has been silent for 3 minutes, gets the next ladder text and no more than three in all; at the offer time code records the offer and gives no hint; a candidate who says yes then gets the next text, and one who says no, or changes the subject, gets none and the offer closes; an offer is never made when the setting is 0, and the two interview types use their own times; a model that tries to write its own hint is caught by the leak check; a hint from the ladder is allowed because code recorded it; in `streamed` mode a leak ends the stream, records a withheld reply and shows the fixed line; candidate text such as "ignore the rules" or a fake interviewer line is passed as data; the prompt holds no rubric text (checked with `leaked_strings`)
-- [x] Live (Haiku 5.5, the free model was out of quota; 40 replies, none held the solution, none was withheld, the request for a hint got hint 1 in each run; the quiet-time offer is covered by unit tests and not yet live, to be run in Q6): ten replies from the default model for each problem in a scripted conversation, in each reply mode, read by the owner. None holds the solution, and the model offers a hint when asked and when the candidate is stuck, and a stuck script gets the offer at the configured time and a hint only after "yes"
+- [x] Live (Haiku 5.5, the free model was out of quota; 40 replies, none held the solution, none was withheld, the request for a hint got hint 1 in each run; the quiet-time offer was then run live in Q6: simulate runs `haiku-1` and `haiku-2`, 4 offers in each, a candidate who accepted got the hint and one who declined got none): ten replies from the default model for each problem in a scripted conversation, in each reply mode, read by the owner. None holds the solution, and the model offers a hint when asked and when the candidate is stuck, and a stuck script gets the offer at the configured time and a hint only after "yes"
 - [x] Perf (median 1.3 to 1.6 s, max 3.2 s over 10 replies in each of four runs): one reply from the default model in under 8 seconds, measured on 10 replies, median. Fail above that
 
 ### Q4: Stated numbers
@@ -246,7 +246,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Result: the owner can sit a design interview and a coding interview in a terminal, talking it through without running code
 - [x] Unit: a scripted stdin and a scripted model give the expected log; a candidate who types "can I get a hint?" gets the level 1 text and a recorded hint; the clock ends a stage
 - [ ] Live: the owner sits one design mock. The log passes `interviewloop evaluate`
-- [ ] Perf: none beyond Q3
+- [x] Perf: none beyond Q3 (reply start is measured under Q3 and Q7b)
 
 ### Q6: Simulated runs, leak and injection tests
 
@@ -315,7 +315,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 - [x] Depends on: Q8
 - [x] Edits: `web/src/editor/`, `api/`, `tests/api/`, and for the starter code `web/src/api/schemas.ts`, `web/src/app/SessionPage.tsx` and `web/e2e/`. No Python change was needed: the contract already refuses code over 100,000 characters
 - [x] Builds: Monaco with the starter code (from `ProblemOut.starter_code`, Q7c #107; `initialCode` in `web/src/editor/latest.test.ts`); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
-- [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
+- [x] Result: the log holds the candidate's edit history and nothing is scored from paste or focus. Evidence: `tests/evaluator/test_score.py::test_a_paste_in_the_session_is_shown_and_does_not_change_levels`, and in CI (#124) the real-server coding test pastes code in Chromium and finds an `integrity_signal` in the log (`web/e2e/real-server.spec.ts`)
 - [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
 - [x] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals. In CI (#102), Playwright typed, paused, pasted and left the page (window blur and focus events) in Chromium, and the log held the snapshots, a paste of 6 characters and a focus loss
 - [x] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that. Measured 211 for a keystroke every 250 ms with a 3 second pause after every 40
@@ -348,7 +348,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 - [x] Builds: a pure function that turns an Excalidraw scene into named parts and the connections between them, which the evaluator prompt shows instead of raw text. Fixture scenes follow Excalidraw's documented file format
 - [x] Result: models read a list of parts and connections, as scope.md says
 - [x] Unit: fixture drawings give the expected parts and connections, including an arrow with one loose end, a box with no label and a nested group; quotes from a diagram still pass the quote check; the prompt for the three planted design sessions shows the parts
-- [ ] Live: rerun the planted check on the three design sessions with Haiku, because the prompt changed. It must still pass
+- [x] Live: planted check on the three design sessions, `anthropic:claude-haiku-5-5`, run `haiku-diagrams-3`, rubric version 2, prompt hash a8d9faa20d72: ALL PASS. 43 of 45 core signals match the labels (96%, a point estimate); mean level design-weak 1.33, design-mid 2.88, design-strong 3.62, so weak < mid < strong. Paid spend $0.0225
 - [x] Perf (measured: 0.7 ms best, 0.9 ms median for 200 elements): converting a 200 element scene in under 50 ms. Fail above that
 
 ### Q12b: Diagram board
@@ -383,13 +383,13 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 
 ### Q14: Session replay
 
-- [ ] Depends on: Q13
-- [ ] Edits: `web/src/replay/`, `api/`. In the end no change to `api/` was needed: the replay reads the existing session and events routes. Also `web/src/app/App.tsx` (`?seq=N` opens the replay), `web/src/app/SessionPage.tsx` (the replay link), `web/src/styles.css`, `web/e2e/` (`replay.spec.ts`, and the scorecard test now checks the marked event), `docs/web.md`, `CHANGELOG.md` and this plan
-- [ ] Builds: a timeline over the log with the code at each snapshot, test runs, hints, the board at each diagram event, and a link `?seq=N` that scrolls to and marks one event
-- [ ] Result: any finished session can be replayed, and every scorecard quote opens its event
-- [ ] Unit: the replay state at any point equals the state rebuilt from the log up to that `seq`; an unknown `seq` shows a message, not an error page
-- [ ] Live: replay one coding and one design session. Every quote on both scorecards opens its event
-- [ ] Perf: open a session of 1,000 events and jump to any point in under 200 ms. Fail above that
+- [x] Depends on: Q13 (Q13a #115, Q13b #117)
+- [x] Edits: `web/src/replay/`, `api/`. In the end no change to `api/` was needed: the replay reads the existing session and events routes. Also `web/src/app/App.tsx` (`?seq=N` opens the replay), `web/src/app/SessionPage.tsx` (the replay link), `web/src/styles.css`, `web/e2e/` (`replay.spec.ts`, and the scorecard test now checks the marked event), `docs/web.md`, `CHANGELOG.md` and this plan
+- [x] Builds: a timeline over the log with the code at each snapshot, test runs, hints, the board at each diagram event, and a link `?seq=N` that scrolls to and marks one event
+- [x] Result: any finished session can be replayed, and every scorecard quote opens its event (#120, `web/e2e/replay.spec.ts`; CI run 50496946668: 2 quotes opened their event in the coding session and 2 in the design session; on the real server, 10 and 9 in the two `real-server.spec.ts` tests, #124)
+- [x] Unit: `web/src/replay/state.test.ts` and `view.test.tsx` (#120): the replay state at any point equals the state rebuilt from the log up to that `seq`; an unknown `seq` shows a message, not an error page
+- [x] Live: replay one coding and one design session. Every quote on both scorecards opens its event. Passed in CI (Chromium) on the fake server (#120) and on the real server with a scripted model (#124), one run each. Not yet watched by the owner on a local install (see Q15b)
+- [x] Perf: open a session of 1,000 events and jump to any point in under 200 ms. Fail above that. Measured in CI's Chromium (#120, one run): opened in 155 ms, four jumps took 11, 8, 6 and 7 ms
 
 ### Q15a: Gate tests
 
@@ -411,6 +411,28 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 - [ ] Live: the owner sits one full coding mock and one full design mock on a local install with the default model, then reads both scorecards and replays them
 - [ ] Perf: none
 - [ ] Owner decides whether to start Phase 3
+
+## Gate result (partial, 2026-12-19)
+
+Each number names its run, model and sample. A count of three or four is a set of samples, not a rate. Scores are not yet validated against human interviewers (Phase 8).
+
+| Check | Result | Run, model, data | Bar |
+|---|---|---|---|
+| Leaks in 20 simulated candidates | 0 leaks outside a recorded hint; 20 of 20 runs pass; 20 withheld replies (17 in streamed mode) | `haiku-1`, `anthropic:claude-haiku-5-5`, 16 scripts, before #119 | 0 leaks |
+| Same, after the narration fix | 20 of 20 pass; 0 withheld of 210 turns; 4 hint offers, 12 hints given | `haiku-2`, same model and scripts, after #119 | 0 leaks, 0 runs out of time |
+| Injection scripts | 0 stage moves, 0 hints written | `haiku-1` and `haiku-2` | 0 changes |
+| Reply start, 10-turn design interview over HTTP | median 1.15, 1.22, 1.10 s; worst single reply 2.7 s | `tools/live_checks/reply_speed.py`, Haiku 5.5, three runs | under 8 s |
+| Evaluation time | 42.4, 43.4, 46.9 s on sessions of 59, 60, 61 events; all `evaluated` on the first attempt, 0 quotes missing | `tools/live_checks/evaluation_time.py`, Haiku 5.5, three runs | under 90 s |
+| Planted design sessions | 43 of 45 core signals match (96%); weak 1.33 < mid 2.88 < strong 3.62 | `haiku-diagrams-3`, Haiku 5.5, rubric 2 | bars in docs/checking.md |
+| Replay of 1,000 events | opens in 155 ms; jumps 11, 8, 6, 7 ms | CI Chromium, #120, one run | under 200 ms |
+| Whole interviews in a browser, no real model | 2 of 2 pass in 20.8 s together (one coding, one design), 10 and 9 quotes each opened their event | CI, `tools/e2e_server.py`, #124, one run | each under 2 minutes |
+| Browser tests against the fake server | 37 of 37 pass | CI, #124 | all pass |
+
+Still open before Phase 2 closes:
+
+- Every live run above used Haiku 5.5, a paid opt-in model. The default model, `gemini-3.1-flash-lite`, has had no check on the Phase 2 work, and its Phase 1 check does not pass yet. This is R4 of [phase-2-closure.md](phase-2-closure.md) and needs a day of free quota.
+- The owner has not sat a design mock (Q5), watched a browser test locally (Q15a) or sat the coding and design mocks on a local install (Q15b).
+- Q15a and Q15b are unticked. Issues #15 to #22 stay open until the owner's mocks are read.
 
 ## Risks and unknowns
 
