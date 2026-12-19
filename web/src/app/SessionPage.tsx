@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 
 import type { ApiClient } from "../api/client";
+import { Board } from "../board/Board";
+import type { DiagramSaver } from "../board/saver";
+import { latestScene } from "../board/scene";
 import { ChatPanel } from "../chat/ChatPanel";
 import { chatMessages } from "../chat/transcript";
 import { CodeEditor } from "../editor/CodeEditor";
@@ -39,8 +42,10 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     () => new Map(problem?.stages.map((s) => [s.id, s.name]) ?? []),
     [problem],
   );
+  const initialDrawing = useMemo(() => (problem ? latestScene(chat.events) : null), [problem]);
   const messages = useMemo(() => chatMessages(chat, stageNames), [chat, stageNames]);
   const snapshots = useRef<SnapshotScheduler | null>(null);
+  const board = useRef<DiagramSaver | null>(null);
   const [tests] = useState(() => new SessionTests(client, sessionId));
   useEffect(
     () => () => {
@@ -53,7 +58,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   // Save the last code. If the interview ends in the hidden tests stage, leave that stage first,
   // so the hidden tests open while a run can still be recorded, and run them before the end.
   const beforeEnd = async (): Promise<void> => {
-    await snapshots.current?.flush();
+    await Promise.all([snapshots.current?.flush(), board.current?.flush()]);
     if (problem?.hidden_tests_stage == null) return;
     const now = await client.getState(sessionId);
     const from = advanceBeforeEnd(problem, now);
@@ -114,9 +119,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         <summary>The problem</summary>
         <p>{problem.statement}</p>
       </details>
-      <div
-        className={problem.interview_type === "coding" ? "workspace workspace-coding" : "workspace"}
-      >
+      <div className={`workspace workspace-${problem.interview_type}`}>
         {problem.interview_type === "coding" && (
           <div className="code-pane">
             <CodeEditor
@@ -129,6 +132,15 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
             <TestResult status={hidden.status} suite="hidden" />
           </div>
+        )}
+        {problem.interview_type === "design" && (
+          <Board
+            client={client}
+            sessionId={sessionId}
+            initialScene={initialDrawing}
+            readOnly={ended}
+            saver={board}
+          />
         )}
         <ChatPanel
           messages={messages}

@@ -283,3 +283,35 @@ button:disabled {
   font-family: ui-monospace, monospace;
   font-size: 0.9rem;
 }
+
+.workspace-design {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .workspace-design {
+    grid-template-columns: 1fr;
+  }
+}
+
+.board-host {
+  height: 65vh;
+  min-height: 24rem;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.board-loading {
+  padding: 1rem;
+  color: #5b6070;
+}
+
+.board-problem {
+  margin: 0.5rem 0 0;
+  color: #a3271f;
+}
