@@ -149,7 +149,8 @@ Playwright runs the built app (`vite preview`) in Chromium. Until the server sid
 - For the coding problem, the fake serves the repository's own `starter.py` and `tests_visible.py`, so the runner tests run the reference solution and a wrong solution from `content/problems/token-budget/`.
 - The fake has test-only routes under `/__fake` to set the deadline mode and the reply mode, and to move a session's clock, so the deadline tests need no waiting.
 - Set `E2E_API_URL` to run the tests against a real server instead. The tests that need the fake's clock or settings are then skipped.
-- CI runs the tests in the Web tests job.
+- `e2e/real-server.spec.ts` holds one test per interview type that runs against the real server with a scripted model (`tools/e2e_server.py`, see docs/checking.md), not the fake. Each plays the interview in the browser, ends it, waits for the evaluation, reads the scorecard and opens every quote in the replay. The coding test also asks for a hint in words and pastes code. The design test moves the server's clock with `POST /__test/advance`, waits for the offer after quiet time and answers yes. The file skips unless `E2E_API_URL` is set.
+- CI runs the tests against the fake in the Web tests job, then starts `tools/e2e_server.py --test-routes` and runs `real-server.spec.ts` against it.
 
 ## Budget
 

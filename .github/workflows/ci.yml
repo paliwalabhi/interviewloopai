@@ -136,6 +136,12 @@ jobs:
         run: |
           (cd web && npx playwright install --with-deps chromium)
           scripts/task.sh e2e
+      - name: End-to-end tests on the real server with a scripted model
+        if: needs.changes.outputs.web == 'true' && hashFiles('web/e2e/real-server.spec.ts') != ''
+        run: |
+          uv run python tools/e2e_server.py --port 8770 --test-routes &
+          for _ in $(seq 1 60); do curl -sf http://127.0.0.1:8770/api/health && break; sleep 1; done
+          (cd web && E2E_API_URL=http://127.0.0.1:8770 npx playwright test real-server)
 
   build:
     name: Build
