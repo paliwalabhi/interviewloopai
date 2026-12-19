@@ -53,6 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- In `streamed` reply mode, a reply that starts by describing the candidate ("The candidate has...") is asked for again once, as in `checked` mode, instead of being replaced at once by the fixed line (`docs/interviewer.md`). The request's last line now asks for the spoken words only. Refs #18
 - Found by running the terminal mock on Claude Haiku 5.5: a design answer that said "a stuck agent" was taken as a request for help; a reply was cut off mid-word because the model's thinking used up the 400-token limit (now 1,500); and stated numbers were saved under the model's own wording, so the scorecard facts read "none" for a correct estimate. Only a first-person request counts as asking for help, and the problem's reference labels are offered to the number check.
 
 ### Changed

@@ -319,3 +319,48 @@ def test_only_a_first_person_request_for_help_counts_as_asking(text: str, asked:
     from interviewloop.interviewer.hints import stuck_facts
 
     assert stuck_facts([], 1000, text).asked is asked
+
+
+# -- narration at the start of a stream ------------------------------------------------------------
+
+
+async def test_a_stream_that_starts_with_narration_is_asked_for_again_and_shows_nothing_of_it() -> (
+    None
+):
+    first = ["The candidate ", "has described their order ", "but not the edge cases. "]
+    clean_chunks = [CLEAN[i : i + 6] for i in range(0, len(CLEAN), 6)]
+    provider = ScriptedProvider([first, clean_chunks])
+    ctx = context("token-budget", talk("I drop the oldest first."), mode="streamed")
+    parts = await run(provider, ctx)
+    assert not [p for p in parts if isinstance(p, Withheld)]
+    assert "".join(p.text for p in parts if isinstance(p, Delta)) == CLEAN
+    assert parts[-1] == Said(CLEAN)
+    assert "do not describe your own reasoning" in provider.stream_requests[1].messages[0].content
+
+
+async def test_a_stream_that_narrates_twice_is_withheld_with_nothing_shown() -> None:
+    narrated = ["The candidate ", "has not answered the question. "]
+    provider = ScriptedProvider([narrated, narrated])
+    ctx = context("token-budget", talk("I drop the oldest first."), mode="streamed")
+    parts = await run(provider, ctx)
+    assert parts == [Withheld("narration_leak")]
+
+
+async def test_narration_after_text_was_shown_cannot_be_asked_for_again() -> None:
+    late = [
+        "That is a fair question and I would like to hear more about it. ",
+        "The candidate ",
+        "x",
+    ]
+    provider = ScriptedProvider([late, [CLEAN]])
+    ctx = context("token-budget", talk("I drop the oldest first."), mode="streamed")
+    parts = await run(provider, ctx)
+    assert parts[-1] == Withheld("narration_leak")
+    assert len(provider.stream_requests) == 1
+
+
+async def test_the_last_line_of_the_request_asks_for_spoken_words_only() -> None:
+    provider = ScriptedProvider([CLEAN])
+    await run(provider, context("token-budget", talk("Can the budget be zero?")))
+    last = provider.stream_requests[0].messages[0].content.splitlines()[-1]
+    assert "words you say to the candidate" in last and "not describe the candidate" in last

@@ -154,19 +154,26 @@ class ModelInterviewer:
             yield Withheld(leaks[0].reason)
             return
 
-        seen = ""
-        shown = 0
-        async for chunk in self._provider.stream_text(request()):
-            seen += chunk
-            leaks = leaks_in(seen)
-            if leaks:
-                logger.info("stream stopped session_id=%s kind=%s", ctx.session_id, leaks[0].kind)
-                yield Withheld(leaks[0].reason)
+        for attempt in (0, 1):
+            seen = ""
+            shown = 0
+            stopped: list[Leak] = []
+            async for chunk in self._provider.stream_text(request(retry=attempt == 1)):
+                seen += chunk
+                stopped = leaks_in(seen)
+                if stopped:
+                    break
+                end = _safe_end(seen)
+                if end > shown:
+                    yield Delta(seen[shown:end])
+                    shown = end
+            if not stopped:
+                break
+            logger.info("stream stopped session_id=%s kind=%s", ctx.session_id, stopped[0].kind)
+            # Nothing shown yet, so the reply can be asked for again, as in checked mode.
+            if shown or attempt == 1:
+                yield Withheld(stopped[0].reason)
                 return
-            end = _safe_end(seen)
-            if end > shown:
-                yield Delta(seen[shown:end])
-                shown = end
         text = seen.strip()
         if not text:
             raise EmptyReply
