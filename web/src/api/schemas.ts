@@ -86,6 +86,8 @@ export const problemDecoder = object({
   stages: array(stageDecoder),
   /** The problem's starter.py with \n line ends, or null for a design problem. */
   starter_code: nullable(str),
+  /** The stage after which the hidden tests open, or null when the problem has none. */
+  hidden_tests_stage: nullable(str),
 });
 export type Problem = Decoded<typeof problemDecoder>;
 

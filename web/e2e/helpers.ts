@@ -65,3 +65,16 @@ export async function readLog(request: APIRequestContext, page: Page): Promise<L
   expect(response.ok()).toBe(true);
   return ((await response.json()) as { events: LoggedEvent[] }).events;
 }
+
+/** Replaces the editor's code with a paste, so Monaco keeps the indentation as it is. */
+export async function setCode(page: Page, code: string): Promise<void> {
+  await page.getByTestId("code-editor").locator(".view-lines").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.evaluate((text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, code);
+}

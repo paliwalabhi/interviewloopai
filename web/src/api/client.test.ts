@@ -111,6 +111,13 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("reads the hidden tests once they are open", async () => {
+    const suite = { suite: "hidden", language: "python", source: "def test_h(): pass\n" };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, suite));
+    expect(await new ApiClient(fetch).getHiddenTests("s1")).toEqual(suite);
+    expect(calls[0]?.url).toBe("/api/sessions/s1/hidden-tests");
+  });
+
   it("refuses a test suite out of contract", async () => {
     const { fetch } = fakeFetch(() =>
       jsonResponse(200, { suite: "secret", language: "python", source: "" }),

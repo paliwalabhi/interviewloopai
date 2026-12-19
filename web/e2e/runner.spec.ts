@@ -3,25 +3,12 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { fakeConfig, onRealServer, readLog, start } from "./helpers.ts";
+import { fakeConfig, onRealServer, readLog, setCode, start } from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 const CONTENT = join(import.meta.dirname, "..", "..", "content", "problems", "token-budget");
 const reference = readFileSync(join(CONTENT, "solution.py"), "utf8");
 const wrong = readFileSync(join(CONTENT, "wrong", "drops_newest_first.py"), "utf8");
-
-/** Replaces the editor's code with a paste, so Monaco keeps the indentation as it is. */
-async function setCode(page: Page, code: string): Promise<void> {
-  await page.getByTestId("code-editor").locator(".view-lines").click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.evaluate((text) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", text);
-    document.activeElement?.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, code);
-}
 
 async function runTests(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Run tests" }).click();

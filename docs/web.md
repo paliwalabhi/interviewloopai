@@ -82,11 +82,21 @@ A coding interview shows Monaco beside the chat. Monaco loads only when the edit
 "Run tests" under the editor runs the problem's visible tests in the browser. The server never runs candidate code.
 
 - **Snapshot first:** the editor saves the code before each run, even unchanged starter code, so the recorded run names the snapshot it ran on (`code_seq`).
-- **Tests:** read once per session from `GET /api/sessions/{id}/visible-tests`.
+- **Tests:** read once per session from `GET /api/sessions/{id}/visible-tests`. The visible and the hidden tests share one worker and take turns.
 - **Pyodide:** a Web Worker loads the pinned Pyodide (the `pyodide` package, the same version as `tools/pyodide`) from this site's own `/pyodide/` files, never a CDN. The build copies the files into `web/dist/pyodide/`, and the dev server serves them from `node_modules`. The server that serves `web/dist` must send `.wasm` as `application/wasm`. The worker loads only when the candidate first runs tests, so it is not in the first page load.
 - **Runner:** the worker runs the repository's own `tools/problem_runner/run_suite.py`: the candidate's code, then the tests, in one namespace, so the browser counts tests as CPython does.
 - **Endless loops:** a run that takes more than 5 seconds is stopped by ending the worker, and a new worker starts for the next run (decision D6). Loading Python does not count toward the 5 seconds. A stopped run writes nothing to the log.
 - **Recording:** each finished run is sent to `POST /api/sessions/{id}/test-runs` with `suite = visible`. The server records it with `provenance = browser`, because a browser result can be faked. Code that does not load runs no test: it is recorded with 0 passed, 0 failed and the error as its one failure, and the candidate sees the error.
+
+## Hidden tests
+
+A coding problem names a `hidden_tests_stage` (`test` for token-budget). Its hidden tests stay closed until the session leaves that stage, or ends after entering it, and then run once in the browser, on the latest code, while the interview is still open so the run can be recorded.
+
+- **Closed until then:** the page never asks for `GET /api/sessions/{id}/hidden-tests` before `hidden_tests_released` is true. The server answers 403 before then anyway.
+- **One run:** once the state shows them released and the log has no hidden run, the page saves the code, reads the hidden tests and runs them with the same worker as the visible tests, one run at a time. The result is shown under the editor and recorded with `suite = hidden` on the snapshot it ran on. A later edit never runs them again or changes that result, and a reload finds the run in the log.
+- **Ending in that stage:** "End the interview" first saves the code, then leaves the hidden tests stage (a `phase_entered` with reason `candidate`), runs the hidden tests, and only then ends, because nothing can be recorded after `session_ended`. If the hidden tests stage is the last stage, it cannot be left, so the interview just ends and no hidden run is recorded. Ending before reaching that stage leaves them closed.
+- **Endless loops:** a hidden run over 5 seconds is stopped, as a visible run is, and records nothing.
+- **Known gap:** once released, the hidden tests are plain text in the browser, so a candidate can read them, and a browser result can be faked (decision D2). This is fine for practice. The locked server container in Phase 8 (#71) runs them on the server instead and closes this gap.
 
 ## Paste and focus loss
 

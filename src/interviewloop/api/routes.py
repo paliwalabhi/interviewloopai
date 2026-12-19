@@ -159,9 +159,17 @@ def get_visible_tests(session_id: str, request: Request) -> TestSuiteOut:
 
 
 @router.get("/sessions/{session_id}/hidden-tests")
-def get_hidden_tests(session_id: str) -> None:
-    # Served after the test stage ends, in a later change.
-    raise HiddenTestsLockedError("Hidden tests are not available yet.")
+def get_hidden_tests(session_id: str, request: Request) -> TestSuiteOut:
+    """The hidden tests, once the session has left its `hidden_tests_stage` or ended after
+    entering it. Reading them writes nothing."""
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    files = parts.files.get(parts.service.meta(sid).problem_id)
+    if files is None or files.hidden_tests is None:
+        raise NoTestsError
+    if not parts.service.state(sid).hidden_tests_released:
+        raise HiddenTestsLockedError("The hidden tests open after the test stage ends.")
+    return TestSuiteOut(suite="hidden", language="python", source=files.hidden_tests)
 
 
 @router.post(

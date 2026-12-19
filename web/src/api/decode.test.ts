@@ -47,6 +47,16 @@ describe("decoders", () => {
     expect(() => decode(sessionDecoder, session(42))).toThrow("problem.starter_code");
   });
 
+  it("reads the stage after which the hidden tests open", () => {
+    const session = (stage: unknown) => ({
+      session_id: "s",
+      problem: { ...designProblem, hidden_tests_stage: stage },
+      state: makeState(),
+    });
+    expect(decode(sessionDecoder, session("test")).problem.hidden_tests_stage).toBe("test");
+    expect(decode(sessionDecoder, session(null)).problem.hidden_tests_stage).toBeNull();
+  });
+
   it("refuses a deadline mode the contract does not list", () => {
     expect(() => decode(stateDecoder, { ...makeState(), deadline_mode: "never" })).toThrow(
       DecodeError,

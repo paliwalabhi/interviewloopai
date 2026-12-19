@@ -240,6 +240,88 @@ def test_hidden_tests_are_locked(rig: Rig) -> None:
     assert served.status_code == 403 and served.json()["error"]["code"] == "hidden_tests_locked"
 
 
+def _advance_to(rig: Rig, sid: str, stage: str) -> None:
+    """Move a token-budget session forward until it is in ``stage``."""
+    order = [s.id for s in PROBLEMS["token-budget"].stages]
+    for from_stage in order[: order.index(stage)]:
+        moved = rig.client.post(f"/api/sessions/{sid}/advance", json={"from_stage": from_stage})
+        assert moved.status_code == 200, moved.text
+
+
+def test_a_problem_names_the_stage_after_which_its_hidden_tests_open(rig: Rig) -> None:
+    listed = {p["id"]: p for p in rig.client.get("/api/problems").json()["problems"]}
+    assert listed["token-budget"]["hidden_tests_stage"] == "test"
+    assert listed["shared-case"]["hidden_tests_stage"] is None
+
+
+def test_the_hidden_tests_open_when_the_test_stage_ends(rig: Rig) -> None:
+    sid = rig.start("token-budget")
+    _advance_to(rig, sid, "test")
+    locked = rig.client.get(f"/api/sessions/{sid}/hidden-tests")
+    assert locked.status_code == 403 and locked.json()["error"]["code"] == "hidden_tests_locked"
+    _advance_to(rig, sid, "wrap_up")
+    served = rig.client.get(f"/api/sessions/{sid}/hidden-tests")
+    assert served.status_code == 200
+    assert served.json() == {
+        "suite": "hidden",
+        "language": "python",
+        "source": (FOLDER / "tests_hidden.py").read_text().replace("\r\n", "\n"),
+    }
+    assert rig.client.get(f"/api/sessions/{sid}/state").json()["hidden_tests_released"] is True
+    code = rig.client.post(f"/api/sessions/{sid}/code", json={"code": "x = 1"}).json()
+    run = rig.client.post(
+        f"/api/sessions/{sid}/test-runs",
+        json={"suite": "hidden", "code_seq": code["seq"], "passed": 16, "failed": 0},
+    )
+    assert run.status_code == 201
+    assert run.json()["event"]["suite"] == "hidden"
+    assert run.json()["event"]["provenance"] == "browser"
+
+
+def test_the_hidden_tests_open_when_the_interview_ends_in_the_test_stage(rig: Rig) -> None:
+    sid = rig.start("token-budget")
+    _advance_to(rig, sid, "test")
+    rig.client.post(f"/api/sessions/{sid}/end")
+    assert rig.client.get(f"/api/sessions/{sid}/hidden-tests").status_code == 200
+
+
+def test_the_hidden_tests_stay_locked_when_the_test_stage_was_never_reached(rig: Rig) -> None:
+    sid = rig.start("token-budget")
+    rig.client.post(f"/api/sessions/{sid}/end")
+    locked = rig.client.get(f"/api/sessions/{sid}/hidden-tests")
+    assert locked.status_code == 403 and locked.json()["error"]["code"] == "hidden_tests_locked"
+
+
+def test_the_hidden_tests_route_refuses_a_bad_id_and_a_design_problem(rig: Rig) -> None:
+    missing = rig.client.get("/api/sessions/nope/hidden-tests")
+    assert missing.status_code == 404 and missing.json()["error"]["code"] == "unknown_session"
+    design = rig.client.get(f"/api/sessions/{rig.start('shared-case')}/hidden-tests")
+    assert design.status_code == 404 and design.json()["error"]["code"] == "no_tests"
+
+
+def test_a_later_edit_does_not_change_an_earlier_hidden_result(rig: Rig) -> None:
+    sid = rig.start("token-budget")
+    _advance_to(rig, sid, "wrap_up")
+    first = rig.client.post(f"/api/sessions/{sid}/code", json={"code": "a = 1"}).json()
+    run = rig.client.post(
+        f"/api/sessions/{sid}/test-runs",
+        json={"suite": "hidden", "code_seq": first["seq"], "passed": 16, "failed": 0},
+    ).json()
+    rig.client.post(f"/api/sessions/{sid}/code", json={"code": "a = 2"})
+    events = rig.client.get(f"/api/sessions/{sid}/events").json()["events"]
+    kept = next(e for e in events if e["seq"] == run["seq"])
+    assert kept == run
+    assert next(e for e in events if e["seq"] == first["seq"])["event"]["code"] == "a = 1"
+
+
+def test_reading_the_hidden_tests_writes_nothing(rig: Rig) -> None:
+    sid = rig.start("token-budget")
+    _advance_to(rig, sid, "wrap_up")
+    before = len(rig.client.get(f"/api/sessions/{sid}/events").json()["events"])
+    rig.client.get(f"/api/sessions/{sid}/hidden-tests")
+    assert len(rig.client.get(f"/api/sessions/{sid}/events").json()["events"]) == before
+
+
 def test_a_bad_body_lists_field_paths_and_does_not_echo_the_input(rig: Rig) -> None:
     sid = rig.start()
     response = rig.client.post(

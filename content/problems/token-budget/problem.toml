@@ -4,6 +4,7 @@ interview_type = "coding"
 version = "1"
 source = "Written for this repository"
 licence = "MIT"
+hidden_tests_stage = "test"
 statement = """
 A chat with a language model gets too long for its context window, so your code must choose which messages to send.
 
