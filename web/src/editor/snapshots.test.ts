@@ -89,6 +89,15 @@ describe("SnapshotScheduler", () => {
     expect(saved).toEqual([]);
   });
 
+  it("saves the unchanged starter code once when a test run needs a snapshot", async () => {
+    const { scheduler, saved } = rig();
+    scheduler.start("def f(): ...");
+    expect(await scheduler.flush()).toBeNull();
+    expect(await scheduler.flush({ force: true })).toBe(11);
+    expect(await scheduler.flush({ force: true })).toBe(11);
+    expect(saved).toEqual(["def f(): ..."]);
+  });
+
   it("does not send code over the server's limit", async () => {
     const { scheduler, saved, tooLong } = rig();
     scheduler.change("x".repeat(MAX_CODE_CHARS + 1));
