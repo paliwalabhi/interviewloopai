@@ -4,14 +4,14 @@ from pathlib import Path
 import pytest
 from api_helpers import PROBLEMS, Rig, frames
 
-from interviewloop.api.interviewer import (
+from interviewloop.events import Turn
+from interviewloop.interviewer.types import (
     Delta,
     GiveHint,
     OfferHint,
     Said,
     Withheld,
 )
-from interviewloop.events import Turn
 
 MIN = 60_000
 
@@ -136,6 +136,10 @@ def test_a_withheld_reply_records_the_fixed_line(tmp_path: Path) -> None:
 class _Broken:
     async def reply(self, ctx):  # type: ignore[no-untyped-def]
         raise RuntimeError("sk-secret-key-123 leaked in the message")
+        yield  # pragma: no cover
+
+    async def nudge(self, ctx):  # type: ignore[no-untyped-def]
+        return
         yield  # pragma: no cover
 
 
