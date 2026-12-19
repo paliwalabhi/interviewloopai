@@ -4,6 +4,18 @@
 export type IntegritySignal =
   { signal: "paste"; chars: number } | { signal: "focus_loss"; duration_ms: number };
 
+/**
+ * The length of a paste: the clipboard text's length when the browser gives it, else the length
+ * of the range the editor inserted. Only the length leaves the browser.
+ */
+export function pastedLength(
+  clipboardText: string | undefined,
+  insertedLength: number | undefined,
+): number {
+  if (clipboardText !== undefined && clipboardText !== "") return clipboardText.length;
+  return insertedLength ?? 0;
+}
+
 export function pasteSignal(chars: number): IntegritySignal {
   return { signal: "paste", chars };
 }

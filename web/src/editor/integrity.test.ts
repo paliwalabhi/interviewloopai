@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { FocusTracker, pasteSignal } from "./integrity";
+import { FocusTracker, pastedLength, pasteSignal } from "./integrity";
 
 describe("pasteSignal", () => {
   it("sends the length of the paste and never its text", () => {
     expect(pasteSignal(42)).toEqual({ signal: "paste", chars: 42 });
+  });
+});
+
+describe("pastedLength", () => {
+  it("counts the pasted text, whatever the editor did to it", () => {
+    expect(pastedLength("\nx = 1", 7)).toBe(6);
+  });
+
+  it("falls back to the inserted range when the browser gives no text", () => {
+    expect(pastedLength(undefined, 7)).toBe(7);
+    expect(pastedLength("", 3)).toBe(3);
+    expect(pastedLength(undefined, undefined)).toBe(0);
   });
 });
 

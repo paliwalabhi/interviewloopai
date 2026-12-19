@@ -63,7 +63,7 @@ test("the log holds the edit history, a paste and a focus loss", async ({ page, 
         timeout: 6000,
       },
     )
-    .toBe("def fit_messages\nx = 1");
+    .toMatch(/^def fit_messages\n\s*x = 1$/);
   const signals = (await readLog(request, page)).filter((e) => e.event.kind === "integrity_signal");
   expect(JSON.stringify(signals)).not.toContain("x = 1");
 

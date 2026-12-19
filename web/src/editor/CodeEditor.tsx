@@ -4,7 +4,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
-import { pasteSignal } from "./integrity";
+import { pastedLength, pasteSignal } from "./integrity";
 import { MAX_CODE_CHARS, SnapshotScheduler } from "./snapshots";
 
 export interface CodeEditorProps {
@@ -70,7 +70,10 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
           scheduler.change(editor.getValue());
         });
         const paste = editor.onDidPaste((e) => {
-          const chars = editor.getModel()?.getValueLengthInRange(e.range) ?? 0;
+          const chars = pastedLength(
+            e.clipboardEvent?.clipboardData?.getData("text/plain"),
+            editor.getModel()?.getValueLengthInRange(e.range),
+          );
           if (chars > 0) {
             client.sendIntegrity(sessionId, pasteSignal(chars)).catch((err: unknown) => {
               setProblem(`A paste wasn't recorded: ${describe(err)}`);
