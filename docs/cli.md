@@ -21,7 +21,7 @@ For each of the three runs:
 
 1. The model answers every signal with `present` (with quotes), `absent` (with a reason) or `not_assessed`. See the prompt in `evaluator/prompt.py`.
 2. An answer that is not valid JSON, names an unknown signal or misses one fails the run.
-3. Every quote is checked against the session. If any quote is wrong, the model gets the list of problems and one more try. If it is still wrong, the run fails.
+3. Every answer is checked. A quote must be found in the session, a `present` answer needs a quote, and an `absent` answer needs a reason. If any check fails, the model gets the list of problems and one more try. If it is still wrong, the run fails.
 4. Code turns the answers into levels, applies the caps, and the three runs are combined as in [scoring.md](scoring.md).
 
 If any run fails, the result is `Failed`. It holds the run number and the reasons, and never a score. A provider error, such as a spent cap, is also a `Failed`.

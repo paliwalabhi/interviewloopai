@@ -76,8 +76,10 @@ def _quote_problems(errors: list[QuoteError]) -> list[str]:
 def _retry_message(first: str, problems: list[str]) -> str:
     listed = "\n".join(f"- {p}" for p in problems)
     return (
-        f"{first}\nYour previous answer had these quote problems. Quote only candidate text, "
-        f"copied exactly from the event you name, or change the answer:\n{listed}\n"
+        f"{first}\nYour previous answer had these problems. Quote only candidate text, copied "
+        'exactly from the event you name. Every "present" answer needs at least one quote and '
+        'every "absent" answer needs a reason. Fix them or change the answer:\n'
+        f"{listed}\n"
     )
 
 
@@ -133,17 +135,20 @@ async def evaluate(
             try:
                 findings = to_findings(completion.value)
             except InvalidModelOutput as exc:
-                return failed(run, [f"the model's answer was not valid: {m}" for m in exc.errors])
-            findings = merge_computed(findings, rubric, facts)
-            mismatches = rubric_mismatches(findings, rubric)
-            if mismatches:
-                return failed(run, mismatches)
-            findings = apply_stage_rule(findings, rubric, facts)
-            problems = _quote_problems(check_quotes(findings, events))
+                # An empty reason, or "present" with no quote. The model gets one more try.
+                findings = None
+                problems = [f"the model's answer was not valid: {m}" for m in exc.errors]
+            else:
+                findings = merge_computed(findings, rubric, facts)
+                mismatches = rubric_mismatches(findings, rubric)
+                if mismatches:
+                    return failed(run, mismatches)
+                findings = apply_stage_rule(findings, rubric, facts)
+                problems = _quote_problems(check_quotes(findings, events))
             if not problems:
                 break
             logger.warning(
-                "quote check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
+                "self-check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
             )
             message = _retry_message(first_message, problems)
         if problems or findings is None:

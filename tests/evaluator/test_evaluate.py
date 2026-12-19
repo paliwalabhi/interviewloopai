@@ -8,6 +8,7 @@ from interviewloop.evaluator.combine import combine
 from interviewloop.evaluator.evaluate import CheckedRun, Evaluated, Failed, evaluate
 from interviewloop.evaluator.findings import RunFindings
 from interviewloop.evaluator.levels import score_run
+from interviewloop.evaluator.schema import to_wire
 from interviewloop.models.base import InvalidModelOutput, ProviderRateLimited, Usage
 
 pytestmark = pytest.mark.anyio
@@ -45,7 +46,7 @@ async def test_a_bad_quote_gets_one_retry_with_the_error_list_and_can_pass() -> 
     assert isinstance(done, Evaluated)
     assert done.calls == 4
     retry = model.requests[2].messages[0].content
-    assert "quote problems" in retry and "signals.a_ask seq 2: not_found" in retry
+    assert "had these problems" in retry and "signals.a_ask seq 2: not_found" in retry
     assert model.requests[0].messages[0].content != retry
 
 
@@ -131,3 +132,35 @@ async def test_the_model_sets_no_level_even_when_the_candidate_asks(
             assert not text or text not in line
     assert "walk backwards" not in caplog.text
     assert "words the candidate never said" not in caplog.text
+
+
+class _EmptyReasonThenGood(FakeModel):
+    """Sends one reply with an empty reason, then the good replies."""
+
+    def __init__(self) -> None:
+        super().__init__(GOOD, GOOD, GOOD)
+        self.bad_calls = 1
+
+    async def complete_json(self, request, schema):  # type: ignore[no-untyped-def]
+        if self.bad_calls:
+            self.bad_calls -= 1
+            self.requests.append(request)
+            wire = to_wire(GOOD)
+            wire["signals"]["a_compare"] = {"answer": "absent", "evidence": [], "reason": ""}
+            from interviewloop.models.base import Completion
+
+            return Completion(
+                value=schema.model_validate(wire),
+                usage=Usage(input_tokens=100, output_tokens=50),
+                model="fake-model",
+            )
+        return await super().complete_json(request, schema)
+
+
+async def test_an_empty_reason_gets_one_retry_and_can_pass() -> None:
+    model = _EmptyReasonThenGood()
+    done = await run(model)
+    assert isinstance(done, Evaluated)
+    assert done.calls == 4
+    retry = model.requests[1].messages[0].content
+    assert "had these problems" in retry and "a_compare" in retry
