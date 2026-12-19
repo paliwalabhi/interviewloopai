@@ -147,7 +147,7 @@ Python settings are in `pyproject.toml`.
 
 - Write the test first. Test what a caller can observe.
 - **Red, then green.** For a feature or a bug fix, commit the failing tests first, as their own commit, and confirm they fail on the old code. Push the red commit together with the green one, so CI does not fail on the PR, and show the red run in "How it was verified". Then change the code until the tests pass. Do not edit an assertion in the implementation commit to fit what the code produced. If a red test was wrong, fix it in a separate commit and say why in the commit message.
-- Tests and CI never call a real model or the network. Use recorded responses or a scripted fake model, with no real keys. A fixture in `tests/conftest.py` should fail any outgoing HTTP call. It does not exist yet and is added in its own PR. Until then, a test that makes a real HTTP call is a bug.
+- Tests and CI never call a real model or the network. Use recorded responses or a scripted fake model, with no real keys. The plugin `tests/network_guard.py` (loaded by `-p` in `pyproject.toml`) fails any test that connects to, or looks up, a host other than this machine. A test that really needs one is marked `@pytest.mark.allow_network` and says why.
 - Problem tests are deterministic and work in Pyodide: no threads, no network, no timing assertions.
 - Do not lower a bar in "Checking the evaluator" in docs/scope.md to make a change pass.
 
