@@ -229,8 +229,8 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [x] Builds: one `complete_json` call per design candidate turn that holds a digit or a number word, and a check that each proposed value occurs in the turn
 - [x] Result: `stated_number` events for the estimates the candidate gave, and only those
 - [x] Unit: "about 5 requests a second" gives one number; a model that invents a number gives none; "5k" and "five thousand" are accepted when the model returns 5000 and the text has either form; no call for turns with no digit or number word; a failed call records nothing and does not stop the interview
-- [ ] Live: run the six planted design turns that hold estimates through the default model. At least 90% of the labelled numbers are found, and none is invented
-- [ ] Perf: no more than one extra call per candidate turn that holds a number. Fail above one
+- [x] Live (Haiku 5.5, the free model was out of quota; 7 of 7 labelled numbers found, none invented. It also returned two real numbers the hand labels leave out, 2.6 million seconds and 4.6 calls a second, both written in the turn): run the six planted design turns that hold estimates through the default model. At least 90% of the labelled numbers are found, and none is invented
+- [x] Perf (one call per turn that holds a number, by construction; six calls in the live run): no more than one extra call per candidate turn that holds a number. Fail above one
 
 ### Q5: Terminal mock interview
 
