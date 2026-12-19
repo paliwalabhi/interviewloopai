@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The evaluator gives the model one retry when its answer fails our own checks, such as `absent` with an empty reason or `present` with no quote, as it already did for bad quotes.
 - Two signals left the deletable list, `cm_uses_hint_well` and `rq_states_assumptions`, because the evaluator found other passages that supported them (`docs/planted-sessions.md`).
 - Three planted-session labels now follow the majority of four outside models and the owner's label: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step` are `present` (`docs/planted-sessions.md`).
 - The Anthropic adapter sends the reply schema as `output_config.format`. The evaluator's reply schema now has one required property per signal and the same three fields for every signal, so both providers can enforce it. The evaluator turns it back into the checked `present`, `absent` or `not_assessed` types.
