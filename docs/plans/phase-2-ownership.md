@@ -42,13 +42,14 @@ Status as of 2026-12-19. "Done" means merged to `main`.
 
 **Server.** Q7c, Q3, Q4, Q5, Q7b, Q12a, Q13a, Q6, Q15b. Q7c goes first because it is small and Q9 waits on it. The rest of the order has two reasons. Q5 comes early so the owner can sit a first mock in the terminal and judge the interviewer's questions. Q7b, Q12a and Q13a come before Q6 because the web side waits on them.
 
-**Web.** Q8, Q9, Q10, Q11, Q12b, Q13b, Q14, Q15a. Q8 needs nothing more from the server side. Q9 and Q10 need Q7c, which adds the starter code and the visible tests to the problem response. Q12b waits for Q12a, and Q13b waits for Q13a, so the server side finishes those first.
+**Web.** Q8, Q9, Q10, Q11, Q12b, Q13b, Q14, Q15a. Q8 needs nothing more from the server side. Q9 and Q10 need Q7c, which adds `starter_code` to the problem and a route for the visible tests. Q12b waits for Q12a, and Q13b waits for Q13a, so the server side finishes those first.
 
 **Handoffs.**
 
 | The web side waits for | Built by | What it gets |
 |---|---|---|
 | The contract | Q7a, done | [api.md](../api.md) |
+| Starter code and visible tests | Q7c | `ProblemOut.starter_code` and `GET /api/sessions/{id}/visible-tests`. Q9 and Q10 use them |
 | A real interviewer behind the routes | Q7b | The same routes, with real replies. The web side does not need it to build Q8 to Q11, because the scripted interviewer answers |
 | Diagram parts | Q12a | A function that turns a saved scene into parts and connections, so Q12b can check its output |
 | Scorecard routes | Q13a | The evaluation, the dispute and the rescore routes, written into `docs/api.md` |

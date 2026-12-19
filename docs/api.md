@@ -26,6 +26,7 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions/{session_id}/integrity` | `IntegrityIn` | 201 `Event` | Paste and focus loss. Recorded and shown, never scored |
 | `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage cannot be advanced; end the interview |
 | `POST` | `/api/sessions/{session_id}/end` | | 200 `StateOut` | A repeat does nothing |
+| `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests, from the start of the session, in every stage and after the end. Writes nothing to the log. 404 `no_tests` for a design problem |
 | `GET` | `/api/sessions/{session_id}/hidden-tests` | | 403 | Always 403 for now. A later change serves the hidden tests once the test stage has ended |
 
 There is no hint route. The interviewer offers hints in the reply stream, and the candidate asks for one in a turn.
@@ -43,6 +44,7 @@ Every error has this body, with an HTTP status that goes with the code. No error
 | `unknown_session` | 404 | No session has this id |
 | `unknown_problem` | 404 | No problem has this id |
 | `session_closed` | 409 | The interview is over, so nothing more can be written |
+| `no_tests` | 404 | The problem has no visible tests, as a design problem has none |
 | `hidden_tests_locked` | 403 | Hidden tests were asked for or reported before their stage has ended |
 | `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot, advancing the last stage. Nothing was written |
 | `invalid_request` | 422 | The body does not fit the model. The message lists field paths and reasons only |
@@ -154,10 +156,11 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 | `interview_type` | `coding` or `design` |
 | `statement` | string |
 | `stages` | list of `StageOut`, in order |
-| `starter_code` | string, the contents of the problem's `starter.py`. The editor opens on it. `""` for a design problem |
-| `tests_visible` | string, the contents of the problem's `tests_visible.py`. The browser runs it in Pyodide. Available from the start of the session, unlike the hidden tests. `""` for a design problem |
+| `starter_code` | string, or `null` for a design problem. The text of the problem's `starter.py` with `\n` line ends. The editor opens on it, so a candidate who changes nothing matches it exactly |
 
-Example of a coding problem in `GET /api/problems` (text shortened):
+The visible tests are not in this model. Read them from `GET /api/sessions/{session_id}/visible-tests`.
+
+Example in `GET /api/problems` (text shortened):
 
 ```json
 {
@@ -166,9 +169,24 @@ Example of a coding problem in `GET /api/problems` (text shortened):
   "interview_type": "coding",
   "statement": "Write fit_messages(...) ...",
   "stages": [{"id": "clarify", "name": "Clarify", "minutes": 5}],
-  "starter_code": "from collections.abc import Callable\n...\ndef fit_messages(...): ...\n",
-  "tests_visible": "from starter import ...\n\ndef test_...\n"
+  "starter_code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n..."
 }
+```
+
+A design problem has `"starter_code": null`.
+
+#### `TestSuiteOut`
+
+| Field | Type |
+|---|---|
+| `suite` | `visible` or `hidden`. The hidden-tests route will return this model with `hidden` |
+| `language` | string, `python` |
+| `source` | string, the text of the test file with `\n` line ends. The browser runs the candidate's code and then this text in one Pyodide namespace |
+
+Example from `GET /api/sessions/{id}/visible-tests`:
+
+```json
+{"suite": "visible", "language": "python", "source": "from collections.abc import Callable\n..."}
 ```
 
 #### `StateOut`

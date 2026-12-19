@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from interviewloop.content_format import Problem, ProblemFiles
+from interviewloop.content_format import CandidateFiles, Problem
 from interviewloop.content_format.models import InterviewType
 from interviewloop.events import DeadlineMode, Event
 from interviewloop.session import SessionState
@@ -64,21 +64,28 @@ class ProblemOut(_Model):
     interview_type: InterviewType
     statement: str
     stages: list[StageOut]
-    starter_code: str
-    tests_visible: str
+    starter_code: str | None
 
     @classmethod
-    def of(cls, problem: Problem, files: ProblemFiles | None = None) -> "ProblemOut":
-        files = files or ProblemFiles()
+    def of(cls, problem: Problem, files: CandidateFiles | None = None) -> "ProblemOut":
         return cls(
             id=problem.id,
             title=problem.title,
             interview_type=problem.interview_type,
             statement=problem.statement,
             stages=[StageOut(id=s.id, name=s.name, minutes=s.minutes) for s in problem.stages],
-            starter_code=files.starter_code,
-            tests_visible=files.tests_visible,
+            starter_code=files.starter_code if files else None,
         )
+
+
+class TestSuiteOut(_Model):
+    """A set of tests the browser runs in Pyodide. The hidden-tests route will use it too."""
+
+    __test__ = False  # not a pytest class
+
+    suite: Literal["visible", "hidden"]
+    language: str
+    source: str
 
 
 class StateOut(_Model):

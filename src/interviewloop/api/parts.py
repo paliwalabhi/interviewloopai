@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from interviewloop.content_format import Problem, ProblemFiles
+from interviewloop.content_format import CandidateFiles, Problem
 from interviewloop.interviewer.types import Interviewer
 from interviewloop.session import SessionService
 from interviewloop.settings import ReplyMode
@@ -15,5 +15,5 @@ class AppParts:
     problems: Mapping[str, Problem]
     interviewer: Interviewer
     reply_mode: ReplyMode = "checked"
-    # The starter code and visible tests, by problem id. A problem with no entry sends empty text.
-    files: Mapping[str, ProblemFiles] = field(default_factory=dict)
+    # Starter code and visible tests by problem id. No entry means the problem has neither.
+    files: Mapping[str, CandidateFiles] = field(default_factory=dict)

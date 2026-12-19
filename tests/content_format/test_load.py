@@ -226,11 +226,66 @@ def test_hidden_tests_stage_is_optional_and_accepts_a_stage(tmp_path: Path) -> N
     assert load_problem(path / "problem.toml").hidden_tests_stage == stage
 
 
-def test_problem_files_are_read_as_text_and_missing_ones_are_empty(tmp_path: Path) -> None:
-    from interviewloop.content_format import ProblemFiles, load_problem_files
+def candidate_folder(tmp_path: Path, starter: bytes | None, tests: bytes | None) -> Path:
+    if starter is not None:
+        (tmp_path / "starter.py").write_bytes(starter)
+    if tests is not None:
+        (tmp_path / "tests_visible.py").write_bytes(tests)
+    return tmp_path
 
-    assert load_problem_files(tmp_path) == ProblemFiles("", "")
-    (tmp_path / "starter.py").write_text("def f(): ...\n", encoding="utf-8")
-    assert load_problem_files(tmp_path) == ProblemFiles("def f(): ...\n", "")
-    (tmp_path / "tests_visible.py").write_text("def test_f(): ...\n", encoding="utf-8")
-    assert load_problem_files(tmp_path).tests_visible == "def test_f(): ...\n"
+
+def test_a_coding_problem_gives_both_files_as_text_with_newline_line_ends(tmp_path: Path) -> None:
+    from interviewloop.content_format import CandidateFiles, load_candidate_files
+
+    folder = candidate_folder(tmp_path, b"def f(): ...\r\n", b"def test_f(): ...\n")
+    assert load_candidate_files(folder, "coding") == CandidateFiles(
+        "def f(): ...\n", "def test_f(): ...\n"
+    )
+
+
+def test_a_design_problem_gives_none(tmp_path: Path) -> None:
+    from interviewloop.content_format import CandidateFiles, load_candidate_files
+
+    assert load_candidate_files(tmp_path, "design") == CandidateFiles(None, None)
+
+
+@pytest.mark.parametrize(
+    ("starter", "tests", "interview_type", "message"),
+    [
+        (None, b"x", "coding", "starter.py: a coding problem needs"),
+        (b"x", None, "coding", "tests_visible.py: a coding problem needs"),
+        (b"x", b"x", "design", "a design problem must not have"),
+        (None, b"x", "design", "a design problem must not have"),
+        (b"x" * 100_001, b"x", "coding", "starter.py: 100001 characters"),
+        (b"x", b"x" * 200_001, "coding", "tests_visible.py: 200001 characters"),
+        (b"\xff\xfe", b"x", "coding", "starter.py: not valid UTF-8"),
+        (b"x", b"\xff", "coding", "tests_visible.py: not valid UTF-8"),
+    ],
+)
+def test_a_folder_that_breaks_a_rule_fails_loudly(
+    tmp_path: Path,
+    starter: bytes | None,
+    tests: bytes | None,
+    interview_type: str,
+    message: str,
+) -> None:
+    from interviewloop.content_format import load_candidate_files
+
+    with pytest.raises(ContentError, match=message):
+        load_candidate_files(candidate_folder(tmp_path, starter, tests), interview_type)
+
+
+def test_the_limits_themselves_are_allowed(tmp_path: Path) -> None:
+    from interviewloop.content_format import load_candidate_files
+
+    folder = candidate_folder(tmp_path, b"x" * 100_000, b"x" * 200_000)
+    assert load_candidate_files(folder, "coding").starter_code == "x" * 100_000
+
+
+def test_every_problem_in_the_repository_has_the_files_its_type_needs() -> None:
+    from interviewloop.content_format import load_candidate_files, load_pair
+
+    for folder in sorted((Path(__file__).parents[2] / "content" / "problems").iterdir()):
+        problem, _ = load_pair(folder)
+        files = load_candidate_files(folder, problem.interview_type)
+        assert (files.starter_code is None) == (problem.interview_type == "design")
