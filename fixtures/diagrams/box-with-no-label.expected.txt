@@ -1,0 +1,8 @@
+Parts:
+- unlabeled box 1 (box)
+- unlabeled box 2 (box)
+- "Refund service" (box)
+- unlabeled diamond 1 (diamond)
+Connections:
+- unlabeled box 1 -> unlabeled box 2
+- unlabeled box 2 -> "Refund service"

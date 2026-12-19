@@ -1,0 +1,5 @@
+Parts:
+- "Case log" (box)
+Text not on a box:
+- "peak is 46 calls a second"
+Not read: 2 freehand strokes
