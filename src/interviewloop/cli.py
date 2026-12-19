@@ -6,10 +6,19 @@ import logging
 import sys
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import ValidationError
 
+from interviewloop.checks.context import load_context
+from interviewloop.checks.limits import load_limits
+from interviewloop.checks.preflight import PreflightError, make_plan
+from interviewloop.checks.report import render as render_check_report
+from interviewloop.checks.runner import plan_units, run_checks, select
+from interviewloop.checks.store import DayLedger, RunStore
+from interviewloop.checks.suite import NAMES
+from interviewloop.checks.types import CheckSetupError
 from interviewloop.content_format import ContentError, load_pair
 from interviewloop.evaluator.evaluate import Evaluated, evaluate
 from interviewloop.evaluator.facts import compute_facts
@@ -17,7 +26,8 @@ from interviewloop.evaluator.report import render
 from interviewloop.evaluator.session_file import SessionFileError
 from interviewloop.events import CorruptEventError, EventStore, SessionId, UnknownSessionError
 from interviewloop.models.base import Provider, parse_spec
-from interviewloop.models.factory import build_chain, new_client, new_guard
+from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
+from interviewloop.models.spend import PriceTable
 from interviewloop.session import import_session
 from interviewloop.settings import Settings, StorageSettings
 
@@ -50,6 +60,16 @@ async def connect_with_settings(spec: str) -> AsyncIterator[Connection]:
         yield Connection(provider, guard.month_total_usd, settings.spend_cap_usd)
 
 
+@asynccontextmanager
+async def connect_exact_with_settings(spec: str) -> AsyncIterator[Connection]:
+    """The named model only. A check must never fall back to another model."""
+    settings = Settings()
+    guard = new_guard(settings)
+    async with new_client() as client:
+        provider = build_provider(spec, settings, client, guard)
+        yield Connection(provider, guard.month_total_usd, settings.spend_cap_usd)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="interviewloop")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -64,6 +84,20 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument("--db", type=Path, default=None, help="database file")
     ev.add_argument("--problem-dir", type=Path, default=None, help="default content/problems/<id>")
     ev.add_argument("--out", type=Path, default=None, help="also write the report as JSON")
+    chk = commands.add_parser("check", help="run the six evaluator checks on a model")
+    chk.add_argument("--model", required=True, help="provider:model")
+    chk.add_argument("--run-id", default=None, help="resume this run, or name a new one")
+    chk.add_argument("--only", nargs="+", choices=NAMES, default=None, help="run only these checks")
+    chk.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="units to run at once. Calls are still spaced to the model's requests per minute",
+    )
+    chk.add_argument("--yes-spend", action="store_true", help="allow a paid model")
+    chk.add_argument("--fixtures", type=Path, default=Path("fixtures"))
+    chk.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
+    chk.add_argument("--limits", type=Path, default=Path("check_limits.toml"))
     return parser
 
 
@@ -129,11 +163,70 @@ async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
     return 0 if isinstance(evaluation, Evaluated) else 1
 
 
-def main(argv: list[str] | None = None, *, connect: Connect = connect_with_settings) -> int:
+async def _check(args: argparse.Namespace, connect_exact: Connect) -> int:
+    try:
+        ctx = load_context(args.fixtures, PROBLEMS_DIR)
+        parse_spec(args.model)
+    except (CheckSetupError, ValueError) as exc:
+        _complain(str(exc))
+        return 1
+    if args.concurrency < 1:
+        _complain("--concurrency must be at least 1")
+        return 1
+    checks = select(args.only)
+    run_id = args.run_id or datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    store = RunStore(args.runs_dir / run_id)
+    pending = len([k for k in plan_units(ctx, checks) if k not in store.load()])
+    ledger = DayLedger(args.runs_dir / "calls-by-day.json")
+    try:
+        plan = make_plan(
+            args.model,
+            pending,
+            limit=load_limits(args.limits).get(args.model),
+            used_today=ledger.used_today(args.model),
+            prices=PriceTable.load(),
+            yes_spend=args.yes_spend,
+        )
+    except PreflightError as exc:
+        _complain(str(exc))
+        return 1
+    _say(f"Run {run_id}. {plan.describe()}")
+    async with connect_exact(args.model) as connection:
+        before = connection.month_spend_usd()
+        outcome = await run_checks(
+            ctx,
+            connection.provider,
+            store,
+            checks,
+            pace_seconds=plan.pace_seconds,
+            concurrency=args.concurrency,
+        )
+        after = connection.month_spend_usd()
+    ledger.add(args.model, outcome.calls_made)
+    spend_line = (
+        f"Paid spend this run ${after - before:.4f}. "
+        f"Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
+    )
+    text = render_check_report(outcome, spec=args.model, run_id=run_id, spend_line=spend_line)
+    (args.runs_dir / run_id).mkdir(parents=True, exist_ok=True)
+    (args.runs_dir / run_id / "report.md").write_text(text, encoding="utf-8")
+    _say(text)
+    ok = all(r.passed for r in outcome.results) and outcome.stopped is None
+    return 0 if ok else 1
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    connect: Connect = connect_with_settings,
+    connect_exact: Connect = connect_exact_with_settings,
+) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "import":
             return _import(args)
+        if args.command == "check":
+            return asyncio.run(_check(args, connect_exact))
         return asyncio.run(_evaluate(args, connect))
     except ValidationError as exc:
         # Missing keys or a bad setting, found when settings load.

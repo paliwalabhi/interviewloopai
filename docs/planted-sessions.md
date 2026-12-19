@@ -49,3 +49,7 @@ python -m interviewloop.evaluator.score fixtures/sessions/coding-mid.json fixtur
 ## What this does not show
 
 Passing here means the sessions can be told apart and the labels agree with the rubric. It does not show that the evaluator is right. That is the next step. It also does not show that a human interviewer would agree, which is Phase 8.
+
+## Label revisions
+
+On 2026-12-19 four models (two evaluator models and two outside models) rated the four weak and mid sessions blind, and the owner chose to treat the majority of those answers and the hand label together as correct. Three labels changed to `present`: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step`. The two `cx_states_*` labels in `coding-weak` stay `not_assessed`, because the session never reached the wrap-up stage and the evaluator rule says that case is `not_assessed`. The four models gave `absent` there because the rubric does not say which stage a signal belongs to.

@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A signal can name a `stage`. When a session never reaches it, code sets the signal to `not_assessed` instead of trusting the model. Both rubrics are now version 2.
 - A rubric writing guide in `docs/rubric-guide.md`.
+- `interviewloop check --concurrency N` runs units in parallel, with one shared limiter that keeps the requests per minute limit.
+- `interviewloop check`, which runs the six evaluator checks on the planted sessions with resume, quota and spend limits, and writes a report (`docs/checking.md`).
 - Version 1 scope and phased roadmap in `docs/`.
 - Agent instructions in `AGENTS.md` and `CLAUDE.md`.
 - Project commands in `scripts/task.sh`.
@@ -28,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Three planted-session labels now follow the majority of four outside models and the owner's label: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step` are `present` (`docs/planted-sessions.md`).
 - The Anthropic adapter sends the reply schema as `output_config.format`. The evaluator's reply schema now has one required property per signal and the same three fields for every signal, so both providers can enforce it. The evaluator turns it back into the checked `present`, `absent` or `not_assessed` types.
 - The Gemini adapter sends the reply schema as `responseJsonSchema`, so the server enforces it. Every adapter now reads the first JSON value and ignores text after it.
 - The evaluator prompt says to quote only candidate events, never a test run, and that only `absent` carries a reason.

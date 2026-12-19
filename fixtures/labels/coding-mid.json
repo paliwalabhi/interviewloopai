@@ -67,8 +67,13 @@
    ]
   },
   "cq_splits_work": {
-   "answer": "absent",
-   "reason": "Grouping and choosing what to drop are in one function, with no helper."
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "for key in order:"
+    }
+   ]
   },
   "cq_no_input_mutation": {
    "answer": "present",
