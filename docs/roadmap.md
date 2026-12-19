@@ -16,7 +16,7 @@ Each phase ends with a check. Do not start the next phase until it passes.
 | **7. Assisted hiring** | AI-run interviews with human decision; appeals; adverse-impact reports | AI-run interviews work end to end, with a human making each decision |
 | **8. Validation and trust** | Recruit human raters; sign-in; consent, deletion and retention; rating tool and blind rating; compare raters with each other, then the evaluator with them; fairness tests; legal review; bias tests on pilot data; applicant tracking integrations; locked server sandbox; video; face, emotion and tone analysis | Validity and bias results published, and legal review passes |
 
-Phase 1 status (2026-12-19): the check passes on `claude-haiku-5-5`, see [phase-1.md](plans/phase-1.md#gate-result). The free model `gemini-3.1-flash-lite` is still to be checked. Phase 2 does not start until the owner says so.
+Phase 1 status (2026-12-19): the check passes on `claude-haiku-5-5`, see [phase-1.md](plans/phase-1.md#gate-result). The free model `gemini-3.1-flash-lite` is still to be checked. The proposed plan for Phase 2 is in [phase-2.md](plans/phase-2.md). Phase 2 does not start until the owner says so.
 
 ## Why this order
 

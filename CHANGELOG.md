@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A rule in `AGENTS.md` to ask three or more open questions as a carousel.
+- A Phase 2 plan in `docs/plans/phase-2.md`, with 19 pull requests and the owner's answers to 11 decisions.
 - Signals can be `computed`: code answers them from the log and the model is never asked. `te_runs_tests` in the token-budget rubric (now version 3) is the first.
 - A signal can name a `stage`. When a session never reaches it, code sets the signal to `not_assessed` instead of trusting the model. Both rubrics are now version 2.
 - A rubric writing guide in `docs/rubric-guide.md`.
@@ -32,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The system design interview is about 55 minutes, matching its stage times (was about 45) in `docs/scope.md`.
 - The monthly spend cap for paid models is now 30 US dollars (was 5), approved by the owner on 2026-12-19. The default in `settings.py`, `.env.example`, `AGENTS.md` and `docs/scope.md` follow.
 - The Phase 1 gate result and measured call counts are recorded in `docs/plans/phase-1.md`.
 - The evaluator gives the model one retry when its answer fails our own checks, such as `absent` with an empty reason or `present` with no quote, as it already did for bad quotes.
