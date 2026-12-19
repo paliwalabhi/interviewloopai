@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Three planted-session labels now follow the majority of four outside models and the owner's label: `coding-weak` `ps_states_approach`, `coding-mid` `cq_splits_work` and `design-mid` `id_agent_step` are `present` (`docs/planted-sessions.md`).
 - The evaluator prompt now allows `not_assessed` only for a stage the interview never reached or a missing precondition. A signal in a stage that was reached and not shown is `absent`.
 - `TestRun` events now carry `suite` and `code_seq`. Rubric caps can use the hidden test pass rate.
 - Version 1 problems are original and reviewed by the owner, instead of adapted from public ones.

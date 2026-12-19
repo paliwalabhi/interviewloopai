@@ -54,8 +54,13 @@
    ]
   },
   "id_agent_step": {
-   "answer": "absent",
-   "reason": "Asked for the input and output of an agent step, the candidate said they had not thought about the format."
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "It takes the case and gives back a new message."
+    }
+   ]
   },
   "id_idempotency": {
    "answer": "absent",

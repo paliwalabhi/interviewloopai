@@ -5,8 +5,13 @@
    "reason": "The candidate asked no question and said 'no I think I get it'."
   },
   "ps_states_approach": {
-   "answer": "absent",
-   "reason": "The candidate said only 'I will just loop over the messages' and gave no approach."
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "I will just loop over the messages and add them up"
+    }
+   ]
   },
   "ps_names_edge_cases": {
    "answer": "absent",
