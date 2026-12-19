@@ -289,7 +289,7 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 - [ ] Builds: Monaco with the starter code (waits for the API to send the starter code); a snapshot saved when the code changed and the candidate paused for 2 seconds, and before each test run; paste and focus loss sent as integrity signals
 - [ ] Result: the log holds the candidate's edit history and nothing is scored from paste or focus
 - [x] Unit: unchanged code writes no snapshot; a paste writes an `integrity_signal` with the length and no text; the server refuses a snapshot over 100 kB. The server's refusal is tested on the server side, and the editor does not send such code
-- [ ] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals
+- [x] Live: in Chromium, type, pause, paste and switch tabs. The log shows the snapshots and both signals. In CI (#102), Playwright typed, paused, pasted and left the page (window blur and focus events) in Chromium, and the log held the snapshots, a paste of 6 characters and a focus loss
 - [x] Perf: a 45 minute session of steady typing writes under 500 snapshots. Fail above that. Measured 211 for a keystroke every 250 ms with a 3 second pause after every 40
 
 ### Q10: Visible tests in Pyodide
