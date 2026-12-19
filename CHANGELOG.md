@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `interviewloop mock <problem-id> --model <spec>` (`docs/cli.md`): sit a coding or design interview in the terminal, with `/next`, `/code <file>` and `/end`, the stage clock, hint offers and stated numbers, then the scorecard. The API and the mock now write the interviewer's replies through one shared function.
 - Starter code and visible tests in the HTTP API (`docs/api.md`): `ProblemOut.starter_code` (null for a design problem) and `GET /api/sessions/{id}/visible-tests`, which returns a `TestSuiteOut` and works in every stage and after the end. The server reads `starter.py` and `tests_visible.py` as text, never imports them, and refuses to start when a coding problem lacks one, a design problem has one, or a file is too long or not UTF-8.
 - Stated numbers in design interviews (`docs/interviewer.md`): one model call per candidate turn that holds a number proposes the estimates the candidate gave, and code keeps only values the turn really writes, in digits or words. A failed call records nothing.
 - The code editor for coding interviews (`docs/web.md`): Monaco, loaded only when the editor opens, with a code snapshot after a 2 second pause and before the interview ends, and paste length and focus loss sent as integrity signals. A reload opens the editor on the last snapshot.
@@ -39,6 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Six planted sessions with hand labels for every signal, and tests for them (`docs/planted-sessions.md`).
 - Evaluator and command line (`docs/cli.md`): `interviewloop import` and `interviewloop evaluate`, which run three checked evaluations and print a report with quotes, or fail without a score.
 - Model layer (`docs/models.md`): Gemini, Anthropic, OpenAI and OpenAI-compatible adapters, retry, a settings module, a spend cap with a ledger, and a fallback from Gemini to Haiku 5.5 only once Gemini is out of quota.
+
+### Fixed
+
+- Found by running the terminal mock on Claude Haiku 5.5: a design answer that said "a stuck agent" was taken as a request for help; a reply was cut off mid-word because the model's thinking used up the 400-token limit (now 1,500); and stated numbers were saved under the model's own wording, so the scorecard facts read "none" for a correct estimate. Only a first-person request counts as asking for help, and the problem's reference labels are offered to the number check.
 
 ### Changed
 

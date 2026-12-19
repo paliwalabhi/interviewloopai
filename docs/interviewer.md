@@ -21,7 +21,7 @@ The system prompt holds the rules. The record is the log, rendered as `<event>` 
 
 Code writes every hint, word for word from the problem file. The model only decides whether to give one.
 
-- **Asked or stuck.** A candidate who asks for help, stays silent for the stuck time, or sees the same test failures three times in a row makes the code ask the model one yes/no question (`HintDecision`). On yes the reply is `GiveHint`. On no the interviewer answers in words. An ordinary question costs no extra call.
+- **Asked or stuck.** A candidate who asks for help in the first person ("can I get a hint", "I am stuck", "where do I start"), stays silent for the stuck time, or sees the same test failures three times in a row makes the code ask the model one yes/no question (`HintDecision`). On yes the reply is `GiveHint`. On no the interviewer answers in words. An ordinary question costs no extra call.
 - **Offer.** After the offer time with no progress, `nudge` yields `OfferHint`. The session service records the fixed line "Would you like a hint?". The candidate's next turn goes to a second yes/no call (`HintAnswer`). On yes the next hint is given. On no, or a change of subject, the offer closes and nothing is given.
 - **Limits.** At most three hints, at least two minutes apart. An offer is not made while one is open, within one offer time of the last, or when the ladder is used up. The offer time is 0 to switch it off. Both times are settings for each interview type (`docs/session.md`).
 
@@ -42,5 +42,7 @@ A reply that talks about "the candidate" or about its own instructions is treate
 ## Stated numbers
 
 In a design interview, each candidate turn that holds a digit or a number word gets one extra model call (`StatedNumberExtractor`, `interviewer/numbers.py`). The model proposes a label, a value and a unit for each estimate the candidate gave as their own. Code keeps a proposal only if its value is a number the turn writes, in digits (`5`, `18,000`, `2.6 million`, `5k`) or in words (`five thousand`). `session/numbers.py` does that reading. A number the model made up is dropped, the same number twice counts once, and a turn keeps at most eight.
+
+The problem's reference labels (for example "average cases per second") are offered to the model, with no numbers, and a number that fits one is written under exactly that label, because the scorecard facts match on the label. Any other number keeps the model's own label.
 
 `record_stated_numbers` writes a `stated_number` event for each kept number through the session service. A coding interview, a turn with no number, and a failed call all write nothing and never stop the interview. The server wires this in after each candidate turn (Q7b).

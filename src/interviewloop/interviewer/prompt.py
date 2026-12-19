@@ -24,7 +24,9 @@ from interviewloop.interviewer.hints import StuckFacts
 from interviewloop.models.base import ChatMessage, ModelRequest
 from interviewloop.session import HINT_OFFER_TOPIC
 
-REPLY_TOKENS = 400
+# Room for the reply and for the model's own thinking, which counts against the limit. A limit of
+# 400 cut a reply off mid-word on Claude Haiku 5.5.
+REPLY_TOKENS = 1500
 DECISION_TOKENS = 60
 RECENT_EVENTS = 8
 

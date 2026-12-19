@@ -297,3 +297,25 @@ async def test_the_two_interview_types_use_their_own_times() -> None:
 def test_the_data_files_the_guard_reads_exist() -> None:
     for folder in FOLDERS.values():
         assert Path(folder).is_dir()
+
+
+@pytest.mark.parametrize(
+    ("text", "asked"),
+    [
+        ("Can I get a hint?", True),
+        ("Any hints, please?", True),
+        ("I am stuck on the tool pairs.", True),
+        ("I'm really lost here.", True),
+        ("Could you give me a clue?", True),
+        ("I have no idea how to start.", True),
+        ("Where do I start?", True),
+        ("Failure modes: a stuck agent is released by a step timeout.", False),
+        ("The hint ladder is out of scope for my design.", False),
+        ("I would store the lost updates in a table.", False),
+        ("The agent sends a nudge to the queue.", False),
+    ],
+)
+def test_only_a_first_person_request_for_help_counts_as_asking(text: str, asked: bool) -> None:
+    from interviewloop.interviewer.hints import stuck_facts
+
+    assert stuck_facts([], 1000, text).asked is asked

@@ -19,17 +19,35 @@ from interviewloop.checks.runner import plan_units, run_checks, select
 from interviewloop.checks.store import DayLedger, RunStore
 from interviewloop.checks.suite import NAMES
 from interviewloop.checks.types import CheckSetupError
-from interviewloop.content_format import ContentError, load_pair
-from interviewloop.evaluator.evaluate import Evaluated, evaluate
-from interviewloop.evaluator.facts import compute_facts
+from interviewloop.content_format import ContentError, Rubric, load_pair
+from interviewloop.content_format.models import InterviewType
+from interviewloop.evaluator.evaluate import Evaluated, Evaluation, evaluate
+from interviewloop.evaluator.facts import Facts, compute_facts
 from interviewloop.evaluator.report import render
 from interviewloop.evaluator.session_file import SessionFileError
-from interviewloop.events import CorruptEventError, EventStore, SessionId, UnknownSessionError
+from interviewloop.events import (
+    CorruptEventError,
+    Event,
+    EventStore,
+    SessionId,
+    UnknownSessionError,
+)
+from interviewloop.interviewer.leak import LeakGuard
+from interviewloop.interviewer.numbers import StatedNumberExtractor
+from interviewloop.interviewer.reply import ModelInterviewer
+from interviewloop.mock import MockInterview, NextLine, StdinLines
 from interviewloop.models.base import Provider, parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
-from interviewloop.session import import_session
-from interviewloop.settings import Settings, StorageSettings
+from interviewloop.session import (
+    Clock,
+    DeadlinePolicy,
+    HintTiming,
+    SessionService,
+    SystemClock,
+    import_session,
+)
+from interviewloop.settings import InterviewSettings, Settings, StorageSettings
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +102,12 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument("--db", type=Path, default=None, help="database file")
     ev.add_argument("--problem-dir", type=Path, default=None, help="default content/problems/<id>")
     ev.add_argument("--out", type=Path, default=None, help="also write the report as JSON")
+    mk = commands.add_parser("mock", help="sit a mock interview in the terminal")
+    mk.add_argument("problem_id")
+    mk.add_argument("--model", required=True, help="provider:model, used for the interviewer")
+    mk.add_argument("--db", type=Path, default=None, help="database file")
+    mk.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
+    mk.add_argument("--no-score", action="store_true", help="save the session, do not score it")
     chk = commands.add_parser("check", help="run the six evaluator checks on a model")
     chk.add_argument("--model", required=True, help="provider:model")
     chk.add_argument("--run-id", default=None, help="resume this run, or name a new one")
@@ -105,6 +129,11 @@ def _say(text: str) -> None:
     sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
 
+def _write(text: str) -> None:
+    sys.stdout.write(text)
+    sys.stdout.flush()
+
+
 def _complain(text: str) -> None:
     sys.stderr.write(text if text.endswith("\n") else text + "\n")
 
@@ -121,6 +150,70 @@ def _import(args: argparse.Namespace) -> int:
         return 1
     _say(session_id)
     return 0
+
+
+async def _score(
+    connection: Connection,
+    rubric: Rubric,
+    events: list[Event],
+    facts: Facts,
+    pace_seconds: float,
+    session_id: str,
+) -> Evaluation:
+    """Evaluate a stored session and print the report."""
+    before = connection.month_spend_usd()
+    evaluation = await evaluate(
+        connection.provider, rubric, events, facts, pace_seconds=pace_seconds
+    )
+    after = connection.month_spend_usd()
+    spend_line = (
+        f"Paid spend this run ${after - before:.4f}. "
+        f"Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
+    )
+    _say(render(evaluation, rubric, spend_line=spend_line, session_id=session_id))
+    return evaluation
+
+
+async def _mock(
+    args: argparse.Namespace, connect_exact: Connect, next_line: NextLine | None, clock: Clock
+) -> int:
+    problem_dir = args.problems_dir / args.problem_id
+    try:
+        problem, rubric = load_pair(problem_dir)
+        guard = LeakGuard.from_folder(problem_dir)
+        provider_name = parse_spec(args.model)[0]
+    except (ContentError, ValueError, OSError) as exc:
+        _complain(str(exc))
+        return 1
+    settings = InterviewSettings()
+    policy = DeadlinePolicy(settings.deadline_mode, settings.grace_seconds * 1000)
+    store = EventStore(_db_path(args.db))
+    service = SessionService(store, clock, {problem.id: problem}, policy)
+    timings: dict[InterviewType, HintTiming] = {
+        "coding": settings.hint_timing("coding"),
+        "design": settings.hint_timing("design"),
+    }
+    async with connect_exact(args.model) as connection:
+        interviewer = ModelInterviewer(connection.provider, {problem.id: guard}, timings)
+        extractor = StatedNumberExtractor(connection.provider)
+        session_id = service.start(problem.id)
+        _say(f"Session {session_id}. Answers are written to {_db_path(args.db)}.")
+        mock = MockInterview(
+            service, interviewer, extractor, problem, session_id, settings.reply_mode, _write
+        )
+        try:
+            await mock.run(next_line or StdinLines())
+        except KeyboardInterrupt:
+            service.end(session_id)
+        _say(f"\nSession {session_id} is saved.")
+        if args.no_score:
+            _say(f"Score it later with: interviewloop evaluate {session_id} --model {args.model}")
+            return 0
+        pace = FREE_TIER_PACE_SECONDS if provider_name in FREE_PROVIDERS else 0.0
+        events = store.read(session_id)
+        facts = compute_facts(events, problem)
+        evaluation = await _score(connection, rubric, events, facts, pace, session_id)
+    return 0 if isinstance(evaluation, Evaluated) else 1
 
 
 async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
@@ -150,14 +243,7 @@ async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
     pace = FREE_TIER_PACE_SECONDS if provider_name in FREE_PROVIDERS else 0.0
 
     async with connect(args.model) as connection:
-        before = connection.month_spend_usd()
-        evaluation = await evaluate(connection.provider, rubric, events, facts, pace_seconds=pace)
-        after = connection.month_spend_usd()
-    spent = after - before
-    spend_line = (
-        f"Paid spend this run ${spent:.4f}. Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
-    )
-    _say(render(evaluation, rubric, spend_line=spend_line, session_id=args.session_id))
+        evaluation = await _score(connection, rubric, events, facts, pace, args.session_id)
     if args.out is not None:
         args.out.write_text(evaluation.model_dump_json(indent=2), encoding="utf-8")
     return 0 if isinstance(evaluation, Evaluated) else 1
@@ -220,11 +306,15 @@ def main(
     *,
     connect: Connect = connect_with_settings,
     connect_exact: Connect = connect_exact_with_settings,
+    next_line: NextLine | None = None,
+    clock: Clock | None = None,
 ) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "import":
             return _import(args)
+        if args.command == "mock":
+            return asyncio.run(_mock(args, connect_exact, next_line, clock or SystemClock()))
         if args.command == "check":
             return asyncio.run(_check(args, connect_exact))
         return asyncio.run(_evaluate(args, connect))

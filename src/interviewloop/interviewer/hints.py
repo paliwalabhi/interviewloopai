@@ -14,9 +14,15 @@ from interviewloop.session import HintTiming
 MIN_HINT_GAP_MS = 120_000
 FAILING_STREAK = 3
 
+# The candidate asking for help, in the first person. A word such as "stuck" in an answer about the
+# design ("a stuck agent is released by a timeout") is not a request.
 _ASKS_FOR_HELP = re.compile(
-    r"\b(hints?|stuck|clues?|help me|no idea|don'?t know|do not know|not sure how|"
-    r"where (?:do|should) i (?:start|begin)|give me a nudge)\b",
+    r"\b(?:get|have|give|need|want|take|any|another|one more|some)(?: me)?"
+    r"(?: a| an| another| any| the next)? (?:hint|clue|nudge)s?\b"
+    r"|\bhints?,? please\b|\bhelp me\b|\bno idea\b|\b(?:don'?t|do not) know\b"
+    r"|\bnot sure how\b|\bwhere (?:do|should) i (?:start|begin)\b"
+    r"|\b(?:i am|i'm|im|we are|we're)(?: really| totally| completely| a bit)? "
+    r"(?:stuck|lost)\b",
     re.IGNORECASE,
 )
 
