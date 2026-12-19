@@ -48,3 +48,6 @@ web/test-results/
 # Logs and OS files
 *.log
 .DS_Store
+
+# Model output from evaluator checks
+check-runs/

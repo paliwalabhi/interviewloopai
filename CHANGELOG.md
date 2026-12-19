@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `interviewloop check --concurrency N` runs units in parallel, with one shared limiter that keeps the requests per minute limit.
+- `interviewloop check`, which runs the six evaluator checks on the planted sessions with resume, quota and spend limits, and writes a report (`docs/checking.md`).
 - Version 1 scope and phased roadmap in `docs/`.
 - Agent instructions in `AGENTS.md` and `CLAUDE.md`.
 - Project commands in `scripts/task.sh`.
