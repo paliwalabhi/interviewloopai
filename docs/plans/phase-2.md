@@ -382,7 +382,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 ### Q14: Session replay
 
 - [ ] Depends on: Q13
-- [ ] Edits: `web/src/replay/`, `api/`
+- [ ] Edits: `web/src/replay/`, `api/`. In the end no change to `api/` was needed: the replay reads the existing session and events routes. Also `web/src/app/App.tsx` (`?seq=N` opens the replay), `web/src/app/SessionPage.tsx` (the replay link), `web/src/styles.css`, `web/e2e/` (`replay.spec.ts`, and the scorecard test now checks the marked event), `docs/web.md`, `CHANGELOG.md` and this plan
 - [ ] Builds: a timeline over the log with the code at each snapshot, test runs, hints, the board at each diagram event, and a link `?seq=N` that scrolls to and marks one event
 - [ ] Result: any finished session can be replayed, and every scorecard quote opens its event
 - [ ] Unit: the replay state at any point equals the state rebuilt from the log up to that `seq`; an unknown `seq` shows a message, not an error page

@@ -119,11 +119,20 @@ Once the interview ends, the page shows the scorecard under it. The server start
 
 - **What it shows:** each dimension's level out of 4, or "Not assessed", what held the level down, the signals the candidate showed with their quotes, and "For a higher level" with the signals behind the next level. A level the three scoring runs disagreed on is marked as low confidence. Unscored strengths and the paste and focus loss counts come after, and the counts move no level.
 - **The label:** "Scores are not yet validated against human interviewers." is always shown, on a failed evaluation too, as the server sends it.
-- **Quotes:** each quote links to `?session=<id>&seq=<N>`, the event it came from. The session page opens there, and Q14's replay marks the event.
+- **Quotes:** each quote links to `?session=<id>&seq=<N>`, the event it came from, which opens the replay with that event marked.
 - **A failed evaluation:** it says the scoring failed and lists the server's reasons, with no level.
 - **Score again:** asks for a rescore with the default model, then polls again. Every earlier evaluation stays on the server.
 - **This score is wrong:** a reason, for the whole scorecard or one dimension, sent to `POST .../score-disputes`. It is stored and changes no score.
 - **No scoring:** a server started without a scoring model answers 503 `scoring_unavailable`, and the page says that scoring is turned off.
+
+## Replay
+
+`?session=<id>&seq=<N>` opens the replay of a session at event N. The scorecard's quotes link there, and an ended session shows a "Replay the interview" link that opens it at the first event.
+
+- **Timeline:** every event in the log, in order, each one line. The event the address names is marked and scrolled into view. Picking another event changes the address without a reload, so the browser's Back button works.
+- **State at a point:** the stage, the code as last saved at or before the event, the test runs and hints so far, and the drawing as last saved, drawn read-only with Excalidraw. It is rebuilt from the log up to that event by an index made once when the log loads, so a jump is a lookup.
+- **An unknown event:** a seq that is not in the log, or one that is not a number, shows a message beside the timeline, not an error page.
+- **No new route:** the replay reads `GET /api/sessions/{id}` and `GET .../events`, which already give everything it shows.
 
 ## Paste and focus loss
 

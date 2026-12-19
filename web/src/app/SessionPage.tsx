@@ -15,6 +15,7 @@ import type { SnapshotScheduler } from "../editor/snapshots";
 import { advanceBeforeEnd } from "../runner/hidden";
 import { RunTests, TestResult } from "../runner/RunTests";
 import { ScorecardPanel } from "../scorecard/ScorecardPanel";
+import { quoteHref } from "../scorecard/view";
 import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
 import {
@@ -168,6 +169,11 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         </div>
       )}
       {ended && <ScorecardPanel client={client} sessionId={sessionId} />}
+      {ended && chat.events[0] && (
+        <p>
+          <a href={quoteHref(sessionId, chat.events[0].seq)}>Replay the interview</a>
+        </p>
+      )}
       {ended && <a href="/">Start another interview</a>}
     </main>
   );

@@ -61,7 +61,9 @@ test("the candidate reads a scorecard whose quotes link to the events that hold 
   const seq = await first.getAttribute("data-seq");
   await first.click();
   await expect(page).toHaveURL(new RegExp(`[?&]seq=${seq ?? ""}$`));
-  await expect(page.getByRole("log", { name: "Conversation" })).toContainText("What peak load");
+  // The replay marks the event the quote came from.
+  await expect(page.locator(`#event-${seq ?? ""}`)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(`#event-${seq ?? ""}`)).toContainText("What peak load");
 });
 
 test("a failed evaluation shows as failed, with the label and no level", async ({
