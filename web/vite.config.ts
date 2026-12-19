@@ -1,6 +1,6 @@
 // Vite builds the static app that the server serves. In development, /api goes to the server.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
@@ -47,13 +47,59 @@ function pyodideFiles(): Plugin {
   };
 }
 
+// Excalidraw's fonts, which it loads from /excalidraw/fonts/ once the page sets its asset path.
+// Copied from node_modules at build and served from there in development, never from a CDN.
+const EXCALIDRAW_DIR = join(
+  import.meta.dirname,
+  "node_modules",
+  "@excalidraw",
+  "excalidraw",
+  "dist",
+  "prod",
+);
+
+function listFonts(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? listFonts(join(dir, entry.name))
+      : [relative(EXCALIDRAW_DIR, join(dir, entry.name))],
+  );
+}
+
+function excalidrawFonts(): Plugin {
+  return {
+    name: "interviewloop-excalidraw-fonts",
+    configureServer(server) {
+      const fonts = new Set(listFonts(join(EXCALIDRAW_DIR, "fonts")));
+      server.middlewares.use("/excalidraw", (req, res, next) => {
+        const name = decodeURIComponent((req.url ?? "").replace(/^\//, "").split("?")[0] ?? "");
+        if (!fonts.has(name)) {
+          next();
+          return;
+        }
+        res.setHeader("Content-Type", name.endsWith(".woff2") ? "font/woff2" : "text/css");
+        res.end(readFileSync(join(EXCALIDRAW_DIR, name)));
+      });
+    },
+    generateBundle() {
+      for (const name of listFonts(join(EXCALIDRAW_DIR, "fonts"))) {
+        this.emitFile({
+          type: "asset",
+          fileName: `excalidraw/${name}`,
+          source: readFileSync(join(EXCALIDRAW_DIR, name)),
+        });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), pyodideFiles()],
+  plugins: [react(), pyodideFiles(), excalidrawFonts()],
   // The worker imports the repository's own test runner (tools/problem_runner/run_suite.py).
   server: { proxy: { "/api": apiTarget }, fs: { allow: [".."] } },
   worker: { format: "es" },
   preview: { proxy: { "/api": apiTarget } },
-  // Monaco is one large chunk that loads only when a coding interview opens the editor.
+  // Monaco and Excalidraw are large chunks that load only when an interview opens them.
   build: { sourcemap: false, chunkSizeWarningLimit: 3000 },
   // Unit tests only. The browser tests in e2e/ run with Playwright.
   test: { include: ["src/**/*.test.{ts,tsx}"] },

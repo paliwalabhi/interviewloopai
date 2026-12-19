@@ -93,6 +93,11 @@ export class ApiClient {
     });
   }
 
+  /** Saves the drawing: the Excalidraw scene, at most 1 MB as the server measures it. */
+  sendDiagram(sessionId: string, scene: Record<string, unknown>): Promise<LogEvent> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/diagram`, eventDecoder, { scene });
+  }
+
   /** The visible tests of a coding session. A design session answers 404 `no_tests`. */
   getVisibleTests(sessionId: string): Promise<TestSuite> {
     return this.json("GET", `/api/sessions/${enc(sessionId)}/visible-tests`, testSuiteDecoder);
