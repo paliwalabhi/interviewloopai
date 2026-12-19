@@ -399,6 +399,20 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       send(res, 201, append(s, { kind: "code_snapshot", language, code }));
       return;
     }
+    case "diagram": {
+      allow("POST");
+      const body = fields(await readBody(req), ["scene"]);
+      const scene = body.scene;
+      if (typeof scene !== "object" || scene === null || Array.isArray(scene)) {
+        throw new HttpError(422, "invalid_request", "body.scene: expected an object");
+      }
+      open(s);
+      // The real server measures Python's json.dumps, which is a little longer than this.
+      if (Buffer.byteLength(JSON.stringify(scene)) > 1_000_000)
+        throw new HttpError(422, "refused", "the drawing is larger than 1 MB");
+      send(res, 201, append(s, { kind: "diagram", scene }));
+      return;
+    }
     case "integrity": {
       allow("POST");
       const body = fields(await readBody(req), ["signal", "chars", "duration_ms"]);

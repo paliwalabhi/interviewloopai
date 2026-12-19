@@ -98,6 +98,17 @@ A coding problem names a `hidden_tests_stage` (`test` for token-budget). Its hid
 - **Endless loops:** a hidden run over 5 seconds is stopped, as a visible run is, and records nothing.
 - **Known gap:** once released, the hidden tests are plain text in the browser, so a candidate can read them, and a browser result can be faked (decision D2). This is fine for practice. The locked server container in Phase 8 (#71) runs them on the server instead and closes this gap.
 
+## The drawing board
+
+A design interview shows a drawing board, Excalidraw (`@excalidraw/excalidraw`), beside the conversation. It loads only when a design interview opens, so it is not in the first page load.
+
+- **Saving:** once the drawing stops changing for 3 seconds, the board sends the whole scene to `POST /api/sessions/{id}/diagram`, in Excalidraw's own file format with deleted elements left out. The server logs it as a `diagram` event, which the evaluator reads as parts and connections (`docs/scoring.md`). The board also saves at once before the interview ends.
+- **Unchanged drawings:** Excalidraw reports changes that touch no element, such as a selection, a scroll or a zoom. The board compares each element's id and version and saves only when one changed, so these write nothing.
+- **Size:** the server refuses a scene over 1 MB, measured as the bytes of Python's `json.dumps`. The board measures the same way, sends nothing over the limit, and tells the candidate to remove some of the drawing.
+- **Reload and end:** a reload opens the board on the last saved drawing. After the end the board is read-only.
+- **Fonts:** Excalidraw loads its fonts from this site's own `/excalidraw/fonts/`, copied from `node_modules` at build and served from there in development, never from a CDN.
+- **Browser tests:** `web/e2e/board.spec.ts` draws three labelled boxes and two arrows, then runs the evaluator's own `diagram_parts` on the saved scene through `uv`, so the web job needs the Python environment.
+
 ## Paste and focus loss
 
 Both are sent as integrity signals. They are recorded and shown, never scored.

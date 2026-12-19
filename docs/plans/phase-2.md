@@ -316,14 +316,14 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q11: Hidden tests at the end of the test stage
 
-- [ ] Depends on: Q10, D2, D8
-- [ ] Edits: `api/`, `content_format/`, `content/problems/token-budget/problem.toml` (`hidden_tests_stage = "test"`), `web/src/runner/`, `tests/`, and also `web/src/api/` (the new field and route), `web/src/app/SessionPage.tsx` (the End flow), `web/src/test/fixtures.ts`, `web/e2e/` (fake server and browser tests), `docs/api.md`, `docs/web.md`, `docs/scope.md`, this plan and `CHANGELOG.md`
-- [ ] Builds: a route that returns the hidden tests only after the named stage has ended, and a browser step that runs them on the last code snapshot and records a `test_run` with `suite = hidden`
-- [ ] Result: the hidden pass rate is in the log before the evaluator runs
-- [ ] Unit: the route refuses before release and serves after; a result is tied to the snapshot it ran on; a later edit does not change an earlier hidden result
-- [ ] Live: in Chromium, the network log shows no hidden test before the `test` stage ends. The wrong solutions give the failures that `tests/content/` lists
-- [ ] Docs: `docs/web.md` and `docs/scope.md` say that the hidden tests can be read in the browser after release, and that the locked server container (#71, Phase 8) closes this
-- [ ] Perf: hidden tests finish in under 5 seconds in the browser. Fail above that
+- [x] Depends on: Q10, D2, D8
+- [x] Edits: `api/`, `content_format/`, `content/problems/token-budget/problem.toml` (`hidden_tests_stage = "test"`), `web/src/runner/`, `tests/`, and also `web/src/api/` (the new field and route), `web/src/app/SessionPage.tsx` (the End flow), `web/src/test/fixtures.ts`, `web/e2e/` (fake server and browser tests), `docs/api.md`, `docs/web.md`, `docs/scope.md`, this plan and `CHANGELOG.md`
+- [x] Builds: a route that returns the hidden tests only after the named stage has ended, and a browser step that runs them on the last code snapshot and records a `test_run` with `suite = hidden`. Ending in the named stage leaves it first, so the run is recorded before `session_ended`
+- [x] Result: the hidden pass rate is in the log before the evaluator runs. In CI (#112, Chromium) the reference records one hidden run of 16 passed, 0 failed, and ending in the test stage records it before `session_ended` (`web/e2e/hidden-tests.spec.ts`)
+- [x] Unit: the route refuses before release and serves after; a result is tied to the snapshot it ran on; a later edit does not change an earlier hidden result. `tests/api/test_routes.py` (7 hidden-test tests), `tests/content_format/test_load.py` (4), `web/src/runner/hidden.test.ts` (6) and `suites.test.ts` (4)
+- [x] Live: in Chromium, the network log shows no hidden test before the `test` stage ends. The wrong solutions give the failures that `tests/content/` lists. In CI (#112, Chromium, against the fake with the repository's own tests): no request for the hidden tests in the first four stages and exactly one after, and all 8 wrong solutions failed exactly the tests in `tests/content/test_token_budget.py`
+- [x] Docs: `docs/web.md` and `docs/scope.md` say that the hidden tests can be read in the browser after release, and that the locked server container (#71, Phase 8) closes this
+- [x] Perf: hidden tests finish in under 5 seconds in the browser. Fail above that. Measured in CI's Chromium (#112): hidden run 4 ms after a 1.45 s Python load. Not yet measured on the owner's machine
 
 ### Q12a: Diagram parts and connections from a scene
 
@@ -337,13 +337,13 @@ Each PR also adds a changelog line, updates the docs it changes, and passes `scr
 
 ### Q12b: Diagram board
 
-- [ ] Depends on: Q8, Q12a
-- [ ] Edits: `web/src/board/`, `docs/web.md`
-- [ ] Builds: Excalidraw, saved as `diagram` events when the drawing changes and stops for 3 seconds
-- [ ] Result: a candidate draws the design and the log holds the scene
-- [ ] Unit: the save is debounced; an unchanged scene writes no event; a scene over 1 MB is refused with a message
-- [ ] Live: draw the shared-case design in Chromium. The saved event, run through the Q12a function, gives the expected parts and connections
-- [ ] Perf: a 200 element drawing stays responsive and saves in under 500 ms. Fail above that
+- [x] Depends on: Q8, Q12a
+- [x] Edits: `web/src/board/`, `docs/web.md`. Also `web/src/api/client.ts` (the diagram call), `web/src/app/SessionPage.tsx`, `web/src/styles.css`, `web/src/vite-env.d.ts`, `web/vite.config.ts` (the font copy), `web/package.json`, `web/package-lock.json`, `web/e2e/`, `CHANGELOG.md` and this plan
+- [x] Builds: Excalidraw, saved as `diagram` events when the drawing changes and stops for 3 seconds
+- [x] Result: a candidate draws the design and the log holds the scene. In CI (#114, Chromium) three labelled boxes and two arrows drawn with the mouse are saved as a `diagram` event, a reload opens on them, and the board is read-only after the end (`web/e2e/board.spec.ts`)
+- [x] Unit: the save is debounced; an unchanged scene writes no event; a scene over 1 MB is refused with a message. `web/src/board/saver.test.ts` (9 tests, including that changes which touch no element neither save nor hold back a save) and `scene.test.ts` (5)
+- [x] Live: draw the shared-case design in Chromium. The saved event, run through the Q12a function, gives the expected parts and connections. In CI (#114) `diagram_parts` read the saved scene as the parts Agent app, Case service and Case store and the arrows Agent app to Case service and Case service to Case store
+- [x] Perf: a 200 element drawing stays responsive and saves in under 500 ms. Fail above that. Measured in CI's Chromium (#114): with 200 elements on the board, drawing one more box took 393 ms and the save took 11 ms. Not yet measured on the owner's machine
 
 ### Q13a: Evaluation job, stored evaluations and scorecard routes
 

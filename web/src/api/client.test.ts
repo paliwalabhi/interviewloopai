@@ -83,6 +83,14 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("sends a drawing as its scene", async () => {
+    const scene = { type: "excalidraw", elements: [] };
+    const event = { seq: 7, event: { kind: "diagram", at_ms: 9, scene } };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, event));
+    expect((await new ApiClient(fetch).sendDiagram("s1", scene)).seq).toBe(7);
+    expect(calls).toEqual([{ url: "/api/sessions/s1/diagram", method: "POST", body: { scene } }]);
+  });
+
   it("reads the visible tests and records a test run", async () => {
     const suite = { suite: "visible", language: "python", source: "def test_a(): pass\n" };
     const event = {
