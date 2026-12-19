@@ -10,7 +10,12 @@ export const onRealServer = Boolean(process.env.E2E_API_URL);
 
 export async function fakeConfig(
   request: APIRequestContext,
-  config: { deadline_mode?: string; grace_seconds?: number; reply_mode?: string },
+  config: {
+    deadline_mode?: string;
+    grace_seconds?: number;
+    reply_mode?: string;
+    hint_offer_minutes?: number;
+  },
 ): Promise<void> {
   const response = await request.post(`${FAKE}/__fake/config`, { data: config });
   expect(response.ok()).toBe(true);
