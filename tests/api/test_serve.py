@@ -198,8 +198,11 @@ def connect_with(provider: ScriptedProvider):  # type: ignore[no-untyped-def]
 
 
 def test_the_serve_command_builds_the_app_and_refuses_a_public_bind(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # The settings check that the configured models have keys. These are placeholders.
+    for name in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.setenv(name, "placeholder")
     started: list[tuple[FastAPI, str, int]] = []
 
     async def run_server(app: FastAPI, host: str, port: int) -> None:
