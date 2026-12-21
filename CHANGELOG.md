@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `docs/plans/phase-2-conversation-flow.md`, the plan for interviews with no stages on screen and no stage moved by the clock.
 - `python tools/e2e_server.py --port 8770` (`docs/checking.md`): the real server, with the real session service, interviewer, leak guard and scoring job and a scripted model in place of the provider, serving `web/dist` for the browser tests. It needs no key, makes no network call and listens on 127.0.0.1 only; a scorecard quote is words the candidate wrote, so it opens an event that holds it. `--scoring fail` gives a failed scorecard, and `--test-routes` adds `POST /__test/advance` to move the clock. Refs #22
 - `docs/plans/phase-2-closure.md`, the plan that closes Phase 2: a scripted server so the browser tests can run against the real server (R1), the numbers and ticks still missing on the server side (R2), the gate tests (R3), a rerun on the default model (R4), the owner's mocks (R5) and the gate report that closes issues #15 to #22 (R6).
 - Session replay (`docs/web.md`): `?session=<id>&seq=<N>` opens a timeline of every event with event N marked and scrolled into view, beside the stage, the code, the test runs, the hints and the drawing as they stood at that event. Every scorecard quote opens its event there, and an unknown event shows a message. Refs #20 (#120)
