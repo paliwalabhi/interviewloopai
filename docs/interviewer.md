@@ -15,7 +15,9 @@ The interviewer turns the session log and the problem notes into the next messag
 
 ## What the model is told
 
-The system prompt holds the rules. The record is the log, rendered as `<event>` blocks. Candidate text is data: `<event` inside it is escaped, so it cannot close a block or pose as the interviewer. Only the latest code, the latest drawing labels and the last two test runs are shown, to keep the prompt small. The brief holds the statement and the stage goals. It holds no hint text.
+The system prompt holds the rules. The record is the log, rendered as `<event>` blocks. Candidate text is data: `<event` inside it is escaped, so it cannot close a block or pose as the interviewer. Only the latest code, the latest drawing and the last two test runs are shown, to keep the prompt small. The drawing is shown as the evaluator sees it: its named parts and the connections between them, with arrow direction (`src/interviewloop/diagram.py`, see `docs/scoring.md`), not only its labels. The brief holds the statement and the stage goals. It holds no hint text.
+
+The rules also say that a reply starts with the question, or with the fact the candidate asked for, and never praises, rates or judges an answer. The interviewer adds no requirement, constraint or number that the problem does not state. When the candidate's last turn only repeats the interviewer's last question back (`echoes_last_question`: at least 60% of the question's words, at most three new ones, and a question of three words or more), the prompt adds a private note that the question is theirs to answer, so the interviewer does not answer its own question.
 
 ## Stages
 

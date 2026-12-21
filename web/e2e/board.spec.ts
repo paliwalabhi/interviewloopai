@@ -17,7 +17,7 @@ interface Parts {
 function diagramParts(scene: unknown): Parts {
   const script =
     "import json, sys\n" +
-    "from interviewloop.evaluator.diagram import diagram_parts\n" +
+    "from interviewloop.diagram import diagram_parts\n" +
     "print(diagram_parts(json.load(sys.stdin)).model_dump_json())\n";
   const run = spawnSync("uv", ["run", "--no-sync", "python", "-I", "-c", script], {
     cwd: ROOT,
