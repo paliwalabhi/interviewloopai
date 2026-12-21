@@ -112,13 +112,6 @@ button:disabled {
   opacity: 0.6;
 }
 
-.overrun {
-  background: #fff4e0;
-  border: 1px solid #e2a23b;
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
-}
-
 .connection {
   color: #a3261b;
 }

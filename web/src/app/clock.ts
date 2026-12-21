@@ -1,4 +1,4 @@
-// What the stage bar, the timer and the overrun warning show. All of it comes from the server's
+// What the stage bar and the timer show. All of it comes from the server's
 // state; the browser only adds the time since that state was read.
 
 import type { LogEvent, Problem, SessionState } from "../api/schemas";
@@ -59,16 +59,6 @@ export function formatClock(ms: number): string {
   const mm = Math.floor(seconds / 60);
   const ss = seconds % 60;
   return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-}
-
-/** The warning to show past a deadline in `grace` or `warn` mode, or null. */
-export function overrunMessage(state: SessionState, now: number): string | null {
-  if (!state.overrun_warning || state.ended) return null;
-  if (state.deadline_mode === "grace" && state.stage_ends_ms !== null) {
-    const left = state.stage_ends_ms + state.grace_seconds * 1000 - now;
-    return `Time is up for this stage. It moves on in ${formatClock(left)}.`;
-  }
-  return "Time is up for this stage. Move on when you are ready.";
 }
 
 /** The stage after the current one, or null in the last stage and after the end. */
