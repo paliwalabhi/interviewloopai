@@ -352,11 +352,11 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V6: Voice in the browser
 
-- [ ] Depends on: V5
-- [ ] Edits: `web/src/voice/` (new), `web/src/app/`, `web/src/chat/`, `web/src/styles.css`, `web/e2e/`, `.github/workflows/ci.yml`, `docs/web.md`, `CHANGELOG.md`
-- [ ] Builds: a start screen with the notice (with a free Gemini key, Google uses your audio to improve its products and people may listen; use headphones; audio is not stored by this app); microphone capture with `echoCancellation`, down to 16 kHz in an AudioWorklet; playback; stop on being talked over; captions; click to correct; mute; a visible "listening", "speaking" or "off" state; typing still works. No new npm package
+- [x] Depends on: V5 (#148)
+- [x] Edits: `web/src/voice/` (new), `web/src/app/`, `web/src/chat/`, `web/src/styles.css`, `web/e2e/`, `.github/workflows/ci.yml`, `docs/web.md`, `CHANGELOG.md`. Amended: `web/vite.config.ts` (the proxy carries the voice socket), `speech/fake.py` and `tools/e2e_server.py` (the scripted server hears bursts of sound as lines), `docs/checking.md` and `tests/speech/`. `ci.yml` needed no change, because the real-server job's `real-server` filter picks up the new spec
+- [x] Builds: a start screen with the notice (with a free Gemini key, Google uses your audio to improve its products and people may listen; use headphones; audio is not stored by this app); microphone capture with `echoCancellation`, down to 16 kHz in an AudioWorklet; playback; stop on being talked over; captions; click to correct; mute; a visible "listening", "speaking" or "off" state; typing still works. No new npm package. Read as built: the notice opens from a "Spoken interview" button beside Start; click to correct works on the candidate's spoken turns in the chat, since captions are only the words in flight; the interviewer does not greet aloud at the start, as V5 has no opening line, so the candidate speaks first
 - [ ] Result: a spoken interview with no button pressed between Start and End
-- [ ] Unit: resampling; frame decoding; the talk-over threshold; each state
+- [x] Unit: resampling; frame decoding; the talk-over threshold; each state. `web/src/voice/{resample,frames,talkover,state}.test.ts` and a corrections case in `chat/transcript.test.ts`, red at 7632388, plus `tests/speech/test_text_in.py`
 - [ ] Live (builder): Playwright in Chromium with `--use-fake-device-for-media-stream` and `--use-file-for-fake-audio-capture`, against the fake server
 - [ ] Live (owner): one design interview with headphones and one on speakers. Note every false talk-over, echo and wrong interruption
 - [ ] Perf (builder): the bundle size check passes, and a fixed line starts within 0.5 s
