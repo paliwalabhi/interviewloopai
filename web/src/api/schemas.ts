@@ -132,6 +132,7 @@ export const sessionSummaryDecoder = object({
   ended: bool,
   evaluation: nullable(literal("not_started", "running", "evaluated", "failed")),
   replay_seq: nullable(int),
+  retry_of: withDefault(nullable(str), null),
 });
 export type SessionSummary = Decoded<typeof sessionSummaryDecoder>;
 
@@ -140,6 +141,9 @@ export const sessionListDecoder = object({
   next_offset: nullable(int),
 });
 export type SessionList = Decoded<typeof sessionListDecoder>;
+
+export const feedbackDecoder = object({ id: int, rating: int, text: str, created_at_ms: int });
+export type Feedback = Decoded<typeof feedbackDecoder>;
 
 export const eventListDecoder = object({ events: array(eventDecoder) });
 

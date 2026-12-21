@@ -56,6 +56,10 @@ interface Session {
   /** `Date.now()` when the running evaluation started, or null when none runs. */
   scoringSince: number | null;
   disputes: number;
+  /** Dispute reasons with their dimension, for the export. */
+  disputeList: { dimension_id: string | null; reason: string; created_at_ms: number }[];
+  retryOf: string | null;
+  feedback: { id: number; rating: number; text: string; created_at_ms: number }[];
 }
 
 interface StoredEvaluation {
@@ -457,6 +461,44 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
     send(res, 200, { problems: PROBLEMS });
     return;
   }
+  if (path.length === 1 && path[0] === "export") {
+    allow("GET");
+    const transcripts = url.searchParams.get("transcripts") === "true";
+    const all = [...sessions.values()].reverse();
+    const body = {
+      format: "interviewloop-export",
+      version: 1,
+      exported_at: new Date().toISOString(),
+      transcripts_included: transcripts,
+      sessions: all.map((s) => {
+        const latest = s.evaluations.at(-1)?.card as
+          { status: string; dimensions?: { id: string; level: number | null }[] } | undefined;
+        return {
+          session_id: s.id,
+          problem_id: s.problem.id,
+          started_at: new Date(s.startedAt).toISOString(),
+          mode: s.mode,
+          retry_of: s.retryOf,
+          ended: s.ended,
+          evaluation: latest ? latest.status : null,
+          levels: Object.fromEntries((latest?.dimensions ?? []).map((d) => [d.id, d.level])),
+          disputes: s.disputeList,
+          feedback: s.feedback,
+          transcript: transcripts
+            ? s.events
+                .filter((e) => e.event.kind === "turn")
+                .map((e) => ({ seq: e.seq, speaker: e.event.speaker, text: e.event.text }))
+            : null,
+        };
+      }),
+    };
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Content-Disposition": 'attachment; filename="interviewloop-export.json"',
+    });
+    res.end(JSON.stringify(body, null, 2));
+    return;
+  }
   if (path[0] !== "sessions") throw new HttpError(404, "not_found", "No such route.");
 
   if (path.length === 1 && method === "GET") {
@@ -484,6 +526,7 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
         ended: s.ended,
         evaluation: config.scoring === "off" ? null : evaluationOut(s).status,
         replay_seq: s.events.find((e) => e.event.kind !== "phase_entered")?.seq ?? null,
+        retry_of: s.retryOf,
       })),
       next_offset: offset + limit < all.length ? offset + limit : null,
     });
@@ -515,6 +558,9 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       evaluations: [],
       scoringSince: null,
       disputes: 0,
+      disputeList: [],
+      retryOf: null,
+      feedback: [],
     };
     append(s, { kind: "phase_entered", phase: problem.stages[0]?.id, reason: "start" }, 0);
     sessions.set(s.id, s);
@@ -615,6 +661,53 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       send(res, 202, evaluationOut(s));
       return;
     }
+    case "retry": {
+      allow("POST");
+      const again: Session = {
+        ...s,
+        id: randomBytes(16).toString("hex"),
+        startedAt: Date.now(),
+        offsetMs: 0,
+        events: [],
+        stageIndex: 0,
+        stageStartMs: 0,
+        ended: false,
+        hints: 0,
+        offerOpen: false,
+        lastActivityMs: 0,
+        lastOfferMs: null,
+        evaluations: [],
+        scoringSince: null,
+        disputes: 0,
+        disputeList: [],
+        retryOf: s.id,
+        feedback: [],
+      };
+      append(again, { kind: "phase_entered", phase: s.problem.stages[0]?.id, reason: "start" }, 0);
+      sessions.set(again.id, again);
+      send(res, 201, sessionOut(again));
+      return;
+    }
+    case "feedback": {
+      allow("POST");
+      scoringOn();
+      const body = fields(await readBody(req), ["rating", "text"]);
+      const rating = body.rating;
+      const text = stringField(body, "text");
+      if (typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5)
+        throw new HttpError(422, "invalid_request", "body.rating: expected 1 to 5");
+      if (text.length > 5000)
+        throw new HttpError(422, "invalid_request", "body.text: at most 5,000 characters");
+      const saved = {
+        id: s.feedback.length + 1,
+        rating,
+        text: text.trim(),
+        created_at_ms: Date.now(),
+      };
+      s.feedback.push(saved);
+      send(res, 201, saved);
+      return;
+    }
     case "score-disputes": {
       allow("POST");
       const body = fields(await readBody(req), ["reason", "dimension_id"]);
@@ -627,6 +720,7 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
         throw new HttpError(422, "refused", "A reason must hold 1 to 2,000 characters.");
       const dimension = typeof body.dimension_id === "string" ? body.dimension_id : null;
       s.disputes += 1;
+      s.disputeList.push({ dimension_id: dimension, reason, created_at_ms: Date.now() });
       send(res, 201, {
         id: s.disputes,
         evaluation_id: latest.id,

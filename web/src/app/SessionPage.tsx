@@ -14,6 +14,7 @@ import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
 import { timeline } from "../replay/state";
 import { RunTests, TestResult } from "../runner/RunTests";
+import { FeedbackForm } from "../scorecard/FeedbackForm";
 import { ScorecardPanel } from "../scorecard/ScorecardPanel";
 import { quoteHref } from "../scorecard/view";
 import { SessionTests } from "../runner/suites";
@@ -170,12 +171,44 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         </div>
       )}
       {ended && <ScorecardPanel client={client} sessionId={sessionId} />}
+      {ended && (
+        <FeedbackForm
+          onSend={async (rating, text) => {
+            await client.sendFeedback(sessionId, rating, text);
+          }}
+        />
+      )}
+      {ended && (
+        <p>
+          <button
+            type="button"
+            onClick={() => {
+              client.retry(sessionId).then(
+                (again) => {
+                  window.location.assign(`?session=${encodeURIComponent(again.session_id)}`);
+                },
+                (err: unknown) => {
+                  notice(
+                    err instanceof ApiError ? err.message : "The interview could not start again.",
+                  );
+                },
+              );
+            }}
+          >
+            Try again
+          </button>
+        </p>
+      )}
       {ended && firstListed && (
         <p>
           <a href={quoteHref(sessionId, firstListed.seq)}>Replay the interview</a>
         </p>
       )}
-      {ended && <a href="/">Start another interview</a>}
+      {ended && (
+        <p>
+          <a href="/">Start another interview</a> <a href="?view=history">Your interviews</a>
+        </p>
+      )}
     </main>
   );
 }

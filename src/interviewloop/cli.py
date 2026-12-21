@@ -13,6 +13,7 @@ import uvicorn
 from fastapi import FastAPI
 from pydantic import ValidationError
 
+from interviewloop.api.export import build_export
 from interviewloop.checks.context import load_context
 from interviewloop.checks.limits import load_limits
 from interviewloop.checks.preflight import PreflightError, make_plan
@@ -28,6 +29,7 @@ from interviewloop.evaluator.facts import Facts, compute_facts
 from interviewloop.evaluator.job import ProviderSource, pace_for
 from interviewloop.evaluator.report import render
 from interviewloop.evaluator.session_file import SessionFileError
+from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import (
     CorruptEventError,
     Event,
@@ -112,6 +114,14 @@ def _parser() -> argparse.ArgumentParser:
     imp = commands.add_parser("import", help="check a session file and add it to the database")
     imp.add_argument("session_file", type=Path)
     imp.add_argument("--db", type=Path, default=None, help="database file")
+    exp = commands.add_parser(
+        "export", help="write feedback, disputes, problem ids and levels to one file to send"
+    )
+    exp.add_argument("--out", type=Path, required=True, help="the file to write")
+    exp.add_argument("--db", type=Path, default=None, help="database file")
+    exp.add_argument(
+        "--transcripts", action="store_true", help="also include what was said in each interview"
+    )
     ev = commands.add_parser("evaluate", help="score a session three times and print the report")
     ev.add_argument("session_id")
     ev.add_argument(
@@ -182,6 +192,25 @@ def _import(args: argparse.Namespace) -> int:
         _complain(str(exc))
         return 1
     _say(session_id)
+    return 0
+
+
+def _export(args: argparse.Namespace) -> int:
+    db = _db_path(args.db)
+    if not db.exists():
+        _complain(f"no database at {db}")
+        return 1
+    events = EventStore(db)
+    service = SessionService(events, SystemClock(), {})
+    out = build_export(
+        service.logged(),
+        EvaluationStore(db),
+        transcripts=args.transcripts,
+        exported_at=datetime.now(UTC),
+    )
+    args.out.write_text(out.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    included = "with" if args.transcripts else "without"
+    _say(f"Wrote {len(out.sessions)} interviews {included} transcripts to {args.out}.")
     return 0
 
 
@@ -463,6 +492,8 @@ def main(
     try:
         if args.command == "import":
             return _import(args)
+        if args.command == "export":
+            return _export(args)
         if args.command == "serve":
             return asyncio.run(_serve(args, connect, run_server, clock or SystemClock(), speech))
         if args.command == "mock":

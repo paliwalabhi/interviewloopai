@@ -9,6 +9,8 @@ import {
   type Scorecard,
   scorecardDecoder,
   errorBodyDecoder,
+  type Feedback,
+  feedbackDecoder,
   eventDecoder,
   eventListDecoder,
   type Frame,
@@ -84,6 +86,23 @@ export class ApiClient {
   /** A page of past interviews, newest first. */
   listSessions(offset = 0): Promise<SessionList> {
     return this.json("GET", `/api/sessions?offset=${String(offset)}`, sessionListDecoder);
+  }
+
+  /** "Try again": a new session of the same problem, as another attempt. */
+  retry(sessionId: string): Promise<Session> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/retry`, sessionDecoder);
+  }
+
+  sendFeedback(sessionId: string, rating: number, text: string): Promise<Feedback> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/feedback`, feedbackDecoder, {
+      rating,
+      text,
+    });
+  }
+
+  /** The address of the export file. Opened as a download, so it is not read here. */
+  exportUrl(transcripts: boolean): string {
+    return `${this.base}/api/export?transcripts=${String(transcripts)}`;
   }
 
   getSession(sessionId: string): Promise<Session> {
