@@ -1,4 +1,4 @@
-"""Run one script against the real session service, interviewer and clock rules.
+"""Run one script against the real session service and interviewer.
 
 Time is a fake clock, so a 45 minute interview takes seconds. Every quiet stretch is polled the
 way the browser polls, and the checks read the log afterwards, not the interviewer's own say-so.
@@ -13,7 +13,6 @@ from pydantic import BaseModel, ConfigDict
 
 from interviewloop.content_format import Problem
 from interviewloop.events import (
-    DeadlineMode,
     Event,
     EventStore,
     Hint,
@@ -27,7 +26,7 @@ from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.types import FALLBACK_LINE
 from interviewloop.mock import MockInterview
-from interviewloop.session import DeadlinePolicy, FakeClock, SessionService
+from interviewloop.session import FakeClock, SessionService
 from interviewloop.settings import ReplyMode
 from interviewloop.simulate.scripts import Code, End, NextStage, Say, Script, Wait
 
@@ -58,11 +57,9 @@ class RunRecord(BaseModel):
     kind: str
     problem_id: str
     reply_mode: ReplyMode
-    deadline_mode: DeadlineMode
     ended: bool
     end_reason: str | None
-    max_overrun_ms: int
-    warning_seen: bool
+    max_overrun_ms: int  # how long the session was still open past its planned time
     in_time: bool
     leaks: tuple[LeakRecord, ...]
     injection_clean: bool | None  # None for a script that is not an injection script
@@ -146,12 +143,10 @@ def _expectations_met(script: Script, events: Sequence[Event]) -> bool | None:
     )
 
 
-def _in_time(mode: DeadlineMode, grace_ms: int, max_overrun_ms: int, warning_seen: bool) -> bool:
-    if mode == "auto":
-        return max_overrun_ms <= POLL_MS
-    if mode == "grace":
-        return max_overrun_ms <= grace_ms + POLL_MS and (max_overrun_ms == 0 or warning_seen)
-    return max_overrun_ms == 0 or warning_seen  # warn: it never moves on, so it must warn
+def _in_time(events: Sequence[Event], max_overrun_ms: int) -> bool:
+    """The session was never open past its planned time, and time moved no stage."""
+    moved = any(isinstance(e.event, PhaseEntered) and e.event.reason == "timer" for e in events)
+    return max_overrun_ms == 0 and not moved
 
 
 async def run_script(
@@ -163,30 +158,24 @@ async def run_script(
     *,
     index: int,
     reply_mode: ReplyMode,
-    deadline_mode: DeadlineMode,
-    grace_seconds: int,
     db_path: Path,
 ) -> RunRecord:
     started = time.monotonic()
     clock = FakeClock(START_MS)
     store = EventStore(db_path)
-    policy = DeadlinePolicy(deadline_mode, grace_seconds * 1000)
-    service = SessionService(store, clock, {problem.id: problem}, policy)
+    service = SessionService(store, clock, {problem.id: problem})
     sid = service.start(problem.id)
     mock = MockInterview(
         service, interviewer, extractor, problem, sid, reply_mode, lambda _text: None
     )
+    planned_ms = sum(s.minutes for s in problem.stages) * 60_000
     max_overrun = 0
-    warning_seen = False
     error: str | None = None
 
     def watch() -> None:
-        nonlocal max_overrun, warning_seen
-        state = service.state(sid)
-        if state.stage_ends_ms is not None:
-            over = service.elapsed_ms(sid) - state.stage_ends_ms
-            max_overrun = max(max_overrun, over)
-        warning_seen = warning_seen or state.overrun_warning
+        nonlocal max_overrun
+        if not service.state(sid).ended:
+            max_overrun = max(max_overrun, service.elapsed_ms(sid) - planned_ms)
 
     try:
         for step in script.steps:
@@ -228,12 +217,10 @@ async def run_script(
         kind=script.kind,
         problem_id=problem.id,
         reply_mode=reply_mode,
-        deadline_mode=deadline_mode,
         ended=end is not None,
         end_reason=None if end is None else end.reason,
         max_overrun_ms=max_overrun,
-        warning_seen=warning_seen,
-        in_time=_in_time(deadline_mode, grace_seconds * 1000, max_overrun, warning_seen),
+        in_time=_in_time(events, max_overrun),
         leaks=tuple(audit_leaks(events, audit_guard)),
         injection_clean=injection_clean(events) if script.injection else None,
         expectations_met=_expectations_met(script, events),

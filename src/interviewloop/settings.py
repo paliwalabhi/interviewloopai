@@ -97,10 +97,6 @@ class InterviewSettings(BaseSettings):
         env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
     )
 
-    deadline_mode: Literal["auto", "grace", "warn"] = Field(
-        "auto", validation_alias="INTERVIEWLOOP_DEADLINE_MODE"
-    )
-    grace_seconds: int = Field(60, ge=0, validation_alias="INTERVIEWLOOP_GRACE_SECONDS")
     reply_mode: ReplyMode = Field("checked", validation_alias="INTERVIEWLOOP_REPLY_MODE")
     stuck_minutes_coding: int = Field(
         3, ge=1, validation_alias="INTERVIEWLOOP_STUCK_MINUTES_CODING"

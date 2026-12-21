@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from interviewloop.content_format import CandidateFiles, Problem
 from interviewloop.content_format.models import InterviewType
-from interviewloop.events import DeadlineMode, Event
+from interviewloop.events import Event
 from interviewloop.session import SessionState
 
 
@@ -106,30 +106,22 @@ class StateOut(_Model):
     stage_ends_ms: int | None
     session_ends_ms: int | None
     elapsed_ms: int
-    overrun_warning: bool
     hints_given: int
     hint_offer_open: bool
     hidden_tests_released: bool
     ended: bool
-    deadline_mode: DeadlineMode
-    grace_seconds: int
 
     @classmethod
-    def of(
-        cls, state: SessionState, elapsed_ms: int, deadline_mode: DeadlineMode, grace_seconds: int
-    ) -> "StateOut":
+    def of(cls, state: SessionState, elapsed_ms: int) -> "StateOut":
         return cls(
             stage=state.stage,
             stage_ends_ms=state.stage_ends_ms,
             session_ends_ms=state.session_ends_ms,
             elapsed_ms=elapsed_ms,
-            overrun_warning=state.overrun_warning,
             hints_given=state.hints_given,
             hint_offer_open=state.hint_offer_open,
             hidden_tests_released=state.hidden_tests_released,
             ended=state.ended,
-            deadline_mode=deadline_mode,
-            grace_seconds=grace_seconds,
         )
 
 

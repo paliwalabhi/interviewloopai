@@ -130,5 +130,7 @@ class SessionMeta(BaseModel):
     problem_id: str
     interview_type: Literal["coding", "design"]
     started_at: datetime
+    # Sessions from before the planned end was the only clock rule recorded these. Nothing reads
+    # them now; they stay so that those sessions still load.
     deadline_mode: DeadlineMode = "auto"
     grace_seconds: int = Field(default=60, ge=0)

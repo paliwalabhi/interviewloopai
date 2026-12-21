@@ -24,7 +24,7 @@ from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.models.base import Provider
-from interviewloop.session import Clock, DeadlinePolicy, HintTiming, SessionService
+from interviewloop.session import Clock, HintTiming, SessionService
 from interviewloop.settings import InterviewSettings
 
 logger = logging.getLogger(__name__)
@@ -86,9 +86,8 @@ def build_parts(
         "coding": settings.hint_timing("coding"),
         "design": settings.hint_timing("design"),
     }
-    policy = DeadlinePolicy(settings.deadline_mode, settings.grace_seconds * 1000)
     return AppParts(
-        service=SessionService(store, clock, problems, policy),
+        service=SessionService(store, clock, problems),
         problems=problems,
         interviewer=ModelInterviewer(provider, guards, timings),
         reply_mode=settings.reply_mode,

@@ -89,17 +89,17 @@ class MockInterview:
         self._say("\n" + HELP + "\n")
 
     def prompt(self) -> str:
-        """The line shown before each input: the stage and the time left in it."""
+        """The line shown before each input: the stage and the time left in the interview."""
         state = self._service.state(self._sid)
         if state.stage != self._stage:
             self._stage = state.stage
             name = next((s.name for s in self._problem.stages if s.id == state.stage), state.stage)
             self._say(f"\n--- Stage: {name} ---")
         left = ""
-        if state.stage_ends_ms is not None:
-            left = f", {_minutes(state.stage_ends_ms - self._service.elapsed_ms(self._sid))} left"
-        warn = " (past the time)" if state.overrun_warning else ""
-        return f"[{state.stage}{left}{warn}] you> "
+        if state.session_ends_ms is not None:
+            ms = state.session_ends_ms - self._service.elapsed_ms(self._sid)
+            left = f", {_minutes(ms)} left in the interview"
+        return f"[{state.stage}{left}] you> "
 
     def _ended(self) -> bool:
         return self._service.state(self._sid).ended
@@ -158,7 +158,7 @@ class MockInterview:
             )
 
     async def idle(self) -> bool:
-        """Called while the candidate is quiet: the stage clock may move, and a hint may be
+        """Called while the candidate is quiet: the planned time may run out, and a hint may be
         offered. True when the interview is over."""
         state = self._service.tick(self._sid)
         if state.ended:
@@ -209,17 +209,17 @@ class MockInterview:
         """Prompt, read, act, until the interview is over.
 
         The terminal holds a half-typed line until Enter, so a quiet wait writes a new prompt only
-        when it wrote something else or the stage or its warning changed.
+        when it wrote something else or the stage changed.
         """
         self.start()
-        prompted: tuple[str | None, bool, int] | None = None
+        prompted: tuple[str | None, int] | None = None
         while True:
             state = self._service.state(self._sid)
-            if prompted != (state.stage, state.overrun_warning, self._writes):
+            if prompted != (state.stage, self._writes):
                 if prompted is not None:
                     self._write("\n")
                 self._write(self.prompt())
-                prompted = (state.stage, state.overrun_warning, self._writes)
+                prompted = (state.stage, self._writes)
             try:
                 line = await next_line(poll_seconds)
             except TimeoutError:

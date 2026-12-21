@@ -73,8 +73,7 @@ def _parts(request: Request) -> AppParts:
 
 def _state(parts: AppParts, sid: SessionId) -> StateOut:
     state = parts.service.state(sid)
-    meta = parts.service.meta(sid)
-    return StateOut.of(state, parts.service.elapsed_ms(sid), meta.deadline_mode, meta.grace_seconds)
+    return StateOut.of(state, parts.service.elapsed_ms(sid))
 
 
 def _load_for_scoring(parts: AppParts, sid: SessionId) -> tuple[list[Event], Problem]:
@@ -90,7 +89,13 @@ async def _start_scoring(
         raise ScoringUnavailableError
     events, problem = await run_in_threadpool(_load_for_scoring, parts, sid)
     return scoring.start(
-        sid, spec or scoring.default_model, events, problem, only_if_none_stored=first_only
+        sid,
+        spec or scoring.default_model,
+        events,
+        problem,
+        only_if_none_stored=first_only,
+        # The first evaluation may start before the browser has run the hidden tests.
+        reload=(lambda: parts.service.events(sid)) if first_only else None,
     )
 
 

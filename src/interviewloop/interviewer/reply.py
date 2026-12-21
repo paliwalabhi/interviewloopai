@@ -38,7 +38,7 @@ from interviewloop.interviewer.types import (
     Withheld,
 )
 from interviewloop.models.base import ModelRequest, Provider, ProviderError
-from interviewloop.session import DeadlinePolicy, HintTiming, state_from_events
+from interviewloop.session import HintTiming, state_from_events
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ class ModelInterviewer:
         at_ms = turn.at_ms
 
         # An offer is answered by this turn. The state before the turn knows if one was open.
-        prior = state_from_events(before, ctx.problem, DeadlinePolicy(), at_ms)
+        prior = state_from_events(before, ctx.problem, at_ms)
         if prior.hint_offer_open:
             answer = await self._provider.complete_json(
                 build_answer_request(ctx.events), HintAnswer

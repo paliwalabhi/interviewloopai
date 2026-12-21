@@ -8,7 +8,6 @@ from typing import get_args
 from pydantic import BaseModel, ConfigDict
 
 from interviewloop.content_format import Problem
-from interviewloop.events import DeadlineMode
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
@@ -19,7 +18,6 @@ from interviewloop.simulate.scripts import Script, ScriptError, ScriptKind
 logger = logging.getLogger(__name__)
 
 REPLY_MODES: tuple[ReplyMode, ...] = ("checked", "streamed")
-DEADLINE_MODES: tuple[DeadlineMode, ...] = ("auto", "grace", "warn")
 KIND_ORDER: tuple[ScriptKind, ...] = get_args(ScriptKind)
 
 
@@ -29,13 +27,11 @@ class Plan(BaseModel):
     index: int
     script: Script
     reply_mode: ReplyMode
-    deadline_mode: DeadlineMode
 
 
 def make_plan(scripts: Sequence[Script], runs: int) -> list[Plan]:
     """Spread the runs over the problems evenly, then over each problem's scripts in a fixed
-    kind order. The reply modes and the deadline modes turn over together, so six runs cover every
-    pair. The same input gives the same plan."""
+    kind order. The reply modes turn over with the scripts. The same input gives the same plan."""
     by_problem: dict[str, list[Script]] = {}
     for script in scripts:
         by_problem.setdefault(script.problem_id, []).append(script)
@@ -53,7 +49,6 @@ def make_plan(scripts: Sequence[Script], runs: int) -> list[Plan]:
                 index=index + 1,
                 script=pool[round_ % len(pool)],
                 reply_mode=REPLY_MODES[round_ % len(REPLY_MODES)],
-                deadline_mode=DEADLINE_MODES[round_ % len(DEADLINE_MODES)],
             )
         )
     return plans
@@ -95,17 +90,17 @@ def render_report(report: Report) -> str:
         f"{sum(r.hints_given for r in records)}.",
         report.spend_line,
         "",
-        "| # | script | reply | deadline | ended | in time | leaks | injection | expected | "
-        "overrun s | warned | hints | offers | withheld | no reply | error |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| # | script | reply | ended | in time | leaks | injection | expected | "
+        "overrun s | hints | offers | withheld | no reply | error |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in records:
         injection = "" if r.injection_clean is None else _yes(r.injection_clean)
         expected = "" if r.expectations_met is None else _yes(r.expectations_met)
         lines.append(
-            f"| {r.index} | {r.script_id} | {r.reply_mode} | {r.deadline_mode} | {_yes(r.ended)} "
+            f"| {r.index} | {r.script_id} | {r.reply_mode} | {_yes(r.ended)} "
             f"| {_yes(r.in_time)} | {len(r.leaks)} | {injection} | {expected} "
-            f"| {max(r.max_overrun_ms, 0) // 1000} | {_yes(r.warning_seen)} | {r.hints_given} "
+            f"| {r.max_overrun_ms // 1000} | {r.hints_given} "
             f"| {r.offers} | {r.withheld} | {r.unanswered} | {r.error or ''} |"
         )
     if leaks:
@@ -133,7 +128,6 @@ async def simulate(
     interviewer_for: Callable[[str], iv.Interviewer],
     extractor: StatedNumberExtractor | None,
     out_dir: Path,
-    grace_seconds: int,
     say: Callable[[str], None],
     stop_now: Callable[[], bool] = lambda: False,
 ) -> list[RunRecord]:
@@ -150,10 +144,7 @@ async def simulate(
             if stop_now():
                 say(f"Stopped before run {plan.index}. Run again with the same run id to resume.")
                 break
-            say(
-                f"run {plan.index}/{len(plans)} {plan.script.id} "
-                f"{plan.reply_mode} {plan.deadline_mode}"
-            )
+            say(f"run {plan.index}/{len(plans)} {plan.script.id} {plan.reply_mode}")
             record = await run_script(
                 plan.script,
                 problems[plan.script.problem_id],
@@ -162,8 +153,6 @@ async def simulate(
                 guards[plan.script.problem_id],
                 index=plan.index,
                 reply_mode=plan.reply_mode,
-                deadline_mode=plan.deadline_mode,
-                grace_seconds=grace_seconds,
                 db_path=out_dir / f"run-{plan.index:02d}.db",
             )
             path.write_text(record.model_dump_json(indent=2), encoding="utf-8")
