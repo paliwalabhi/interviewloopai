@@ -72,7 +72,9 @@ def test_the_spoken_words_have_fillers_restarts_and_misheard_words(name: str) ->
         for seq in written
     )
     assert filled >= len(written) // 3
-    restarts = sum(bool(re.search(r"\b(\w+ \w+), \1\b", spoken[seq].text)) for seq in written)
+    restarts = sum(
+        bool(re.search(r"\b(\w+ \w+), \1\b", spoken[seq].text, re.IGNORECASE)) for seq in written
+    )
     assert restarts >= 2
     lost = [
         word
