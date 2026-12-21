@@ -140,6 +140,7 @@ Once the interview ends, the page shows the scorecard under it. The server start
 Both are sent as integrity signals. They are recorded and shown, never scored.
 
 - **Paste:** the editor sends the pasted length (`chars`), never the text.
+- **Paste into the chat:** the chat box sends the same signal with the pasted length, never the text. An empty paste sends nothing. The scorecard's paste count includes it.
 - **Focus loss:** leaving the page (another window or a hidden tab) and coming back sends one `focus_loss` with how long the page was away (`duration_ms`). A blur and a hidden tab at the same time count once. This applies to both interview types.
 
 ## Browser tests
