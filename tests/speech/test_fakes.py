@@ -1,5 +1,7 @@
 """The scripted fakes behave like the protocols say, so other parts can test against them."""
 
+import pytest
+
 from interviewloop.speech.base import (
     Final,
     Interim,
@@ -10,6 +12,13 @@ from interviewloop.speech.base import (
     Voice,
 )
 from interviewloop.speech.fake import ScriptedSpeechToText, ScriptedVoice
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
 
 
 async def test_the_scripted_listener_plays_its_events_and_keeps_the_audio() -> None:

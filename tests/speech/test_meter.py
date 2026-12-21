@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from interviewloop.speech.meter import AUDIO_TOKENS_PER_SECOND, SpeechMeter, speech_price
 
 from interviewloop.models.base import SpendCapReached, UnpricedModel, Usage
 from interviewloop.models.spend import PriceTable, SpendGuard, SpendLedger
+from interviewloop.speech.meter import AUDIO_TOKENS_PER_SECOND, SpeechMeter, speech_price
 
 SPEC = "gemini:gemini-transcribe-live-1"
 NOW = datetime(2026, 12, 21, 12, tzinfo=UTC)
