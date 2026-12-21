@@ -65,7 +65,13 @@ def test_every_stream_frame_is_documented() -> None:
         for cls in models_in_code()
         if "type" in cls.model_fields
     }
-    assert documented == in_code == set(models.FRAME_TYPES)
+    assert documented == set(models.FRAME_TYPES)
+    assert in_code == set(models.FRAME_TYPES) | set(models.VOICE_FRAME_TYPES)
+
+
+def test_every_voice_frame_is_documented() -> None:
+    documented = set(re.findall(r'`\{"type": "(\w+)"', section("## Voice")))
+    assert documented == set(models.VOICE_FRAME_TYPES)
 
 
 def test_every_error_code_is_documented() -> None:
