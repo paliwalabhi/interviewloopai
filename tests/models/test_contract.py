@@ -170,6 +170,24 @@ async def test_gemini_is_given_the_schema_to_enforce() -> None:
     assert config["responseJsonSchema"] == Colours.model_json_schema()
 
 
+async def test_gemini_reasoning_parts_are_not_part_of_the_answer() -> None:
+    reply = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {"text": "* Constraint 1: list colours.", "thought": True},
+                        {"text": '{"colours": ["red"]}'},
+                    ]
+                }
+            }
+        ]
+    }
+    script = Script(httpx.Response(200, json=reply))
+    result = await make("gemini", script).complete_json(request(), Colours)
+    assert result.value.colours == ["red"]
+
+
 @pytest.mark.parametrize("provider", sorted(PROVIDERS))
 async def test_text_after_the_json_is_ignored(provider: str) -> None:
     script = Script(ok(provider, '{"colours": ["red"]} and some more words'))
