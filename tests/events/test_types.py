@@ -98,3 +98,33 @@ def test_an_unknown_phase_reason_is_rejected() -> None:
         ADAPTER.validate_python(
             {"kind": "phase_entered", "at_ms": 5, "phase": "clarify", "reason": "whim"}
         )
+
+
+def test_an_old_turn_without_a_source_is_typed_and_corrects_nothing() -> None:
+    event = ADAPTER.validate_python(
+        {"kind": "turn", "at_ms": 1, "speaker": "candidate", "text": "hello"}
+    )
+    assert isinstance(event, Turn) and event.source == "typed" and event.corrects is None
+
+
+def test_a_spoken_turn_and_its_correction_round_trip() -> None:
+    said = Turn(at_ms=1, speaker="candidate", text="BM 25", source="speech")
+    fixed = Turn(at_ms=2, speaker="candidate", text="BM25", corrects=1)
+    for event in (said, fixed):
+        assert ADAPTER.validate_json(event.model_dump_json()) == event
+    with pytest.raises(ValidationError):
+        Turn(at_ms=1, speaker="candidate", text="x", source="telepathy")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        Turn(at_ms=1, speaker="candidate", text="x", corrects=0)
+
+
+def test_an_old_session_without_a_mode_is_a_text_interview() -> None:
+    from datetime import UTC, datetime
+
+    from interviewloop.events import SessionMeta
+
+    meta = SessionMeta.model_validate(
+        {"problem_id": "p", "interview_type": "design", "started_at": datetime.now(UTC)}
+    )
+    assert meta.mode == "text"
+    assert SessionMeta.model_validate({**meta.model_dump(), "mode": "voice"}).mode == "voice"

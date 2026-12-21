@@ -189,3 +189,16 @@ async def test_an_echoed_question_tells_the_model_not_to_answer_it() -> None:
     )
     assert ECHO_NOTE in echoed.stream_requests[0].messages[0].content
     assert ECHO_NOTE not in answered.stream_requests[0].messages[0].content
+
+
+def test_the_interviewer_reads_a_corrected_turn_with_its_new_words_only() -> None:
+    events = numbered(
+        [
+            *start(),
+            Turn(at_ms=1, speaker="candidate", text="a reran car stage", source="speech"),
+            Turn(at_ms=2, speaker="candidate", text="a reranker stage", corrects=2),
+        ]
+    )
+    text = render_conversation(events)
+    assert "a reranker stage" in text and "reran car" not in text
+    assert text.count('kind="turn"') == 1

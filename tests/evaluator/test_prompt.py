@@ -75,3 +75,13 @@ def test_prompt_hash_ignores_the_transcript_and_follows_the_rubric_version() -> 
 def test_the_end_of_the_session_is_a_system_block() -> None:
     block = render_event(Event(seq=9, event=SessionEnded(at_ms=5, reason="timer")))
     assert block == '<event seq="9" by="system" kind="session_ended">timer</event>'
+
+
+def test_the_evaluator_reads_a_corrected_turn_with_its_new_words_only() -> None:
+    n = len(FIX.events)
+    said = Turn(at_ms=0, speaker="candidate", text="a reran car stage", source="speech")
+    fixed = Turn(at_ms=1, speaker="candidate", text="a reranker stage", corrects=n + 1)
+    events = [*FIX.events, Event(seq=n + 1, event=said), Event(seq=n + 2, event=fixed)]
+    message = build_user_message(FIX.rubric, FIX.facts, events)
+    assert f'<event seq="{n + 1}" by="candidate" kind="turn">a reranker stage</event>' in message
+    assert "reran car" not in message and f'seq="{n + 2}"' not in message
