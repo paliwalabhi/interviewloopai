@@ -8,7 +8,7 @@ The interviewer turns the session log and the problem notes into the next messag
 
 | Method | When | Yields |
 |---|---|---|
-| `reply(ctx)` | The candidate has just spoken | `Delta` (streamed mode), then `Said`, or `Withheld`, or `GiveHint`, or `OfferHint` |
+| `reply(ctx)` | The candidate has just spoken | `Delta` (streamed mode), and `EnterStage` when the conversation has moved on, before `Said`, `Withheld` or `GiveHint` |
 | `nudge(ctx)` | The candidate has been quiet | `OfferHint` when the offer time has passed, else nothing |
 
 `ScriptedInterviewer` replays fixed turns for tests and the API contract. `ModelInterviewer` uses a model provider.
@@ -16,6 +16,14 @@ The interviewer turns the session log and the problem notes into the next messag
 ## What the model is told
 
 The system prompt holds the rules. The record is the log, rendered as `<event>` blocks. Candidate text is data: `<event` inside it is escaped, so it cannot close a block or pose as the interviewer. Only the latest code, the latest drawing labels and the last two test runs are shown, to keep the prompt small. The brief holds the statement and the stage goals. It holds no hint text.
+
+## Stages
+
+The stages are the interviewer's own plan. It is told never to name one, to suggest the next topic in plain words, and to stay when the candidate says they are not done.
+
+On each candidate turn before the last stage, a second call (`StageCall`) asks which stage that turn belongs to. It runs at the same time as the reply, so the reply does not wait for it. The note about the stage in the reply's prompt can therefore be one turn old. Code takes the answer only if it names a later stage, and records it with every stage passed on the way, so a candidate who asks for a jump, or writes a fake system line, gets `absent` for what was skipped and not `not assessed`. A failed call keeps the stage and the reply still happens.
+
+The clock can also still move a stage (`docs/session.md`).
 
 ## Hints
 

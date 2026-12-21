@@ -47,6 +47,13 @@ class Withheld:
 
 
 @dataclass(frozen=True)
+class EnterStage:
+    """The conversation has reached a later stage. The candidate is not told."""
+
+    stage: str
+
+
+@dataclass(frozen=True)
 class GiveHint:
     """Record the next hint from the problem file."""
 
@@ -56,7 +63,7 @@ class OfferHint:
     """Record an offer of a hint. No hint is given until the candidate accepts."""
 
 
-ReplyPart = Delta | Said | Withheld | GiveHint | OfferHint
+ReplyPart = Delta | Said | Withheld | EnterStage | GiveHint | OfferHint
 
 
 class Interviewer(Protocol):

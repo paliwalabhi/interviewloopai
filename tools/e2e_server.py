@@ -71,6 +71,8 @@ class ScriptedModel:
             candidate = ANSWER_TURN.findall(text)
             last = candidate[-1] if candidate else ""
             answer = {"accepts": bool(re.search(r"\b(yes|yeah|sure|please)\b", last, re.I))}
+        elif "stage" in fields:
+            answer = {"stage": self._stage(text)}
         elif "give_hint" in fields:
             answer = {"give_hint": "asked for help in words: yes" in text}
         else:
@@ -79,6 +81,19 @@ class ScriptedModel:
         return Completion(
             value=value, usage=Usage(input_tokens=1, output_tokens=1), model="scripted-e2e"
         )
+
+    def _stage(self, text: str) -> str:
+        """The next stage when the candidate's last turn asks to move on, else the current one."""
+        ids = re.findall(r"^- (\w+):", text, re.M)
+        found = re.search(r"^Current stage: (\w+)$", text, re.M)
+        if found is None:
+            raise InvalidModelOutput("scripted stage call had no current stage")
+        current = str(found[1])
+        turns = ANSWER_TURN.findall(text)
+        index = ids.index(current)
+        if turns and "move on" in turns[-1].lower() and index + 1 < len(ids):
+            return str(ids[index + 1])
+        return current
 
     def _findings(self, schema: type[T], text: str) -> dict[str, object]:
         """Every second signal is present, with a quote copied from a candidate turn. The rest are

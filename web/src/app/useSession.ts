@@ -12,7 +12,7 @@ import {
   applyFrame,
   type ChatState,
   emptyChat,
-  lastSeq,
+  syncedSeq,
 } from "../chat/transcript";
 
 /** How often the state is read for the timer and for stage changes made by the clock. */
@@ -66,7 +66,7 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
   }, []);
 
   const refreshEvents = useCallback(async () => {
-    const events = await client.getEvents(sessionId, lastSeq(chatRef.current));
+    const events = await client.getEvents(sessionId, syncedSeq(chatRef.current));
     setChat((c) => addEvents(c, events));
   }, [client, sessionId]);
 

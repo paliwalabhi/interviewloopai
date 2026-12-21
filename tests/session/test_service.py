@@ -317,3 +317,28 @@ def test_200_actions_with_sqlite_writes_take_under_two_seconds(rig: Rig) -> None
         rig.clock.advance(100)
         rig.service.candidate_turn(sid, f"a thought number {i}")
     assert time.perf_counter() - begin < 2.0
+
+
+def test_entering_a_later_stage_records_every_stage_passed(rig: Rig) -> None:
+    sid = rig.start()
+    ids = [s.id for s in CODING.stages]
+    written = rig.service.enter_stage(sid, ids[2])
+    assert [(e.event.phase, e.event.reason) for e in written] == [  # type: ignore[union-attr]
+        (ids[1], "interviewer"),
+        (ids[2], "interviewer"),
+    ]
+    assert rig.service.state(sid).stage == ids[2]
+
+
+@pytest.mark.parametrize("target", ["clarify", "no-such-stage"])
+def test_entering_the_same_or_an_unknown_stage_writes_nothing(rig: Rig, target: str) -> None:
+    sid = rig.start()
+    assert rig.service.enter_stage(sid, target) == []
+    assert rig.kinds(sid) == ["phase_entered"]
+
+
+def test_a_stage_cannot_be_entered_after_the_end(rig: Rig) -> None:
+    sid = rig.start()
+    rig.service.end(sid)
+    with pytest.raises(SessionClosedError):
+        rig.service.enter_stage(sid, CODING.stages[1].id)

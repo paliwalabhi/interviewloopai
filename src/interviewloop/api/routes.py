@@ -425,8 +425,8 @@ async def _apply(parts: AppParts, sid: SessionId, part: iv.ReplyPart) -> Frame |
     if isinstance(part, iv.Delta):
         return Delta(text=part.text) if parts.reply_mode == "streamed" else None
     applied = await run_in_threadpool(apply_part, parts.service, sid, part)
-    if applied is None:
-        return None
+    if applied is None or applied.kind == "stage":
+        return None  # the candidate is not told about stages
     if applied.kind == "said":
         return InterviewerSaid(event=applied.event)
     if applied.kind == "withheld":

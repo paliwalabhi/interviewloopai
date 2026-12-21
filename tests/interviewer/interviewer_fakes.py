@@ -33,11 +33,15 @@ class ScriptedProvider:
         self,
         replies: Sequence[str | Sequence[str]] = (),
         json_answers: Sequence[Any] = (),
+        stages: Sequence[str | Exception] = (),
     ) -> None:
         self.replies = list(replies)
         self.json_answers = list(json_answers)
         self.stream_requests: list[ModelRequest] = []
         self.json_requests: list[ModelRequest] = []
+        # The stage call is answered from its own queue. An empty queue means "no move".
+        self.stages = list(stages)
+        self.stage_requests: list[ModelRequest] = []
 
     async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:
         self.stream_requests.append(request)
@@ -46,8 +50,15 @@ class ScriptedProvider:
             yield chunk
 
     async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
-        self.json_requests.append(request)
-        value = schema.model_validate(self.json_answers.pop(0))
+        if schema.__name__ == "StageCall":
+            self.stage_requests.append(request)
+            stage = self.stages.pop(0) if self.stages else ""
+            if isinstance(stage, Exception):
+                raise stage
+            value = schema.model_validate({"stage": stage})
+        else:
+            self.json_requests.append(request)
+            value = schema.model_validate(self.json_answers.pop(0))
         return Completion(value=value, usage=Usage(input_tokens=1, output_tokens=1), model="fake")
 
 

@@ -96,6 +96,14 @@ describe("decoders", () => {
     }
   });
 
+  it("reads a stage the interviewer recorded", () => {
+    const e = decode(eventDecoder, {
+      seq: 2,
+      event: { kind: "phase_entered", at_ms: 5, phase: "b", reason: "interviewer" },
+    });
+    expect(e.event.kind).toBe("phase_entered");
+  });
+
   it("treats an old phase_entered with no reason as null", () => {
     const e = decode(eventDecoder, {
       seq: 1,
