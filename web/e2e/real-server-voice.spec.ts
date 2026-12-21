@@ -147,3 +147,33 @@ test("a spoken turn is corrected by clicking it, and typing still works", async 
   ).toBe(true);
   expect(log.some((e) => e.event.kind === "turn" && e.event.source === "typed")).toBe(true);
 });
+
+test("a term fixed in a spoken interview is quoted with a mark, and the replay shows both", async ({
+  page,
+}) => {
+  await startSpoken(page);
+  const first = turns(page, "candidate").first();
+  await expect(first).toContainText("Several agents", { timeout: 30_000 });
+  await first.getByRole("button").click();
+  // The scripted scorer quotes the first words of a turn, so the fix keeps them.
+  await page
+    .getByLabel("Correct what was heard")
+    .fill("Several agents share one case, and refunds move real money through the ledger.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(first).toContainText("through the ledger");
+
+  await page.getByRole("button", { name: "End the interview" }).click();
+  const card = page.getByTestId("scorecard");
+  await expect(card.locator(".scorecard-body")).toHaveAttribute("data-status", "evaluated", {
+    timeout: 30_000,
+  });
+  const marked = card.locator('[data-corrected="true"]');
+  await expect(marked.first()).toContainText("corrected during the interview");
+
+  await page.getByRole("link", { name: "Replay the interview" }).click();
+  // Each line of the replay starts with its event's seq.
+  await expect(page.getByText(/^\d+ You, correcting event \d+: Several agents/)).toBeVisible();
+  await expect(
+    page.getByText(/^\d+ You: Several agents share one case, and refunds move real money\.$/),
+  ).toBeVisible();
+});
