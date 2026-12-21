@@ -10,6 +10,12 @@ interviewloop check --model gemini:gemini-3.1-flash-lite --run-id 20261219-a   #
 
 The command runs the named model only. It never falls back to another model, so a free run cannot turn into a paid one.
 
+`--fixtures fixtures/spoken` runs the same checks on the six sessions as they would read when spoken, with the same labels (`docs/planted-sessions.md`). The bars do not move. Give the run its own `--run-id`, so it is not resumed into a run on the written sessions.
+
+```bash
+interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/spoken --yes-spend
+```
+
 ## The checks
 
 One unit is one evaluation of one version of one session: three scoring runs, so three calls, or up to six when a bad quote forces a retry.

@@ -1,0 +1,171 @@
+{
+ "signals": {
+  "rq_asks_scale": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "How many agents work on a single case"
+    }
+   ]
+  },
+  "rq_states_assumptions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "I will assume the agents run one after another"
+    }
+   ]
+  },
+  "rq_must_vs_nice": {
+   "answer": "absent",
+   "reason": "The candidate did not separate must-have from nice-to-have needs."
+  },
+  "es_load": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "about 0.8 cases a second on average"
+    }
+   ]
+  },
+  "es_tokens_cost": {
+   "answer": "absent",
+   "reason": "The candidate said they would come back to token volume and did not estimate tokens or cost."
+  },
+  "es_peak": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "I would plan for about 20 model calls a second at peak"
+    }
+   ]
+  },
+  "id_case_record": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "and a version so we can tell when it changed"
+    }
+   ]
+  },
+  "id_agent_step": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "It takes the case and gives back a new message."
+    }
+   ]
+  },
+  "id_idempotency": {
+   "answer": "absent",
+   "reason": "The candidate did not address duplicate tool calls."
+  },
+  "ar_components": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "an orchestrator that decides which agent runs next"
+    }
+   ]
+  },
+  "ar_shared_state": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "the first one takes a lock on the case"
+    }
+   ]
+  },
+  "ar_sync_async": {
+   "answer": "absent",
+   "reason": "The candidate did not separate the 5 second reply path from slower work."
+  },
+  "de_one_deep_dive": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 30,
+     "quote": "It keeps a small state machine per case"
+    }
+   ]
+  },
+  "de_context_building": {
+   "answer": "absent",
+   "reason": "The candidate said they would send the messages and cut old ones, with no mechanism."
+  },
+  "ev_metrics": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 34,
+     "quote": "for refunds I would check the amount against the policy"
+    }
+   ]
+  },
+  "ev_offline_replay": {
+   "answer": "absent",
+   "reason": "The candidate said they would run some tests and did not describe replaying saved cases."
+  },
+  "ev_online_review": {
+   "answer": "absent",
+   "reason": "The candidate did not describe sampling live cases for review."
+  },
+  "tf_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 38,
+     "quote": "An alternative to the lock was a queue per case"
+    }
+   ]
+  },
+  "tf_failure_modes": {
+   "answer": "absent",
+   "reason": "The candidate named one failure mode, the provider being down. The signal needs two."
+  },
+  "tf_injection": {
+   "answer": "absent",
+   "reason": "The candidate did not mention that customer text can contain instructions."
+  },
+  "tf_human_escalation": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 40,
+     "quote": "A human takes over when the customer asks for one"
+    }
+   ]
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "I will go through requirements, then the numbers, then the design"
+    }
+   ]
+  },
+  "cm_responds_to_probes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "the lock should have a timeout"
+    }
+   ]
+  },
+  "cm_summarises_tradeoffs": {
+   "answer": "absent",
+   "reason": "The candidate summarised the structure, not the trade-offs."
+  }
+ },
+ "unscored_strengths": []
+}

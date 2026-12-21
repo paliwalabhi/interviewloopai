@@ -15,6 +15,8 @@ For each signal in the rubric the model returns one of three answers.
 
 `rubric_mismatches` reports signals that are unknown to the rubric or missing from the findings. A run with either is a failed run.
 
+In a spoken interview the candidate's turns are what speech to text heard. The system prompt tells the model never to judge fluency, accent, grammar or how the candidate speaks, only what they meant, and to quote the words as the event has them, misheard words included.
+
 ## Quote check
 
 A quote is valid when all of these hold.

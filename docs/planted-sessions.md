@@ -38,6 +38,12 @@ Each session has 40 to 80 events: turns, stage changes, code snapshots, test run
 
 `tests/fixtures/test_planted.py` calls no model. It checks that each session loads with numbered events and a size of 40 to 80, that each label file names exactly the rubric's signals, that every labelled quote passes the quote rules, that each present signal has its own passage, that the recorded test results match running the code, that the facts match each story, that `not_assessed` is used only where allowed, that code evidence is in the final snapshot, that each deletable signal is shown in one turn only, and that the labels rank weak below mid below strong on both problems.
 
+## Spoken versions
+
+`fixtures/spoken/` holds the same six sessions as they would read in a spoken interview: the candidate's turns are what speech to text might hear, with fillers ("um", "so"), restarts ("I would, I would") and misheard words ("cash" for "cache", "peek" for "peak"). Nothing else changes: the same events, seqs and times, the session marked `mode` `voice` and each candidate turn `source` `speech`. No change touches a labelled quote, so `fixtures/spoken/labels/` and `fixtures/spoken/deletable.json` are copies of the written ones, and the checks run on them with the same bars (`docs/checking.md`).
+
+`fixtures/spoken/make_spoken.py` writes them from the written sessions with fixed rules, so a change to a written session is carried over by running it again (`uv run python fixtures/spoken/make_spoken.py`). `tests/fixtures/test_spoken.py` checks that each spoken session matches its written one but for the candidate's words, that the labels and the deletable list are unchanged, that every label holds up through the same loader the checks use, and that each session has fillers, restarts and misheard words.
+
 ## Score one
 
 The label file has the same shape as a model's findings, so the scoring command takes it directly:

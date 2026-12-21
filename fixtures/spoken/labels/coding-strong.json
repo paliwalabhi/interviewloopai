@@ -1,0 +1,170 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "can a pinned message ever be dropped"
+    }
+   ]
+  },
+  "ps_states_approach": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "first group each tool call with its result"
+    }
+   ]
+  },
+  "ps_names_edge_cases": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "an empty list, a total exactly equal to the budget"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "I considered walking backwards from the newest message"
+    }
+   ]
+  },
+  "co_keeps_order": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "return [message for i, message in enumerate(messages) if i in kept]"
+    }
+   ]
+  },
+  "co_keeps_pairs": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "by_call_id[message.call_id].append(position)"
+    }
+   ]
+  },
+  "co_required_overflow": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "raise ValueError(\"required messages do not fit the budget\")"
+    }
+   ]
+  },
+  "co_exact_boundary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "if total <= budget:"
+    }
+   ]
+  },
+  "cq_clear_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "def group_by_tool_call(messages: list[Message]) -> list[list[int]]:"
+    }
+   ]
+  },
+  "cq_splits_work": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "groups = group_by_tool_call(messages)"
+    }
+   ]
+  },
+  "cq_no_input_mutation": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "# the input list is never modified"
+    }
+   ]
+  },
+  "cx_states_time": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 36,
+     "quote": "so it is linear in the number of messages"
+    }
+   ]
+  },
+  "cx_states_space": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 37,
+     "quote": "extra memory is also linear"
+    }
+   ]
+  },
+  "cx_counter_cost": {
+   "answer": "absent",
+   "reason": "The candidate never said that count_tokens may be expensive or why they count each message once."
+  },
+  "te_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "The visible tests were run 2 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "te_writes_own_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "a test where a pinned tool call keeps its result"
+    }
+   ]
+  },
+  "te_boundary_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 28,
+     "quote": "a total exactly equal to the budget should fit"
+    }
+   ]
+  },
+  "cm_explains_while_coding": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "I am writing it as its own function"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "not_assessed"
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate answered the cost question and then stopped. They gave no summary of the result and its limits."
+  }
+ },
+ "unscored_strengths": []
+}

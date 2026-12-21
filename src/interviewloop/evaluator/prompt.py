@@ -58,6 +58,10 @@ empty string for reason when they do not apply.
 
 Rules:
 - Answer every signal id in the rubric once, and no other ids.
+- In a spoken interview the candidate's turns are what speech to text heard, with fillers, \
+restarts and misheard words. Never judge fluency, accent, grammar or how the candidate speaks: \
+answer from what they meant. A quote still copies the words exactly as the event has them, \
+misheard words included.
 - Judge only what is in the events. Do not assume work that is not shown.
 - Use the facts section as given. Do not recompute it.
 - List things the candidate did well that no signal covers under unscored_strengths, each with \
