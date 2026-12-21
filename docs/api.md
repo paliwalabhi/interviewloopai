@@ -484,6 +484,7 @@ While `status` is `running` for a rescore, `evaluation_id` is still the previous
 | `dimensions` | array of `DimensionScore`, in rubric order |
 | `unscored_strengths` | array of `StrengthOut` |
 | `integrity` | `IntegrityOut` |
+| `redirects` | array of `RedirectOut`, in log order: the questions a spoken interview asked to point the candidate back to the statement. Shown, never scored by themselves |
 
 #### `ScorecardFailed`
 
@@ -531,6 +532,14 @@ While `status` is `running` for a rescore, `evaluation_id` is still the previous
 |---|---|
 | `seq` | integer, the event the quote is from. The page can open it |
 | `quote` | string, checked by code to be in that event |
+| `corrected` | boolean, true when the candidate corrected the words of that turn during the interview, so the quote is from the corrected words |
+
+#### `RedirectOut`
+
+| Field | Type |
+|---|---|
+| `seq` | integer, the `probe` event with topic `redirect`. The page can open it |
+| `text` | string, the question as it was heard |
 
 #### `StrengthOut`
 

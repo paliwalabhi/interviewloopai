@@ -5,6 +5,7 @@ from interviewloop.api.models import (
     EvidenceOut,
     IntegrityOut,
     MissingSignal,
+    RedirectOut,
     Scorecard,
     ScorecardFailed,
     SignalOut,
@@ -15,19 +16,40 @@ from interviewloop.evaluator.evaluate import Evaluated
 from interviewloop.evaluator.findings import Evidence, Finding
 from interviewloop.evaluator.report import NOT_VALIDATED
 from interviewloop.evaluator.store import StoredEvaluation
+from interviewloop.events import Event, Probe, Turn
+from interviewloop.session import REDIRECT_TOPIC
 
 
-def _evidence(items: tuple[Evidence, ...]) -> list[EvidenceOut]:
-    return [EvidenceOut(seq=e.seq, quote=e.quote) for e in items]
+def corrected_seqs(events: list[Event]) -> frozenset[int]:
+    """The seqs of candidate turns whose words a later correction replaced."""
+    return frozenset(
+        e.event.corrects
+        for e in events
+        if isinstance(e.event, Turn) and e.event.corrects is not None
+    )
 
 
-def _signal(signal_id: str, question: str, finding: Finding) -> SignalOut:
+def redirects(events: list[Event]) -> list[RedirectOut]:
+    return [
+        RedirectOut(seq=e.seq, text=e.event.text)
+        for e in events
+        if isinstance(e.event, Probe) and e.event.topic == REDIRECT_TOPIC
+    ]
+
+
+def _evidence(items: tuple[Evidence, ...], corrected: frozenset[int]) -> list[EvidenceOut]:
+    return [EvidenceOut(seq=e.seq, quote=e.quote, corrected=e.seq in corrected) for e in items]
+
+
+def _signal(
+    signal_id: str, question: str, finding: Finding, corrected: frozenset[int]
+) -> SignalOut:
     if finding.answer == "present":
         return SignalOut(
             id=signal_id,
             question=question,
             answer="present",
-            evidence=_evidence(finding.evidence),
+            evidence=_evidence(finding.evidence, corrected),
             reason="",
         )
     reason = finding.reason if finding.answer == "absent" else ""
@@ -36,7 +58,9 @@ def _signal(signal_id: str, question: str, finding: Finding) -> SignalOut:
     )
 
 
-def _dimension(evaluated: Evaluated, rubric: Rubric, index: int) -> DimensionScore:
+def _dimension(
+    evaluated: Evaluated, rubric: Rubric, index: int, corrected: frozenset[int]
+) -> DimensionScore:
     outcome = evaluated.outcomes[index]
     # Show the evidence of a run that reached the level the three runs settled on.
     run = next(
@@ -56,25 +80,30 @@ def _dimension(evaluated: Evaluated, rubric: Rubric, index: int) -> DimensionSco
         ],
         caps_applied=list(outcome.caps_applied),
         signals=[
-            _signal(s.id, s.question, run.findings.signals[s.id])
+            _signal(s.id, s.question, run.findings.signals[s.id], corrected)
             for s in rubric.signals
             if s.dimension == dimension.id
         ],
     )
 
 
-def _strengths(evaluated: Evaluated) -> list[StrengthOut]:
+def _strengths(evaluated: Evaluated, corrected: frozenset[int]) -> list[StrengthOut]:
     seen: dict[str, StrengthOut] = {}
     for run in evaluated.runs:
         for strength in run.findings.unscored_strengths:
             seen.setdefault(
                 strength.text.casefold(),
-                StrengthOut(text=strength.text, evidence=_evidence(strength.evidence)),
+                StrengthOut(text=strength.text, evidence=_evidence(strength.evidence, corrected)),
             )
     return list(seen.values())
 
 
-def build_scorecard(stored: StoredEvaluation, rubric: Rubric) -> Scorecard | ScorecardFailed:
+def build_scorecard(
+    stored: StoredEvaluation, rubric: Rubric, events: list[Event] | None = None
+) -> Scorecard | ScorecardFailed:
+    """``events`` is the session's log, for the corrected turns and the redirects."""
+    log = events or []
+    corrected = corrected_seqs(log)
     evaluation = stored.evaluation
     if not isinstance(evaluation, Evaluated):
         return ScorecardFailed(
@@ -90,10 +119,13 @@ def build_scorecard(stored: StoredEvaluation, rubric: Rubric) -> Scorecard | Sco
         rubric_id=rubric.id,
         rubric_version=evaluation.rubric_version,
         label=NOT_VALIDATED,
-        dimensions=[_dimension(evaluation, rubric, i) for i in range(len(evaluation.outcomes))],
-        unscored_strengths=_strengths(evaluation),
+        dimensions=[
+            _dimension(evaluation, rubric, i, corrected) for i in range(len(evaluation.outcomes))
+        ],
+        unscored_strengths=_strengths(evaluation, corrected),
         integrity=IntegrityOut(
             paste_count=evaluation.facts.paste_count,
             focus_loss_count=evaluation.facts.focus_loss_count,
         ),
+        redirects=redirects(log),
     )
