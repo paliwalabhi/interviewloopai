@@ -151,6 +151,20 @@ def test_a_quote_from_a_label_passes_and_one_from_a_deleted_box_does_not() -> No
     assert event_text(drawing_event("frame").event) is not None
 
 
+def test_a_quote_may_join_labels_in_the_order_the_model_is_shown_them() -> None:
+    # The lower box and the right-hand box were drawn first.
+    drawn = {
+        "elements": [
+            {"id": "s", "type": "rectangle", "x": 0, "y": 300, "text": "Case store"},
+            {"id": "w", "type": "rectangle", "x": 400, "y": 0, "text": "Worker pool"},
+            {"id": "g", "type": "rectangle", "x": 0, "y": 0, "text": "API gateway"},
+        ]
+    }
+    drawing = Event(seq=1, event=Diagram(at_ms=1000, scene=drawn))
+    findings = _findings("API gateway Worker pool Case store")
+    assert check_quotes(findings, [drawing]) == []
+
+
 def _findings(quote: str) -> RunFindings:
     present = Present(answer="present", evidence=(Evidence(seq=1, quote=quote),))
     return RunFindings(signals={"s": present})
