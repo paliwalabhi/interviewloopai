@@ -86,6 +86,8 @@ def test_a_checked_reply_has_no_deltas(tmp_path: Path) -> None:
         "at_ms": 0,
         "speaker": "interviewer",
         "text": "Tell me about the load.",
+        "source": "typed",
+        "corrects": None,
     }
     assert got[2]["state"]["stage"] == "requirements"
     assert got[1]["event"]["seq"] == got[0]["event"]["seq"] + 1
