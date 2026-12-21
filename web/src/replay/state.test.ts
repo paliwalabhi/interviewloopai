@@ -9,8 +9,22 @@ const ev = (event: EventBody): LogEvent => ({ seq: ++seq, event });
 seq = 0;
 const LOG: LogEvent[] = [
   ev({ kind: "phase_entered", at_ms: 0, phase: "clarify", reason: "start" }),
-  ev({ kind: "turn", at_ms: 1, speaker: "candidate", text: "Can messages be pinned?" }),
-  ev({ kind: "turn", at_ms: 2, speaker: "interviewer", text: "Yes." }),
+  ev({
+    kind: "turn",
+    at_ms: 1,
+    speaker: "candidate",
+    text: "Can messages be pinned?",
+    source: "typed",
+    corrects: null,
+  }),
+  ev({
+    kind: "turn",
+    at_ms: 2,
+    speaker: "interviewer",
+    text: "Yes.",
+    source: "typed",
+    corrects: null,
+  }),
   ev({ kind: "code_snapshot", at_ms: 3, language: "python", code: "def f(): pass\n" }),
   ev({
     kind: "test_run",

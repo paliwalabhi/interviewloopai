@@ -45,7 +45,10 @@ export function makeState(over: Partial<SessionState> = {}): SessionState {
 }
 
 export function turn(seq: number, speaker: "candidate" | "interviewer", text: string): LogEvent {
-  return { seq, event: { kind: "turn", at_ms: seq * 1000, speaker, text } };
+  return {
+    seq,
+    event: { kind: "turn", at_ms: seq * 1000, speaker, text, source: "typed", corrects: null },
+  };
 }
 
 export function phase(seq: number, id: string): LogEvent {

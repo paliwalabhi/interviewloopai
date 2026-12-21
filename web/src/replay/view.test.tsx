@@ -6,7 +6,17 @@ import { ReplayView } from "./ReplayView";
 
 const events: LogEvent[] = [
   { seq: 1, event: { kind: "phase_entered", at_ms: 0, phase: "requirements", reason: "start" } },
-  { seq: 2, event: { kind: "turn", at_ms: 1, speaker: "candidate", text: "What peak load?" } },
+  {
+    seq: 2,
+    event: {
+      kind: "turn",
+      at_ms: 1,
+      speaker: "candidate",
+      text: "What peak load?",
+      source: "typed",
+      corrects: null,
+    },
+  },
   { seq: 3, event: { kind: "session_ended", at_ms: 2, reason: "candidate" } },
 ];
 
