@@ -84,12 +84,6 @@ export class ApiClient {
     return (await this.json("GET", path, eventListDecoder)).events;
   }
 
-  advance(sessionId: string, fromStage: string): Promise<SessionState> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/advance`, stateDecoder, {
-      from_stage: fromStage,
-    });
-  }
-
   end(sessionId: string): Promise<SessionState> {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/end`, stateDecoder);
   }

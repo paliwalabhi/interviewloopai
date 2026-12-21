@@ -10,7 +10,7 @@ web/
   index.html, vite.config.ts, tsconfig.json, tsconfig.node.json, eslint.config.js
   src/
     api/      the typed client, checked decoders for every model, event and frame, the stream reader
-    app/      the problem list, the session page, the stage bar, the timer
+    app/      the problem list, the session page, the clock
     chat/     the conversation and the reply stream
     editor/   the code editor, code snapshots, paste and focus-loss signals
     runner/   the visible tests in Pyodide, in a Web Worker
@@ -40,13 +40,15 @@ Node 26, as `.nvmrc` says. In development, `/api` goes to `http://127.0.0.1:8000
 - Errors keep the server's `code` and `message`. The browser adds three codes of its own: `network` (no answer), `bad_response` (an answer out of contract) and `stream_ended` (a reply stream that stopped before `done`).
 - The session id is in the page address (`/?session=<id>`), so a reload or a shared link opens the same interview.
 
-## Time and stages
+## Time
 
 The server owns time. The page reads `GET /api/sessions/{id}/state` every second, which also ends the interview once its planned time is over. Between reads, the timer adds the time since the last read to the server's `elapsed_ms`, so it moves smoothly without a clock of its own. When a read shows a new stage or the end, the page loads the new events.
 
-- The stage bar lists every stage in order, marks the current one with `aria-current="step"`, and after the end marks stages that were never entered as not reached.
-- The timer shows the time left in the stage and in the interview, and "Over by" once a stage is past its planned time. Nothing moves when it does.
-- "Next stage" sends `advance` with the stage the page believes it is in, so a double click is a no-op. The last stage has no "Next stage". "End the interview" sends `end`.
+Stages are the interviewer's own (docs/interviewer.md). No page names one: not the session, the conversation or the replay. A candidate who wants to move on says so.
+
+- One clock shows the time left in the interview.
+- With 5 minutes or less left, the clock turns red and a banner says so until the end. The banner is a polite live region, so a screen reader reads it once. There is no pop-up, so typing is not interrupted.
+- "End the interview" sends `end`.
 
 ## The conversation
 
@@ -126,10 +128,10 @@ Once the interview ends, the page shows the scorecard under it. The server start
 
 ## Replay
 
-`?session=<id>&seq=<N>` opens the replay of a session at event N. The scorecard's quotes link there, and an ended session shows a "Replay the interview" link that opens it at the first event.
+`?session=<id>&seq=<N>` opens the replay of a session at event N. The scorecard's quotes link there, and an ended session shows a "Replay the interview" link that opens it at the first event it lists. The timeline leaves out the stage entries, so its event numbers have gaps.
 
-- **Timeline:** every event in the log, in order, each one line. The event the address names is marked and scrolled into view. Picking another event changes the address without a reload, so the browser's Back button works.
-- **State at a point:** the stage, the code as last saved at or before the event, the test runs and hints so far, and the drawing as last saved, drawn read-only with Excalidraw. It is rebuilt from the log up to that event by an index made once when the log loads, so a jump is a lookup.
+- **Timeline:** every event in the log but the stage entries, in order, each one line. The event the address names is marked and scrolled into view. Picking another event changes the address without a reload, so the browser's Back button works.
+- **State at a point:** the code as last saved at or before the event, the test runs and hints so far, and the drawing as last saved, drawn read-only with Excalidraw. It is rebuilt from the log up to that event by an index made once when the log loads, so a jump is a lookup.
 - **An unknown event:** a seq that is not in the log, or one that is not a number, shows a message beside the timeline, not an error page.
 - **No new route:** the replay reads `GET /api/sessions/{id}` and `GET .../events`, which already give everything it shows.
 

@@ -20,7 +20,7 @@ export type ChatMessage =
   | { key: string; role: "candidate" | "interviewer"; text: string }
   | { key: string; role: "hint"; level: number; text: string }
   | { key: string; role: "hint_offer"; text: string }
-  | { key: string; role: "stage"; text: string }
+  | { key: string; role: "end"; text: string }
   | { key: string; role: "notice"; text: string }
   | { key: string; role: "streaming"; text: string };
 
@@ -73,7 +73,7 @@ export function applyFrame(state: ChatState, frame: Frame): ChatState {
   }
 }
 
-function messageFor(e: LogEvent, stageNames: ReadonlyMap<string, string>): ChatMessage | null {
+function messageFor(e: LogEvent): ChatMessage | null {
   const key = `e${e.seq}`;
   const ev = e.event;
   switch (ev.kind) {
@@ -85,10 +85,10 @@ function messageFor(e: LogEvent, stageNames: ReadonlyMap<string, string>): ChatM
       return ev.topic === "hint_offer"
         ? { key, role: "hint_offer", text: ev.text }
         : { key, role: "interviewer", text: ev.text };
-    case "phase_entered":
-      return { key, role: "stage", text: `Stage: ${stageNames.get(ev.phase) ?? ev.phase}` };
     case "session_ended":
-      return { key, role: "stage", text: "The interview is over." };
+      return { key, role: "end", text: "The interview is over." };
+    // Stages are the interviewer's own, so the candidate never sees one.
+    case "phase_entered":
     case "code_snapshot":
     case "test_run":
     case "diagram":
@@ -98,10 +98,7 @@ function messageFor(e: LogEvent, stageNames: ReadonlyMap<string, string>): ChatM
   }
 }
 
-export function chatMessages(
-  state: ChatState,
-  stageNames: ReadonlyMap<string, string>,
-): ChatMessage[] {
+export function chatMessages(state: ChatState): ChatMessage[] {
   const out: ChatMessage[] = [];
   const pending = [...state.notices];
   const flush = (upTo: number): void => {
@@ -112,7 +109,7 @@ export function chatMessages(
   };
   flush(0);
   for (const e of state.events) {
-    const m = messageFor(e, stageNames);
+    const m = messageFor(e);
     if (m) out.push(m);
     flush(e.seq);
   }

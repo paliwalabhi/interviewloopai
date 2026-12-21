@@ -34,7 +34,6 @@ export interface SessionView {
   connectionError: string | null;
   loadError: string | null;
   send: (text: string) => Promise<void>;
-  advance: () => Promise<void>;
   /** Ends the interview. `beforeEnd` runs first, such as saving the last code. */
   end: (beforeEnd?: () => Promise<unknown>) => Promise<void>;
   /** Shows a line in the conversation, such as a signal that could not be recorded. */
@@ -176,11 +175,6 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     [keepState, refreshEvents],
   );
 
-  const advance = useCallback(async () => {
-    const stage = serverRef.current?.state.stage;
-    if (stage) await act(() => client.advance(sessionId, stage));
-  }, [act, client, sessionId]);
-
   const end = useCallback(
     (beforeEnd?: () => Promise<unknown>) =>
       act(async () => {
@@ -203,7 +197,6 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     connectionError,
     loadError,
     send,
-    advance,
     end,
     notice,
   };

@@ -1,39 +1,10 @@
-// What the stage bar and the timer show. All of it comes from the server's
-// state; the browser only adds the time since that state was read.
+// What the clock shows. All of it comes from the server's state; the browser only adds the time
+// since that state was read.
 
-import type { LogEvent, Problem, SessionState } from "../api/schemas";
+import type { SessionState } from "../api/schemas";
 
-export type StageStatus = "done" | "current" | "upcoming" | "not_reached";
-
-export interface StageView {
-  id: string;
-  name: string;
-  minutes: number;
-  status: StageStatus;
-}
-
-/** The stages entered so far, from the log's `phase_entered` events. */
-export function enteredStages(events: readonly LogEvent[]): Set<string> {
-  const entered = new Set<string>();
-  for (const { event } of events) if (event.kind === "phase_entered") entered.add(event.phase);
-  return entered;
-}
-
-export function stageViews(
-  problem: Problem,
-  state: SessionState,
-  entered: ReadonlySet<string>,
-): StageView[] {
-  const current = state.ended ? -1 : problem.stages.findIndex((s) => s.id === state.stage);
-  return problem.stages.map((stage, i) => {
-    let status: StageStatus;
-    if (i === current) status = "current";
-    else if (state.ended) status = entered.has(stage.id) ? "done" : "not_reached";
-    else if (current >= 0 && i < current) status = entered.has(stage.id) ? "done" : "not_reached";
-    else status = "upcoming";
-    return { ...stage, status };
-  });
-}
+/** From this much time left, the clock turns red and a banner stays up. */
+export const ENDING_MS = 5 * 60_000;
 
 /** The server's clock now: its last reading plus the time since that reading. */
 export function elapsedNow(state: SessionState, msSinceRead: number): number {
@@ -41,29 +12,21 @@ export function elapsedNow(state: SessionState, msSinceRead: number): number {
 }
 
 export interface TimerView {
-  /** Time left in the stage. Negative once the deadline has passed. */
-  stageLeftMs: number | null;
-  totalLeftMs: number | null;
+  /** Time left in the interview, never below zero. Null after the end. */
+  leftMs: number | null;
+  /** True in the last five minutes. */
+  ending: boolean;
 }
 
 export function timerView(state: SessionState, now: number): TimerView {
-  return {
-    stageLeftMs: state.stage_ends_ms === null ? null : state.stage_ends_ms - now,
-    totalLeftMs: state.session_ends_ms === null ? null : state.session_ends_ms - now,
-  };
+  const leftMs = state.session_ends_ms === null ? null : Math.max(0, state.session_ends_ms - now);
+  return { leftMs, ending: !state.ended && leftMs !== null && leftMs <= ENDING_MS };
 }
 
-/** Minutes and seconds, as 12:05. Rounds up, so the clock reads 00:00 only at the deadline. */
+/** Minutes and seconds, as 12:05. Rounds up, so the clock reads 00:00 only at the end. */
 export function formatClock(ms: number): string {
   const seconds = Math.max(0, Math.ceil(Math.abs(ms) / 1000));
   const mm = Math.floor(seconds / 60);
   const ss = seconds % 60;
   return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-}
-
-/** The stage after the current one, or null in the last stage and after the end. */
-export function nextStage(problem: Problem, state: SessionState): string | null {
-  if (state.ended || state.stage === null) return null;
-  const i = problem.stages.findIndex((s) => s.id === state.stage);
-  return i >= 0 && i + 1 < problem.stages.length ? (problem.stages[i + 1]?.id ?? null) : null;
 }

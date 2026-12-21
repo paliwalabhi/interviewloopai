@@ -139,8 +139,10 @@ test("a session of 1,000 events opens, and a jump to any point takes under 200 m
   expect(total).toBeGreaterThanOrEqual(1000);
 
   const opened = Date.now();
-  await page.goto(`/?session=${id}&seq=1`);
-  await expect(page.locator("#event-1")).toHaveAttribute("aria-current", "true");
+  // Event 1 is the stage entry, which the replay does not list.
+  await page.goto(`/?session=${id}&seq=2`);
+  await expect(page.locator("#event-2")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("#event-1")).toHaveCount(0);
   console.log(`Replay of ${total} events opened in ${Date.now() - opened} ms`);
 
   const times: number[] = [];

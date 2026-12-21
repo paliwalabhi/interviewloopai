@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { currentStage, fakeConfig, onRealServer, readLog, setCode, start } from "./helpers.ts";
+import { advanceTo, fakeConfig, onRealServer, readLog, setCode, start } from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 const CONTENT = join(import.meta.dirname, "..", "..", "content", "problems", "token-budget");
@@ -33,17 +33,6 @@ function wrongFails(): Map<string, string[]> {
   return fails;
 }
 
-/** Clicks "Next stage" until the session is in `stage`. */
-async function goTo(page: Page, stage: string): Promise<void> {
-  for (let i = 0; i < 5; i += 1) {
-    if ((await currentStage(page).textContent()) === stage) return;
-    const before = await currentStage(page).textContent();
-    await page.getByRole("button", { name: /^Next stage/ }).click();
-    await expect(currentStage(page)).not.toHaveText(before ?? "");
-  }
-  await expect(currentStage(page)).toHaveText(stage);
-}
-
 /** Counts the page's requests for the hidden tests. */
 function watchHiddenReads(page: Page): { count: number } {
   const reads = { count: 0 };
@@ -65,11 +54,11 @@ test("the hidden tests open when the test stage ends and run once on the latest 
   const reads = watchHiddenReads(page);
   await start(page, CODING);
   await setCode(page, reference);
-  await goTo(page, "Test and extend");
+  await advanceTo(request, page, "test");
   await page.waitForTimeout(1500); // two state reads in the test stage
   expect(reads.count).toBe(0);
 
-  await goTo(page, "Complexity and wrap-up");
+  await advanceTo(request, page, "wrap_up");
   const result = page.getByTestId("hidden-result");
   await expect(result).toHaveAttribute("data-passed", "16", { timeout: 30_000 });
   await expect(result).toHaveAttribute("data-failed", "0");
@@ -101,11 +90,14 @@ test("the table of wrong solutions was read", () => {
 });
 
 for (const [name, expected] of WRONG) {
-  test(`the wrong solution ${name} fails the hidden tests it is listed for`, async ({ page }) => {
+  test(`the wrong solution ${name} fails the hidden tests it is listed for`, async ({
+    page,
+    request,
+  }) => {
     test.setTimeout(120_000);
     await start(page, CODING);
     await setCode(page, source(join("wrong", `${name}.py`)));
-    await goTo(page, "Complexity and wrap-up");
+    await advanceTo(request, page, "wrap_up");
     const result = page.getByTestId("hidden-result");
     await expect(result).toHaveAttribute("data-failed", String(expected.length), {
       timeout: 30_000,
@@ -145,7 +137,7 @@ test("ending after the hidden run on the last code runs them no more", async ({
   test.setTimeout(120_000);
   await start(page, CODING);
   await setCode(page, reference);
-  await goTo(page, "Complexity and wrap-up");
+  await advanceTo(request, page, "wrap_up");
   await expect(page.getByTestId("hidden-result")).toHaveAttribute("data-passed", "16", {
     timeout: 60_000,
   });

@@ -12,13 +12,13 @@ import { CodeEditor } from "../editor/CodeEditor";
 import { watchFocus } from "../editor/integrity";
 import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
+import { timeline } from "../replay/state";
 import { RunTests, TestResult } from "../runner/RunTests";
 import { ScorecardPanel } from "../scorecard/ScorecardPanel";
 import { quoteHref } from "../scorecard/view";
 import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
-import { elapsedNow, enteredStages, nextStage, stageViews, timerView } from "./clock";
-import { StageBar } from "./StageBar";
+import { elapsedNow, timerView } from "./clock";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
 
@@ -31,12 +31,8 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   const ended = server?.state.ended ?? false;
   const tick = useTicker(TICK_MS, server !== null && !ended);
 
-  const stageNames = useMemo(
-    () => new Map(problem?.stages.map((s) => [s.id, s.name]) ?? []),
-    [problem],
-  );
   const initialDrawing = useMemo(() => (problem ? latestScene(chat.events) : null), [problem]);
-  const messages = useMemo(() => chatMessages(chat, stageNames), [chat, stageNames]);
+  const messages = useMemo(() => chatMessages(chat), [chat]);
   const snapshots = useRef<SnapshotScheduler | null>(null);
   const board = useRef<DiagramSaver | null>(null);
   const [tests] = useState(() => new SessionTests(client, sessionId));
@@ -91,8 +87,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
 
   const { state } = server;
   const now = elapsedNow(state, tick - server.readAt);
-  const next = nextStage(problem, state);
-  const nextName = next ? stageNames.get(next) : undefined;
+  const firstListed = timeline(chat.events)[0];
 
   return (
     <main className="session">
@@ -100,7 +95,6 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         <h1>{problem.title}</h1>
         <Timer view={timerView(state, now)} ended={ended} />
       </header>
-      <StageBar stages={stageViews(problem, state, enteredStages(chat.events))} />
       {session.connectionError && (
         <p className="connection" role="status">
           {session.connectionError} Trying again.
@@ -142,11 +136,6 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
       </div>
       {!ended && (
         <div className="controls">
-          {next !== null && (
-            <button type="button" disabled={session.busy} onClick={() => void session.advance()}>
-              Next stage{nextName ? `: ${nextName}` : ""}
-            </button>
-          )}
           <button
             type="button"
             className="end"
@@ -158,9 +147,9 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         </div>
       )}
       {ended && <ScorecardPanel client={client} sessionId={sessionId} />}
-      {ended && chat.events[0] && (
+      {ended && firstListed && (
         <p>
-          <a href={quoteHref(sessionId, chat.events[0].seq)}>Replay the interview</a>
+          <a href={quoteHref(sessionId, firstListed.seq)}>Replay the interview</a>
         </p>
       )}
       {ended && <a href="/">Start another interview</a>}

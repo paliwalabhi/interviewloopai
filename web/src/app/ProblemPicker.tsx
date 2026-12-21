@@ -43,7 +43,7 @@ export function ProblemPicker({
   return (
     <main className="picker">
       <h1>InterviewLoop AI</h1>
-      <p>Pick an interview. The server keeps the time for each stage.</p>
+      <p>Pick an interview. It ends at its planned time.</p>
       {error && <p role="alert">{error}</p>}
       {problems === null && !error && <p>Loading problems</p>}
       <ul className="problems">

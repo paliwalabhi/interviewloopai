@@ -2,52 +2,43 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { MessageList } from "../chat/ChatPanel";
-import { stageViews, timerView } from "./clock";
-import { StageBar } from "./StageBar";
+import { timerView } from "./clock";
 import { Timer } from "./Timer";
 import { sessionIdFrom, withSessionId } from "./url";
-import { designProblem, makeState } from "../test/fixtures";
-
-describe("StageBar", () => {
-  it("lists every stage in order and marks the current one", () => {
-    const state = makeState({ stage: "estimation" });
-    const html = renderToStaticMarkup(
-      <StageBar
-        stages={stageViews(designProblem, state, new Set(["requirements", "estimation"]))}
-      />,
-    );
-    expect(html.indexOf("Requirements")).toBeLessThan(html.indexOf("Estimation"));
-    expect(html).toMatch(
-      /<li class="stage stage-current" aria-current="step"><span class="stage-name">Estimation/,
-    );
-    expect(html).toContain("7 min, done");
-    expect(html).toContain("12 min, to come");
-  });
-});
+import { makeState } from "../test/fixtures";
 
 describe("Timer", () => {
-  it("shows the time left in the stage and the interview", () => {
-    const html = renderToStaticMarkup(
-      <Timer view={timerView(makeState(), 60_000)} ended={false} />,
-    );
-    expect(html).toContain("06:00 left in this stage");
-    expect(html).toContain("25:00 left in the interview");
+  const MIN = 60_000;
+  const state = makeState({ session_ends_ms: 45 * MIN });
+  const at = (now: number): string =>
+    renderToStaticMarkup(<Timer view={timerView(state, now)} ended={false} />);
+  const banner = "The interview ends in 5 minutes or less.";
+
+  it("is one clock, plain with 6:00 left", () => {
+    const html = at(39 * MIN);
+    expect(html).toContain("06:00 left");
+    expect(html).not.toContain("stage");
+    expect(html).not.toContain("timer-ending");
+    expect(html).not.toContain(banner);
+    expect(html).toContain('role="status"');
   });
 
-  it("shows how far past the deadline the stage is", () => {
-    const html = renderToStaticMarkup(
-      <Timer view={timerView(makeState(), 425_000)} ended={false} />,
-    );
-    expect(html).toContain("Over by 00:05");
-    expect(html).toContain("timer-over");
+  it.each([
+    [40 * MIN, "05:00"],
+    [45 * MIN, "00:00"],
+  ])("turns red and puts up a banner at %i ms", (now, clock) => {
+    const html = at(now);
+    expect(html).toContain(`${clock} left`);
+    expect(html).toContain("timer-ending");
+    expect(html).toMatch(new RegExp(`role="status"[^>]*>${banner}<`));
+    expect(html).not.toContain('role="alert"');
   });
 
-  it("says the interview is over after the end", () => {
-    const view = timerView(
-      makeState({ ended: true, stage_ends_ms: null, session_ends_ms: null }),
-      0,
-    );
-    expect(renderToStaticMarkup(<Timer view={view} ended />)).toContain("The interview is over.");
+  it("says the interview is over after the end, with no banner", () => {
+    const over = makeState({ ended: true, stage_ends_ms: null, session_ends_ms: null });
+    const html = renderToStaticMarkup(<Timer view={timerView(over, 0)} ended />);
+    expect(html).toContain("The interview is over.");
+    expect(html).not.toContain(banner);
   });
 });
 

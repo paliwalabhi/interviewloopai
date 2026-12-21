@@ -75,13 +75,13 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 
 ## F4: The screen shows no stages
 
-- [ ] Depends on: F3
-- [ ] Edits: `web/src/app/`, `web/src/chat/`, `web/src/replay/`, `web/src/styles.css`, `web/e2e/`, `docs/web.md`, `CHANGELOG.md`
-- [ ] Builds: the stage bar, the stage timer, "Next stage", the stage lines in the chat and the stage label in the replay go. One clock shows the time left. At 5 minutes left it turns red and a banner stays up, announced once to screen readers. No pop-up, so typing is not interrupted
-- [ ] Result: a conversation, a board or editor, one clock and "End the interview"
-- [ ] Unit: the clock and banner at 6:00, 5:00 and 0:00; no stage name on the page
+- [x] Depends on: F3 (#134)
+- [x] Edits: `web/src/app/`, `web/src/chat/`, `web/src/replay/`, `web/src/styles.css`, `web/e2e/`, `docs/web.md`, `CHANGELOG.md`
+- [x] Builds: the stage bar, the stage timer, "Next stage", the stage lines in the chat and the stage label in the replay go. One clock shows the time left. At 5 minutes left it turns red and a banner stays up, announced once to screen readers. No pop-up, so typing is not interrupted
+- [x] Result: a conversation, a board or editor, one clock and "End the interview". Screenshots of a design interview on the real server with a scripted model at 55:00 and 04:00 (2026-12-21)
+- [x] Unit: the clock and banner at 6:00, 5:00 and 0:00; no stage name on the page. `gives the time left in the interview, and is not ending at 6:00`, `is ending from 5:00 down to 0:00, and never goes below zero`, `turns red and puts up a banner`, `lists what happened, without stages, and marks the event the address names`
 - [ ] Live: the browser tests in CI at a moved clock, and the owner watches the 5 minute banner
-- [ ] Perf: the existing bundle size check passes
+- [x] Perf: the existing bundle size check passes. First load JavaScript 79.1 kB gzipped, budget 300 kB (2026-12-21)
 
 ## F5: Interviewer faults
 

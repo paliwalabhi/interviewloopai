@@ -8,6 +8,7 @@ import type { LogEvent, Problem } from "../api/schemas";
 import { withSessionId } from "../app/url";
 import { quoteHref } from "../scorecard/view";
 import { ReplayView } from "./ReplayView";
+import { timeline } from "./state";
 
 const ExcalidrawBoard = lazy(() => import("../board/ExcalidrawBoard"));
 
@@ -49,7 +50,7 @@ export function ReplayPage({ client, sessionId, seq: fromAddress }: ReplayPagePr
     };
   }, [client, sessionId]);
 
-  const shown = seq ?? loaded?.events.at(-1)?.seq ?? null;
+  const shown = seq ?? timeline(loaded?.events ?? []).at(-1)?.seq ?? null;
 
   // Scroll the marked event into view, and time a jump from the click to the drawn page.
   useLayoutEffect(() => {
@@ -81,7 +82,6 @@ export function ReplayPage({ client, sessionId, seq: fromAddress }: ReplayPagePr
       </header>
       <ReplayView
         sessionId={sessionId}
-        problem={loaded.problem}
         events={loaded.events}
         seq={shown}
         onPick={(next, click) => {

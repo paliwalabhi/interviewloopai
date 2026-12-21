@@ -40,8 +40,20 @@ export async function start(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
-export function currentStage(page: Page) {
-  return page.locator('[aria-current="step"] .stage-name');
+/** Moves the session forward over the API, as the interviewer does when the talk moves on. */
+export async function advanceTo(
+  request: APIRequestContext,
+  page: Page,
+  stage: string,
+): Promise<void> {
+  const session = `${API}/api/sessions/${sessionId(page)}`;
+  for (let i = 0; i < 10; i += 1) {
+    const state = (await (await request.get(`${session}/state`)).json()) as { stage: string };
+    if (state.stage === stage) return;
+    const moved = await request.post(`${session}/advance`, { data: { from_stage: state.stage } });
+    expect(moved.ok()).toBe(true);
+  }
+  throw new Error(`The session never reached ${stage}.`);
 }
 
 export async function say(page: Page, text: string): Promise<void> {

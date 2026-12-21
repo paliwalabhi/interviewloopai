@@ -44,17 +44,6 @@ describe("ApiClient", () => {
     ]);
   });
 
-  it("sends the stage it believes it is in when advancing", async () => {
-    const { fetch, calls } = fakeFetch(() => jsonResponse(200, makeState({ stage: "estimation" })));
-    const state = await new ApiClient(fetch).advance("s1", "requirements");
-    expect(state.stage).toBe("estimation");
-    expect(calls[0]).toEqual({
-      url: "/api/sessions/s1/advance",
-      method: "POST",
-      body: { from_stage: "requirements" },
-    });
-  });
-
   it("asks for events after a seq", async () => {
     const { fetch, calls } = fakeFetch(() =>
       jsonResponse(200, { events: [turn(4, "candidate", "hi")] }),

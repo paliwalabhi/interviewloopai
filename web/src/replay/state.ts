@@ -5,7 +5,6 @@ import type { EventBody, LogEvent } from "../api/schemas";
 
 export interface ReplayState {
   seq: number;
-  stage: string | null;
   /** The latest code snapshot at or before this event. */
   code: { seq: number; code: string } | null;
   testRuns: LogEvent[];
@@ -16,7 +15,6 @@ export interface ReplayState {
 }
 
 interface Point {
-  stage: string | null;
   code: number; // index into the log, or -1
   diagram: number;
   runs: number; // how many test runs so far
@@ -36,12 +34,11 @@ export function buildReplay(events: readonly LogEvent[]): Replay {
   const points: Point[] = [];
   const runs: LogEvent[] = [];
   const hints: LogEvent[] = [];
-  let p: Point = { stage: null, code: -1, diagram: -1, runs: 0, hints: 0, ended: false };
+  let p: Point = { code: -1, diagram: -1, runs: 0, hints: 0, ended: false };
   events.forEach((e, i) => {
     const ev = e.event;
     p = { ...p };
-    if (ev.kind === "phase_entered") p.stage = ev.phase;
-    else if (ev.kind === "code_snapshot") p.code = i;
+    if (ev.kind === "code_snapshot") p.code = i;
     else if (ev.kind === "diagram") p.diagram = i;
     else if (ev.kind === "test_run") p.runs = runs.push(e);
     else if (ev.kind === "hint") p.hints = hints.push(e);
@@ -59,7 +56,6 @@ export function buildReplay(events: readonly LogEvent[]): Replay {
     const diagram = events[point.diagram];
     return {
       seq,
-      stage: point.stage,
       code: code?.event.kind === "code_snapshot" ? { seq: code.seq, code: code.event.code } : null,
       testRuns: runs.slice(0, point.runs),
       hints: hints.slice(0, point.hints),
@@ -71,11 +67,19 @@ export function buildReplay(events: readonly LogEvent[]): Replay {
   return { events, has: (seq) => index.has(seq), at };
 }
 
+/** An event the replay lists. */
+export type TimelineEvent = LogEvent & {
+  event: Exclude<EventBody, { kind: "phase_entered" }>;
+};
+
+/** The events the replay lists. Stages are the interviewer's own, so their entries are left out. */
+export function timeline(events: readonly LogEvent[]): TimelineEvent[] {
+  return events.filter((e): e is TimelineEvent => e.event.kind !== "phase_entered");
+}
+
 /** One line for an event in the timeline. */
-export function describeEvent(ev: EventBody, stageNames: ReadonlyMap<string, string>): string {
+export function describeEvent(ev: TimelineEvent["event"]): string {
   switch (ev.kind) {
-    case "phase_entered":
-      return `Stage: ${stageNames.get(ev.phase) ?? ev.phase}`;
     case "turn":
       return `${ev.speaker === "candidate" ? "You" : "Interviewer"}: ${ev.text}`;
     case "code_snapshot":
