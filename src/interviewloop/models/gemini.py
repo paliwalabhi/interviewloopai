@@ -17,6 +17,7 @@ class _X(BaseModel):
 
 class _Part(_X):
     text: str = ""
+    thought: bool = False  # the model's reasoning, which is not part of its answer
 
 
 class _Content(_X):
@@ -39,7 +40,9 @@ class _Reply(_X):
     responseId: str | None = None
 
     def text(self) -> str:
-        return "".join(p.text for c in self.candidates[:1] for p in c.content.parts)
+        return "".join(
+            p.text for c in self.candidates[:1] for p in c.content.parts if not p.thought
+        )
 
     def usage(self) -> Usage:
         meta = self.usageMetadata
