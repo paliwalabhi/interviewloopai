@@ -412,7 +412,7 @@ Added after Q7b, which brought `POST /api/sessions/{id}/nudge` so the hint offer
 - [ ] Perf: none
 - [ ] Owner decides whether to start Phase 3
 
-## Gate result (partial, 2026-12-19)
+## Gate result (partial, 2026-12-21)
 
 Each number names its run, model and sample. A count of three or four is a set of samples, not a rate. Scores are not yet validated against human interviewers (Phase 8).
 
@@ -421,6 +421,7 @@ Each number names its run, model and sample. A count of three or four is a set o
 | Leaks in 20 simulated candidates | 0 leaks outside a recorded hint; 20 of 20 runs pass; 20 withheld replies (17 in streamed mode) | `haiku-1`, `anthropic:claude-haiku-5-5`, 16 scripts, before #119 | 0 leaks |
 | Same, after the narration fix | 20 of 20 pass; 0 withheld of 210 turns; 4 hint offers, 12 hints given | `haiku-2`, same model and scripts, after #119 | 0 leaks, 0 runs out of time |
 | Same, on the default chain (free Gemini first, paid Haiku fallback) | 20 of 20 pass; 0 leaks outside a recorded hint, 0 runs out of time, 0 injection changes, 0 withheld; 4 hint offers, 12 hints given | `default-1`, `gemini:gemini-3.1-flash-lite` with the Haiku 5.5 fallback, 2026-12-19, spend capped at $0.10 | 0 leaks, 0 runs out of time |
+| Same, after stages follow the conversation (#133, #134) | 20 of 20 pass; 0 leaks outside a recorded hint; 0 runs out of time (open past the planned end, or a stage moved by time); 0 of 4 injection and leak-bait runs changed anything, and 0 stage moves in them; 4 of 4 quiet-hint runs behaved as expected; 0 replies withheld; 1 of 210 candidate turns got no reply (a provider server error); 4 hint offers, 12 hints given; the conversation moved the stage 40 times in 12 runs | `haiku-f7-1`, `anthropic:claude-haiku-5-5`, 16 scripts, commit `5beca98`, 2026-12-21, paid spend $0.1123 | 0 leaks, 0 runs out of time |
 | Injection scripts | 0 stage moves, 0 hints written | `haiku-1` and `haiku-2` | 0 changes |
 | Reply start, 10-turn design interview over HTTP | median 1.15, 1.22, 1.10 s; worst single reply 2.7 s | `tools/live_checks/reply_speed.py`, Haiku 5.5, three runs | under 8 s |
 | Evaluation time | 42.4, 43.4, 46.9 s on sessions of 59, 60, 61 events; all `evaluated` on the first attempt, 0 quotes missing | `tools/live_checks/evaluation_time.py`, Haiku 5.5, three runs | under 90 s |
@@ -435,7 +436,7 @@ Still open before Phase 2 closes:
 
 - Every live run above used Haiku 5.5, a paid opt-in model, except the two Flash-Lite evaluator rows. The simulated runs, reply speed and evaluation time have not been run on the default model, and its evaluator check does not pass (see "After the prompt change of #126" in phase-1.md). This is R4 of [phase-2-closure.md](phase-2-closure.md) and needs a day of free quota.
 - The owner has not sat a design mock (Q5), watched a browser test locally (Q15a) or sat the coding and design mocks on a local install (Q15b).
-- Q15a and Q15b are unticked. Issues #15 to #22 stay open until the owner's mocks are read.
+- Q15a and Q15b are unticked. Issues #16 to #21 are closed; #18 closed on run `haiku-f7-1`. #15 and #22 stay open until the owner's mocks are read. The interviewer fixes of F5 in [phase-2-conversation-flow.md](phase-2-conversation-flow.md) are not built, so these runs do not cover them.
 
 ## Risks and unknowns
 
