@@ -1,7 +1,7 @@
 """The voice socket: a spoken interview held over one WebSocket, with scripted speech."""
 
 import time
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -13,12 +13,21 @@ from starlette.websockets import WebSocketDisconnect
 
 from interviewloop.api.parts import AppParts
 from interviewloop.content_format import load_candidate_files
-from interviewloop.events import EventStore, Probe, SessionId, Turn
+from interviewloop.events import EventStore, Hint, PhaseEntered, Probe, SessionId, Turn
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.listener import Listener
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.interviewer.scripted import ScriptedInterviewer
-from interviewloop.interviewer.types import FALLBACK_LINE, EnterStage, ReplyPart, Said
+from interviewloop.interviewer.types import (
+    FALLBACK_LINE,
+    EnterStage,
+    GiveHint,
+    Interviewer,
+    OfferHint,
+    ReplyPart,
+    Said,
+    TurnContext,
+)
 from interviewloop.main import create_app
 from interviewloop.models.base import Completion, ModelRequest, T, Usage
 from interviewloop.session import FakeClock, HintTiming, SessionService
@@ -84,16 +93,19 @@ class VoiceRig:
         leaky: bool = False,
         speech_fails: bool = False,
         origins: tuple[str, ...] = (),
+        interviewer: Interviewer | None = None,
+        nudge_every_ms: int = 30_000,
     ) -> None:
         self.store = EventStore(tmp_path / "events.db")
         self.clock = FakeClock(START_MS)
         self.service = SessionService(self.store, self.clock, PROBLEMS)
         self.voice = ScriptedVoice(seconds_per_line=0.1)
-        interviewer = (
-            ModelInterviewer(Leaky(), GUARDS, {"coding": TIMING, "design": TIMING})
-            if leaky
-            else ScriptedInterviewer(script)
-        )
+        if interviewer is None:
+            interviewer = (
+                ModelInterviewer(Leaky(), GUARDS, {"coding": TIMING, "design": TIMING})
+                if leaky
+                else ScriptedInterviewer(script)
+            )
         parts = AppParts(
             service=self.service,
             problems=PROBLEMS,
@@ -108,6 +120,7 @@ class VoiceRig:
                 interviewer=interviewer,
                 origins=origins,
                 tick_s=0.01,
+                nudge_every_ms=nudge_every_ms,
             ),
         )
         self.client = TestClient(create_app(parts), raise_server_exceptions=False)
@@ -332,3 +345,84 @@ def test_a_reconnect_continues_from_the_log(tmp_path: Path) -> None:
         "Several agents share one case.",
         "Refunds move real money.",
     ]
+
+
+class ByWords:
+    """Answers by the words of the candidate's last turn, so a draft thrown away changes nothing.
+    Offers a hint in quiet time once ``offer`` is set."""
+
+    offer = False
+
+    async def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        last = ctx.events[-1].event
+        text = last.text if isinstance(last, Turn) else ""
+        if "stuck" in text:
+            yield GiveHint()
+        elif "estimate" in text:
+            yield EnterStage("estimation")
+            yield Said("How many cases a day?")
+        else:
+            yield Said("What else?")
+
+    async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        if self.offer:
+            self.offer = False
+            yield OfferHint()
+
+
+def test_a_whole_spoken_design_interview_writes_turns_a_stage_a_redirect_and_hints(
+    tmp_path: Path,
+) -> None:
+    misread = {
+        "assessment": "misread",
+        "finished": True,
+        "reason": "one agent per case",
+        "redirect": "The statement says each case is worked by several AI agents. How?",
+    }
+    on_track = {"assessment": "on_track", "finished": True, "reason": "ok", "redirect": ""}
+    interviewer = ByWords()
+    rig = VoiceRig(
+        tmp_path, verdicts=[on_track, misread, misread], interviewer=interviewer, nudge_every_ms=500
+    )
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        answered(rig, ws, "I have the requirements now, let us estimate.")
+        frame(ws, "state")
+        talk(ws, "Each case gets exactly one agent for its whole life.")
+        frame(ws, "caption")
+        pause(rig, 3_500)  # past 3 s of silence, so this passage is a turn of its own
+        ask = answered(rig, ws, "So nothing is shared and I need no locking.")
+        assert ask["kind"] == "ask"
+        frame(ws, "state")
+        hint = answered(rig, ws, "I am stuck on how the agents share a case.")
+        assert hint["text"] == PROBLEMS["shared-case"].hints[0].text
+        frame(ws, "state")
+        interviewer.offer = True
+        pause(rig, 2_000)
+        offer = frame(ws, "say")
+        assert offer["kind"] == "hint_offer"
+        ws.send_json(
+            {"type": "played", "utterance_id": offer["utterance_id"], "ms": 900, "done": True}
+        )
+        frame(ws, "state")
+    events = rig.events(sid)
+    assert [type(e).__name__ for e in events] == [
+        "PhaseEntered",
+        "Turn",
+        "PhaseEntered",
+        "Turn",
+        "Turn",
+        "Turn",
+        "Probe",
+        "Turn",
+        "Hint",
+        "Probe",
+    ]
+    assert isinstance(events[2], PhaseEntered) and events[2].phase == "estimation"
+    probes = [e for e in events if isinstance(e, Probe)]
+    assert [p.topic for p in probes] == [policy.REDIRECT_TOPIC, "hint_offer"]
+    assert [e.level for e in events if isinstance(e, Hint)] == [1]
+    assert {e.source for e in events if isinstance(e, Turn) and e.speaker == "candidate"} == {
+        "speech"
+    }
