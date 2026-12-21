@@ -44,22 +44,39 @@ class Price(BaseModel):
 
 
 class PriceTable:
-    def __init__(self, prices: dict[str, Price]) -> None:
+    def __init__(
+        self, prices: dict[str, Price], paid_speech: dict[str, Price] | None = None
+    ) -> None:
         self._prices = prices
+        self._paid_speech = paid_speech or {}
 
     @classmethod
     def load(cls) -> "PriceTable":
         text = resources.files("interviewloop.models").joinpath("prices.toml").read_text("utf-8")
         raw = tomllib.loads(text)
-        return cls({spec: Price.model_validate(row) for spec, row in raw["models"].items()})
+        return cls(
+            {spec: Price.model_validate(row) for spec, row in raw["models"].items()},
+            {spec: Price.model_validate(row) for spec, row in raw.get("paid_speech", {}).items()},
+        )
 
     def get(self, spec: str) -> Price | None:
         return self._prices.get(spec)
+
+    def paid_speech(self, spec: str) -> Price | None:
+        """The price of a speech model on a paid key."""
+        return self._paid_speech.get(spec)
 
 
 def estimate_input_tokens(request: ModelRequest) -> int:
     chars = len(request.system) + sum(len(m.content) for m in request.messages)
     return chars // CHARS_PER_TOKEN + 1
+
+
+def worst_case_usage(request: ModelRequest) -> Usage:
+    """The most a call can be billed: its prompt and every output token it may use."""
+    return Usage(
+        input_tokens=estimate_input_tokens(request), output_tokens=request.max_output_tokens
+    )
 
 
 class SpendLedger:
@@ -116,18 +133,25 @@ class SpendGuard:
             raise UnpricedModel(f"{spec} is not in prices.toml, so it is refused")
         if price.is_free:
             return
-        worst = price.cost_micro(
-            Usage(
-                input_tokens=estimate_input_tokens(request), output_tokens=request.max_output_tokens
-            )
-        )
-        if self._ledger.month_total_micro(self._clock()) + worst > self._cap_micro:
+        self.check_priced(spec, price, worst_case_usage(request))
+
+    def check_priced(self, spec: str, price: Price, usage: Usage) -> None:
+        """Refuse what could take the month past the cap, at this price. Free always passes."""
+        if price.is_free:
+            return
+        if (
+            self._ledger.month_total_micro(self._clock()) + price.cost_micro(usage)
+            > self._cap_micro
+        ):
             raise SpendCapReached(f"a call to {spec} could pass the monthly cap")
 
     def record(self, spec: str, usage: Usage) -> None:
         price = self._prices.get(spec)
         cost = price.cost_micro(usage) if price else 0
         self._ledger.record(self._clock(), spec, usage, cost)
+
+    def record_priced(self, spec: str, price: Price, usage: Usage) -> None:
+        self._ledger.record(self._clock(), spec, usage, price.cost_micro(usage))
 
     def month_total_usd(self) -> float:
         return self._ledger.month_total_micro(self._clock()) / MICRO

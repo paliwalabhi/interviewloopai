@@ -19,3 +19,24 @@ output_per_million = 0.50
 long_over_tokens = 100000
 long_input_per_million = 0.50
 long_output_per_million = 2.50
+
+# Speech on the free tier. INTERVIEWLOOP_SPEECH_PAID=true uses the paid_speech table below.
+[models."gemini:gemini-transcribe-live-1"]
+input_per_million = 0.0
+output_per_million = 0.0
+
+[models."gemini:gemini-3.8-live"]
+input_per_million = 0.0
+output_per_million = 0.0
+
+# Paid speech. On 2026-12-21 Google's pricing page did not list gemini-transcribe-live-1 or
+# gemini-3.8-live. These are the closest Live model it listed, gemini-3.1-flash-live-preview:
+# audio input 3.00 and text output 4.50 (listening), audio output 12.00 (the voice). Check again
+# before a paid run (docs/plans/phase-3-handback.md).
+[paid_speech."gemini:gemini-transcribe-live-1"]
+input_per_million = 3.00
+output_per_million = 4.50
+
+[paid_speech."gemini:gemini-3.8-live"]
+input_per_million = 3.00
+output_per_million = 12.00

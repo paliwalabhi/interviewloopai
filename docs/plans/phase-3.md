@@ -47,7 +47,7 @@ The first build is the default path: Gemini for listening and speaking, with one
 
 The builder never ticks a hand-back or owner box. A PR may merge with those unticked. A check that fails at hand-back gets a fix PR, and no bar is lowered. The order is in "R: Hand-back".
 
-The builder's fakes follow [phase-3-speech-messages.json](phase-3-speech-messages.json), real messages recorded on 2026-12-21. If the plan needs a message that is not there, the builder says so and does not invent its shape.
+The builder's fakes follow [gemini_messages.json](../../tests/speech/gemini_messages.json) (moved there by V1), real messages recorded on 2026-12-21. If the plan needs a message that is not there, the builder says so and does not invent its shape.
 
 The 3 dollar limit is held by the runner. The app's 30 dollar cap alone would not do it: it resets each month, it sees only calls made through the app, and it does not count a billed reply that fails to parse (V1 fixes that last one). Each paid check takes `--max-usd` and uses its own spend file.
 
@@ -263,9 +263,9 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V1: Speech layer
 
-- [ ] Depends on: V0
-- [ ] Edits: `src/interviewloop/speech/`, `models/{prices.toml,spend.py,chain.py,http.py}`, `settings.py`, `.env.example`, `pyproject.toml`, `uv.lock`, `tools/live_checks/`, `docs/speech.md`, `tests/speech/`, `tests/network_guard.py` if needed, `CHANGELOG.md`
-- [ ] Builds:
+- [x] Depends on: V0 (#141)
+- [x] Edits: `src/interviewloop/speech/`, `models/{prices.toml,spend.py,chain.py,http.py}`, `settings.py`, `.env.example`, `pyproject.toml`, `uv.lock`, `tools/live_checks/`, `docs/speech.md`, `tests/speech/`, `tests/network_guard.py` if needed, `CHANGELOG.md`. Also, for the vocabulary and the failed-call counting: `content_format/models.py`, the two `content/problems/*/problem.toml`, `docs/{content-format,models}.md`, and the tests of the model layer, the content format and the live checks. `tests/network_guard.py` was not needed
+- [x] Builds (paid prices are a guess, see `docs/speech.md`: Google's page listed neither model on 2026-12-21):
   - The protocols above, a scripted fake of each, and the Gemini adapters. Move the recorded messages to `tests/speech/`. Record the token counts in `usageMetadata` for the spend ledger where a message has them
   - Count billed calls that fail: record usage in `models/chain.py` when a reply does not parse, and the worst case when a call times out. Add `--max-usd` to the paid live checks, which stops before passing it
   - Listening: `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`, key in `x-goog-api-key`. Setup `{"setup":{"model":"models/<id>","generationConfig":{"responseModalities":["TEXT"]},"inputAudioTranscription":{"languageCodes":["en-US"],"customVocabulary":[...]}}}`. Wait for `setupComplete`. Audio is `{"realtimeInput":{"audio":{"data":"<base64>","mimeType":"audio/pcm;rate=16000"}}}`. Read `serverContent.interimInputTranscription.text`, `serverContent.inputTranscription.text`, `voiceActivity.type` (`ACTIVITY_START`, `ACTIVITY_END`) and `goAway.timeLeft`
@@ -275,7 +275,7 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
   - Each problem gets an optional `vocabulary` list in `problem.toml`
   - Settings: `INTERVIEWLOOP_SPEECH_MODEL`, `INTERVIEWLOOP_VOICE_MODEL`, `INTERVIEWLOOP_SPEECH_PAID` (default false). When paid, seconds of audio are recorded in the spend ledger as 25 tokens a second, at the prices in `prices.toml`, checked against [Google's pricing page](https://ai.google.dev/gemini-api/docs/pricing) on the day
 - [ ] Result: `tools/live_checks/speech.py` prints interim delay, final delay, time to first audio and the lines that did not match
-- [ ] Unit: a reply that fails to parse is counted; `--max-usd` stops the run; each adapter against recorded messages; the rollover at `goAway`; the overrun stop; the key is in a header and in no URL or log line; the cap refuses a paid session
+- [x] Unit: a reply that fails to parse is counted; `--max-usd` stops the run; each adapter against recorded messages; the rollover at `goAway`; the overrun stop; the key is in a header and in no URL or log line; the cap refuses a paid session. `test_a_billed_reply_that_does_not_parse_is_still_counted`, `test_a_call_that_times_out_counts_its_worst_case`, `test_max_usd_stops_the_run_before_passing_it`, `test_a_recorded_stream_becomes_speech_events_and_its_usage_is_counted`, `test_a_recorded_line_is_framed_read_and_ends_at_turn_complete`, `test_at_go_away_the_audio_moves_to_a_new_connection_at_the_next_pause`, `test_with_no_pause_the_move_is_forced_and_marked_inaudible`, `test_audio_past_the_limit_is_stopped_and_logged`, `test_the_key_goes_in_a_header_and_in_no_url_or_log_line`, `test_the_voice_key_is_in_a_header_and_not_in_the_log`, `test_the_cap_refuses_a_paid_session_it_cannot_cover`, red at 94d903d
 - [ ] Hand-back: the script on a real key, 3 runs. Pass if 45 of 45 lines are read and none answered, checked by transcribing the audio
 - [ ] Perf: median first audio under 1 s, median final within 1.5 s of speech ending
 

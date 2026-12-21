@@ -1,4 +1,4 @@
-"""Q7b live: a full design interview through the real server (uvicorn, real HTTP) on Haiku."""
+"""Q7b live: a full design interview through the real server (uvicorn, real HTTP) on Haiku. Takes --max-usd (tools/live_checks/budget.py)."""
 
 # ruff: noqa: E501
 import asyncio
@@ -9,10 +9,11 @@ import tempfile
 import time
 from pathlib import Path
 
+import budget
 import httpx
 import uvicorn
 
-from interviewloop.cli import _providers, connect_exact_with_settings
+from interviewloop.cli import _providers
 from interviewloop.main import create_app
 from interviewloop.server import build_parts
 from interviewloop.session import SystemClock
@@ -39,9 +40,14 @@ TURNS = [
 ]
 
 
+ARGS = budget.parser("reply speed").parse_args()
+GUARD = budget.run_guard(ARGS.max_usd, ARGS.spend_file)
+CONNECT = budget.connector(GUARD)
+
+
 async def main() -> None:
     tmp = Path(tempfile.mkdtemp())
-    async with connect_exact_with_settings(SPEC) as conn:
+    async with CONNECT(SPEC) as conn:
         before = conn.month_spend_usd()
         parts = build_parts(
             conn.provider,
@@ -52,7 +58,7 @@ async def main() -> None:
             clock=SystemClock(),
             settings=InterviewSettings(),
             db_path=tmp / "e.db",
-            scoring_source=_providers(connect_exact_with_settings),
+            scoring_source=_providers(CONNECT),
             scoring_model=SPEC,
         )
         server = uvicorn.Server(
