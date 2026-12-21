@@ -13,6 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 SessionId = NewType("SessionId", str)
 
 Speaker = Literal["candidate", "interviewer"]
+TurnSource = Literal["typed", "speech"]
+SessionMode = Literal["text", "voice"]
 Provenance = Literal["browser", "imported"]
 PhaseReason = Literal["start", "timer", "candidate", "interviewer"]
 EndReason = Literal["timer", "candidate"]
@@ -29,6 +31,11 @@ class Turn(_Body):
     kind: Literal["turn"] = "turn"
     speaker: Speaker
     text: str
+    # How the words arrived. Turns saved before spoken interviews are typed.
+    source: TurnSource = "typed"
+    # The seq of the candidate turn whose words this one replaces. Readers see the corrected turn
+    # with these words (see `apply_corrections`), and both stay in the log.
+    corrects: int | None = Field(default=None, ge=1)
 
 
 class CodeSnapshot(_Body):
@@ -130,6 +137,8 @@ class SessionMeta(BaseModel):
     problem_id: str
     interview_type: Literal["coding", "design"]
     started_at: datetime
+    # Sessions saved before spoken interviews are text.
+    mode: SessionMode = "text"
     # Sessions from before the planned end was the only clock rule recorded these. Nothing reads
     # them now; they stay so that those sessions still load.
     deadline_mode: DeadlineMode = "auto"

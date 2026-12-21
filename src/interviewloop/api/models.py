@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from interviewloop.content_format import CandidateFiles, Problem
 from interviewloop.content_format.models import InterviewType
-from interviewloop.events import Event
+from interviewloop.events import Event, SessionMode
 from interviewloop.session import SessionState
 
 
@@ -22,6 +22,14 @@ class _Model(BaseModel):
 
 class CreateSession(_Model):
     problem_id: str
+    mode: SessionMode = "text"
+
+
+class CorrectionIn(_Model):
+    """New words for an earlier turn of the candidate's."""
+
+    seq: int = Field(ge=1)
+    text: str
 
 
 class TurnIn(_Model):
@@ -216,6 +224,7 @@ class SessionOut(_Model):
     session_id: str
     problem: ProblemOut
     state: StateOut
+    mode: SessionMode = "text"
 
 
 class EventList(_Model):

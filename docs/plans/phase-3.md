@@ -281,13 +281,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V2: Log, mode and corrections
 
-- [ ] Depends on: V0
-- [ ] Edits: `events/`, `session/`, `api/`, `evaluator/{prompt,quotes,facts,job}.py`, `interviewer/{prompt,reply}.py`, `web/src/api/`, `docs/{event-log,session,api,scoring}.md`, `tests/`, `CHANGELOG.md`
-- [ ] Builds: the three fields above; `CreateSession.mode`; one function that applies corrections, used everywhere a turn is read; a route `POST /api/sessions/{id}/corrections`, accepted only while the session is open
-- [ ] Result: a corrected turn shows the new words, and both are in the log
-- [ ] Unit: old saved sessions load; a quote must match the corrected words; a correction of an interviewer turn or an unknown `seq` is refused; a correction after the end is refused
-- [ ] Live (builder): correct a turn over HTTP on the scripted server and read the events
-- [ ] Perf: state from 1,000 events under 50 ms
+- [x] Depends on: V0 (#141)
+- [x] Edits: `events/`, `session/`, `api/`, `evaluator/{prompt,quotes,facts,job}.py`, `interviewer/{prompt,reply}.py`, `web/src/api/`, `docs/{event-log,session,api,scoring}.md`, `tests/`, `CHANGELOG.md`. Also the web test objects that build a turn (`web/src/{board,replay,test}/`), for the two new fields. `facts.py` and `job.py` needed no change: facts read no turn text, and the job hands the log to the prompt and the quote check, which apply the corrections
+- [x] Builds: the three fields above; `CreateSession.mode`; one function that applies corrections, used everywhere a turn is read; a route `POST /api/sessions/{id}/corrections`, accepted only while the session is open
+- [x] Result: a corrected turn shows the new words, and both are in the log. On the scripted server, seq 2 "a reran car stage" was corrected by seq 4 and both are in `GET .../events`, and the prompts and quote check read the new words (`test_the_interviewer_reads_a_corrected_turn_with_its_new_words_only`, `test_the_evaluator_reads_a_corrected_turn_with_its_new_words_only`)
+- [x] Unit: old saved sessions load; a quote must match the corrected words; a correction of an interviewer turn or an unknown `seq` is refused; a correction after the end is refused. `test_an_old_turn_without_a_source_is_typed_and_corrects_nothing`, `test_an_old_session_without_a_mode_is_a_text_interview`, `test_a_quote_must_match_the_corrected_words`, `test_a_correction_of_anything_but_a_candidate_turn_is_refused`, `test_a_correction_after_the_end_is_refused`, and the three route tests, red at 07901d6
+- [x] Live (builder): correct a turn over HTTP on the scripted server and read the events. `tools/e2e_server.py --port 8771`, a voice session, a spoken turn, `POST .../corrections` returned 201 with `corrects: 2`, a correction of the interviewer's turn returned 422 `refused`, and the events read seq 2 and seq 4 both (2026-12-21)
+- [x] Perf: state from 1,000 events under 50 ms. With 250 corrections among them, the state plus the corrected view took a median of 1.53 ms over 200 runs, worst 2.76 ms (2026-12-21)
 
 ## V3: The listener
 

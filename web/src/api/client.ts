@@ -67,8 +67,16 @@ export class ApiClient {
     return (await this.json("GET", "/api/problems", problemListDecoder)).problems;
   }
 
-  createSession(problemId: string): Promise<Session> {
-    return this.json("POST", "/api/sessions", sessionDecoder, { problem_id: problemId });
+  createSession(problemId: string, mode: "text" | "voice" = "text"): Promise<Session> {
+    return this.json("POST", "/api/sessions", sessionDecoder, { problem_id: problemId, mode });
+  }
+
+  /** New words for an earlier candidate turn. Both stay in the log. */
+  correct(sessionId: string, seq: number, text: string): Promise<LogEvent> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/corrections`, eventDecoder, {
+      seq,
+      text,
+    });
   }
 
   getSession(sessionId: string): Promise<Session> {
