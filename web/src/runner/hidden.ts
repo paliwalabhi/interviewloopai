@@ -1,14 +1,16 @@
 // When the hidden tests run. They open once the session leaves the problem's hidden tests stage,
-// and run once, on the latest code, while the interview is still open so the run is recorded.
+// or ends. They run once on the latest code when they open, and once more after the end if the
+// last code has no run yet. The server takes that one run after the end.
 
 import type { LogEvent, Problem, SessionState } from "../api/schemas";
+import { latestSnapshot } from "../editor/latest";
 
 function hasHiddenRun(events: readonly LogEvent[]): boolean {
   return events.some((e) => e.event.kind === "test_run" && e.event.suite === "hidden");
 }
 
-/** Whether to run the hidden tests now: they are open, the interview is not over and no hidden
- * run is in the log yet. */
+/** Whether to run the hidden tests during the interview: they are open and no hidden run is in
+ * the log yet. */
 export function hiddenRunDue(
   problem: Problem,
   state: SessionState,
@@ -22,14 +24,14 @@ export function hiddenRunDue(
   );
 }
 
-/**
- * The stage to leave before ending, or null. Ending in the hidden tests stage would open the
- * hidden tests only once nothing more can be recorded, so the page leaves the stage first, runs
- * them, then ends. The last stage cannot be left, so there the interview just ends.
- */
-export function advanceBeforeEnd(problem: Problem, state: SessionState): string | null {
-  const stage = problem.hidden_tests_stage;
-  if (stage === null || state.stage !== stage || state.hidden_tests_released) return null;
-  const last = problem.stages.at(-1)?.id;
-  return stage === last ? null : stage;
+/** After the end, the last code if no hidden run has seen it, or null. `events` must be the whole
+ * log as the server has it. */
+export function unrunSnapshot(events: readonly LogEvent[]): { code: string; seq: number } | null {
+  const last = latestSnapshot(events);
+  if (last === null) return null;
+  const ran = events.some(
+    (e) =>
+      e.event.kind === "test_run" && e.event.suite === "hidden" && e.event.code_seq === last.seq,
+  );
+  return ran ? null : last;
 }

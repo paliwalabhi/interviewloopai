@@ -14,7 +14,7 @@ const STAGES = [
 ];
 
 test.beforeEach(async ({ request }) => {
-  if (!onRealServer) await fakeConfig(request, { deadline_mode: "auto", reply_mode: "checked" });
+  if (!onRealServer) await fakeConfig(request, { reply_mode: "checked" });
 });
 
 test("a candidate completes a design interview in the browser", async ({ page }) => {

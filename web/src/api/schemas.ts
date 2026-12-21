@@ -93,21 +93,15 @@ export const problemDecoder = object({
 });
 export type Problem = Decoded<typeof problemDecoder>;
 
-export const deadlineModeDecoder = literal("auto", "grace", "warn");
-export type DeadlineMode = Decoded<typeof deadlineModeDecoder>;
-
 export const stateDecoder = object({
   stage: nullable(str),
   stage_ends_ms: nullable(int),
   session_ends_ms: nullable(int),
   elapsed_ms: int,
-  overrun_warning: bool,
   hints_given: int,
   hint_offer_open: bool,
   hidden_tests_released: bool,
   ended: bool,
-  deadline_mode: deadlineModeDecoder,
-  grace_seconds: int,
 });
 export type SessionState = Decoded<typeof stateDecoder>;
 

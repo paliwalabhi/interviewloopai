@@ -33,7 +33,6 @@ def go(tmp_path: Path, provider: ClearProvider, runs: int, **kwargs: object):  #
             interviewer_for=lambda pid: real_interviewer(provider, pid),
             extractor=StatedNumberExtractor(provider),
             out_dir=tmp_path / "run",
-            grace_seconds=60,
             say=lambda _t: None,
             **kwargs,  # type: ignore[arg-type]
         )
@@ -80,7 +79,6 @@ def test_a_leaking_run_fails_the_report_without_printing_the_text(tmp_path: Path
             interviewer_for=lambda pid: Leaky(body),
             extractor=None,
             out_dir=tmp_path / "leaky",
-            grace_seconds=60,
             say=lambda _t: None,
         )
     )

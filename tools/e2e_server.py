@@ -24,7 +24,7 @@ import uvicorn
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict
 
-from interviewloop.events import DeadlineMode, EventStore
+from interviewloop.events import EventStore
 from interviewloop.main import create_app
 from interviewloop.models.base import Completion, InvalidModelOutput, ModelRequest, T, Usage
 from interviewloop.server import ServerSetupError, build_parts, check_host
@@ -135,7 +135,6 @@ def build_app(
     *,
     clock: Clock,
     db_path: Path,
-    deadline_mode: DeadlineMode = "auto",
     reply_mode: ReplyMode = "checked",
     scoring: ScoringMode = "ok",
     test_routes: bool = False,
@@ -147,7 +146,7 @@ def build_app(
     async def source(spec: str) -> AsyncIterator[ScriptedModel]:
         yield model
 
-    settings = InterviewSettings(_env_file=None, deadline_mode=deadline_mode, reply_mode=reply_mode)
+    settings = InterviewSettings(_env_file=None, reply_mode=reply_mode)
     parts = build_parts(
         model,
         problems_dir=ROOT / "content" / "problems",
@@ -182,7 +181,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1", help="only 127.0.0.1 is allowed")
     parser.add_argument("--web-dir", type=Path, default=ROOT / "web" / "dist")
     parser.add_argument("--db", type=Path, default=None, help="default: a new temporary file")
-    parser.add_argument("--deadline-mode", choices=("auto", "grace", "warn"), default="auto")
     parser.add_argument("--reply-mode", choices=("checked", "streamed"), default="checked")
     parser.add_argument("--scoring", choices=("ok", "fail", "off"), default="ok")
     parser.add_argument("--test-routes", action="store_true", help="add POST /__test/advance")
@@ -194,7 +192,6 @@ def main(argv: list[str] | None = None) -> int:
         app = build_app(
             clock=clock,
             db_path=db,
-            deadline_mode=args.deadline_mode,
             reply_mode=args.reply_mode,
             scoring=args.scoring,
             test_routes=args.test_routes,

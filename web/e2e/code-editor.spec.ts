@@ -5,7 +5,7 @@ import { fakeConfig, onRealServer, readLog, start } from "./helpers.ts";
 const CODING = "Fit messages into a token budget";
 
 test.beforeEach(async ({ request }) => {
-  if (!onRealServer) await fakeConfig(request, { deadline_mode: "auto", reply_mode: "checked" });
+  if (!onRealServer) await fakeConfig(request, { reply_mode: "checked" });
 });
 
 test("the log holds the edit history, a paste and a focus loss", async ({ page, request }) => {

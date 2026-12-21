@@ -44,7 +44,8 @@ def test_starting_a_session_returns_the_first_stage_and_the_problem(rig: Rig) ->
     assert body["problem"]["id"] == "token-budget"
     assert body["state"]["stage"] == "clarify"
     assert body["state"]["stage_ends_ms"] == 5 * MIN and body["state"]["elapsed_ms"] == 0
-    assert body["state"]["deadline_mode"] == "auto"
+    assert body["state"]["session_ends_ms"] == 45 * MIN
+    assert not {"deadline_mode", "grace_seconds", "overrun_warning"} & set(body["state"])
     assert rig.client.get(f"/api/sessions/{body['session_id']}").json() == body
 
 
@@ -61,12 +62,14 @@ def test_an_unknown_session_is_a_404(rig: Rig) -> None:
         assert response.json()["error"]["code"] == "unknown_session"
 
 
-def test_polling_the_state_moves_an_overdue_stage_on(rig: Rig) -> None:
+def test_polling_the_state_moves_no_stage_and_ends_at_the_planned_time(rig: Rig) -> None:
     sid = rig.start("token-budget")
-    rig.clock.advance(6 * MIN)
+    rig.clock.advance(20 * MIN)
     state = rig.client.get(f"/api/sessions/{sid}/state").json()
-    assert state["stage"] == "approach" and state["elapsed_ms"] == 6 * MIN
-    assert state["stage_ends_ms"] == 12 * MIN
+    assert state["stage"] == "clarify" and state["elapsed_ms"] == 20 * MIN
+    rig.clock.advance(25 * MIN)
+    state = rig.client.get(f"/api/sessions/{sid}/state").json()
+    assert state["ended"] is True and state["elapsed_ms"] == 45 * MIN
 
 
 def test_a_checked_reply_has_no_deltas(tmp_path: Path) -> None:
@@ -285,11 +288,16 @@ def test_the_hidden_tests_open_when_the_interview_ends_in_the_test_stage(rig: Ri
     assert rig.client.get(f"/api/sessions/{sid}/hidden-tests").status_code == 200
 
 
-def test_the_hidden_tests_stay_locked_when_the_test_stage_was_never_reached(rig: Rig) -> None:
+def test_the_end_opens_the_hidden_tests_and_takes_one_run_on_the_last_code(rig: Rig) -> None:
     sid = rig.start("token-budget")
+    code = rig.client.post(f"/api/sessions/{sid}/code", json={"code": "x = 1"}).json()
     rig.client.post(f"/api/sessions/{sid}/end")
-    locked = rig.client.get(f"/api/sessions/{sid}/hidden-tests")
-    assert locked.status_code == 403 and locked.json()["error"]["code"] == "hidden_tests_locked"
+    assert rig.client.get(f"/api/sessions/{sid}/hidden-tests").status_code == 200
+    body = {"suite": "hidden", "code_seq": code["seq"], "passed": 3, "failed": 13}
+    first = rig.client.post(f"/api/sessions/{sid}/test-runs", json=body)
+    assert first.status_code == 201
+    second = rig.client.post(f"/api/sessions/{sid}/test-runs", json=body)
+    assert second.status_code == 409 and second.json()["error"]["code"] == "session_closed"
 
 
 def test_the_hidden_tests_route_refuses_a_bad_id_and_a_design_problem(rig: Rig) -> None:

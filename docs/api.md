@@ -32,7 +32,7 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions/{session_id}/rescore` | `RescoreIn` | 202 `EvaluationOut` | Evaluate the ended session again, with the named model or the default. It adds an evaluation and keeps every older one. 409 `evaluation_running` while one runs |
 | `POST` | `/api/sessions/{session_id}/score-disputes` | `DisputeIn` | 201 `DisputeOut` | "This score is wrong". Stores the reason, and changes no score and no event |
 | `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests, from the start of the session, in every stage and after the end. Writes nothing to the log. 404 `no_tests` for a design problem |
-| `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended after entering it. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests |
+| `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests |
 
 There is no hint route. The interviewer offers hints in the reply stream, and the candidate asks for one in a turn.
 
@@ -165,7 +165,7 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 | `statement` | string |
 | `stages` | list of `StageOut`, in order |
 | `starter_code` | string, or `null` for a design problem. The text of the problem's `starter.py` with `\n` line ends. The editor opens on it, so a candidate who changes nothing matches it exactly |
-| `hidden_tests_stage` | string, a stage id, or `null` when the problem has no hidden tests. The hidden tests open when the session leaves this stage, or ends after entering it |
+| `hidden_tests_stage` | string, a stage id, or `null` when the problem has no hidden tests. The hidden tests open when the session leaves this stage, or ends |
 
 The tests are not in this model. Read them from `GET /api/sessions/{session_id}/visible-tests` and, once released, `GET /api/sessions/{session_id}/hidden-tests`.
 
@@ -185,7 +185,7 @@ Example in `GET /api/problems` (text shortened):
 
 A design problem has `"starter_code": null` and `"hidden_tests_stage": null`.
 
-`hidden_tests_stage` names the stage after which the hidden tests open. To record a hidden run before the end, a page that is asked to end the interview in that stage advances out of it first, then runs the hidden tests, then ends.
+`hidden_tests_stage` names the stage after which the hidden tests open. They also open when the session ends. An ended coding session accepts one hidden run, on its last code snapshot, if that snapshot has none. Any other run after the end gets 409 `session_closed`.
 
 #### `TestSuiteOut`
 
@@ -215,16 +215,13 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | Field | Type |
 |---|---|
 | `stage` | string, or `null` after the end |
-| `stage_ends_ms` | integer, or `null` after the end |
-| `session_ends_ms` | integer, when the interview ends if every later stage runs its full time, or `null` |
-| `elapsed_ms` | integer, now on the server's clock. The time left in a stage is `stage_ends_ms - elapsed_ms` |
-| `overrun_warning` | boolean, past the deadline in `grace` or `warn` mode. Show a warning |
+| `stage_ends_ms` | integer, the stage's planned end, a guideline that moves nothing, or `null` after the end |
+| `session_ends_ms` | integer, when the interview ends: the planned minutes of all stages, fixed from the start. `null` after the end |
+| `elapsed_ms` | integer, now on the server's clock. The time left in the interview is `session_ends_ms - elapsed_ms` |
 | `hints_given` | integer, 0 to 3 |
 | `hint_offer_open` | boolean, an offer waits for the candidate's answer |
 | `hidden_tests_released` | boolean |
 | `ended` | boolean |
-| `deadline_mode` | `auto`, `grace` or `warn` |
-| `grace_seconds` | integer |
 
 #### `ProblemList`
 
@@ -328,7 +325,7 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 
 ## Scoring
 
-Each session that ends gets one evaluation without being asked, in the background, with the model in `INTERVIEWLOOP_EVALUATOR_MODEL` (and the fallback model when the first is out of quota). A session ends by `POST .../end`, by the last stage running out, or by the timer, and the server starts the evaluation the first time any route sees it ended. `GET .../evaluation` says where it is, so the page can poll it. A server restart during an evaluation loses the job, and the status goes back to `not_started` (a `rescore` starts it again).
+Each session that ends gets one evaluation without being asked, in the background, with the model in `INTERVIEWLOOP_EVALUATOR_MODEL` (and the fallback model when the first is out of quota). A session ends by `POST .../end` or at its planned time, and the server starts the evaluation the first time any route sees it ended. For a coding session whose last code has no hidden run, that evaluation waits up to 60 seconds for the run, then scores without it and the hidden pass rate is unknown. `GET .../evaluation` says `running` while it waits. A `rescore` does not wait. `GET .../evaluation` says where it is, so the page can poll it. A server restart during an evaluation loses the job, and the status goes back to `not_started` (a `rescore` starts it again).
 
 An evaluation is stored in the `evaluations` table, in the same database file as the log, and is never edited or deleted. A rescore adds another. A failed evaluation is stored as failed with its reasons, and holds no level. The "this score is wrong" reason goes to the `score_disputes` table and never into the session log, and it changes no score. Both tables are added when the server opens an older database, and no session in it changes.
 
@@ -455,8 +452,6 @@ Set in the server's environment, listed in `.env.example`.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `INTERVIEWLOOP_DEADLINE_MODE` | `auto` | `auto` moves on at the deadline. `grace` warns, then moves on after `INTERVIEWLOOP_GRACE_SECONDS`. `warn` only warns |
-| `INTERVIEWLOOP_GRACE_SECONDS` | 60 | |
 | `INTERVIEWLOOP_REPLY_MODE` | `checked` | `checked` or `streamed`, see "Reply stream" |
 | `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` | 3 | Time without new code or a candidate turn before the interviewer may offer a hint |
 | `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` | 6 | Time stuck before the interviewer offers a hint itself. 0 turns it off |

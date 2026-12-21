@@ -10,7 +10,7 @@ from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.interviewer.types import TurnContext
 from interviewloop.models.base import Completion, ModelRequest, T, Usage
-from interviewloop.session import DeadlinePolicy, HintTiming, SessionState, state_from_events
+from interviewloop.session import HintTiming, SessionState, state_from_events
 from interviewloop.settings import ReplyMode
 
 ROOT = Path(__file__).parents[2]
@@ -75,7 +75,7 @@ def context(
     problem = PROBLEMS[problem_id]
     logged = numbered(events)
     now = logged[-1].event.at_ms if now_ms is None else now_ms
-    state: SessionState = state_from_events(logged, problem, DeadlinePolicy(), now)
+    state: SessionState = state_from_events(logged, problem, now)
     return TurnContext(
         session_id="s1",  # type: ignore[arg-type]
         problem=problem,

@@ -89,7 +89,7 @@ async function waitForSave(page: Page): Promise<number> {
 }
 
 test.beforeEach(async ({ request }) => {
-  if (!onRealServer) await fakeConfig(request, { deadline_mode: "auto", reply_mode: "checked" });
+  if (!onRealServer) await fakeConfig(request, { reply_mode: "checked" });
 });
 
 test("a candidate draws the design and the saved scene reads as parts and connections", async ({

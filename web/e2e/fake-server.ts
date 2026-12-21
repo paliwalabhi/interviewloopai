@@ -11,7 +11,6 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 
-type DeadlineMode = "auto" | "grace" | "warn";
 type ReplyMode = "checked" | "streamed";
 
 interface Stage {
@@ -47,8 +46,6 @@ interface Session {
   stageIndex: number;
   stageStartMs: number;
   ended: boolean;
-  deadlineMode: DeadlineMode;
-  graceSeconds: number;
   hints: number;
   offerOpen: boolean;
   /** When the candidate last sent a turn or new code, for the quiet-time hint offer. */
@@ -118,8 +115,6 @@ const HINTS = [
 const MINUTE = 60_000;
 
 const config = {
-  deadlineMode: "auto" as DeadlineMode,
-  graceSeconds: 60,
   replyMode: "checked" as ReplyMode,
   /** Quiet minutes before a nudge offers a hint. 0 is off, so other tests see no offer. */
   hintOfferMinutes: 0,
@@ -254,58 +249,48 @@ function stageEnds(s: Session): number {
   return s.stageStartMs + (stage ? stage.minutes : 0) * MINUTE;
 }
 
-/** Makes any stage change the clock has made due, as the real service does on each read. */
-function tick(s: Session): void {
-  for (;;) {
-    if (s.ended) return;
-    const ends = stageEnds(s);
-    const moveAt =
-      s.deadlineMode === "auto"
-        ? ends
-        : s.deadlineMode === "grace"
-          ? ends + s.graceSeconds * 1000
-          : Infinity;
-    if (elapsed(s) < moveAt) return;
-    if (s.stageIndex + 1 >= s.problem.stages.length) {
-      s.ended = true;
-      append(s, { kind: "session_ended", reason: "timer" }, moveAt);
-      return;
-    }
-    s.stageIndex += 1;
-    s.stageStartMs = moveAt;
-    append(
-      s,
-      { kind: "phase_entered", phase: s.problem.stages[s.stageIndex]?.id, reason: "timer" },
-      moveAt,
-    );
-  }
+function plannedMs(s: Session): number {
+  return s.problem.stages.reduce((sum, st) => sum + st.minutes * MINUTE, 0);
 }
 
-/** Open once the session has left the hidden tests stage, or ended after entering it. */
+/** Ends a session whose planned time is over, as the real service does on each read. */
+function tick(s: Session): void {
+  if (s.ended || elapsed(s) < plannedMs(s)) return;
+  s.ended = true;
+  append(s, { kind: "session_ended", reason: "timer" }, plannedMs(s));
+}
+
+/** Open once the session has left the hidden tests stage, or ended. */
 function hiddenReleased(s: Session): boolean {
   const at = s.problem.stages.findIndex((st) => st.id === s.problem.hidden_tests_stage);
-  return at !== -1 && (s.stageIndex > at || (s.ended && s.stageIndex >= at));
+  return at !== -1 && (s.stageIndex > at || s.ended);
+}
+
+/** The one run an ended session takes: the hidden tests on the last code, if not yet run. */
+function awaitedHiddenRun(s: Session): number | null {
+  if (!s.ended || s.problem.hidden_tests_stage === null) return null;
+  let last: number | null = null;
+  const ran = new Set<unknown>();
+  for (const { seq, event } of s.events) {
+    if (event.kind === "code_snapshot") last = seq;
+    else if (event.kind === "test_run" && event.suite === "hidden") ran.add(event.code_seq);
+  }
+  return last !== null && !ran.has(last) ? last : null;
 }
 
 function stateOut(s: Session): Record<string, unknown> {
   tick(s);
   const now = elapsed(s);
   const ends = s.ended ? null : stageEnds(s);
-  const later = s.problem.stages
-    .slice(s.stageIndex + 1)
-    .reduce((sum, st) => sum + st.minutes * MINUTE, 0);
   return {
     stage: s.ended ? null : (s.problem.stages[s.stageIndex]?.id ?? null),
     stage_ends_ms: ends,
-    session_ends_ms: ends === null ? null : ends + later,
+    session_ends_ms: ends === null ? null : plannedMs(s),
     elapsed_ms: s.ended ? (s.events.at(-1)?.event.at_ms ?? now) : now,
-    overrun_warning: !s.ended && s.deadlineMode !== "auto" && ends !== null && now >= ends,
     hints_given: s.hints,
     hint_offer_open: s.offerOpen,
     hidden_tests_released: hiddenReleased(s),
     ended: s.ended,
-    deadline_mode: s.deadlineMode,
-    grace_seconds: s.graceSeconds,
   };
 }
 
@@ -419,8 +404,6 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (parts[0] === "__fake") {
     if (method === "POST" && parts[1] === "config") {
       const body = fields(await readBody(req), [
-        "deadline_mode",
-        "grace_seconds",
         "reply_mode",
         "hint_offer_minutes",
         "scoring",
@@ -430,9 +413,6 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       if (typeof body.scoring_delay_ms === "number") config.scoringDelayMs = body.scoring_delay_ms;
       if (typeof body.hint_offer_minutes === "number")
         config.hintOfferMinutes = body.hint_offer_minutes;
-      if (body.deadline_mode !== undefined)
-        config.deadlineMode = body.deadline_mode as DeadlineMode;
-      if (typeof body.grace_seconds === "number") config.graceSeconds = body.grace_seconds;
       if (body.reply_mode !== undefined) config.replyMode = body.reply_mode as ReplyMode;
       send(res, 200, config);
       return;
@@ -480,8 +460,6 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       stageIndex: 0,
       stageStartMs: 0,
       ended: false,
-      deadlineMode: config.deadlineMode,
-      graceSeconds: config.graceSeconds,
       hints: 0,
       offerOpen: false,
       lastActivityMs: 0,
@@ -727,7 +705,8 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
           "body.failures: expected at most 200 strings of at most 500 characters",
         );
       }
-      open(s);
+      tick(s);
+      if (!(suite === "hidden" && codeSeq === awaitedHiddenRun(s))) open(s);
       if (suite === "hidden" && !hiddenReleased(s))
         throw new HttpError(403, "hidden_tests_locked", "The hidden tests are not open yet.");
       if (s.events[codeSeq - 1]?.event.kind !== "code_snapshot") {

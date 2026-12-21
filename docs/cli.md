@@ -30,7 +30,7 @@ It prints the problem and the stages, then a prompt such as `[requirements, 9:41
 | `/end` | End the interview |
 | `/help` | List the commands |
 
-The stage clock runs as in the browser (`INTERVIEWLOOP_DEADLINE_MODE`). While you are quiet, a stage that runs out moves on, and after the offer time the interviewer offers a hint, which is given only if you say yes. Asking for a hint in a turn works as in the browser. In `INTERVIEWLOOP_REPLY_MODE=streamed` the reply prints as it arrives. A withheld reply shows the fixed line and the reason, and the text already printed cannot be taken back.
+The interview ends at its planned time, as in the browser. The prompt shows the current stage and the time left in the interview. While you are quiet, no stage moves, and after the offer time the interviewer offers a hint, which is given only if you say yes. Asking for a hint in a turn works as in the browser. In `INTERVIEWLOOP_REPLY_MODE=streamed` the reply prints as it arrives. A withheld reply shows the fixed line and the reason, and the text already printed cannot be taken back.
 
 When the interview ends, or the input ends, the session is saved and scored with the same model, as in `evaluate`. `--no-score` saves it and prints the `evaluate` command to run later. A failed evaluation prints that no score was produced and the command exits 1.
 

@@ -1,7 +1,7 @@
 """The session service. It is the only code that appends to the event log.
 
-Every action first lets any overdue stage change happen, then checks the action against the
-state rebuilt from the log. A refused action writes nothing.
+Every action first ends a session whose planned time is over, then checks the action against
+the state rebuilt from the log. A refused action writes nothing. Time never changes a stage.
 """
 
 import json
@@ -37,8 +37,8 @@ from interviewloop.session.clock import Clock
 from interviewloop.session.state import (
     HINT_OFFER_TEXT,
     HINT_OFFER_TOPIC,
-    DeadlinePolicy,
     SessionState,
+    awaited_hidden_run,
     next_stage_id,
     state_from_events,
 )
@@ -46,7 +46,6 @@ from interviewloop.session.state import (
 logger = logging.getLogger(__name__)
 
 _Make = Callable[[int], NewEvent]
-_Check = Callable[[list[Event], SessionState], None]
 
 MAX_TURN_CHARS = 20_000
 MAX_CODE_CHARS = 100_000
@@ -94,12 +93,10 @@ class SessionService:
         store: EventStore,
         clock: Clock,
         problems: Mapping[str, Problem],
-        policy: DeadlinePolicy | None = None,
     ) -> None:
         self._store = store
         self._clock = clock
         self._problems = problems
-        self._policy = policy or DeadlinePolicy()
         self._locks: dict[SessionId, threading.RLock] = {}
         self._metas: dict[SessionId, SessionMeta] = {}
         self._registry = threading.Lock()
@@ -107,7 +104,7 @@ class SessionService:
     # -- reading ---------------------------------------------------------------------------
 
     def state(self, sid: SessionId) -> SessionState:
-        """The state now, after any overdue stage change."""
+        """The state now, after ending a session whose planned time is over."""
         with self._lock(sid):
             return self._tick(sid)
 
@@ -135,8 +132,6 @@ class SessionService:
             problem_id=problem.id,
             interview_type=problem.interview_type,
             started_at=datetime.fromtimestamp(now / 1000, tz=UTC),
-            deadline_mode=self._policy.mode,
-            grace_seconds=self._policy.grace_ms // 1000,
         )
         sid = self._store.create_session(meta)
         self._store.append(sid, PhaseEntered(at_ms=0, phase=problem.stages[0].id, reason="start"))
@@ -209,9 +204,8 @@ class SessionService:
             if run.suite == "hidden" and not state.hidden_tests_released:
                 raise HiddenTestsLockedError("hidden tests are not released yet")
 
-        return self._write(
-            sid,
-            lambda at: TestRun(
+        def make(at: int) -> NewEvent:
+            return TestRun(
                 at_ms=at,
                 suite=run.suite,
                 code_seq=run.code_seq,
@@ -219,9 +213,21 @@ class SessionService:
                 failed=run.failed,
                 failures=run.failures,
                 provenance="browser",
-            ),
-            check,
-        )
+            )
+
+        with self._lock(sid):
+            state = self._tick(sid)
+            events = self._store.read(sid)
+            # An ended session takes one more thing: the hidden run on its last code.
+            last_run = (
+                state.ended
+                and run.suite == "hidden"
+                and run.code_seq == awaited_hidden_run(events, self._problem(sid))
+            )
+            if not last_run:
+                _require_open(state)
+            check(events, state)
+            return self._append(sid, make)
 
     def diagram(self, sid: SessionId, scene: dict[str, JsonValue]) -> Event:
         if len(json.dumps(scene).encode()) > MAX_SCENE_BYTES:
@@ -312,32 +318,19 @@ class SessionService:
 
     def _state_now(self, sid: SessionId) -> SessionState:
         events = self._store.read(sid)
-        return state_from_events(
-            events, self._problem(sid), self._policy_for(sid), self._now(sid, events)
-        )
-
-    def _policy_for(self, sid: SessionId) -> DeadlinePolicy:
-        meta = self._meta(sid)
-        return DeadlinePolicy(mode=meta.deadline_mode, grace_ms=meta.grace_seconds * 1000)
+        return state_from_events(events, self._problem(sid), self._now(sid, events))
 
     def _tick(self, sid: SessionId) -> SessionState:
-        """Make every overdue stage change, each at its own deadline, then return the state."""
-        problem = self._problem(sid)
-        for _ in range(len(problem.stages) + 1):
-            state = self._state_now(sid)
-            due = state.due
-            if due is None or state.stage is None:
-                return state
-            if due.kind == "next_stage":
-                target = next_stage_id(problem, state.stage)
-                if target is None:  # pragma: no cover - a due next_stage always has a target
-                    return state
-                self._append(sid, _enter(target, "timer"), at_ms=due.at_ms)
-            else:
-                self._append(
-                    sid, lambda at: SessionEnded(at_ms=at, reason="timer"), at_ms=due.at_ms
-                )
-        return self._state_now(sid)  # pragma: no cover - the loop ends before this
+        """End a session whose planned time is over, at that time, then return the state."""
+        state = self._state_now(sid)
+        if not state.end_due:
+            return state
+        self._append(
+            sid,
+            lambda at: SessionEnded(at_ms=at, reason="timer"),
+            at_ms=state.session_ends_ms,
+        )
+        return self._state_now(sid)
 
     def _append(
         self,
@@ -350,17 +343,9 @@ class SessionService:
         at = max(at_ms if at_ms is not None else self._now(sid, events), last)
         return self._store.append(sid, make(at))
 
-    def _write(
-        self,
-        sid: SessionId,
-        make: _Make,
-        check: _Check | None = None,
-    ) -> Event:
+    def _write(self, sid: SessionId, make: _Make) -> Event:
         with self._lock(sid):
-            state = self._tick(sid)
-            _require_open(state)
-            if check is not None:
-                check(self._store.read(sid), state)
+            _require_open(self._tick(sid))
             return self._append(sid, make)
 
 

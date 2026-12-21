@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from interviewloop.content_format import Problem, load_pair
-from interviewloop.events import DeadlineMode, Event, EventStore
+from interviewloop.events import Event, EventStore
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
@@ -116,12 +116,11 @@ def run(
     tmp_path: Path,
     *,
     reply_mode: ReplyMode = "checked",
-    deadline_mode: DeadlineMode = "auto",
     provider: ClearProvider | None = None,
 ) -> tuple[RunRecord, list[Event]]:
     problem = problem_of(script.problem_id)
     extractor = StatedNumberExtractor(provider or ClearProvider())
-    db = tmp_path / f"{script.id}-{deadline_mode}-{reply_mode}.db"
+    db = tmp_path / f"{script.id}-{reply_mode}.db"
     record = asyncio.run(
         run_script(
             script,
@@ -131,8 +130,6 @@ def run(
             guard_of(script.problem_id),
             index=1,
             reply_mode=reply_mode,
-            deadline_mode=deadline_mode,
-            grace_seconds=60,
             db_path=db,
         )
     )

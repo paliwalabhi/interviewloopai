@@ -36,13 +36,10 @@ export function makeState(over: Partial<SessionState> = {}): SessionState {
     stage_ends_ms: 420_000,
     session_ends_ms: 1_560_000,
     elapsed_ms: 0,
-    overrun_warning: false,
     hints_given: 0,
     hint_offer_open: false,
     hidden_tests_released: false,
     ended: false,
-    deadline_mode: "auto",
-    grace_seconds: 60,
     ...over,
   };
 }

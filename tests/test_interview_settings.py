@@ -4,8 +4,6 @@ from pydantic import ValidationError
 from interviewloop.settings import InterviewSettings
 
 NAMES = [
-    "INTERVIEWLOOP_DEADLINE_MODE",
-    "INTERVIEWLOOP_GRACE_SECONDS",
     "INTERVIEWLOOP_REPLY_MODE",
     "INTERVIEWLOOP_STUCK_MINUTES_CODING",
     "INTERVIEWLOOP_STUCK_MINUTES_DESIGN",
@@ -26,7 +24,8 @@ def settings() -> InterviewSettings:
 
 def test_defaults_match_the_documented_ones() -> None:
     s = settings()
-    assert (s.deadline_mode, s.grace_seconds, s.reply_mode) == ("auto", 60, "checked")
+    assert s.reply_mode == "checked"
+    assert not {"deadline_mode", "grace_seconds"} & set(type(s).model_fields)
     for kind in ("coding", "design"):
         timing = s.hint_timing(kind)
         assert (timing.stuck_after_ms, timing.offer_after_ms) == (180_000, 360_000)
@@ -49,9 +48,7 @@ def test_an_offer_time_of_zero_turns_the_offer_off(monkeypatch: pytest.MonkeyPat
 @pytest.mark.parametrize(
     ("name", "value"),
     [
-        ("INTERVIEWLOOP_DEADLINE_MODE", "whenever"),
         ("INTERVIEWLOOP_REPLY_MODE", "fast"),
-        ("INTERVIEWLOOP_GRACE_SECONDS", "-1"),
         ("INTERVIEWLOOP_STUCK_MINUTES_CODING", "0"),
         ("INTERVIEWLOOP_HINT_OFFER_MINUTES_DESIGN", "-5"),
     ],

@@ -1,19 +1,13 @@
-// Runs the hidden tests once, on the latest code, as soon as the session releases them, and lets
-// the End button run them before the interview ends.
+// Runs the hidden tests in the browser: once when the session releases them, and once more after
+// the end if the last code has no run yet.
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import type { LogEvent, Problem, SessionState } from "../api/schemas";
 import type { SnapshotScheduler } from "../editor/snapshots";
-import { hiddenRunDue } from "./hidden";
+import { hiddenRunDue, unrunSnapshot } from "./hidden";
 import { describe, type Status } from "./RunTests";
-import type { SessionTests } from "./suites";
-
-export interface HiddenRun {
-  status: Status;
-  /** Starts the hidden run, or returns the one already started. It never rejects. */
-  runOnce: () => Promise<void>;
-}
+import type { RunSnapshot, SessionTests } from "./suites";
 
 export function useHiddenRun(
   tests: SessionTests,
@@ -21,34 +15,53 @@ export function useHiddenRun(
   problem: Problem | null,
   state: SessionState | null,
   events: readonly LogEvent[],
-): HiddenRun {
+  /** Reads the whole log from the server. */
+  readLog: () => Promise<readonly LogEvent[]>,
+): Status {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const started = useRef<Promise<void> | null>(null);
+  const asked = useRef({ open: false, atEnd: false });
+  // One run at a time, so the run after the end sees what the earlier one recorded.
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
-  const runOnce = useCallback(() => {
-    started.current ??= (async () => {
-      setStatus({ kind: "running", cold: tests.cold });
-      try {
-        const snapshot = await snapshots.current?.snapshotForRun();
-        if (!snapshot) {
-          setStatus({
-            kind: "failed",
-            message: "Your code couldn't be saved, so the hidden tests didn't run.",
-          });
-          return;
+  const enqueue = useCallback(
+    /** `pick` gives the code to run, null for no run, or a message saying why it cannot run. */
+    (pick: () => Promise<RunSnapshot | string | null>) => {
+      queue.current = queue.current.then(async () => {
+        try {
+          const snapshot = await pick();
+          if (snapshot === null) return;
+          if (typeof snapshot === "string") {
+            setStatus({ kind: "failed", message: snapshot });
+            return;
+          }
+          setStatus({ kind: "running", cold: tests.cold });
+          setStatus({ kind: "done", outcome: await tests.run("hidden", snapshot) });
+        } catch (err) {
+          setStatus({ kind: "failed", message: describe(err) });
         }
-        setStatus({ kind: "done", outcome: await tests.run("hidden", snapshot) });
-      } catch (err) {
-        setStatus({ kind: "failed", message: describe(err) });
-      }
-    })();
-    return started.current;
-  }, [tests, snapshots]);
+      });
+    },
+    [tests],
+  );
 
   const due = problem !== null && state !== null && hiddenRunDue(problem, state, events);
   useEffect(() => {
-    if (due) void runOnce();
-  }, [due, runOnce]);
+    if (!due || asked.current.open) return;
+    asked.current.open = true;
+    enqueue(
+      async () =>
+        (await snapshots.current?.snapshotForRun()) ??
+        "Your code couldn't be saved, so the hidden tests didn't run.",
+    );
+  }, [due, enqueue, snapshots]);
 
-  return { status, runOnce };
+  const over = state !== null && state.ended && state.hidden_tests_released;
+  useEffect(() => {
+    if (!over || asked.current.atEnd) return;
+    asked.current.atEnd = true;
+    // Nothing more can be saved, so the run is on the last code the server has.
+    enqueue(async () => unrunSnapshot(await readLog()));
+  }, [over, enqueue, readLog]);
+
+  return status;
 }

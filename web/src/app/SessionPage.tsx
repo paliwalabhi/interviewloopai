@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "../api/client";
 
@@ -12,21 +12,12 @@ import { CodeEditor } from "../editor/CodeEditor";
 import { watchFocus } from "../editor/integrity";
 import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
-import { advanceBeforeEnd } from "../runner/hidden";
 import { RunTests, TestResult } from "../runner/RunTests";
 import { ScorecardPanel } from "../scorecard/ScorecardPanel";
 import { quoteHref } from "../scorecard/view";
 import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
-import {
-  elapsedNow,
-  enteredStages,
-  nextStage,
-  overrunMessage,
-  stageViews,
-  timerView,
-} from "./clock";
-import { OverrunWarning } from "./OverrunWarning";
+import { elapsedNow, enteredStages, nextStage, stageViews, timerView } from "./clock";
 import { StageBar } from "./StageBar";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
@@ -55,20 +46,19 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     },
     [tests],
   );
-  const hidden = useHiddenRun(tests, snapshots, problem, server?.state ?? null, chat.events);
+  const readLog = useCallback(() => client.getEvents(sessionId, 0), [client, sessionId]);
+  const hidden = useHiddenRun(
+    tests,
+    snapshots,
+    problem,
+    server?.state ?? null,
+    chat.events,
+    readLog,
+  );
 
-  // Save the last code. If the interview ends in the hidden tests stage, leave that stage first,
-  // so the hidden tests open while a run can still be recorded, and run them before the end.
+  // Save the last code and drawing before the end, after which nothing more is taken.
   const beforeEnd = async (): Promise<void> => {
     await Promise.all([snapshots.current?.flush(), board.current?.flush()]);
-    if (problem?.hidden_tests_stage == null) return;
-    const now = await client.getState(sessionId);
-    const from = advanceBeforeEnd(problem, now);
-    const open =
-      from !== null
-        ? (await client.advance(sessionId, from)).hidden_tests_released
-        : now.hidden_tests_released;
-    if (open) await hidden.runOnce();
   };
 
   // Focus loss is recorded and shown, never scored.
@@ -111,7 +101,6 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         <Timer view={timerView(state, now)} ended={ended} />
       </header>
       <StageBar stages={stageViews(problem, state, enteredStages(chat.events))} />
-      <OverrunWarning message={overrunMessage(state, now)} />
       {session.connectionError && (
         <p className="connection" role="status">
           {session.connectionError} Trying again.
@@ -132,7 +121,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
               snapshots={snapshots}
             />
             <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
-            <TestResult status={hidden.status} suite="hidden" />
+            <TestResult status={hidden} suite="hidden" />
           </div>
         )}
         {problem.interview_type === "design" && (

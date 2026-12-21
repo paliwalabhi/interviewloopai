@@ -46,7 +46,6 @@ from interviewloop.models.spend import PriceTable
 from interviewloop.server import ServerSetupError, build_parts, check_host
 from interviewloop.session import (
     Clock,
-    DeadlinePolicy,
     HintTiming,
     SessionService,
     SystemClock,
@@ -301,9 +300,8 @@ async def _mock(
         _complain(str(exc))
         return 1
     settings = InterviewSettings()
-    policy = DeadlinePolicy(settings.deadline_mode, settings.grace_seconds * 1000)
     store = EventStore(_db_path(args.db))
-    service = SessionService(store, clock, {problem.id: problem}, policy)
+    service = SessionService(store, clock, {problem.id: problem})
     timings: dict[InterviewType, HintTiming] = {
         "coding": settings.hint_timing("coding"),
         "design": settings.hint_timing("design"),

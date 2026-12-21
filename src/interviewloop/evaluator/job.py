@@ -11,13 +11,16 @@ from interviewloop.evaluator.facts import compute_facts
 from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import Event
 from interviewloop.models.base import Provider, Usage, parse_spec
-from interviewloop.session import Clock
+from interviewloop.session import Clock, awaited_hidden_run
 
 logger = logging.getLogger(__name__)
 
 # A free tier allows a few requests a minute, so calls to one wait between each other.
 FREE_TIER_PACE_SECONDS = 4.0
 FREE_PROVIDERS = ("gemini", "groq")
+# How long scoring waits for the browser to run the hidden tests after the interview ends.
+HIDDEN_WAIT_SECONDS = 60.0
+_HIDDEN_POLL_SECONDS = 0.5
 
 ProviderSource = Callable[[str], AbstractAsyncContextManager[Provider]]
 
@@ -36,12 +39,14 @@ class Scoring:
         source: ProviderSource,
         default_model: str,
         clock: Clock,
+        hidden_wait_seconds: float = HIDDEN_WAIT_SECONDS,
     ) -> None:
         self.store = store
         self.default_model = default_model
         self._rubrics = rubrics
         self._source = source
         self._clock = clock
+        self._hidden_wait_seconds = hidden_wait_seconds
         self._running: dict[str, asyncio.Task[None]] = {}
 
     def now_ms(self) -> int:
@@ -61,19 +66,48 @@ class Scoring:
         problem: Problem,
         *,
         only_if_none_stored: bool = False,
+        reload: Callable[[], list[Event]] | None = None,
     ) -> bool:
         """Start an evaluation. Call it from the event loop. False when one already runs, or when
-        ``only_if_none_stored`` is set and the session already has an evaluation."""
+        ``only_if_none_stored`` is set and the session already has an evaluation. With ``reload``,
+        it first waits for a hidden run the log does not hold yet."""
         if session_id in self._running:
             return False
         if only_if_none_stored and self.store.count(session_id) > 0:
             return False
-        task = asyncio.create_task(self._run(session_id, spec, events, problem))
+        task = asyncio.create_task(self._run(session_id, spec, events, problem, reload))
         self._running[session_id] = task
         return True
 
-    async def _run(self, session_id: str, spec: str, events: list[Event], problem: Problem) -> None:
+    async def _with_hidden_run(
+        self,
+        session_id: str,
+        events: list[Event],
+        problem: Problem,
+        reload: Callable[[], list[Event]],
+    ) -> list[Event]:
+        """The log once it holds the hidden run on the last code, or as it is after the wait."""
+        loop = asyncio.get_running_loop()
+        give_up = loop.time() + self._hidden_wait_seconds
+        while awaited_hidden_run(events, problem) is not None:
+            if loop.time() >= give_up:
+                logger.warning("scoring without the hidden run session_id=%s", session_id)
+                break
+            await asyncio.sleep(_HIDDEN_POLL_SECONDS)
+            events = reload()
+        return events
+
+    async def _run(
+        self,
+        session_id: str,
+        spec: str,
+        events: list[Event],
+        problem: Problem,
+        reload: Callable[[], list[Event]] | None,
+    ) -> None:
         try:
+            if reload is not None:
+                events = await self._with_hidden_run(session_id, events, problem, reload)
             evaluation = await self._evaluate(session_id, spec, events, problem)
             self.store.add(session_id, spec, self._clock.now_ms(), evaluation)
             logger.info(

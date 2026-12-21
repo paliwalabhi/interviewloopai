@@ -67,7 +67,6 @@ async def run_simulation(
         interviewer_for=lambda pid: interviewers[pid],
         extractor=StatedNumberExtractor(provider),
         out_dir=run_dir,
-        grace_seconds=settings.grace_seconds,
         say=say,
         stop_now=lambda: month_spend_usd() - before >= max_spend_usd,
     )

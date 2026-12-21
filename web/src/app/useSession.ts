@@ -15,7 +15,7 @@ import {
   syncedSeq,
 } from "../chat/transcript";
 
-/** How often the state is read for the timer and for stage changes made by the clock. */
+/** How often the state is read, for the timer, stage changes and the end. */
 export const STATE_POLL_MS = 1000;
 
 export interface ServerState {

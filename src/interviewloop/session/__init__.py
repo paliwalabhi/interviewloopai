@@ -15,9 +15,8 @@ from interviewloop.session.service import (
 from interviewloop.session.state import (
     HINT_OFFER_TEXT,
     HINT_OFFER_TOPIC,
-    DeadlinePolicy,
-    DueMove,
     SessionState,
+    awaited_hidden_run,
     next_stage_id,
     state_from_events,
 )
@@ -28,8 +27,6 @@ __all__ = [
     "ActionRefused",
     "BrowserTestRun",
     "Clock",
-    "DeadlinePolicy",
-    "DueMove",
     "FakeClock",
     "HiddenTestsLockedError",
     "HintTiming",
@@ -39,6 +36,7 @@ __all__ = [
     "SessionState",
     "SystemClock",
     "UnknownProblemError",
+    "awaited_hidden_run",
     "import_session",
     "next_stage_id",
     "state_from_events",
