@@ -227,6 +227,26 @@ def test_end_of_input_ends_the_interview_and_a_quiet_wait_calls_idle(tmp_path: P
     assert rig.kinds() == ["phase_entered", "session_ended"]
 
 
+def test_a_quiet_wait_that_changes_nothing_leaves_the_typed_line_alone(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, "token-budget")
+    asyncio.run(rig.mock.run(scripted(["<quiet>", "<quiet>", "<quiet>", None])))
+    assert rig.text.count("you> ") == 1
+
+
+def test_the_prompt_is_shown_again_when_a_quiet_wait_moves_the_stage(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, "token-budget")
+    first, second = rig.problem.stages[0], rig.problem.stages[1]
+    lines = scripted(["<quiet>", None])
+
+    async def next_line(timeout: float) -> str | None:
+        rig.clock.advance((first.minutes + 1) * MIN)
+        return await lines(timeout)
+
+    asyncio.run(rig.mock.run(next_line))
+    assert rig.text.count("you> ") == 2
+    assert f"\n[{second.id}" in rig.text
+
+
 # -- the command ----------------------------------------------------------------------------------
 
 
