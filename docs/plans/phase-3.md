@@ -291,9 +291,9 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V3: The listener
 
-- [ ] Depends on: V0
-- [ ] Edits: `interviewer/{listener,prompt,types}.py`, `tools/live_checks/`, `fixtures/listener/`, `docs/interviewer.md`, `tests/interviewer/`, `CHANGELOG.md`
-- [ ] Builds: one call returning `assessment`, `finished`, `reason`, `redirect`. The record is what was said so far, the newest passage marked, plus the latest code or board labels. Candidate text is escaped as data. The redirect passes the leak guard. A failed call means "on track, not finished". Start from the prompt that passed, then add `finished` (has the candidate finished their point) to it:
+- [x] Depends on: V0 (#141)
+- [x] Edits: `interviewer/{listener,prompt,types}.py`, `tools/live_checks/`, `fixtures/listener/`, `docs/interviewer.md`, `tests/interviewer/`, `CHANGELOG.md`. Also the candidates file leaving `docs/plans/`, and `tests/tools/test_live_checks.py`, which now checks that the listener script takes `--max-usd`. Only `listener.py` was needed of the three interviewer files
+- [x] Builds: one call returning `assessment`, `finished`, `reason`, `redirect`. The record is what was said so far, the newest passage marked, plus the latest code or board labels. Candidate text is escaped as data. The redirect passes the leak guard. A failed call means "on track, not finished". Start from the prompt that passed, then add `finished` (has the candidate finished their point) to it:
 
   ```text
   You silently watch a spoken system design interview. You never talk to the candidate.
@@ -326,7 +326,7 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
   The seven candidates are in [fixtures/listener/candidates.json](../../fixtures/listener/candidates.json) (moved there by V3). Add 3 coding candidates, 6 more design ones written before any run, and `finished` labels for 40 passage ends
 - [ ] Result: `tools/live_checks/listener.py` prints one line per candidate with the flags and where it would ask and cut in
-- [ ] Unit: the schema; candidate text cannot close the data block; a leaking redirect is dropped; a provider error
+- [x] Unit: the schema; candidate text cannot close the data block; a leaking redirect is dropped; a provider error. `test_the_verdict_has_four_fields_and_five_assessments`, `test_candidate_words_cannot_close_the_data_block_or_mark_themselves_newest`, `test_a_redirect_that_leaks_a_hint_is_dropped_and_the_verdict_kept`, `test_a_failed_call_means_on_track_and_not_finished`, red at 9198378
 - [ ] Hand-back (paid): 3 runs on Haiku. Pass if no candidate without a drift is cut in on, every drift is asked about within 3 checks of its label, and `finished` matches 34 of 40. Do not lower these to pass
 - [ ] Perf: median under 1.5 s. Cost of a 55 minute interview, from measured tokens, under 15 cents
 
