@@ -6,6 +6,8 @@ import itertools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from interviewloop.interviewer.listener import Judgement
+from interviewloop.speech.base import Final, Interim, SpeechStarted, SpeechStopped
 from interviewloop.voice.floor import (
     Action,
     Check,
@@ -20,9 +22,6 @@ from interviewloop.voice.floor import (
     initial,
     step,
 )
-
-from interviewloop.interviewer.listener import Judgement
-from interviewloop.speech.base import Final, Interim, SpeechStarted, SpeechStopped
 
 TICK_MS = 100
 FINAL_LAG_MS = 900  # the final arrives about 0.9 s after speech stops
