@@ -57,8 +57,13 @@ class MockInterview:
         self._problem = problem
         self._sid = session_id
         self._mode = mode
-        self._write = write
+        self._out = write
+        self._writes = 0
         self._stage: str | None = None
+
+    def _write(self, text: str) -> None:
+        self._writes += 1
+        self._out(text)
 
     def _say(self, text: str) -> None:
         self._write(text if text.endswith("\n") else text + "\n")
@@ -201,17 +206,27 @@ class MockInterview:
             self._say(f"\nInterviewer: {text}")
 
     async def run(self, next_line: NextLine, poll_seconds: float = 5.0) -> None:
-        """Prompt, read, act, until the interview is over."""
+        """Prompt, read, act, until the interview is over.
+
+        The terminal holds a half-typed line until Enter, so a quiet wait writes a new prompt only
+        when it wrote something else or the stage or its warning changed.
+        """
         self.start()
+        prompted: tuple[str | None, bool, int] | None = None
         while True:
-            self._write(self.prompt())
+            state = self._service.state(self._sid)
+            if prompted != (state.stage, state.overrun_warning, self._writes):
+                if prompted is not None:
+                    self._write("\n")
+                self._write(self.prompt())
+                prompted = (state.stage, state.overrun_warning, self._writes)
             try:
                 line = await next_line(poll_seconds)
             except TimeoutError:
-                self._write("\n")
                 if await self.idle():
                     return
                 continue
+            prompted = None
             if line is None:
                 self._service.end(self._sid)
                 return

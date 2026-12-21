@@ -21,7 +21,7 @@ interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] 
 
 Sit a whole interview in the terminal. It runs the same session service, interviewer and stated-number check as the HTTP API, so the log it writes is the log a browser session writes. It uses the named model only, with no fallback to another model, so a paid model is used only when you name one.
 
-It prints the problem and the stages, then a prompt such as `[requirements, 9:41 left] you>`. Type to talk to the interviewer. Commands:
+It prints the problem and the stages, then a prompt such as `[requirements, 9:41 left] you>`. Type to talk to the interviewer. The time left is as of when the prompt was printed; press Enter on an empty line to see it again. While you are quiet, the prompt is printed again only when the interviewer says something or the stage or its time warning changes, so a half-typed line is not broken up. Commands:
 
 | Command | Does |
 |---|---|
