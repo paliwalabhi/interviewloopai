@@ -1,8 +1,9 @@
 # Command line
 
-`interviewloop` has `import`, `export`, `evaluate`, `check`, `mock`, `serve` and `simulate`. The first three work on sessions stored in the event log.
+`interviewloop` has `doctor`, `import`, `export`, `evaluate`, `check`, `mock`, `serve` and `simulate`. The first three work on sessions stored in the event log.
 
 ```text
+interviewloop doctor [--offline] [--web-dir PATH]
 interviewloop import <session.json> [--db PATH]
 interviewloop export --out FILE [--db PATH] [--transcripts]
 interviewloop evaluate <session-id> --model <provider:model> [--db PATH] [--problem-dir PATH] [--out report.json]
@@ -17,6 +18,10 @@ interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] 
 ```
 
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
+
+## doctor
+
+Checks a local install (`docs/install.md`). For each key the chosen models need, it says whether it is set and whether its provider accepts it, and what uses it: the interviewer, the evaluator, the fallback model and spoken interviews. It checks a key by asking the provider for its list of models, which costs nothing, with the key in a header, and never prints a key. A provider that does not answer is reported as "could not check", not as refused. It also says whether the web app is built in `--web-dir` (default `web/dist`). `--offline` asks no provider and checks only that keys are set. It exits 0 when everything is set, accepted and built, and 1 otherwise.
 
 ## export
 

@@ -2,7 +2,26 @@
 
 A system for simulating tech interviews, with the long-term goal of supporting real hiring interviews.
 
-Status: planning. See the [version 1 scope](docs/scope.md) (final) the [roadmap](docs/roadmap.md) and the proposed [Phase 1 plan](docs/plans/phase-1.md). Phase 1 has started: the Python project setup, the [event log](docs/event-log.md), the [content format](docs/content-format.md) and the [scoring rules](docs/scoring.md), the [model layer](docs/models.md), the [evaluator command line](docs/cli.md), the [evaluator checks](docs/checking.md), the [session state and service](docs/session.md) and the [HTTP API contract](docs/api.md) (Phase 2 has started), the first coding and design problems and six planted test sessions are in. The Phase 1 gate is closed on Claude Haiku 5.5, which passes all six evaluator checks. The free Gemini model has not passed yet. There is no user-facing feature yet.
+## Try it
+
+On Linux or macOS, with Git, [uv](https://docs.astral.sh/uv/) and Node 26 with npm:
+
+```sh
+git clone https://github.com/paliwalabhi/interviewloopai.git
+cd interviewloopai
+uv sync
+npm --prefix web ci
+npm --prefix web run build
+cp .env.example .env
+```
+
+Put a Gemini key and an Anthropic key in `.env`, then run `uv run interviewloop doctor`. It says which key is missing or refused and whether the web app is built, and never prints a key. When it says "Ready", run `uv run interviewloop serve` and open http://127.0.0.1:8000 in Chrome or Edge. Use headphones for a spoken interview.
+
+[docs/install.md](docs/install.md) has the full steps: how to get each key, what it costs, the notice about Gemini's free tier (Google may use what you say and type, and people may read or hear it), and how to send the owner your feedback in one file.
+
+## Status
+
+Phase 1 built the evaluator. Phase 2, not yet closed, built typed coding and design interviews in the browser and their scorecards. Phase 3 adds spoken interviews, session history, feedback and the local install ([plan](docs/plans/phase-3.md)). See the [version 1 scope](docs/scope.md) and the [roadmap](docs/roadmap.md). The evaluator passes all six checks on Claude Haiku 5.5. The free Gemini model has not passed yet.
 
 ## Development
 
