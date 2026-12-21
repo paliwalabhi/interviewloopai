@@ -11,6 +11,7 @@ from interviewloop.content_format import Problem
 from interviewloop.events import (
     CodeSnapshot,
     DeadlineMode,
+    Diagram,
     Event,
     Hint,
     PhaseEntered,
@@ -48,7 +49,7 @@ class SessionState:
     hints_given: int  # 0 to 3
     hint_offer_open: bool  # an offer is waiting for the candidate's answer
     last_offer_at_ms: int | None
-    stuck_for_ms: int  # time since the last new code or candidate turn
+    stuck_for_ms: int  # time since the last new code, drawing or candidate turn
     overrun_warning: bool  # past the deadline in ``grace`` or ``warn`` mode
     hidden_tests_released: bool
     ended: bool
@@ -101,7 +102,7 @@ def state_from_events(
         elif isinstance(body, Turn) and body.speaker == "candidate":
             last_activity = body.at_ms
             offer_open = False
-        elif isinstance(body, CodeSnapshot):
+        elif isinstance(body, (CodeSnapshot, Diagram)):
             last_activity = body.at_ms
 
     minutes = {s.id: s.minutes for s in problem.stages}

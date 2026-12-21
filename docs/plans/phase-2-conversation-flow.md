@@ -22,7 +22,7 @@ This is one session, with answers written to fit the stages, labelled by the age
 
 | PR | Change | Depends on | May touch | Owner review |
 |---|---|---|---|---|
-| F1 | Drawing counts as activity | none | `session/state.py` | No |
+| F1 | Drawing counts as activity | none | `session/state.py`, `interviewer/hints.py` | No |
 | F2 | The interviewer records the stage | none | `interviewer/`, `session/`, `events/`, web decoder | Yes |
 | F3 | Only the planned end uses the clock | F2 | `session/`, `api/`, `settings.py`, `simulate/` | Yes |
 | F4 | The screen shows no stages | F3 | `web/` | Yes |
@@ -45,13 +45,13 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 
 ## F1: Drawing counts as activity
 
-- [ ] Depends on: none
-- [ ] Edits: `session/state.py`, `tests/session/test_state.py`, `docs/session.md`, `CHANGELOG.md`
-- [ ] Builds: a `diagram` event resets `stuck_for_ms`, as a turn and a code snapshot do
-- [ ] Result: a candidate who is drawing is not offered a hint
-- [ ] Unit: 1 second after a diagram event `stuck_for_ms` is 1,000 (today 391,000 in the same case)
-- [ ] Live: on a running server, send a diagram after the offer time and nudge. No `probe` is written
-- [ ] Perf: state from 1,000 events. Baseline 1.3 ms (Q1). Fail above 50 ms
+- [x] Depends on: none
+- [x] Edits: `session/state.py`, `interviewer/hints.py`, `tests/session/`, `tests/interviewer/`, `docs/session.md`, `CHANGELOG.md`
+- [x] Builds: a `diagram` event resets `stuck_for_ms`, as a turn and a code snapshot do. Also the quiet time before a turn that the model is told
+- [x] Result: a candidate who is drawing is not offered a hint (the live box below)
+- [x] Unit: 1 second after a diagram event `stuck_for_ms` is 1,000. `test_drawing_counts_as_activity` and `test_a_candidate_who_was_drawing_was_not_quiet_before_the_turn` failed before the fix with 541,000 ms in the second
+- [x] Live: on the scripted server with the clock moved 7 minutes, a nudge wrote a `probe` for a quiet candidate and none for one who had just sent a diagram (2026-12-21)
+- [x] Perf: state from 1,000 events in 0.67 ms, median of 5 (2026-12-21). Baseline 1.3 ms (Q1). Bar 50 ms
 
 ## F2: The interviewer records the stage
 

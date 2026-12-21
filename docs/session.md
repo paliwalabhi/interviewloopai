@@ -12,7 +12,7 @@ Code in `src/interviewloop/session/`. The service is the only writer of the even
 | `session_ends_ms` | When the interview ends if every later stage runs its full time |
 | `hints_given` | 0 to 3 |
 | `hint_offer_open`, `last_offer_at_ms` | An offer ("Would you like a hint?") is waiting for the candidate. A hint, a candidate turn or a new offer closes the old one |
-| `stuck_for_ms` | Time since the last code snapshot or candidate turn. Interviewer turns do not count |
+| `stuck_for_ms` | Time since the last code snapshot, drawing or candidate turn. Interviewer turns do not count |
 | `overrun_warning` | Past the deadline in `grace` or `warn` mode |
 | `hidden_tests_released` | The stage named by `hidden_tests_stage` has ended |
 | `ended` | A `session_ended` event exists |

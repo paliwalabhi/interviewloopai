@@ -57,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Drawing on the board now counts as activity (`docs/session.md`), so a candidate who is drawing is no longer offered a hint for being quiet. (#132)
 - A Gemini-API reply no longer includes the model's reasoning (`docs/models.md`). A reply that is only reasoning is reported as invalid output, not shown or scored. (#130)
 - `interviewloop mock` (`docs/cli.md`) no longer prints a new prompt every 5 seconds while you type. It prints one when the interviewer says something or the stage or its time warning changes, and pressing Enter on an empty line shows the time left. (#129)
 - The evaluator gives the model one more try when its answer does not fit the schema, for example `present` with no quote, and tells it how to quote a drawing (only the part labels) and to answer `absent` when nothing can be quoted. Results are in docs/plans/phase-1.md: on `claude-haiku-5-5` one full run passes five of six checks and the injection check passes in 3 of 3 reruns; on `gemini-3.1-flash-lite` the planted check now passes, but padding and injection still fail about one run in two. The prompt hash changes. Refs #22 (#126)

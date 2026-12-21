@@ -14,6 +14,8 @@ from interviewer_fakes import (
 
 from interviewloop.events import (
     CodeSnapshot,
+    Diagram,
+    Event,
     Hint,
     NewEvent,
     PhaseEntered,
@@ -21,6 +23,7 @@ from interviewloop.events import (
     TestRun,
     Turn,
 )
+from interviewloop.interviewer.hints import stuck_facts
 from interviewloop.interviewer.reply import EmptyReply
 from interviewloop.interviewer.types import Delta, GiveHint, OfferHint, Said, Withheld
 from interviewloop.session import HINT_OFFER_TEXT, HINT_OFFER_TOPIC
@@ -247,6 +250,11 @@ async def test_a_quiet_candidate_is_offered_a_hint_at_the_offer_time() -> None:
     assert await nudged(events, now=20_000 + 5 * MIN) == []
 
 
+def test_a_candidate_who_was_drawing_was_not_quiet_before_the_turn() -> None:
+    drawing = Event(seq=1, event=Diagram(at_ms=9 * MIN, scene={"elements": []}))
+    assert stuck_facts([drawing], 9 * MIN + 1000, "so").silent_before_ms == 1000
+
+
 async def test_an_offer_is_not_repeated_while_open_or_too_soon() -> None:
     events = [*talk("Okay."), offer(7 * MIN)]
     assert await nudged(events, now=12 * MIN) == []
@@ -316,8 +324,6 @@ def test_the_data_files_the_guard_reads_exist() -> None:
     ],
 )
 def test_only_a_first_person_request_for_help_counts_as_asking(text: str, asked: bool) -> None:
-    from interviewloop.interviewer.hints import stuck_facts
-
     assert stuck_facts([], 1000, text).asked is asked
 
 
