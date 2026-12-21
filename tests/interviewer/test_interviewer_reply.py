@@ -25,7 +25,6 @@ from interviewloop.events import (
 )
 from interviewloop.interviewer.hints import stuck_facts
 from interviewloop.interviewer.reply import EmptyReply
-from interviewloop.models.base import InvalidModelOutput
 from interviewloop.interviewer.types import (
     Delta,
     EnterStage,
@@ -34,6 +33,7 @@ from interviewloop.interviewer.types import (
     Said,
     Withheld,
 )
+from interviewloop.models.base import InvalidModelOutput
 from interviewloop.session import HINT_OFFER_TEXT, HINT_OFFER_TOPIC
 
 HINTS = PROBLEMS["token-budget"].hints
@@ -58,7 +58,7 @@ async def run(provider: ScriptedProvider, ctx):  # type: ignore[no-untyped-def]
     return await collect(interviewer(provider).reply(ctx))
 
 
-# -- the stage the conversation is in ----------------------------------------------------------------
+# -- the stage the conversation is in -------------------------------------------------------------
 
 
 async def test_the_stage_moves_when_the_model_says_the_talk_has_moved_on() -> None:
@@ -67,7 +67,7 @@ async def test_the_stage_moves_when_the_model_says_the_talk_has_moved_on() -> No
     assert parts == [EnterStage("approach"), Said(CLEAN)]
     # The reply is written for the stage the talk is now in.
     asked = provider.stream_requests[0].messages[0].content
-    assert "Approach and complexity" in asked.split("<record>")[0].split("Your note")[1]
+    assert "the stage is Approach" in asked.split("<record>")[0].split("Your note")[1]
 
 
 @pytest.mark.parametrize("answer", ["clarify", "", "no-such-stage"])
