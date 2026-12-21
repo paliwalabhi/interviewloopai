@@ -33,7 +33,7 @@ The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `Interviewer
 
 | Rule | Value |
 |---|---|
-| Listener check | After 45 new words, counting interim words already sent once, and at each final followed by 1 s of silence. One in flight. Only a check made in a pause drafts a reply at the same time |
+| Listener check | After 45 new words, counting interim words already sent once, and at each final followed by 1 s of silence. One in flight. Only a check made in a pause drafts a reply at the same time. When every word was already checked while it was spoken, the pause drafts on that judgement instead |
 | Reply to a question | As soon as the judgement and the draft are both back, with no further wait |
 | Reply to a finished point | After 2 s of silence in total |
 | Unfinished thought | After 5 s of silence |

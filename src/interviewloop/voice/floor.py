@@ -181,6 +181,8 @@ class FloorState:
     check: int | None = None
     check_due_after_final: bool = False
     last_heard_ms: int | None = None
+    # The judgement of every word heard so far, kept for a pause with nothing new to check.
+    latest: Judgement | None = None
     # The judgement of the newest words, waiting for its reply, and the draft for it.
     verdict: Judgement | None = None
     draft: int | None = None
@@ -246,7 +248,7 @@ def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Act
     if isinstance(event, Interim):
         if _echo(state, event.text, now_ms):
             return state
-        state = replace(state, interim=event.text)
+        state = replace(state, interim=event.text, latest=None)
         if not isinstance(state.floor, InterviewerSpeaking | Thinking):
             state = replace(state, floor=CandidateSpeaking())
         return _check_if_long(state, now_ms, actions, drafted=False)
@@ -278,6 +280,7 @@ def _final(state: FloorState, text: str, now_ms: int, actions: list[Action]) -> 
         interim_checked=0,
         last_heard_ms=now_ms,
         check_due_after_final=True,
+        latest=state.latest if not new else None,
     )
     if state.pending_words > policy.TURN_MAX_WORDS:
         state = _record(state, actions)
@@ -323,6 +326,21 @@ def _send_check(
     return state
 
 
+def _draft_on(state: FloorState, judgement: Judgement, actions: list[Action]) -> FloorState:
+    draft_id = state.next_id
+    if state.draft is not None:
+        actions.append(DropDraft(state.draft))
+    actions.append(Draft(draft=draft_id, words=" ".join(state.pending)))
+    return replace(
+        state,
+        next_id=draft_id + 1,
+        draft=draft_id,
+        draft_text=None,
+        verdict=judgement,
+        latest=None,
+    )
+
+
 def _record(state: FloorState, actions: list[Action]) -> FloorState:
     if state.pending:
         actions.append(RecordTurn(" ".join(state.pending)))
@@ -354,8 +372,13 @@ def _judged(state: FloorState, item: Judged, now_ms: int) -> FloorState:
             floor = Thinking(until_ms=now_ms + policy.THINK_MS)
         return replace(state, floor=floor, verdict=None)
     # Only a judgement of the newest words, made in a pause, leads to a reply.
-    fresh = state.unchecked_words == 0 and state.draft is not None
-    return replace(state, verdict=judgement if fresh else None)
+    heard_all = state.unchecked_words == 0 and policy.word_count(state.interim) <= (
+        state.interim_checked
+    )
+    fresh = heard_all and state.draft is not None
+    return replace(
+        state, verdict=judgement if fresh else None, latest=judgement if heard_all else None
+    )
 
 
 def _played(
@@ -468,7 +491,11 @@ def _act(state: FloorState, now_ms: int, actions: list[Action]) -> FloorState:
         if state.check is None:
             interim_new = state.interim.split()[state.interim_checked :]
             state = replace(state, check_due_after_final=False)
-            state = _send_check(state, actions, interim_new, drafted=True)
+            if state.unchecked or interim_new:
+                state = _send_check(state, actions, interim_new, drafted=True)
+            elif state.latest is not None:
+                # Every word was judged while it was spoken: draft now, on that judgement.
+                state = _draft_on(state, state.latest, actions)
     if state.pending and silence >= policy.TURN_SILENCE_MS:
         state = _record(state, actions)
     if state.ask_due is not None and silence >= policy.ASK_PAUSE_MS:
