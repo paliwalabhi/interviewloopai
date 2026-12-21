@@ -5,7 +5,7 @@ import { MessageList } from "../chat/ChatPanel";
 import { timerView } from "./clock";
 import { Timer } from "./Timer";
 import { sessionIdFrom, withSessionId } from "./url";
-import { designProblem, makeState } from "../test/fixtures";
+import { makeState } from "../test/fixtures";
 
 describe("Timer", () => {
   const MIN = 60_000;
