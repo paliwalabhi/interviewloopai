@@ -174,7 +174,12 @@ class ModelInterviewer:
 
         def request(retry: bool = False) -> ModelRequest:
             return build_reply_request(
-                ctx.problem, ctx.events, ctx.state.stage, ctx.elapsed_ms, retry=retry
+                ctx.problem,
+                ctx.events,
+                ctx.state.stage,
+                ctx.elapsed_ms,
+                retry=retry,
+                spoken=ctx.spoken,
             )
 
         def leaks_in(text: str) -> list[Leak]:

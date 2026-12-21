@@ -303,3 +303,90 @@ FRAME_TYPES = (
     "error",
     "done",
 )
+
+
+# -- the voice socket (api.md, "Voice") ---------------------------------------------------------
+
+SayKindOut = Literal[
+    "reply", "go_on", "take_your_time", "ask", "cut_in", "five_minutes", "hint_offer"
+]
+
+
+class MuteIn(_Model):
+    type: Literal["mute"]
+
+
+class UnmuteIn(_Model):
+    type: Literal["unmute"]
+
+
+class PlayedIn(_Model):
+    type: Literal["played"]
+    utterance_id: int = Field(ge=1)
+    ms: int = Field(ge=0)
+    done: bool
+
+
+class TalkedOverIn(_Model):
+    type: Literal["talked_over"]
+    utterance_id: int = Field(ge=1)
+    ms: int = Field(ge=0)
+
+
+VoiceIn = Annotated[MuteIn | UnmuteIn | PlayedIn | TalkedOverIn, Field(discriminator="type")]
+
+
+class VoiceReady(_Model):
+    type: Literal["ready"] = "ready"
+
+
+class Caption(_Model):
+    type: Literal["caption"] = "caption"
+    text: str
+    final: bool
+
+
+class SayOut(_Model):
+    type: Literal["say"] = "say"
+    utterance_id: int
+    text: str
+    kind: SayKindOut
+
+
+class StopOut(_Model):
+    type: Literal["stop"] = "stop"
+    utterance_id: int
+
+
+class EventOut(_Model):
+    type: Literal["event"] = "event"
+    event: Event
+
+
+class StateFrame(_Model):
+    type: Literal["state"] = "state"
+    state: StateOut
+
+
+class FallbackOut(_Model):
+    type: Literal["fallback"] = "fallback"
+    reason: str
+
+
+VoiceOut = Annotated[
+    VoiceReady | Caption | SayOut | StopOut | EventOut | StateFrame | FallbackOut,
+    Field(discriminator="type"),
+]
+VOICE_FRAME_TYPES = (
+    "mute",
+    "unmute",
+    "played",
+    "talked_over",
+    "ready",
+    "caption",
+    "say",
+    "stop",
+    "event",
+    "state",
+    "fallback",
+)

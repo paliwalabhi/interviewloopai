@@ -7,6 +7,10 @@ import re
 from dataclasses import dataclass, replace
 
 from interviewloop.interviewer.listener import Judgement
+from interviewloop.session import state as session_state
+
+# A redirect, asked or cut in, is written as a probe with this topic.
+REDIRECT_TOPIC = session_state.REDIRECT_TOPIC
 
 # The listener: after this many new words, and at each final followed by this much silence.
 CHECK_EVERY_WORDS = 45

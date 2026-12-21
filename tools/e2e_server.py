@@ -30,6 +30,7 @@ from interviewloop.models.base import Completion, InvalidModelOutput, ModelReque
 from interviewloop.server import ServerSetupError, build_parts, check_host
 from interviewloop.session import Clock, FakeClock, SystemClock
 from interviewloop.settings import InterviewSettings, ReplyMode
+from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText
 
 ROOT = Path(__file__).parents[1]
 START_MS = 1_800_000_000_000
@@ -73,6 +74,13 @@ class ScriptedModel:
             answer = {"accepts": bool(re.search(r"\b(yes|yeah|sure|please)\b", last, re.I))}
         elif "stage" in fields:
             answer = {"stage": self._stage(text)}
+        elif "assessment" in fields:  # the listener of a spoken interview
+            answer = {
+                "assessment": "on_track",
+                "finished": True,
+                "reason": "scripted",
+                "redirect": "",
+            }
         elif "give_hint" in fields:
             answer = {"give_hint": "asked for help in words: yes" in text}
         else:
@@ -156,6 +164,9 @@ def build_app(
         db_path=db_path,
         scoring_source=source,
         scoring_model=model.spec,
+        # Spoken interviews with scripted speech: the browser sends b"SAY:" and the words.
+        voice_provider=model,
+        speech=(TextInSpeechToText(), ScriptedVoice(seconds_per_line=0.5)),
     )
     if scoring == "off":
         parts = replace(parts, scoring=None)

@@ -15,6 +15,7 @@ from interviewloop.session.service import (
 from interviewloop.session.state import (
     HINT_OFFER_TEXT,
     HINT_OFFER_TOPIC,
+    REDIRECT_TOPIC,
     SessionState,
     awaited_hidden_run,
     next_stage_id,
@@ -24,6 +25,7 @@ from interviewloop.session.state import (
 __all__ = [
     "HINT_OFFER_TEXT",
     "HINT_OFFER_TOPIC",
+    "REDIRECT_TOPIC",
     "ActionRefused",
     "BrowserTestRun",
     "Clock",

@@ -5,7 +5,7 @@ import asyncio
 import logging
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -40,7 +40,7 @@ from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.main import create_app
 from interviewloop.mock import MockInterview, NextLine, StdinLines
-from interviewloop.models.base import Provider, parse_spec
+from interviewloop.models.base import MissingKeyError, Provider, parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
 from interviewloop.server import ServerSetupError, build_parts, check_host
@@ -51,7 +51,7 @@ from interviewloop.session import (
     SystemClock,
     import_session,
 )
-from interviewloop.settings import InterviewSettings, Settings, StorageSettings
+from interviewloop.settings import InterviewSettings, Settings, SpeechSettings, StorageSettings
 from interviewloop.simulate.command import (
     SimulationSetupError,
     SimulationStoppedError,
@@ -59,6 +59,8 @@ from interviewloop.simulate.command import (
     run_simulation,
 )
 from interviewloop.simulate.runner import render_report
+from interviewloop.speech.base import SpeechToText, Voice
+from interviewloop.speech.factory import build_speech
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +79,12 @@ class Connection:
 
 Connect = Callable[[str], AbstractAsyncContextManager[Connection]]
 RunServer = Callable[[FastAPI, str, int], Awaitable[None]]
+# Builds speech to text and the voice, or raises MissingKeyError when it cannot.
+SpeechSource = Callable[[], tuple[SpeechToText, Voice]]
+
+
+def speech_with_settings() -> tuple[SpeechToText, Voice]:
+    return build_speech(SpeechSettings(), new_guard(Settings()))
 
 
 @asynccontextmanager
@@ -193,19 +201,42 @@ def _providers(connect: Connect) -> ProviderSource:
     return source
 
 
+async def _voice(
+    stack: AsyncExitStack, connect: Connect, speech: SpeechSource, settings: SpeechSettings
+) -> tuple[Provider | None, tuple[SpeechToText, Voice] | None, str]:
+    """The voice interviewer's provider and the speech parts, or why spoken interviews are off."""
+    spec = settings.voice_interview_model
+    try:
+        parse_spec(spec)
+        parts = speech()
+        connection = await stack.enter_async_context(connect(spec))
+    except (MissingKeyError, ValueError) as exc:
+        return None, None, f"Spoken interviews are off: {exc}."
+    return connection.provider, parts, f"Spoken interviews on, with model {spec}."
+
+
 async def _serve(
-    args: argparse.Namespace, connect: Connect, run_server: RunServer, clock: Clock
+    args: argparse.Namespace,
+    connect: Connect,
+    run_server: RunServer,
+    clock: Clock,
+    speech: SpeechSource,
 ) -> int:
     try:
         host = check_host(args.host)
         settings = Settings()
+        speech_settings = SpeechSettings()
         spec = args.model or settings.interviewer_model
         parse_spec(spec)
         parse_spec(settings.evaluator_model)
     except (ServerSetupError, ValueError) as exc:
         _complain(str(exc))
         return 1
-    async with connect(spec) as connection:
+    async with AsyncExitStack() as stack:
+        connection = await stack.enter_async_context(connect(spec))
+        voice_provider, speech_parts, voice_line = await _voice(
+            stack, connect, speech, speech_settings
+        )
         try:
             parts = build_parts(
                 connection.provider,
@@ -216,6 +247,9 @@ async def _serve(
                 db_path=_db_path(args.db),
                 scoring_source=_providers(connect),
                 scoring_model=settings.evaluator_model,
+                voice_provider=voice_provider,
+                speech=speech_parts,
+                voice_origins=speech_settings.voice_origins,
             )
         except ServerSetupError as exc:
             _complain(str(exc))
@@ -228,6 +262,7 @@ async def _serve(
         )
         _say(f"InterviewLoop at http://{host}:{args.port} ({built}).")
         _say(f"Interviewer model {spec}. Scoring model {settings.evaluator_model}.")
+        _say(voice_line)
         await run_server(app, host, args.port)
     return 0
 
@@ -422,13 +457,14 @@ def main(
     next_line: NextLine | None = None,
     clock: Clock | None = None,
     run_server: RunServer = _run_uvicorn,
+    speech: SpeechSource = speech_with_settings,
 ) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "import":
             return _import(args)
         if args.command == "serve":
-            return asyncio.run(_serve(args, connect, run_server, clock or SystemClock()))
+            return asyncio.run(_serve(args, connect, run_server, clock or SystemClock(), speech))
         if args.command == "mock":
             return asyncio.run(_mock(args, connect_exact, next_line, clock or SystemClock()))
         if args.command == "simulate":

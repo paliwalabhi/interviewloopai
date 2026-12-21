@@ -21,6 +21,9 @@ from interviewloop.events import (
 
 HINT_OFFER_TOPIC = "hint_offer"
 HINT_OFFER_TEXT = "Would you like a hint?"
+# A spoken interview's question that points the candidate back to the statement. Shown, never
+# scored by itself.
+REDIRECT_TOPIC = "redirect"
 _MS_PER_MINUTE = 60_000
 
 

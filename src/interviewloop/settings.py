@@ -91,6 +91,16 @@ class SpeechSettings(BaseSettings):
     voice_model: str = Field("gemini:gemini-3.8-live", validation_alias="INTERVIEWLOOP_VOICE_MODEL")
     # On a paid key, speech is charged and counted against the monthly cap.
     speech_paid: bool = Field(False, validation_alias="INTERVIEWLOOP_SPEECH_PAID")
+    # The interviewer and the listener of a spoken interview, which must answer quickly.
+    voice_interview_model: str = Field(
+        "anthropic:claude-haiku-5-5", validation_alias="INTERVIEWLOOP_VOICE_INTERVIEW_MODEL"
+    )
+    # Pages allowed to open the voice socket besides the server's own, separated by commas.
+    voice_origins_text: str = Field("", validation_alias="INTERVIEWLOOP_VOICE_ORIGINS")
+
+    @property
+    def voice_origins(self) -> tuple[str, ...]:
+        return tuple(o.strip().rstrip("/") for o in self.voice_origins_text.split(",") if o.strip())
 
 
 class StorageSettings(BaseSettings):

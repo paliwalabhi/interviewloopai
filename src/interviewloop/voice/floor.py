@@ -15,7 +15,7 @@ from interviewloop.interviewer.listener import Judgement
 from interviewloop.speech.base import Final, Interim, SpeechEvent, SpeechStarted, SpeechStopped
 from interviewloop.voice import policy
 
-SayKind = Literal["reply", "go_on", "take_your_time", "ask", "cut_in", "five_minutes"]
+SayKind = Literal["reply", "go_on", "take_your_time", "ask", "cut_in", "five_minutes", "hint_offer"]
 
 
 # -- inputs ------------------------------------------------------------------------------------
@@ -70,7 +70,25 @@ class Ending:
     """The session ends now, by the button or the clock."""
 
 
-Input = Heard | Tick | Judged | ReplyReady | PlaybackEnded | TalkedOver | CodeChanged | Ending
+@dataclass(frozen=True)
+class Announce:
+    """A checked line the conductor wants said at the next pause, such as a hint offer."""
+
+    text: str
+    kind: SayKind
+
+
+Input = (
+    Heard
+    | Tick
+    | Judged
+    | ReplyReady
+    | PlaybackEnded
+    | TalkedOver
+    | CodeChanged
+    | Ending
+    | Announce
+)
 
 
 # -- actions -----------------------------------------------------------------------------------
@@ -187,6 +205,7 @@ class FloorState:
     draft_text: str | None = None
     ladder: policy.Ladder = policy.Ladder()
     ask_due: str | None = None
+    announce_due: Announce | None = None
     cut_due: str | None = None
     cuts: tuple[int, ...] = ()
     last_go_on_ms: int | None = None
@@ -220,6 +239,8 @@ def step(state: FloorState, item: Input, now_ms: int) -> tuple[FloorState, list[
         state = _talked_over(state, item, now_ms, actions)
     elif isinstance(item, CodeChanged):
         state = replace(state, last_code_ms=now_ms)
+    elif isinstance(item, Announce):
+        state = replace(state, announce_due=item)
     state = _act(state, now_ms, actions)
     return state, actions
 
@@ -475,6 +496,10 @@ def _act(state: FloorState, now_ms: int, actions: list[Action]) -> FloorState:
         ask = state.ask_due
         state = replace(state, ask_due=None)
         return _say(state, ask, "ask", True, now_ms, actions)
+    if state.announce_due is not None and silence >= policy.ASK_PAUSE_MS:
+        line = state.announce_due
+        state = replace(state, announce_due=None)
+        return _say(state, line.text, line.kind, True, now_ms, actions)
     return _reply(state, silence, now_ms, actions)
 
 

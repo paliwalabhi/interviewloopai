@@ -21,11 +21,14 @@ from interviewloop.evaluator.job import ProviderSource, Scoring
 from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import EventStore
 from interviewloop.interviewer.leak import LeakGuard
+from interviewloop.interviewer.listener import Listener
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.models.base import Provider
 from interviewloop.session import Clock, HintTiming, SessionService
 from interviewloop.settings import InterviewSettings
+from interviewloop.speech.base import SpeechToText, Voice
+from interviewloop.voice.conductor import VoiceParts
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +63,14 @@ def build_parts(
     db_path: Path,
     scoring_source: ProviderSource,
     scoring_model: str,
+    voice_provider: Provider | None = None,
+    speech: tuple[SpeechToText, Voice] | None = None,
+    voice_origins: tuple[str, ...] = (),
 ) -> AppParts:
-    """Load every problem and fail loudly if one is broken."""
+    """Load every problem and fail loudly if one is broken.
+
+    Spoken interviews are on when both a voice provider and speech are given.
+    """
     problems: dict[str, Problem] = {}
     guards: dict[str, LeakGuard] = {}
     files = {}
@@ -86,6 +95,15 @@ def build_parts(
         "coding": settings.hint_timing("coding"),
         "design": settings.hint_timing("design"),
     }
+    voice = None
+    if voice_provider is not None and speech is not None:
+        voice = VoiceParts(
+            speech=speech[0],
+            voice=speech[1],
+            listener=Listener(voice_provider, guards),
+            interviewer=ModelInterviewer(voice_provider, guards, timings),
+            origins=voice_origins,
+        )
     return AppParts(
         service=SessionService(store, clock, problems),
         problems=problems,
@@ -94,4 +112,5 @@ def build_parts(
         files=files,
         numbers=StatedNumberExtractor(provider),
         scoring=Scoring(EvaluationStore(db_path), rubrics, scoring_source, scoring_model, clock),
+        voice=voice,
     )
