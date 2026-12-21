@@ -71,7 +71,7 @@ docs/
 | Content | Problems and rubrics. Problem tests and solutions are data the server never imports | Hold application logic |
 
 - A session is one append-only log of numbered events. Never edit or delete an event.
-- Code controls stages and time limits. The model only chooses what to say inside a stage.
+- Code controls time limits and writes every stage change, only forward. The model says which stage the conversation has reached.
 - Code computes facts, checks every quote and turns signals into levels. The model never sets a level.
 - Never depend on a single model provider. Provider SDKs are imported only in `models/`.
 - Every score is labelled "not yet validated against human interviewers" until Phase 8.

@@ -4,10 +4,10 @@ For each candidate turn it first settles whether a hint is due, which code and t
 calls decide. If not, it writes a reply and checks it for leaks before the candidate sees it.
 """
 
+import asyncio
 import logging
 import re
 from collections.abc import AsyncIterator, Mapping
-from dataclasses import replace
 
 from interviewloop.content_format.models import InterviewType
 from interviewloop.events import CodeSnapshot, Diagram, Event, Turn
@@ -90,13 +90,24 @@ class ModelInterviewer:
         turn = ctx.events[-1]
         if not (isinstance(turn.event, Turn) and turn.event.speaker == "candidate"):
             raise ValueError("the last event must be the candidate's turn")
-        before = ctx.events[:-1]
-        at_ms = turn.event.at_ms
+        # Asked at the same time as the answer, so the candidate does not wait for it. The answer's
+        # private note can lag one turn behind. The stage is still recorded before the answer.
+        stage = asyncio.create_task(self._stage_reached(ctx))
+        recorded = False
+        try:
+            async for part in self._answer(ctx, turn.event):
+                if not recorded and not isinstance(part, Delta):
+                    recorded = True
+                    reached = await stage
+                    if reached is not None:
+                        yield EnterStage(reached)
+                yield part
+        finally:
+            stage.cancel()
 
-        reached = await self._stage_reached(ctx)
-        if reached is not None:
-            yield EnterStage(reached)
-            ctx = replace(ctx, state=replace(ctx.state, stage=reached))
+    async def _answer(self, ctx: TurnContext, turn: Turn) -> AsyncIterator[ReplyPart]:
+        before = ctx.events[:-1]
+        at_ms = turn.at_ms
 
         # An offer is answered by this turn. The state before the turn knows if one was open.
         prior = state_from_events(before, ctx.problem, DeadlinePolicy(), at_ms)
@@ -108,7 +119,7 @@ class ModelInterviewer:
                 yield GiveHint()
                 return
         else:
-            facts = stuck_facts(before, at_ms, turn.event.text)
+            facts = stuck_facts(before, at_ms, turn.text)
             timing = self._timings[ctx.problem.interview_type]
             if facts.seems_stuck(timing) and hint_available(ctx.problem, before, at_ms):
                 decision = await self._provider.complete_json(

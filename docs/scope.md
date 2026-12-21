@@ -43,7 +43,7 @@ The examples show the intent. They are not the problem set.
 
 ## How an interview runs
 
-Code controls the stages and time limits. The model chooses only what to say inside a stage.
+The stages are the interviewer's own plan. Its model says which stage the conversation has reached, and code records it, only forward. Code controls the time limits.
 
 | Coding (about 45 min) | System design (about 55 min) |
 |---|---|

@@ -55,13 +55,13 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 
 ## F2: The interviewer records the stage
 
-- [ ] Depends on: none
-- [ ] Edits: `events/types.py`, `session/service.py`, `interviewer/{prompt,reply,types,apply,scripted}.py`, `mock.py`, `tools/e2e_server.py`, `web/src/api/schemas.ts`, `web/src/api/decode.test.ts`, `docs/interviewer.md`, `docs/event-log.md`, `docs/scope.md`, `AGENTS.md`, `tests/`, `CHANGELOG.md`
-- [ ] Builds: a stage call before each reply that answers with one stage id. Code takes it only if it is later than the current one, and writes a `phase_entered` for every stage up to it, with the new reason `interviewer`. A failed call keeps the stage and the reply still happens. The reply prompt stops naming stages aloud and is told how much time is left
-- [ ] Result: in the log, stages change when the candidate takes up the next topic, with no click
-- [ ] Unit: stay, next, a jump that records each stage passed, a backward answer ignored, an unknown id ignored, a failed call, a fake system line that can only move forward. A saved session without the new reason still loads
-- [ ] Live: replay the owner's 11 turns 3 times. Pass at 30 of 33 or more against the labels, on each model named in the report
-- [ ] Perf: median time to the start of a reply over 10 turns with `tools/live_checks/`, measured on main first (1.10 to 1.22 s on Haiku, R2). Fail above 8 s, or more than 2 s over the baseline
+- [x] Depends on: none
+- [x] Edits: `events/types.py`, `session/service.py`, `interviewer/{prompt,reply,types,apply}.py`, `api/routes.py`, `tools/e2e_server.py`, `web/src/api/`, `web/src/chat/`, `web/src/app/useSession.ts`, `docs/{interviewer,event-log,session,scope}.md`, `AGENTS.md`, `tests/`, `CHANGELOG.md`
+- [x] Builds: a stage call that runs at the same time as the reply and answers with one stage id. Code takes it only if it is later than the current one, and writes a `phase_entered` for every stage up to it, with the new reason `interviewer`, before the reply. A failed call keeps the stage and the reply still happens. The reply prompt stops naming stages aloud and is told how much time is left
+- [x] Result: in the log, stages change when the candidate takes up the next topic, with no click. A 10 turn run on a real server recorded 5 stage changes on `gemini-3.1-flash-lite` (2026-12-21)
+- [x] Unit: `test_the_stage_moves_when_the_model_says_the_talk_has_moved_on`, `test_the_same_or_an_unknown_stage_moves_nothing`, `test_the_stage_never_moves_back`, `test_a_failed_stage_call_keeps_the_stage_and_still_replies`, `test_entering_a_later_stage_records_every_stage_passed`, `test_the_reply_does_not_wait_for_the_stage_call`. Saved sessions load: `tests/session/test_state.py` on the Phase 1 files
+- [x] Live: the owner's 11 turns replayed 3 times on `gemini-3.1-flash-lite`: 30 of 33, at the bar of 30. All 3 misses are the turn that stated the assumptions, moved to estimation one turn early. Not run on Haiku (paid)
+- [ ] Perf: on `gemini-3.1-flash-lite`, median reply start over 10 turns 1.15 s on main and 1.32 s here, paced 13 s apart (2026-12-21). On Haiku only the first design was timed, 1.30 s on main and 3.43 s with the calls one after the other, which failed the bar. The side by side design is not timed on Haiku. Fail above 8 s, or more than 2 s over the baseline
 
 ## F3: Only the planned end uses the clock
 

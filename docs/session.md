@@ -45,6 +45,7 @@ A late change is recorded at its own deadline, not at the time the server notice
 | `stated_number` | `stated_number` | |
 | `offer_hint` | A `probe` with topic `hint_offer`. No hint is given | An offer is already open. Returns `NoMoreHints` when the ladder is used up |
 | `give_hint` | The next ladder step from the problem file, word for word | Returns `NoMoreHints` after the last step |
+| `enter_stage(sid, target)` | `phase_entered`, `reason = interviewer`, for every stage after the current one up to `target` | Nothing is written if `target` is the current, an earlier or an unknown stage. Refused after the end |
 | `advance(sid, from_stage)` | `phase_entered`, `reason = candidate` | It is the last stage. If the session is no longer in `from_stage`, nothing happens, so a retry is safe |
 | `end` | `session_ended`, `reason = candidate` | Never. A second call changes nothing |
 | `tick`, `state` | Any overdue stage change (`reason = timer`) | |

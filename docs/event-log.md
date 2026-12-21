@@ -11,7 +11,7 @@ Each event has a `kind` and `at_ms`, the milliseconds since the session started.
 | `test_run` | `suite` (visible or hidden), `code_seq`, `passed`, `failed`, `failures`, `provenance` | `code_seq` is the `seq` of the code snapshot the tests ran on. Results from the browser can be faked, so `provenance` (browser or imported) stays with the event |
 | `diagram` | `scene` | Excalidraw scene as JSON |
 | `hint` | `level` (1 to 3), `text` | |
-| `phase_entered` | `phase`, `reason` (start, timer or candidate; optional) | Older logs have no reason |
+| `phase_entered` | `phase`, `reason` (start, timer, candidate or interviewer; optional) | Older logs have no reason |
 | `session_ended` | `reason` (timer or candidate) | Nothing is written after it |
 | `probe` | `topic`, `text` | A follow-up question |
 | `stated_number` | `label`, `value`, `unit` | An estimate the candidate gave |
