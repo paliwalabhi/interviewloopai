@@ -18,6 +18,9 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage at time 0 |
 | `GET` | `/api/sessions` | | 200 `SessionList` | Every past interview, newest first by when it started. Query `limit` (1 to 200, default 50) and `offset` (default 0). Ends any session whose planned time is over, as reading its state does |
 | `GET` | `/api/sessions/{session_id}` | | 200 `SessionOut` | |
+| `POST` | `/api/sessions/{session_id}/retry` | | 201 `SessionOut` | "Try again": a new session of the same problem and mode, whose metadata records `retry_of` |
+| `POST` | `/api/sessions/{session_id}/feedback` | `FeedbackIn` | 201 `FeedbackOut` | The tester's feedback on the interview. Stored, never scored. 503 `scoring_unavailable` on a server without scoring, where it has nowhere to go |
+| `GET` | `/api/export` | | 200 `ExportOut`, as a file | Query `transcripts` (default false). Feedback, disputes, problem ids and levels of every session, sent as `interviewloop-export.json` to download. It never holds a key or a setting, and holds what was said only when `transcripts` is true |
 | `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue stage change. Poll it for the timer |
 | `GET` | `/api/sessions/{session_id}/events` | | 200 `EventList` | Query `after` (default 0) returns events with a larger `seq` |
 | `POST` | `/api/sessions/{session_id}/turn` | `TurnIn` | 200 event stream | See "Reply stream" |
@@ -285,6 +288,7 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | `ended` | boolean |
 | `evaluation` | `not_started`, `running`, `evaluated`, `failed`, or `null` when the server has no scoring |
 | `replay_seq` | integer, the first event the replay lists, or `null` when there is nothing to replay yet |
+| `retry_of` | string, the session this one tries again, or `null` for a first attempt |
 
 #### `SessionList`
 
@@ -292,6 +296,64 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 |---|---|
 | `sessions` | list of `SessionSummary`, newest first |
 | `next_offset` | integer to pass as `offset` for the next page, or `null` on the last page |
+
+#### `FeedbackIn`
+
+| Field | Type |
+|---|---|
+| `rating` | integer from 1 to 5: how useful the interview was |
+| `text` | string, up to 5,000 characters, may be empty |
+
+#### `FeedbackOut`
+
+| Field | Type |
+|---|---|
+| `id` | integer |
+| `rating` | integer from 1 to 5 |
+| `text` | string |
+| `created_at_ms` | integer |
+
+#### `ExportOut`
+
+| Field | Type |
+|---|---|
+| `format` | `interviewloop-export` |
+| `version` | `1` |
+| `exported_at` | ISO 8601 time |
+| `transcripts_included` | boolean |
+| `sessions` | list of `ExportSession`, newest first |
+
+#### `ExportSession`
+
+| Field | Type |
+|---|---|
+| `session_id` | string |
+| `problem_id` | string |
+| `started_at` | ISO 8601 time |
+| `mode` | `text` or `voice` |
+| `retry_of` | string or `null` |
+| `ended` | boolean |
+| `evaluation` | `evaluated`, `failed`, or `null` when none was stored |
+| `levels` | object from dimension id to its level (1 to 4, or `null` for not assessed) in the latest evaluation, empty unless it was evaluated |
+| `disputes` | list of `ExportDispute` |
+| `feedback` | list of `FeedbackOut` |
+| `transcript` | list of `ExportTurn` with corrections applied, or `null` unless asked for |
+
+#### `ExportDispute`
+
+| Field | Type |
+|---|---|
+| `dimension_id` | string, or `null` for the whole scorecard |
+| `reason` | string |
+| `created_at_ms` | integer |
+
+#### `ExportTurn`
+
+| Field | Type |
+|---|---|
+| `seq` | integer |
+| `speaker` | `candidate` or `interviewer` |
+| `text` | string |
 
 #### `EventList`
 

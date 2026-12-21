@@ -2,12 +2,14 @@
 
 import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from interviewloop.api import voice
 from interviewloop.api.errors import (
@@ -17,6 +19,7 @@ from interviewloop.api.errors import (
     ScoringUnavailableError,
     describe,
 )
+from interviewloop.api.export import EXPORT_FILENAME, build_export
 from interviewloop.api.models import (
     Accepted,
     AdvanceIn,
@@ -31,6 +34,9 @@ from interviewloop.api.models import (
     ErrorFrame,
     EvaluationOut,
     EventList,
+    ExportOut,
+    FeedbackIn,
+    FeedbackOut,
     Frame,
     Health,
     HintGiven,
@@ -172,6 +178,7 @@ def _history(parts: AppParts, offset: int, limit: int) -> SessionList:
                 ended=r.state.ended,
                 evaluation=_evaluation_status(parts, r.session_id),
                 replay_seq=r.replay_seq,
+                retry_of=r.meta.retry_of,
             )
             for r in page
         ],
@@ -201,6 +208,59 @@ def get_session(session_id: str, request: Request) -> SessionOut:
         problem=ProblemOut.of(problem, parts.files.get(problem.id)),
         state=state,
         mode=meta.mode,
+    )
+
+
+@router.post("/sessions/{session_id}/retry", status_code=201)
+def post_retry(session_id: str, request: Request) -> SessionOut:
+    """Try again: a new session of the same problem and mode."""
+    parts = _parts(request)
+    sid = parts.service.retry(SessionId(session_id))
+    problem = parts.problems[parts.service.meta(sid).problem_id]
+    return SessionOut(
+        session_id=sid,
+        problem=ProblemOut.of(problem, parts.files.get(problem.id)),
+        state=_state(parts, sid),
+        mode=parts.service.meta(sid).mode,
+    )
+
+
+def _feedback(parts: AppParts, sid: SessionId, body: FeedbackIn) -> FeedbackOut:
+    scoring = parts.scoring
+    if scoring is None:
+        raise ScoringUnavailableError
+    parts.service.meta(sid)  # an unknown session is a 404
+    stored = scoring.store.add_feedback(sid, body.rating, body.text.strip(), scoring.now_ms())
+    logger.info("feedback saved session_id=%s rating=%d", sid, body.rating)
+    return FeedbackOut(
+        id=stored.id, rating=stored.rating, text=stored.text, created_at_ms=stored.created_at_ms
+    )
+
+
+@router.post("/sessions/{session_id}/feedback", status_code=201)
+async def post_feedback(session_id: str, body: FeedbackIn, request: Request) -> FeedbackOut:
+    return await run_in_threadpool(_feedback, _parts(request), SessionId(session_id), body)
+
+
+def _export(parts: AppParts, transcripts: bool) -> ExportOut:
+    store = None if parts.scoring is None else parts.scoring.store
+    now_ms = parts.scoring.now_ms() if parts.scoring is not None else int(time.time() * 1000)
+    return build_export(
+        parts.service.logged(),
+        store,
+        transcripts=transcripts,
+        exported_at=datetime.fromtimestamp(now_ms / 1000, tz=UTC),
+    )
+
+
+@router.get("/export")
+async def get_export(request: Request, transcripts: bool = False) -> Response:
+    """Feedback, disputes, problem ids and levels, as a file to send the owner."""
+    out = await run_in_threadpool(_export, _parts(request), transcripts)
+    return Response(
+        content=out.model_dump_json(indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{EXPORT_FILENAME}"'},
     )
 
 

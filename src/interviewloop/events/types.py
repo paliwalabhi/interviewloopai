@@ -139,6 +139,8 @@ class SessionMeta(BaseModel):
     started_at: datetime
     # Sessions saved before spoken interviews are text.
     mode: SessionMode = "text"
+    # The session this one tries again, by "Try again". Older sessions have none.
+    retry_of: str | None = None
     # Sessions from before the planned end was the only clock rule recorded these. Nothing reads
     # them now; they stay so that those sessions still load.
     deadline_mode: DeadlineMode = "auto"

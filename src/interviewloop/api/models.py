@@ -251,6 +251,8 @@ class SessionSummary(_Model):
     evaluation: Literal["not_started", "running", "evaluated", "failed"] | None
     # The first event the replay lists, or None when there is nothing to replay yet.
     replay_seq: int | None
+    # The session this one tries again, or None for a first attempt.
+    retry_of: str | None
 
 
 class SessionList(_Model):
@@ -422,3 +424,54 @@ VOICE_FRAME_TYPES = (
     "state",
     "fallback",
 )
+
+
+# -- feedback and the export -------------------------------------------------------------------
+
+
+class FeedbackIn(_Model):
+    rating: int = Field(ge=1, le=5)
+    text: str = Field(max_length=5000)
+
+
+class FeedbackOut(_Model):
+    id: int
+    rating: int
+    text: str
+    created_at_ms: int
+
+
+class ExportDispute(_Model):
+    dimension_id: str | None
+    reason: str
+    created_at_ms: int
+
+
+class ExportTurn(_Model):
+    seq: int
+    speaker: Literal["candidate", "interviewer"]
+    text: str
+
+
+class ExportSession(_Model):
+    session_id: str
+    problem_id: str
+    started_at: datetime
+    mode: SessionMode
+    retry_of: str | None
+    ended: bool
+    evaluation: Literal["evaluated", "failed"] | None
+    # The level of each dimension in the latest evaluation, when it was evaluated.
+    levels: dict[str, int | None]
+    disputes: list[ExportDispute]
+    feedback: list[FeedbackOut]
+    # Only when the tester asked for it.
+    transcript: list[ExportTurn] | None
+
+
+class ExportOut(_Model):
+    format: Literal["interviewloop-export"] = "interviewloop-export"
+    version: Literal[1] = 1
+    exported_at: datetime
+    transcripts_included: bool
+    sessions: list[ExportSession]

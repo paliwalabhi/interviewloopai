@@ -1,9 +1,10 @@
 # Command line
 
-`interviewloop` has `import`, `evaluate`, `check`, `mock`, `serve` and `simulate`. The first two work on a session stored in the event log.
+`interviewloop` has `import`, `export`, `evaluate`, `check`, `mock`, `serve` and `simulate`. The first three work on sessions stored in the event log.
 
 ```text
 interviewloop import <session.json> [--db PATH]
+interviewloop export --out FILE [--db PATH] [--transcripts]
 interviewloop evaluate <session-id> --model <provider:model> [--db PATH] [--problem-dir PATH] [--out report.json]
 ```
 
@@ -16,6 +17,10 @@ interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] 
 ```
 
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
+
+## export
+
+Writes the same file as the web app's Export (`docs/api.md`, `ExportOut`): every session's problem, mode, levels from its latest evaluation, disputes and feedback, newest first. It reads only the database, never a key or a setting. `--transcripts` adds what was said, with corrections applied. It is for a tester to send the owner one file.
 
 ## mock
 
