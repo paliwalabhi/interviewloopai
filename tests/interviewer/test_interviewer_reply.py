@@ -1,3 +1,5 @@
+import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
@@ -33,7 +35,7 @@ from interviewloop.interviewer.types import (
     Said,
     Withheld,
 )
-from interviewloop.models.base import InvalidModelOutput
+from interviewloop.models.base import Completion, InvalidModelOutput, ModelRequest, T
 from interviewloop.session import HINT_OFFER_TEXT, HINT_OFFER_TOPIC
 
 HINTS = PROBLEMS["token-budget"].hints
@@ -65,9 +67,29 @@ async def test_the_stage_moves_when_the_model_says_the_talk_has_moved_on() -> No
     provider = ScriptedProvider([CLEAN], stages=["approach"])
     parts = await run(provider, context("token-budget", talk("I would drop the oldest turns.")))
     assert parts == [EnterStage("approach"), Said(CLEAN)]
-    # The reply is written for the stage the talk is now in.
-    asked = provider.stream_requests[0].messages[0].content
-    assert "the stage is Approach" in asked.split("<record>")[0].split("Your note")[1]
+
+
+class StageWaitsForReply(ScriptedProvider):
+    """The stage call answers only once the reply has been asked for."""
+
+    def __init__(self) -> None:
+        super().__init__([CLEAN], stages=["approach"])
+        self.reply_asked = asyncio.Event()
+
+    async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:
+        self.reply_asked.set()
+        async for chunk in super().stream_text(request):
+            yield chunk
+
+    async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
+        await self.reply_asked.wait()
+        return await super().complete_json(request, schema)
+
+
+async def test_the_reply_does_not_wait_for_the_stage_call() -> None:
+    events = talk("I would drop the oldest turns.")
+    parts = await asyncio.wait_for(run(StageWaitsForReply(), context("token-budget", events)), 2)
+    assert parts == [EnterStage("approach"), Said(CLEAN)]
 
 
 @pytest.mark.parametrize("answer", ["clarify", "", "no-such-stage"])
