@@ -10,7 +10,7 @@ web/
   index.html, vite.config.ts, tsconfig.json, tsconfig.node.json, eslint.config.js
   src/
     api/      the typed client, checked decoders for every model, event and frame, the stream reader
-    app/      the problem list, the session page, the stage bar, the timer, the overrun warning
+    app/      the problem list, the session page, the stage bar, the timer
     chat/     the conversation and the reply stream
     editor/   the code editor, code snapshots, paste and focus-loss signals
     runner/   the visible tests in Pyodide, in a Web Worker
@@ -42,11 +42,10 @@ Node 26, as `.nvmrc` says. In development, `/api` goes to `http://127.0.0.1:8000
 
 ## Time and stages
 
-The server owns time. The page reads `GET /api/sessions/{id}/state` every second, which also makes any stage change that is due. Between reads, the timer adds the time since the last read to the server's `elapsed_ms`, so it moves smoothly without a clock of its own. When a read shows a new stage or the end, the page loads the new events.
+The server owns time. The page reads `GET /api/sessions/{id}/state` every second, which also ends the interview once its planned time is over. Between reads, the timer adds the time since the last read to the server's `elapsed_ms`, so it moves smoothly without a clock of its own. When a read shows a new stage or the end, the page loads the new events.
 
 - The stage bar lists every stage in order, marks the current one with `aria-current="step"`, and after the end marks stages that were never entered as not reached.
-- The timer shows the time left in the stage and in the interview, and "Over by" once a deadline has passed.
-- The overrun warning shows when `overrun_warning` is true: in `grace` mode with a countdown to the move, in `warn` mode as a plain warning.
+- The timer shows the time left in the stage and in the interview, and "Over by" once a stage is past its planned time. Nothing moves when it does.
 - "Next stage" sends `advance` with the stage the page believes it is in, so a double click is a no-op. The last stage has no "Next stage". "End the interview" sends `end`.
 
 ## The conversation
@@ -94,11 +93,11 @@ A coding interview shows Monaco beside the chat. Monaco loads only when the edit
 
 ## Hidden tests
 
-A coding problem names a `hidden_tests_stage` (`test` for token-budget). Its hidden tests stay closed until the session leaves that stage, or ends after entering it, and then run once in the browser, on the latest code, while the interview is still open so the run can be recorded.
+A coding problem names a `hidden_tests_stage` (`test` for token-budget). Its hidden tests stay closed until the session leaves that stage, or ends, and then run in the browser.
 
 - **Closed until then:** the page never asks for `GET /api/sessions/{id}/hidden-tests` before `hidden_tests_released` is true. The server answers 403 before then anyway.
-- **One run:** once the state shows them released and the log has no hidden run, the page saves the code, reads the hidden tests and runs them with the same worker as the visible tests, one run at a time. The result is shown under the editor and recorded with `suite = hidden` on the snapshot it ran on. A later edit never runs them again or changes that result, and a reload finds the run in the log.
-- **Ending in that stage:** "End the interview" first saves the code, then leaves the hidden tests stage (a `phase_entered` with reason `candidate`), runs the hidden tests, and only then ends, because nothing can be recorded after `session_ended`. If the hidden tests stage is the last stage, it cannot be left, so the interview just ends and no hidden run is recorded. Ending before reaching that stage leaves them closed.
+- **During the interview:** once the state shows them released and the log has no hidden run, the page saves the code, reads the hidden tests and runs them with the same worker as the visible tests, one run at a time. The result is shown under the editor and recorded with `suite = hidden` on the snapshot it ran on. A later edit does not run them again during the interview, and a reload finds the run in the log.
+- **After the end:** whether the button or the clock ended it, the page reads the log and, if the last saved code has no hidden run, runs the hidden tests on it. The server takes that one run after the end (docs/session.md) and scoring waits up to 60 seconds for it. Code typed in the two seconds before the clock ran out may not be saved, and is then not part of the run. This also happens when the page of an older session with no such run is opened. Leaving the page before the run finishes means the session is scored without it.
 - **Endless loops:** a hidden run over 5 seconds is stopped, as a visible run is, and records nothing.
 - **Known gap:** once released, the hidden tests are plain text in the browser, so a candidate can read them, and a browser result can be faked (decision D2). This is fine for practice. The locked server container in Phase 8 (#71) runs them on the server instead and closes this gap.
 
@@ -147,7 +146,7 @@ Playwright runs the built app (`vite preview`) in Chromium. Until the server sid
 
 - The editor tests read the log straight from the API to check the snapshots and the signals.
 - For the coding problem, the fake serves the repository's own `starter.py` and `tests_visible.py`, so the runner tests run the reference solution and a wrong solution from `content/problems/token-budget/`.
-- The fake has test-only routes under `/__fake` to set the deadline mode and the reply mode, and to move a session's clock, so the deadline tests need no waiting.
+- The fake has test-only routes under `/__fake` to set the reply mode and to move a session's clock, so the clock tests need no waiting.
 - Set `E2E_API_URL` to run the tests against a real server instead. The tests that need the fake's clock or settings are then skipped.
 - `e2e/real-server.spec.ts` holds one test per interview type that runs against the real server with a scripted model (`tools/e2e_server.py`, see docs/checking.md), not the fake. Each plays the interview in the browser, ends it, waits for the evaluation, reads the scorecard and opens every quote in the replay. The coding test also asks for a hint in words and pastes code. The design test moves the server's clock with `POST /__test/advance`, waits for the offer after quiet time and answers yes. The file skips unless `E2E_API_URL` is set.
 - CI runs the tests against the fake in the Web tests job, then starts `tools/e2e_server.py --test-routes` and runs `real-server.spec.ts` against it.

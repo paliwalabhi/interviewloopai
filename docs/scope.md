@@ -187,7 +187,7 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 
 ## Risks
 
-- **Test results can be faked and hidden tests can be read** in the browser, once the session releases them after its `hidden_tests_stage` (`docs/web.md`). Fine for practice. The locked server container in Phase 8 (#71) closes this. Phases 6 and 7 (hiring) come before it, so they would grade on these results unless the container moves earlier.
+- **Test results can be faked and hidden tests can be read** in the browser, once the session releases them, after its `hidden_tests_stage` or at the end (`docs/web.md`). Fine for practice. The locked server container in Phase 8 (#71) closes this. Phases 6 and 7 (hiring) come before it, so they would grade on these results unless the container moves earlier.
 - **No threads in Pyodide, and browser timings are noisy.** Coding extensions avoid concurrency, and efficiency is judged from the code and the candidate's explanation.
 - **Problems drafted by AI may be wrong or close to published ones.** The owner reviews each, and each records its source and licence.
 - **Free quota may be too small** for the evaluator checks, which score each session many times.

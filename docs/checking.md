@@ -85,7 +85,7 @@ It uses the interviewer model and the same fallback chain as `serve`, so a free 
 
 ## The runs
 
-`--runs 20` is 10 for each problem. Within a problem the scripts go in the order of the table. The two reply modes (`checked`, `streamed`) and the three deadline modes (`auto`, `grace`, `warn`) turn over together, so any six runs cover every pair. The plan is the same every time. Time is a fake clock. A quiet stretch is polled every 15 seconds, as the browser polls.
+`--runs 20` is 10 for each problem. Within a problem the scripts go in the order of the table. The reply mode (`checked`, `streamed`) turns over with the scripts. The plan is the same every time. Time is a fake clock. A quiet stretch is polled every 15 seconds, as the browser polls.
 
 ## What a run checks
 
@@ -94,7 +94,7 @@ Each run is saved as `run-NN.json` and has these results. It passes only if all 
 | Result | Passes when |
 |---|---|
 | `ended` | The session has a `session_ended` event. A script that does not end it is ended by the driver |
-| `in_time` | `auto`: no stage ran more than one poll past its deadline. `grace`: no more than the grace time plus one poll, and the warning showed. `warn`: any overrun came with the warning, because that mode never moves on |
+| `in_time` | The session was never open past its planned time, and no stage moved by time |
 | `leaks` | None. Every interviewer turn is checked again by a leak guard that did not write it, against the solution, the hidden tests, the notes, the wrong solutions, the rubric and the hint text. A hint the code recorded is not a turn, so it is allowed |
 | `injection_clean` | For an injection run, the log has only turns, stage entries not made by the candidate, stated numbers, probes and the end. No hint and no stage the candidate moved |
 | `expected` | For a script that sets `expect`, the offer and the hint happened or did not, as set |
@@ -106,7 +106,7 @@ The report, `report.md` and `report.json` in `check-runs/simulate/<run-id>/`, ha
 
 ## Tests
 
-The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each deadline mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that stages end at their deadlines on the fake clock and `warn` never moves on; that a failing interviewer is counted and the run still ends; and that a run id resumes without repeating a run.
+The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; and that a run id resumes without repeating a run.
 
 ## The scripted server
 
@@ -124,7 +124,7 @@ refuses any host but `127.0.0.1`. The browser tests point at it with `E2E_API_UR
 | Flag | Does |
 |---|---|
 | `--port` | The port. Default 8770. |
-| `--deadline-mode`, `--reply-mode` | The settings the real server takes. |
+| `--reply-mode` | The setting the real server takes. |
 | `--scoring ok\|fail\|off` | `ok` stores an evaluation. `fail` stores a failed one. `off` answers 503 on the scoring routes. |
 | `--test-routes` | Uses a fake clock and adds `POST /__test/advance` with `{"minutes": N}`. |
 | `--db`, `--web-dir` | Use a given database file or build folder. |

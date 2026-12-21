@@ -65,13 +65,13 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 
 ## F3: Only the planned end uses the clock
 
-- [ ] Depends on: F2
-- [ ] Edits: `session/state.py`, `session/service.py`, `settings.py`, `.env.example`, `api/`, `simulate/`, `fixtures/scripts/`, `tools/e2e_server.py`, `docs/{session,api,checking,cli}.md`, `tests/`, `CHANGELOG.md`
-- [ ] Builds: no stage moves by time. `session_ends_ms` is the start plus the planned minutes, fixed from the first second, and the session ends then. `INTERVIEWLOOP_DEADLINE_MODE` and `INTERVIEWLOOP_GRACE_SECONDS` go. Old sessions still load. For coding, when a session ends by button or clock, the hidden tests open and one hidden run on the last snapshot is accepted, and scoring waits for it up to 60 seconds
-- [ ] Result: a candidate can spend 20 minutes on one topic without being moved. At 55 minutes a design interview ends
-- [ ] Unit: no move at a stage's old deadline; the end at the planned time; the hidden run accepted once after the end and refused twice; scoring with and without it
-- [ ] Live: a whole coding and a whole design interview over HTTP with a moved clock, including a coding one that never reached the test stage
-- [ ] Perf: state from 1,000 events. Baseline 1.3 ms. Fail above 50 ms
+- [x] Depends on: F2 (#133)
+- [x] Edits: `session/`, `settings.py`, `.env.example`, `events/types.py`, `api/`, `simulate/`, `evaluator/job.py`, `interviewer/reply.py`, `server.py`, `cli.py`, `mock.py`, `tools/e2e_server.py`, `web/src/{api,app,runner}/`, `web/src/styles.css`, `web/src/test/`, `web/e2e/`, `docs/{session,api,checking,cli,web,event-log,scope}.md`, `tests/`, `CHANGELOG.md`. The browser runs the hidden tests, so it is here, and the overrun warning goes with the deadline modes it showed
+- [x] Builds: no stage moves by time. `session_ends_ms` is the start plus the planned minutes, fixed from the first second, and the session ends then. `INTERVIEWLOOP_DEADLINE_MODE` and `INTERVIEWLOOP_GRACE_SECONDS` go. Old sessions still load. For coding, when a session ends by button or clock, the hidden tests open and one hidden run on the last snapshot is accepted, and scoring waits for it up to 60 seconds
+- [x] Result: a candidate can spend 20 minutes on one topic without being moved. At 55 minutes a design interview ends. `test_a_stage_that_runs_past_its_minutes_does_not_move`, and a 55 minute design interview on the real server ended at 55:00 by the clock (2026-12-21)
+- [x] Unit: no move at a stage's old deadline; the end at the planned time; the hidden run accepted once after the end and refused twice; scoring with and without it. `test_a_stage_that_runs_past_its_minutes_does_not_move`, `test_the_session_ends_at_the_planned_time_and_then_refuses_actions`, `test_after_the_end_one_hidden_run_on_the_last_code_is_recorded`, `test_scoring_waits_for_the_hidden_run_on_the_last_code`, `test_scoring_goes_ahead_without_the_hidden_run_after_the_wait`
+- [x] Live: a whole coding and a whole design interview over HTTP with a moved clock, including a coding one that never reached the test stage. Both played in a browser against `tools/e2e_server.py --test-routes` with a throwaway spec (2026-12-21). The coding one never reached the test stage, ended by the clock at 45:00, ran the hidden tests after the end and was evaluated
+- [x] Perf: state from 1,000 events. Baseline 1.3 ms. Fail above 50 ms. Median 0.32 ms over 200 runs on 1,000 events (2026-12-21)
 
 ## F4: The screen shows no stages
 
