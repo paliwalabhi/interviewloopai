@@ -364,3 +364,20 @@ def test_10000_inputs_take_under_1_s() -> None:
     for at, item in inputs:
         state, _ = step(state, item, at)
     assert time.perf_counter() - started < 1.0
+
+
+NINETY = " ".join(f"word{i}" for i in range(90))
+
+
+@INTERIMS
+@pytest.mark.parametrize("text", [NINETY, LONG], ids=["90-words", "120-words"])
+def test_a_long_point_already_checked_while_spoken_is_still_answered(
+    interims: bool, text: str
+) -> None:
+    # Every word may be checked by the 45-word rule before the pause, so the pause has nothing
+    # new to check. The reply must still be drafted and said.
+    end = speech_end(0, text)
+    actions = simulate(speak(0, text), until_ms=end + 15_000, sim=Sim(interims=interims))
+    replies = said(actions, "reply")
+    assert len(replies) == 1
+    assert replies[0][0] >= end + policy.REPLY_SILENCE_MS
