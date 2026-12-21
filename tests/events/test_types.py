@@ -113,7 +113,7 @@ def test_a_spoken_turn_and_its_correction_round_trip() -> None:
     for event in (said, fixed):
         assert ADAPTER.validate_json(event.model_dump_json()) == event
     with pytest.raises(ValidationError):
-        Turn(at_ms=1, speaker="candidate", text="x", source="telepathy")  # type: ignore[arg-type]
+        Turn(at_ms=1, speaker="candidate", text="x", source="telepathy")
     with pytest.raises(ValidationError):
         Turn(at_ms=1, speaker="candidate", text="x", corrects=0)
 
