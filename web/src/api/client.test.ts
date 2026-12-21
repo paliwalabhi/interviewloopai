@@ -38,9 +38,41 @@ describe("ApiClient", () => {
     const session = { session_id: "s1", problem: designProblem, state: makeState() };
     const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
     const result = await new ApiClient(fetch).createSession("shared-case");
-    expect(result).toEqual(session);
+    expect(result).toEqual({ ...session, mode: "text" });
     expect(calls).toEqual([
-      { url: "/api/sessions", method: "POST", body: { problem_id: "shared-case" } },
+      { url: "/api/sessions", method: "POST", body: { problem_id: "shared-case", mode: "text" } },
+    ]);
+  });
+
+  it("starts a spoken interview", async () => {
+    const session = { session_id: "s1", problem: designProblem, state: makeState(), mode: "voice" };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
+    const result = await new ApiClient(fetch).createSession("shared-case", "voice");
+    expect(result.mode).toBe("voice");
+    expect(calls[0]?.body).toEqual({ problem_id: "shared-case", mode: "voice" });
+  });
+
+  it("sends a correction of a turn and returns the recorded event", async () => {
+    const recorded = {
+      seq: 5,
+      event: {
+        kind: "turn",
+        at_ms: 9,
+        speaker: "candidate",
+        text: "a reranker stage",
+        source: "typed",
+        corrects: 3,
+      },
+    };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, recorded));
+    const event = await new ApiClient(fetch).correct("s1", 3, "a reranker stage");
+    expect(event).toEqual(recorded);
+    expect(calls).toEqual([
+      {
+        url: "/api/sessions/s1/corrections",
+        method: "POST",
+        body: { seq: 3, text: "a reranker stage" },
+      },
     ]);
   });
 
