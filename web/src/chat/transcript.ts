@@ -17,7 +17,13 @@ export interface ChatState {
 }
 
 export type ChatMessage =
-  | { key: string; role: "candidate" | "interviewer"; text: string }
+  | {
+      key: string;
+      role: "candidate" | "interviewer";
+      text: string;
+      /** A spoken turn of the candidate's: the seq to send with a correction. */
+      correctable?: number;
+    }
   | { key: string; role: "hint"; level: number; text: string }
   | { key: string; role: "hint_offer"; text: string }
   | { key: string; role: "end"; text: string }
@@ -73,12 +79,28 @@ export function applyFrame(state: ChatState, frame: Frame): ChatState {
   }
 }
 
-function messageFor(e: LogEvent): ChatMessage | null {
+/** The newest words of each corrected turn, by the seq of the turn they replace. */
+function corrections(events: readonly LogEvent[]): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const e of events) {
+    if (e.event.kind === "turn" && e.event.corrects !== null)
+      out.set(e.event.corrects, e.event.text);
+  }
+  return out;
+}
+
+function messageFor(e: LogEvent, corrected: ReadonlyMap<number, string>): ChatMessage | null {
   const key = `e${e.seq}`;
   const ev = e.event;
   switch (ev.kind) {
-    case "turn":
-      return { key, role: ev.speaker, text: ev.text };
+    case "turn": {
+      // A correction is shown in place of the turn it replaces, never on its own.
+      if (ev.corrects !== null) return null;
+      const text = corrected.get(e.seq) ?? ev.text;
+      return ev.speaker === "candidate" && ev.source === "speech"
+        ? { key, role: ev.speaker, text, correctable: e.seq }
+        : { key, role: ev.speaker, text };
+    }
     case "hint":
       return { key, role: "hint", level: ev.level, text: ev.text };
     case "probe":
@@ -108,8 +130,9 @@ export function chatMessages(state: ChatState): ChatMessage[] {
     }
   };
   flush(0);
+  const corrected = corrections(state.events);
   for (const e of state.events) {
-    const m = messageFor(e);
+    const m = messageFor(e, corrected);
     if (m) out.push(m);
     flush(e.seq);
   }

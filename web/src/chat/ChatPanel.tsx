@@ -13,7 +13,71 @@ const who: Record<ChatMessage["role"], string> = {
   notice: "",
 };
 
-export function MessageList({ messages }: { messages: readonly ChatMessage[] }) {
+/** A spoken turn's words, with a way to fix what speech to text got wrong. */
+function Correctable({
+  seq,
+  text,
+  onCorrect,
+}: {
+  seq: number;
+  text: string;
+  onCorrect: (seq: number, text: string) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState<string | null>(null);
+  if (editing === null) {
+    return (
+      <button
+        type="button"
+        className="message-text correctable"
+        title="Correct what was heard"
+        onClick={() => {
+          setEditing(text);
+        }}
+      >
+        {text}
+      </button>
+    );
+  }
+  const save = (e: SubmitEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    const words = editing.trim();
+    setEditing(null);
+    if (words && words !== text) void onCorrect(seq, words);
+  };
+  return (
+    <form className="correction" onSubmit={save}>
+      <label className="visually-hidden" htmlFor={`correct-${seq}`}>
+        Correct what was heard
+      </label>
+      <textarea
+        id={`correct-${seq}`}
+        value={editing}
+        maxLength={20000}
+        onChange={(e) => {
+          setEditing(e.target.value);
+        }}
+      />
+      <button type="submit">Save</button>
+      <button
+        type="button"
+        onClick={() => {
+          setEditing(null);
+        }}
+      >
+        Cancel
+      </button>
+    </form>
+  );
+}
+
+export function MessageList({
+  messages,
+  onCorrect,
+}: {
+  messages: readonly ChatMessage[];
+  /** Given, spoken turns of the candidate's can be corrected by clicking them. */
+  onCorrect?: ((seq: number, text: string) => Promise<void>) | undefined;
+}) {
   return (
     <ol className="messages" role="log" aria-live="polite" aria-label="Conversation">
       {messages.map((m) => (
@@ -23,7 +87,11 @@ export function MessageList({ messages }: { messages: readonly ChatMessage[] }) 
               {m.role === "hint" ? `Hint ${m.level}` : who[m.role]}
             </span>
           )}
-          <span className="message-text">{m.text}</span>
+          {m.role === "candidate" && m.correctable !== undefined && onCorrect ? (
+            <Correctable seq={m.correctable} text={m.text} onCorrect={onCorrect} />
+          ) : (
+            <span className="message-text">{m.text}</span>
+          )}
         </li>
       ))}
     </ol>
@@ -37,9 +105,18 @@ export interface ChatPanelProps {
   onSend: (text: string) => Promise<void>;
   /** Called with the length of each paste into the box. The text never leaves the browser. */
   onPaste?: (signal: IntegritySignal) => void;
+  /** Corrects a spoken turn. Not given after the end, when nothing can be corrected. */
+  onCorrect?: ((seq: number, text: string) => Promise<void>) | undefined;
 }
 
-export function ChatPanel({ messages, disabled, sending, onSend, onPaste }: ChatPanelProps) {
+export function ChatPanel({
+  messages,
+  disabled,
+  sending,
+  onSend,
+  onPaste,
+  onCorrect,
+}: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const blank = draft.trim() === "";
 
@@ -67,7 +144,7 @@ export function ChatPanel({ messages, disabled, sending, onSend, onPaste }: Chat
 
   return (
     <section className="chat" aria-label="Chat">
-      <MessageList messages={messages} />
+      <MessageList messages={messages} onCorrect={onCorrect} />
       <form className="composer" onSubmit={onSubmit}>
         <label htmlFor="turn" className="visually-hidden">
           Your message

@@ -14,6 +14,7 @@ web/
     chat/     the conversation and the reply stream
     editor/   the code editor, code snapshots, paste and focus-loss signals
     runner/   the visible tests in Pyodide, in a Web Worker
+    voice/    spoken interviews: the microphone, the speaker, the voice socket and the voice panel
   e2e/        Playwright tests and the fake server they run against
   scripts/    check-bundle-size.ts
 ```
@@ -69,7 +70,20 @@ Code snapshots, test runs, diagrams, stated numbers and integrity signals are in
 
 ### Hint offers after quiet time
 
-While the interview is open, the page calls `POST /api/sessions/{id}/nudge` every 10 seconds, except while a turn is sending or an offer already waits. The server decides whether the candidate has been quiet long enough (the offer time is a setting for each interview type) and writes at most one offer. When a nudge returns an offer, the page reads the new events, so "Would you like a hint?" appears in the chat as an offer from the reply stream does. The candidate's next turn answers it. A failed nudge shows nothing and is tried again at the next one.
+In a spoken interview the voice server makes hint offers itself, so the page does not nudge. Otherwise, while the interview is open, the page calls `POST /api/sessions/{id}/nudge` every 10 seconds, except while a turn is sending or an offer already waits. The server decides whether the candidate has been quiet long enough (the offer time is a setting for each interview type) and writes at most one offer. When a nudge returns an offer, the page reads the new events, so "Would you like a hint?" appears in the chat as an offer from the reply stream does. The candidate's next turn answers it. A failed nudge shows nothing and is tried again at the next one.
+
+## Spoken interviews
+
+Each problem has a "Spoken interview" button beside Start. It opens a notice to read first: with a free Gemini key, Google uses the audio to improve its products and people may listen; headphones keep the interviewer from hearing itself; this app does not store audio. "Begin speaking" starts a session with `mode` `voice`. The turn-taking is the server's (`docs/voice.md`); the page only captures, plays and shows.
+
+- **Microphone**: `getUserMedia` with echo cancellation, noise suppression and automatic gain. An AudioWorklet (`voice/capture.worklet.ts`) brings it down to 16 kHz and hands the page 100 ms frames with their loudness, which go to the voice socket as binary frames (`docs/api.md`, "Voice").
+- **Speaker**: each `say` frame starts a line, and the binary frames after it are scheduled back to back at 24 kHz. A line is over 250 ms after its last audio has played, and the page then sends `played` with `done`.
+- **Talked over**: 300 ms of the microphone above the speech level while a line plays stops it, and the page sends `talked_over` with how much played. Not in a cut-in's first 3 s.
+- **The voice panel** shows "Listening", "Speaking", "Off" or "Connecting", the line being spoken, the words being heard (the newest final captions and the interim one) and a Mute button. Mute stops sending audio and tells the server, which closes its speech connection. When speech fails or the socket closes, the panel says so and the candidate types.
+- **Corrections**: a spoken turn of the candidate's in the chat is a button. Clicking it opens its words to edit, and Save sends `POST .../corrections`. The chat shows the newest words in place of the old ones, once. Typed turns cannot be corrected.
+- Events and the state the socket sends go into the chat and the clock as the HTTP routes' do. Typing, code and the drawing work as in a typed interview.
+
+In development the Vite proxy carries the voice socket to the server (`ws: true`) and keeps the `Host` header, so the server sees its own origin.
 
 ## The code editor
 
@@ -152,7 +166,8 @@ Playwright runs the built app (`vite preview`) in Chromium. Until the server sid
 - The fake has test-only routes under `/__fake` to set the reply mode and to move a session's clock, so the clock tests need no waiting.
 - Set `E2E_API_URL` to run the tests against a real server instead. The tests that need the fake's clock or settings are then skipped.
 - `e2e/real-server.spec.ts` holds one test per interview type that runs against the real server with a scripted model (`tools/e2e_server.py`, see docs/checking.md), not the fake. Each plays the interview in the browser, ends it, waits for the evaluation, reads the scorecard and opens every quote in the replay. The coding test also asks for a hint in words and pastes code. The design test moves the server's clock with `POST /__test/advance`, waits for the offer after quiet time and answers yes. The file skips unless `E2E_API_URL` is set.
-- CI runs the tests against the fake in the Web tests job, then starts `tools/e2e_server.py --test-routes` and runs `real-server.spec.ts` against it.
+- `e2e/real-server-voice.spec.ts` holds a spoken design interview in Chromium with a fake microphone (`--use-file-for-fake-audio-capture`, a file the test writes with a burst of voice-like sound then quiet). The scripted server hears each burst as its next line, so the test sees two answers and two spoken replies with no button pressed, checks that each line started playing within 0.5 s of its `say` frame, and ends the interview. A second test corrects a spoken turn and types one. It skips unless `E2E_API_URL` is set.
+- CI runs the tests against the fake in the Web tests job, then starts `tools/e2e_server.py --test-routes` and runs `real-server.spec.ts` and `real-server-voice.spec.ts` against it.
 
 ## Budget
 

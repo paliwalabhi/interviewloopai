@@ -96,9 +96,11 @@ function excalidrawFonts(): Plugin {
 export default defineConfig({
   plugins: [react(), pyodideFiles(), excalidrawFonts()],
   // The worker imports the repository's own test runner (tools/problem_runner/run_suite.py).
-  server: { proxy: { "/api": apiTarget }, fs: { allow: [".."] } },
+  // `ws` carries the voice socket through. The Host header is kept, so the server sees its own
+  // origin and needs no INTERVIEWLOOP_VOICE_ORIGINS for this.
+  server: { proxy: { "/api": { target: apiTarget, ws: true } }, fs: { allow: [".."] } },
   worker: { format: "es" },
-  preview: { proxy: { "/api": apiTarget } },
+  preview: { proxy: { "/api": { target: apiTarget, ws: true } } },
   // Monaco and Excalidraw are large chunks that load only when an interview opens them.
   build: { sourcemap: false, chunkSizeWarningLimit: 3000 },
   // Unit tests only. The browser tests in e2e/ run with Playwright.

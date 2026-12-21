@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
-import type { Problem, SessionState } from "../api/schemas";
+import type { LogEvent, Problem, SessionState } from "../api/schemas";
 import { NUDGE_MS, nudgeDue } from "./nudge";
 import {
   addEvents,
@@ -26,6 +26,8 @@ export interface ServerState {
 
 export interface SessionView {
   problem: Problem | null;
+  /** How the interview is held. A spoken one gets its hint offers from the voice server. */
+  mode: "text" | "voice";
   server: ServerState | null;
   chat: ChatState;
   sending: boolean;
@@ -38,6 +40,11 @@ export interface SessionView {
   end: (beforeEnd?: () => Promise<unknown>) => Promise<void>;
   /** Shows a line in the conversation, such as a signal that could not be recorded. */
   notice: (text: string) => void;
+  /** An event or the state sent on the voice socket. */
+  addLive: (event: LogEvent) => void;
+  keepState: (state: SessionState) => void;
+  /** Replaces the words of a spoken turn of the candidate's. */
+  correct: (seq: number, text: string) => Promise<void>;
 }
 
 function message(err: unknown): string {
@@ -46,6 +53,7 @@ function message(err: unknown): string {
 
 export function useSession(client: ApiClient, sessionId: string): SessionView {
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [mode, setMode] = useState<"text" | "voice">("text");
   const [server, setServer] = useState<ServerState | null>(null);
   const [chat, setChat] = useState<ChatState>(emptyChat);
   const [sending, setSending] = useState(false);
@@ -78,6 +86,7 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
         const events = await client.getEvents(sessionId, 0);
         if (run.cancelled) return;
         setProblem(session.problem);
+        setMode(session.mode);
         keepState(session.state);
         setChat((c) => addEvents(c, events));
       } catch (err) {
@@ -120,7 +129,7 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
   // Nudge the interviewer while the candidate is quiet, so a hint offer can come after the offer
   // time. A failed nudge is tried again at the next one and shows nothing.
   useEffect(() => {
-    if (!loaded || ended) return;
+    if (!loaded || ended || mode === "voice") return;
     let inFlight = false;
     const timer = setInterval(() => {
       if (inFlight || !nudgeDue(serverRef.current?.state ?? null, sendingRef.current)) return;
@@ -140,7 +149,7 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     return () => {
       clearInterval(timer);
     };
-  }, [client, sessionId, loaded, ended, keepState, refreshEvents]);
+  }, [client, sessionId, loaded, ended, mode, keepState, refreshEvents]);
 
   const send = useCallback(
     async (text: string) => {
@@ -188,6 +197,22 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     setChat((c) => addNotice(c, text));
   }, []);
 
+  const addLive = useCallback((event: LogEvent) => {
+    setChat((c) => addEvents(c, [event]));
+  }, []);
+
+  const correct = useCallback(
+    async (seq: number, text: string) => {
+      try {
+        const event = await client.correct(sessionId, seq, text);
+        setChat((c) => addEvents(c, [event]));
+      } catch (err) {
+        setChat((c) => addNotice(c, message(err)));
+      }
+    },
+    [client, sessionId],
+  );
+
   return {
     problem,
     server,
@@ -199,6 +224,10 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     send,
     end,
     notice,
+    mode,
+    addLive,
+    keepState,
+    correct,
   };
 }
 
