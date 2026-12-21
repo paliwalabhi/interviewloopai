@@ -57,7 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- A drawing quote that joins part labels in the order the evaluator is shown them now passes the quote check (`docs/scoring.md`). Before, it was rejected when the boxes had been drawn in another order, and a quote in drawing order passed instead.
+- A drawing quote that joins part labels in the order the evaluator is shown them now passes the quote check (`docs/scoring.md`). Before, it was rejected when the boxes had been drawn in another order, and a quote in drawing order passed instead. (#137)
 - Drawing on the board now counts as activity (`docs/session.md`), so a candidate who is drawing is no longer offered a hint for being quiet. (#132)
 - A Gemini-API reply no longer includes the model's reasoning (`docs/models.md`). A reply that is only reasoning is reported as invalid output, not shown or scored. (#130)
 - `interviewloop mock` (`docs/cli.md`) no longer prints a new prompt every 5 seconds while you type. It prints one when the interviewer says something or the stage or its time warning changes, and pressing Enter on an empty line shows the time left. (#129)
