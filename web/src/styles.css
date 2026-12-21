@@ -48,9 +48,7 @@ button:disabled {
   font-size: 1.1rem;
 }
 
-.problem-meta,
-.stage-meta,
-.timer-total {
+.problem-meta {
   color: #5b616b;
   font-size: 0.9rem;
 }
@@ -76,40 +74,18 @@ button:disabled {
   font-weight: 600;
 }
 
-.timer-over {
+.timer-ending {
   color: #a3261b;
 }
 
-.stage-bar {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0;
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-}
-
-.stage {
-  flex: 1;
-  min-width: 7rem;
-  padding: 0.4rem 0.6rem;
-  border-top: 4px solid #d9dbe0;
-  display: flex;
-  flex-direction: column;
-}
-
-.stage-done {
-  border-color: #6b8f71;
-}
-
-.stage-current {
-  border-color: #2f5fd0;
-  background: #fff;
+.ending-banner {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: #a3261b;
+  color: #fff;
   font-weight: 600;
-}
-
-.stage-not_reached {
-  opacity: 0.6;
 }
 
 .connection {
@@ -158,7 +134,7 @@ button:disabled {
   border-color: #6b8f71;
 }
 
-.message-stage,
+.message-end,
 .message-notice {
   align-self: center;
   background: transparent;
@@ -194,7 +170,7 @@ button:disabled {
 
 .controls {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 1rem;
 }
 

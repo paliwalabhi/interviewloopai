@@ -8,7 +8,7 @@ const who: Record<ChatMessage["role"], string> = {
   streaming: "Interviewer",
   hint: "Hint",
   hint_offer: "Interviewer",
-  stage: "",
+  end: "",
   notice: "",
 };
 
