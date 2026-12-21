@@ -1,6 +1,7 @@
 // A spoken interview in Chromium with a fake microphone, against the real server with scripted
 // speech (tools/e2e_server.py). Each burst of sound in the fake microphone's file is heard as the
-// server's next scripted line. Skips unless E2E_API_URL is set, as real-server.spec.ts does.
+// server's next scripted line. Skips unless E2E_API_URL is set, as real-server.spec.ts does. The
+// server must keep real time (no --test-routes), because turn-taking runs on its clock.
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,6 +50,9 @@ function fakeMicrophone(): string {
 }
 
 test.skip(!onRealServer, "needs the scripted real server (tools/e2e_server.py)");
+
+// Each answer takes a burst of sound, a pause and a reply: several seconds of real time.
+test.setTimeout(120_000);
 
 test.use({
   permissions: ["microphone"],

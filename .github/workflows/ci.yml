@@ -142,6 +142,13 @@ jobs:
           uv run python tools/e2e_server.py --port 8770 --test-routes &
           for _ in $(seq 1 60); do curl -sf http://127.0.0.1:8770/api/health && break; sleep 1; done
           (cd web && E2E_API_URL=http://127.0.0.1:8770 npx playwright test real-server)
+      - name: Spoken interviews on the real server with scripted speech
+        if: needs.changes.outputs.web == 'true' && hashFiles('web/e2e/real-voice.spec.ts') != ''
+        # Turn-taking runs on the server's clock, so this server keeps real time: no test routes.
+        run: |
+          uv run python tools/e2e_server.py --port 8771 &
+          for _ in $(seq 1 60); do curl -sf http://127.0.0.1:8771/api/health && break; sleep 1; done
+          (cd web && E2E_API_URL=http://127.0.0.1:8771 npx playwright test real-voice)
 
   build:
     name: Build
