@@ -83,6 +83,8 @@ def test_a_whole_coding_interview_ends_with_a_scorecard_whose_quotes_exist(
     client.post(f"/api/sessions/{sid}/integrity", json={"signal": "focus_loss", "duration_ms": 900})
     say(client, sid, "I will keep the pinned messages and drop the oldest first.")
     assert client.post(f"/api/sessions/{sid}/end").json()["ended"] is True
+    hidden = {"suite": "hidden", "code_seq": snap.json()["seq"], "passed": 9, "failed": 7}
+    assert client.post(f"/api/sessions/{sid}/test-runs", json=hidden).status_code == 201
     assert wait(client, sid)["status"] == "evaluated"
     card = client.get(f"/api/sessions/{sid}/scorecard").json()
     assert card["status"] == "evaluated" and card["integrity"] == {

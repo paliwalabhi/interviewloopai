@@ -111,8 +111,11 @@ def test_hidden_tests_are_released_when_their_stage_has_ended() -> None:
 
 
 def test_a_problem_with_no_hidden_stage_never_releases_hidden_tests() -> None:
-    events = started(SessionEnded(at_ms=MIN, reason="candidate"))
-    assert not state(events, 2 * MIN).hidden_tests_released
+    events: list[NewEvent] = [
+        PhaseEntered(at_ms=0, phase="requirements", reason="start"),
+        SessionEnded(at_ms=MIN, reason="candidate"),
+    ]
+    assert not state(events, 2 * MIN, p=DESIGN).hidden_tests_released
 
 
 def test_an_ended_session_has_no_stage_and_nothing_due() -> None:

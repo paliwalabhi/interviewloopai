@@ -320,7 +320,7 @@ def test_scoring_waits_for_the_hidden_run_on_the_last_code(tmp_path: Path) -> No
     run = {"suite": "hidden", "code_seq": seq, "passed": 1, "failed": 3}
     assert rig.client.post(f"/api/sessions/{rig.sid}/test-runs", json=run).status_code == 201
     assert rig.wait()["status"] == "evaluated"
-    assert "25%" in fake.requests[0].prompt
+    assert any("25%" in m.content for m in fake.requests[0].messages)
 
 
 def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path) -> None:

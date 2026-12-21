@@ -113,7 +113,7 @@ def test_a_design_interview_from_scripted_input_gives_the_expected_log(tmp_path:
     stated = [e.event for e in rig.events() if isinstance(e.event, StatedNumber)]
     assert [(s.label, s.value) for s in stated] == [("requests per second", 5)]
     assert f"Interviewer: {CLEAN}" in rig.text
-    assert "[requirements, " in rig.text and "left]" in rig.text
+    assert "[requirements, " in rig.text and "left in the interview]" in rig.text
     assert "The interview is over." in rig.text
 
 
@@ -237,7 +237,7 @@ def test_the_prompt_is_not_shown_again_because_time_passed(tmp_path: Path) -> No
     lines = scripted(["<quiet>", None])
 
     async def next_line(timeout: float) -> str | None:
-        rig.clock.advance(6 * MIN)
+        rig.clock.advance(int(5.5 * MIN))  # past the first stage, before any hint offer
         return await lines(timeout)
 
     asyncio.run(rig.mock.run(next_line))
