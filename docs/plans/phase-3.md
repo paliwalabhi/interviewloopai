@@ -409,7 +409,7 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [x] Builds: install steps with plain `uv` and `npm` commands for Linux and macOS; `interviewloop doctor`, which says which key is missing or refused and whether the web app is built; how to get each key, what it costs, and the free-tier notice. Read as built: `doctor` checks a key by asking its provider for the list of models, which costs nothing, reports a provider that does not answer as "could not check", and has `--offline`; CI's "Install check" runs the steps of `docs/install.md` and `doctor --offline` with placeholder keys on `ubuntu-latest` and `macos-latest`
 - [ ] Result: a new machine goes from clone to a spoken interview with only the README
 - [x] Unit: `doctor` with a missing key, a refused key and no web build; it prints no key. `tests/test_doctor.py` (9 cases), red at aa76e33. Run by hand on 2026-12-21, Gemini and Anthropic both refused a made-up key in the way the code reads as refused
-- [ ] Live (builder): the steps in a clean container. CI runs `doctor` on both systems (A8). In a fresh clone here, the steps of `docs/install.md` ran as written, `doctor --offline` said "Ready" and `serve` answered with the web app (2026-12-21). CI's run on both systems is still to come
+- [x] Live (builder): the steps in a clean container. CI runs `doctor` on both systems (A8). In a fresh clone here, the steps of `docs/install.md` ran as written, `doctor --offline` said "Ready" and `serve` answered with the web app (2026-12-21). CI's "Install check" ran the same steps and `doctor` said "Ready" on `ubuntu-latest` and `macos-latest`, in run 50903195757
 - [ ] Live (owner): one tester follows the README alone
 - [ ] Perf: note the minutes from clone to first interview
 
