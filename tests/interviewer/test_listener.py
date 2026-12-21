@@ -16,7 +16,7 @@ from interviewloop.interviewer.listener import (
     ListenerVerdict,
     build_listener_request,
 )
-from interviewloop.models.base import ProviderServerError
+from interviewloop.models.base import Completion, ModelRequest, ProviderServerError, T
 
 DESIGN = PROBLEMS["shared-case"]
 CODING = PROBLEMS["token-budget"]
@@ -106,14 +106,13 @@ async def test_a_redirect_that_leaks_a_hint_is_dropped_and_the_verdict_kept() ->
     assert got.assessment == "misread" and got.redirect is None
 
 
-async def test_a_failed_call_means_on_track_and_not_finished() -> None:
-    provider = ScriptedProvider()
-
-    async def fail(*_: object) -> object:
+class FailingProvider(ScriptedProvider):
+    async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
         raise ProviderServerError("down")
 
-    provider.complete_json = fail  # type: ignore[method-assign]
-    got = await Listener(provider, GUARDS).judge(DESIGN, [], "hello")
+
+async def test_a_failed_call_means_on_track_and_not_finished() -> None:
+    got = await Listener(FailingProvider(), GUARDS).judge(DESIGN, [], "hello")
     assert got == ON_TRACK
     assert got.assessment == "on_track" and got.finished is False and got.redirect is None
 
