@@ -39,6 +39,7 @@ interface LoggedEvent {
 interface Session {
   id: string;
   problem: Problem;
+  mode: "text" | "voice";
   startedAt: number;
   /** Added to the real clock, so a test can jump to a deadline. */
   offsetMs: number;
@@ -295,7 +296,7 @@ function stateOut(s: Session): Record<string, unknown> {
 }
 
 function sessionOut(s: Session): Record<string, unknown> {
-  return { session_id: s.id, problem: s.problem, state: stateOut(s) };
+  return { session_id: s.id, problem: s.problem, state: stateOut(s), mode: s.mode };
 }
 
 function open(s: Session): void {
@@ -355,7 +356,13 @@ async function turn(s: Session, body: unknown, res: ServerResponse): Promise<voi
   if (text.length === 0 || text.length > 20_000) {
     throw new HttpError(422, "refused", "A turn must hold 1 to 20,000 characters.");
   }
-  const accepted = append(s, { kind: "turn", speaker: "candidate", text });
+  const accepted = append(s, {
+    kind: "turn",
+    speaker: "candidate",
+    text,
+    source: "typed",
+    corrects: null,
+  });
   s.lastActivityMs = accepted.event.at_ms;
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
   const frame = (f: { type: string } & Record<string, unknown>): void => {
@@ -389,7 +396,13 @@ async function turn(s: Session, body: unknown, res: ServerResponse): Promise<voi
     }
     frame({
       type: "interviewer",
-      event: append(s, { kind: "turn", speaker: "interviewer", text: reply }),
+      event: append(s, {
+        kind: "turn",
+        speaker: "interviewer",
+        text: reply,
+        source: "typed",
+        corrects: null,
+      }),
     });
   }
   frame({ type: "done", state: stateOut(s) });
@@ -448,12 +461,17 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
 
   if (path.length === 1) {
     allow("POST");
-    const problemId = stringField(fields(await readBody(req), ["problem_id"]), "problem_id");
+    const body = fields(await readBody(req), ["problem_id", "mode"]);
+    const problemId = stringField(body, "problem_id");
+    const mode = body.mode ?? "text";
+    if (mode !== "text" && mode !== "voice")
+      throw new HttpError(422, "invalid_request", "body.mode: expected text or voice");
     const problem = PROBLEMS.find((p) => p.id === problemId);
     if (!problem) throw new HttpError(404, "unknown_problem", "No problem has this id.");
     const s: Session = {
       id: randomBytes(16).toString("hex"),
       problem,
+      mode,
       startedAt: Date.now(),
       offsetMs: 0,
       events: [],
@@ -499,6 +517,32 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       allow("POST");
       await turn(s, await readBody(req), res);
       return;
+    case "corrections": {
+      allow("POST");
+      const body = fields(await readBody(req), ["seq", "text"]);
+      const text = stringField(body, "text").trim();
+      open(s);
+      const target = s.events.find((e) => e.seq === body.seq)?.event;
+      if (
+        target?.kind !== "turn" ||
+        target.speaker !== "candidate" ||
+        target.corrects !== null ||
+        text === ""
+      )
+        throw new HttpError(422, "refused", "Only a turn the candidate said can be corrected.");
+      send(
+        res,
+        201,
+        append(s, {
+          kind: "turn",
+          speaker: "candidate",
+          text,
+          source: "typed",
+          corrects: body.seq,
+        }),
+      );
+      return;
+    }
     case "code": {
       allow("POST");
       const body = fields(await readBody(req), ["code", "language"]);
