@@ -4,13 +4,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from interviewloop.diagram import (
     Connection,
     describe_scene,
     diagram_parts,
     visible_texts,
 )
-
 from interviewloop.evaluator.findings import Evidence, Present, RunFindings
 from interviewloop.evaluator.prompt import render_event
 from interviewloop.evaluator.quotes import check_quotes, event_text
