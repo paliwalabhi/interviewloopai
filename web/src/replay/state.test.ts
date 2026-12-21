@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EventBody, LogEvent } from "../api/schemas";
-import { buildReplay, describeEvent, seqFrom } from "./state";
+import { buildReplay, describeEvent, seqFrom, timeline } from "./state";
 
 let seq = 0;
 const ev = (event: EventBody): LogEvent => ({ seq: ++seq, event });
@@ -42,7 +42,6 @@ describe("buildReplay", () => {
   it("holds the latest code, the test runs, the hints and the drawing up to the point", () => {
     const replay = buildReplay(LOG);
     const early = replay.at(5);
-    expect(early?.stage).toBe("clarify");
     expect(early?.code).toEqual({ seq: 4, code: "def f(): pass\n" });
     expect(early?.testRuns.map((r) => r.seq)).toEqual([5]);
     expect(early?.hints).toEqual([]);
@@ -50,7 +49,6 @@ describe("buildReplay", () => {
     expect(early?.ended).toBe(false);
 
     const late = replay.at(11);
-    expect(late?.stage).toBe("test");
     expect(late?.code).toEqual({ seq: 8, code: "def f(): return 1\n" });
     expect(late?.hints.map((h) => h.seq)).toEqual([7]);
     expect(late?.diagram?.seq).toBe(9);
@@ -79,19 +77,13 @@ describe("buildReplay", () => {
 });
 
 describe("describeEvent", () => {
-  const stages = new Map([
-    ["clarify", "Clarify"],
-    ["test", "Test and extend"],
-  ]);
   it("names each kind of event in plain words", () => {
-    const words = LOG.map((e) => describeEvent(e.event, stages));
+    const words = timeline(LOG).map((e) => describeEvent(e.event));
     expect(words).toEqual([
-      "Stage: Clarify",
       "You: Can messages be pinned?",
       "Interviewer: Yes.",
       "Code saved",
       "Visible tests: 3 passed, 1 failed",
-      "Stage: Test and extend",
       "Hint 1: Think about pairs.",
       "Code saved",
       "Drawing saved",
