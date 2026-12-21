@@ -46,6 +46,8 @@ class ClearProvider:
         answer: dict[str, Any]
         if "accepts" in fields:
             answer = {"accepts": "No thanks" not in request.messages[-1].content}
+        elif "stage" in fields:
+            answer = {"stage": ""}  # no move
         elif "give_hint" in fields:
             answer = {"give_hint": False}
         else:

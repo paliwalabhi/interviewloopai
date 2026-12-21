@@ -30,6 +30,19 @@ export function lastSeq(state: ChatState): number {
   return state.events.at(-1)?.seq ?? 0;
 }
 
+/**
+ * The last seq with every earlier event present. The log is read from here, so an event written
+ * during a reply, between two that a frame carried, is still fetched.
+ */
+export function syncedSeq(state: ChatState): number {
+  let seq = 0;
+  for (const e of state.events) {
+    if (e.seq !== seq + 1) break;
+    seq = e.seq;
+  }
+  return seq;
+}
+
 /** Adds events from the log, once each, in seq order. */
 export function addEvents(state: ChatState, events: readonly LogEvent[]): ChatState {
   if (events.length === 0) return state;

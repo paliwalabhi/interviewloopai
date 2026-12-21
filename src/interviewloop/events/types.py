@@ -14,7 +14,7 @@ SessionId = NewType("SessionId", str)
 
 Speaker = Literal["candidate", "interviewer"]
 Provenance = Literal["browser", "imported"]
-PhaseReason = Literal["start", "timer", "candidate"]
+PhaseReason = Literal["start", "timer", "candidate", "interviewer"]
 EndReason = Literal["timer", "candidate"]
 DeadlineMode = Literal["auto", "grace", "warn"]
 

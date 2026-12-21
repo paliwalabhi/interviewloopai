@@ -11,6 +11,7 @@ from interviewloop.events import Event, SessionId
 from interviewloop.interviewer.types import (
     FALLBACK_LINE,
     Delta,
+    EnterStage,
     GiveHint,
     ReplyPart,
     Said,
@@ -18,7 +19,7 @@ from interviewloop.interviewer.types import (
 )
 from interviewloop.session import NoMoreHints, SessionService
 
-AppliedKind = Literal["said", "withheld", "hint", "hint_offered"]
+AppliedKind = Literal["said", "withheld", "stage", "hint", "hint_offered"]
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,9 @@ def apply_part(service: SessionService, sid: SessionId, part: ReplyPart) -> Appl
         return Applied("said", service.interviewer_turn(sid, part.text))
     if isinstance(part, Withheld):
         return Applied("withheld", service.interviewer_turn(sid, FALLBACK_LINE), part.reason)
+    if isinstance(part, EnterStage):
+        entered = service.enter_stage(sid, part.stage)
+        return Applied("stage", entered[-1]) if entered else None
     if isinstance(part, GiveHint):
         hint = service.give_hint(sid)
         return None if isinstance(hint, NoMoreHints) else Applied("hint", hint)

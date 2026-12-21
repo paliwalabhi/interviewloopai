@@ -7,6 +7,7 @@ calls decide. If not, it writes a reply and checks it for leaks before the candi
 import logging
 import re
 from collections.abc import AsyncIterator, Mapping
+from dataclasses import replace
 
 from interviewloop.content_format.models import InterviewType
 from interviewloop.events import CodeSnapshot, Diagram, Event, Turn
@@ -19,13 +20,16 @@ from interviewloop.interviewer.leak import WINDOW, Leak, LeakGuard
 from interviewloop.interviewer.prompt import (
     HintAnswer,
     HintDecision,
+    StageCall,
     build_answer_request,
     build_decision_request,
     build_reply_request,
+    build_stage_request,
     scene_labels,
 )
 from interviewloop.interviewer.types import (
     Delta,
+    EnterStage,
     GiveHint,
     OfferHint,
     ReplyPart,
@@ -33,7 +37,7 @@ from interviewloop.interviewer.types import (
     TurnContext,
     Withheld,
 )
-from interviewloop.models.base import ModelRequest, Provider
+from interviewloop.models.base import ModelRequest, Provider, ProviderError
 from interviewloop.session import DeadlinePolicy, HintTiming, state_from_events
 
 logger = logging.getLogger(__name__)
@@ -89,6 +93,11 @@ class ModelInterviewer:
         before = ctx.events[:-1]
         at_ms = turn.event.at_ms
 
+        reached = await self._stage_reached(ctx)
+        if reached is not None:
+            yield EnterStage(reached)
+            ctx = replace(ctx, state=replace(ctx.state, stage=reached))
+
         # An offer is answered by this turn. The state before the turn knows if one was open.
         prior = state_from_events(before, ctx.problem, DeadlinePolicy(), at_ms)
         if prior.hint_offer_open:
@@ -112,6 +121,24 @@ class ModelInterviewer:
         async for part in self._say(ctx):
             yield part
 
+    async def _stage_reached(self, ctx: TurnContext) -> str | None:
+        """A later stage the candidate's turn has moved the conversation into, or None."""
+        ids = [s.id for s in ctx.problem.stages]
+        current = ctx.state.stage
+        if current is None or current not in ids or current == ids[-1]:
+            return None
+        try:
+            call = await self._provider.complete_json(
+                build_stage_request(ctx.problem, ctx.events, current), StageCall
+            )
+        except ProviderError as exc:
+            logger.warning(
+                "stage call failed session_id=%s type=%s", ctx.session_id, type(exc).__name__
+            )
+            return None
+        later = ids[ids.index(current) + 1 :]
+        return call.value.stage if call.value.stage in later else None
+
     async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
         """The candidate has been quiet. Offer a hint, once, if the time has come."""
         timing = self._timings[ctx.problem.interview_type]
@@ -133,10 +160,11 @@ class ModelInterviewer:
         guard = self._guards[ctx.problem.id]
         candidate = _candidate_texts(ctx.events)
         given = given_levels(ctx.events)
-        left = None if ctx.state.stage_ends_ms is None else ctx.state.stage_ends_ms - ctx.elapsed_ms
 
         def request(retry: bool = False) -> ModelRequest:
-            return build_reply_request(ctx.problem, ctx.events, ctx.state.stage, left, retry=retry)
+            return build_reply_request(
+                ctx.problem, ctx.events, ctx.state.stage, ctx.elapsed_ms, retry=retry
+            )
 
         def leaks_in(text: str) -> list[Leak]:
             found = guard.findings(text, candidate, given)

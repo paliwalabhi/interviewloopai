@@ -43,7 +43,7 @@ const eventBody = {
     kind: literal("phase_entered"),
     at_ms: int,
     phase: str,
-    reason: nullable(literal("start", "timer", "candidate")),
+    reason: nullable(literal("start", "timer", "candidate", "interviewer")),
   }),
   session_ended: object({
     kind: literal("session_ended"),

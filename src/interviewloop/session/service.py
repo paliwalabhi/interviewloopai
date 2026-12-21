@@ -167,6 +167,21 @@ class SessionService:
             self._append(sid, _enter(target, "candidate"))
             return self._state_now(sid)
 
+    def enter_stage(self, sid: SessionId, target: str) -> list[Event]:
+        """Record that the conversation has reached ``target``.
+
+        Only forward. Every stage up to ``target`` is recorded, so skipping one does not turn its
+        signals into "not assessed". The same, an earlier or an unknown stage writes nothing.
+        """
+        with self._lock(sid):
+            state = self._tick(sid)
+            _require_open(state)
+            ids = [s.id for s in self._problem(sid).stages]
+            if state.stage not in ids or target not in ids:
+                return []
+            passed = ids[ids.index(state.stage) + 1 : ids.index(target) + 1]
+            return [self._append(sid, _enter(stage, "interviewer")) for stage in passed]
+
     # -- what the candidate does -----------------------------------------------------------
 
     def candidate_turn(self, sid: SessionId, text: str) -> Event:

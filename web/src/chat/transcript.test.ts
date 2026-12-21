@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  addEvents,
-  applyFrame,
-  chatMessages,
-  emptyChat,
-  lastSeq,
-  syncedSeq,
-} from "./transcript";
+import { addEvents, applyFrame, chatMessages, emptyChat, lastSeq, syncedSeq } from "./transcript";
 import { makeState, phase, turn } from "../test/fixtures";
 
 const names = new Map([["requirements", "Requirements"]]);
