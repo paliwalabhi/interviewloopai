@@ -88,6 +88,7 @@ describe("ApiClient", () => {
           ended: true,
           evaluation: "evaluated",
           replay_seq: 2,
+          retry_of: null,
         },
       ],
       next_offset: 50,
