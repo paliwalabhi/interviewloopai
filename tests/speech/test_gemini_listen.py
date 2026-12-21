@@ -6,6 +6,10 @@ import logging
 from collections.abc import AsyncIterator, Callable
 
 import pytest
+from pydantic import SecretStr
+from speech_fakes import RECORDED, WAIT_AUDIO, WAIT_CLOSED, FakeConnect, FakeSocket
+
+from interviewloop.models.base import Usage
 from interviewloop.speech.base import (
     INAUDIBLE,
     Closing,
@@ -17,20 +21,35 @@ from interviewloop.speech.base import (
     SpeechUnavailable,
 )
 from interviewloop.speech.gemini import ENDPOINT, KEY_HEADER, GeminiSpeechToText
-from pydantic import SecretStr
-from speech_fakes import RECORDED, WAIT_AUDIO, WAIT_CLOSED, FakeConnect, FakeSocket
 
-from interviewloop.models.base import Usage
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
 
 KEY = "secret-key-123"
 LISTEN = RECORDED["listening"]
 SILENCE = b"\x00\x00" * 1600  # 100 ms at 16 kHz
 
 
-def stt(connect: FakeConnect, usage: list[Usage] | None = None, **kw: float) -> GeminiSpeechToText:
+def stt(
+    connect: FakeConnect,
+    usage: list[Usage] | None = None,
+    *,
+    setup_timeout_s: float = 10.0,
+    forced_move_s: float = 40.0,
+) -> GeminiSpeechToText:
     on_usage: Callable[[Usage], None] | None = None if usage is None else usage.append
     return GeminiSpeechToText(
-        "gemini-transcribe-live-1", SecretStr(KEY), connect=connect, on_usage=on_usage, **kw
+        "gemini-transcribe-live-1",
+        SecretStr(KEY),
+        connect=connect,
+        on_usage=on_usage,
+        setup_timeout_s=setup_timeout_s,
+        forced_move_s=forced_move_s,
     )
 
 

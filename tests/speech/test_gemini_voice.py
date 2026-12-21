@@ -4,12 +4,20 @@ import base64
 import logging
 
 import pytest
-from interviewloop.speech.base import SPEAK_BYTES_PER_SECOND, VoiceOverrun
-from interviewloop.speech.gemini import KEY_HEADER, GeminiVoice, overrun_limit_s, speak_frame
 from pydantic import SecretStr
 from speech_fakes import RECORDED, FakeConnect, FakeSocket, unstub
 
 from interviewloop.models.base import Usage
+from interviewloop.speech.base import SPEAK_BYTES_PER_SECOND, VoiceOverrun
+from interviewloop.speech.gemini import KEY_HEADER, GeminiVoice, overrun_limit_s, speak_frame
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
 
 KEY = "secret-key-456"
 SPEAK = RECORDED["speaking"]
