@@ -6,7 +6,7 @@ These rules apply to every AI agent and every pull request (PR) in this repo.
 
 A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence. Real hiring comes later.
 
-**Status:** planning is done. Phase 1, the evaluation core, passes its gate on Claude Haiku 5.5. The free Gemini model is still to be checked. Phase 2 has not started.
+**Status:** Phase 1, the evaluation core, passes its gate on Claude Haiku 5.5. Phase 2, the interview loop, is built and not yet closed. Phase 3, spoken practice interviews ([docs/plans/phase-3.md](docs/plans/phase-3.md)), runs beside it by the owner's decision.
 
 Read these before you design or build anything. They win over this file on product and architecture.
 
@@ -18,16 +18,17 @@ Read these before you design or build anything. They win over this file on produ
 
 | Part | Choice |
 |---|---|
-| Server | Python 3.11 or later, FastAPI, Pydantic, pydantic-settings, httpx, uv |
+| Server | Python 3.11 or later, FastAPI, Pydantic, pydantic-settings, httpx, websockets, uv |
 | Storage | SQLite |
 | Web | TypeScript, React, Vite, npm, Node 26. Static build served by the server |
 | Editor and board | Monaco, Excalidraw |
 | Candidate code | Pyodide in a Web Worker |
 | Models | Own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters |
+| Speech | Own interfaces (`SpeechToText`, `Voice`) with Gemini adapters, over `websockets` |
 | Tests | pytest, Vitest, Playwright |
 | Python checks | Ruff (lint and format), mypy (strict) |
 | Web checks | ESLint, Prettier, `tsc` |
-| Deployment | One server the owner hosts, or a local install with the user's own key |
+| Deployment | A local install with the user's own keys. A hosted server comes in Phase 7.5 |
 
 **Python versions**
 - The minimum is 3.11. CI runs the Python tests on 3.11, 3.12, 3.13, 3.14 and 3.15.
@@ -51,6 +52,8 @@ src/interviewloop/
   interviewer/
   evaluator/
   models/        provider adapters
+  speech/        speech to text and voice adapters
+  voice/         who has the floor, and the voice conductor
 tests/           pytest, mirrors src/interviewloop/
 content/         problems and rubrics, as versioned data files
 fixtures/        planted test sessions and their hand labels
@@ -68,12 +71,15 @@ docs/
 | Interviewer | Turns the log and problem notes into the next message | See rubric levels or past scores |
 | Evaluator | Log, rubric and model in, evaluation out | Write events |
 | Model layer | Provider adapters | Hold interview logic |
+| Speech layer | Speech to text and voice adapters | Hold interview logic |
+| Voice | Decides who has the floor and when to speak | Call a provider except through the speech layer, or write the log except through the session service |
 | Content | Problems and rubrics. Problem tests and solutions are data the server never imports | Hold application logic |
 
 - A session is one append-only log of numbered events. Never edit or delete an event.
 - Code controls time limits and writes every stage change, only forward. The model says which stage the conversation has reached.
 - Code computes facts, checks every quote and turns signals into levels. The model never sets a level.
-- Never depend on a single model provider. Provider SDKs are imported only in `models/`.
+- Never depend on a single model provider. Provider SDKs are imported only in `models/` and `speech/`, and no speech vendor is named outside `speech/` and settings.
+- Audio is never stored. The transcript is the record.
 - Every score is labelled "not yet validated against human interviewers" until Phase 8.
 - Version every rubric. Pin evaluator model versions.
 - Write original problems. The owner reviews each one, and each rubric, before use. Each records its source and licence.
@@ -112,7 +118,7 @@ docs/
 - SQL uses parameterized queries. Never build SQL from strings.
 - The server never executes candidate code.
 - Test results from the browser can be faked. Keep their `provenance`.
-- Free tiers are the default. Paid models are opt-in, and the server enforces a spending cap of 30 US dollars a month. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
+- Free tiers are the default. Paid models are opt-in, and the server enforces a spending cap of 30 US dollars a month, shared by speech and models. A spoken interview needs a paid Anthropic key. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
 - Never commit tester transcripts, session databases or spend databases.
 
 **Environment variables**

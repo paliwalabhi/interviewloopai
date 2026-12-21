@@ -10,7 +10,7 @@ Answered rows are decided. The builder does not start until the owner has ticked
 
 | # | Question | Answer or default | What it costs |
 |---|---|---|---|
-| A1 | Phase 2 is not closed (F5, F6, F7, issue #22) | **Decided:** Phase 3 runs beside it, which sets aside the roadmap's order. F5 and F6 are still built. F5 and V3 both edit `interviewer/`, so they are not open at once | Voice may merge on an unclosed Phase 2 |
+| A1 | Phase 2 is not closed (F5, F6, F7, issue #22) | **Decided:** Phase 3 runs beside it, which sets aside the roadmap's order. F5 and F6 are still built. F5 and V3 both edit `interviewer/`, so F5 sits below V3 in the one series (see "Order") | Voice may merge on an unclosed Phase 2 |
 | A2 | New Python dependency `websockets` | **Decided:** add it | One more package to keep installable on 3.11 to 3.15 |
 | A3 | Keys and paid test calls | **Decided:** the builder runs on its own remote server and gets no keys. It tests with fakes and recorded messages. Claude Code, in the owner's checkout, runs the real checks after the build, up to 3 US dollars | Faults in real vendor behaviour show up late |
 | A4 | What passes the Phase 3 exit check | **Decided:** the owner and 1 tester each finish one spoken design interview on their own install, with their own keys | Weak evidence that others can install it |
@@ -33,7 +33,7 @@ Answered rows are decided. The builder does not start until the owner has ticked
 ## The first build
 
 The first build is the default path: Gemini for listening and speaking, with one way of doing each thing.
-- **In:** V0 to V8, H1, H2 and I1. Also F5 and F6 from [phase-2-conversation-flow.md](phase-2-conversation-flow.md), with F5 merged before V3 starts. Their live boxes that need a real model or the owner's session go to the hand-back.
+- **In:** V0 to V8, H1, H2 and I1. Also F5 and F6 from [phase-2-conversation-flow.md](phase-2-conversation-flow.md), with F5 below V3 in the series. Their live boxes that need a real model or the owner's session go to the hand-back.
 - **Later:** L1, which holds everything for local speech, the browser's voice included.
 - **Simplest form:** no option, setting or second adapter that this plan does not name for the first build. The two speech interfaces stay, each with its Gemini adapter and a fake, so L1 adds adapters.
 
@@ -237,6 +237,8 @@ One module holds these. They are starting values. Only the drift rows were tried
 | I1 | Local install | V6 | Yes | #70 |
 | G | Exit check | all but L1 | Yes | #27 |
 
+**One series (owner, 2026-12-21).** The build is one stack of PRs, each branched from the one below and based on it, with no two PRs side by side. Bottom to top: V0, F5, F6, V1, V2, V3, V4, V5, V6, V7, V8, H1, H2, I1. This replaces the parallel branches in the graph below, "F5 merged before V3 starts" and A1's "not open at once": F5 only has to sit below V3. The builder does not wait for a merge. A fix to a lower PR is committed on its branch and merged forward into each branch above, in order. The owner merges from the bottom, one at a time, by squash. After each merge the builder merges `main` into the next branch, sets its base to `main`, checks CI, carries the merge up and says that PR is ready. A pushed branch is never rebased or force-pushed. The hand-back file goes in the top PR, I1. The graph below still shows what each PR needs.
+
 ```mermaid
 graph LR
   V0 --> V1 & V2 & V3 & H1
@@ -251,13 +253,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V0: Write the decisions into the docs
 
-- [ ] Depends on: A1 to A8
-- [ ] Edits: `docs/scope.md`, `docs/roadmap.md`, `AGENTS.md`, `docs/plans/phase-3.md`, `CHANGELOG.md`
-- [ ] Builds: the "Decisions" table applied. Roadmap gets Phase 7.5 (hosting, invites), numbered so that "Phase 8" references stay true. It also notes that Phase 3 runs beside the unclosed Phase 2. AGENTS.md gets `speech/` and `voice/` in the layout and boundaries, `websockets` in the stack, and "Provider SDKs" extended to speech. #70 is split into a local issue and a Phase 7.5 issue
-- [ ] Result: no doc still says push to talk, and local Whisper appears only as a later option
-- [ ] Unit: none
-- [ ] Live: `grep -rniE "push to talk" docs AGENTS.md README.md` finds only history and this plan
-- [ ] Perf: none
+- [x] Depends on: A1 to A8, ticked by the owner on 2026-12-21
+- [x] Edits: `docs/scope.md`, `docs/roadmap.md`, `AGENTS.md`, `docs/plans/phase-3.md`, `CHANGELOG.md`. `git diff --stat main` lists only these five
+- [x] Builds: the "Decisions" table applied. Roadmap gets Phase 7.5 (hosting, invites), numbered so that "Phase 8" references stay true. It also notes that Phase 3 runs beside the unclosed Phase 2. AGENTS.md gets `speech/` and `voice/` in the layout and boundaries, `websockets` in the stack, and "Provider SDKs" extended to speech. #70 is split into a local issue and a Phase 7.5 issue. Done on 2026-12-21: #70 is now "[3.2] Set up the local install", and hosting is #140
+- [x] Result: no doc still says push to talk, and local Whisper appears only as a later option. `grep -rniE whisper docs AGENTS.md README.md` outside this plan finds only the Voice row of scope.md's stack, which names whisper.cpp as the later option L1
+- [x] Unit: none, docs only
+- [x] Live: `grep -rniE "push to talk" docs AGENTS.md README.md` finds only history and this plan. On 2026-12-21 it finds three lines, all in this plan
+- [x] Perf: none
 
 ## V1: Speech layer
 
