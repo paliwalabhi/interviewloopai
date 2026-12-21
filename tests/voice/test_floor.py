@@ -1,21 +1,9 @@
 """The turn-taking core: one timeline for each rule, each run with and without interim text."""
 
 import time
+from collections.abc import Callable
 
 import pytest
-from interviewloop.voice.floor import (
-    Check,
-    CodeChanged,
-    CommitSaid,
-    DropDraft,
-    Ending,
-    Heard,
-    RecordTurn,
-    Stop,
-    Tick,
-    initial,
-    step,
-)
 from voice_sim import (
     Sim,
     kinds,
@@ -26,9 +14,23 @@ from voice_sim import (
     speech_end,
 )
 
-from interviewloop.interviewer.listener import Judgement
+from interviewloop.interviewer.listener import Assessment, Judgement
 from interviewloop.speech.base import Final, Interim, SpeechStarted
 from interviewloop.voice import policy
+from interviewloop.voice.floor import (
+    Check,
+    CodeChanged,
+    CommitSaid,
+    DropDraft,
+    Ending,
+    Heard,
+    Input,
+    RecordTurn,
+    Stop,
+    Tick,
+    initial,
+    step,
+)
 
 INTERIMS = pytest.mark.parametrize("interims", [True, False], ids=["interim", "no-interim"])
 
@@ -37,9 +39,9 @@ LONG = " ".join(f"word{i}" for i in range(120))
 
 
 def drift(
-    kind: str, redirect: str = "The statement says refunds move real money. How?"
+    kind: Assessment, redirect: str = "The statement says refunds move real money. How?"
 ) -> Judgement:
-    return Judgement(assessment=kind, finished=True, reason="drift", redirect=redirect)  # type: ignore[arg-type]
+    return Judgement(assessment=kind, finished=True, reason="drift", redirect=redirect)
 
 
 @INTERIMS
@@ -124,8 +126,8 @@ def test_speaking_again_ends_the_quiet_time_without_take_your_time(interims: boo
     assert [a.kind for _, a in said(actions)] == ["reply"]
 
 
-def detour_talk(passages: int, gap: int = 22_000) -> list[tuple[int, object]]:
-    script: list[tuple[int, object]] = []
+def detour_talk(passages: int, gap: int = 22_000) -> list[tuple[int, Input]]:
+    script: list[tuple[int, Input]] = []
     for n in range(passages):
         script += speak(n * gap, f"Now the segment size and retention and replication number {n}")
     return script
@@ -134,7 +136,7 @@ def detour_talk(passages: int, gap: int = 22_000) -> list[tuple[int, object]]:
 @INTERIMS
 def test_a_detour_is_asked_about_after_3_checks_and_cut_in_on_after_6(interims: bool) -> None:
     actions = simulate(
-        detour_talk(8),  # type: ignore[arg-type]
+        detour_talk(8),
         until_ms=200_000,
         sim=Sim(judge=lambda _: drift("detour"), interims=interims),
     )
@@ -151,7 +153,7 @@ def test_a_detour_is_asked_about_after_3_checks_and_cut_in_on_after_6(interims: 
 @INTERIMS
 def test_a_misread_is_asked_about_after_2_checks_and_cut_in_on_after_4(interims: bool) -> None:
     actions = simulate(
-        detour_talk(6),  # type: ignore[arg-type]
+        detour_talk(6),
         until_ms=200_000,
         sim=Sim(judge=lambda _: drift("misread"), interims=interims),
     )
@@ -170,20 +172,20 @@ def test_two_clean_checks_end_an_episode_and_a_new_one_may_be_asked_about(interi
 
     def judge(_: str) -> Judgement:
         kind = next(answers)
-        return on_track() if kind == "on_track" else drift(kind)
+        return on_track() if kind == "on_track" else drift("misread")
 
-    actions = simulate(script, until_ms=200_000, sim=Sim(judge=judge, interims=interims))  # type: ignore[arg-type]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=judge, interims=interims))
     assert len(said(actions, "ask")) == 2
 
 
-def episodes(cycles: int) -> object:
+def episodes(cycles: int) -> Callable[[str], Judgement]:
     """Episodes of four misread checks, each ended by two clean ones."""
     pattern = (["misread"] * 4 + ["on_track"] * 2) * cycles
     answers = iter(pattern + ["on_track"] * 1000)
 
     def judge(_: str) -> Judgement:
         kind = next(answers)
-        return on_track() if kind == "on_track" else drift(kind)
+        return on_track() if kind == "on_track" else drift("misread")
 
     return judge
 
@@ -192,9 +194,9 @@ def episodes(cycles: int) -> object:
 def test_cut_ins_are_limited_to_1_in_5_minutes(interims: bool) -> None:
     # An episode every 6 passages of 22 s is a cut-in due every 132 s.
     actions = simulate(
-        detour_talk(30),  # type: ignore[arg-type]
+        detour_talk(30),
         until_ms=30 * 22_000,
-        sim=Sim(judge=episodes(5), interims=interims),  # type: ignore[arg-type]
+        sim=Sim(judge=episodes(5), interims=interims),
     )
     cuts = [at for at, _ in said(actions, "cut_in")]
     assert len(cuts) >= 2
@@ -203,9 +205,9 @@ def test_cut_ins_are_limited_to_1_in_5_minutes(interims: bool) -> None:
 
 def test_cut_ins_are_limited_to_3_in_an_interview() -> None:
     actions = simulate(
-        detour_talk(90),  # type: ignore[arg-type]
+        detour_talk(90),
         until_ms=90 * 22_000,
-        sim=Sim(judge=episodes(15)),  # type: ignore[arg-type]
+        sim=Sim(judge=episodes(15)),
     )
     assert len(said(actions, "cut_in")) == policy.CUTS_PER_INTERVIEW
 
@@ -234,7 +236,7 @@ def test_talking_over_a_reply_stops_it_and_keeps_what_was_heard(interims: bool) 
 def test_talking_over_a_cut_in_is_ignored_for_its_first_3_s() -> None:
     # Drive a misread to a cut-in, and talk over it 1 s in.
     sim = Sim(judge=lambda _: drift("misread"), talk_over={"cut_in": 1000})
-    actions_all = simulate(detour_talk(6), until_ms=200_000, sim=sim)  # type: ignore[arg-type]
+    actions_all = simulate(detour_talk(6), until_ms=200_000, sim=sim)
     cut = said(actions_all, "cut_in")[0]
     commits_after = [(at, a) for at, a in kinds(actions_all, CommitSaid) if at >= cut[0]]
     # The talk-over at 1 s was ignored: the cut-in is committed when its playback ends, whole.
@@ -246,7 +248,7 @@ def test_while_code_is_typed_there_is_no_go_on_and_no_detour_action(interims: bo
     typing = [(t, CodeChanged()) for t in range(0, 200_000, 5_000)]
     script = [*detour_talk(8), *typing]
     actions = simulate(
-        script,  # type: ignore[arg-type]
+        script,
         until_ms=200_000,
         sim=Sim(judge=lambda _: drift("detour"), reply="", interims=interims),
     )
@@ -257,7 +259,7 @@ def test_while_code_is_typed_there_is_no_go_on_and_no_detour_action(interims: bo
 def test_a_misread_is_still_cut_in_on_while_code_is_typed(interims: bool) -> None:
     typing = [(t, CodeChanged()) for t in range(0, 200_000, 5_000)]
     actions = simulate(
-        [*detour_talk(6), *typing],  # type: ignore[arg-type]
+        [*detour_talk(6), *typing],
         until_ms=200_000,
         sim=Sim(judge=lambda _: drift("misread"), interims=interims),
     )
@@ -316,7 +318,7 @@ def test_resuming_while_a_reply_is_drafted_drops_the_draft_and_writes_nothing(
 def test_the_session_ending_mid_sentence_writes_the_words_heard(interims: bool) -> None:
     half = speak(0, "I would put the refunds behind an idempotency key so that")[:-2]
     script = [*half, (5_000, Ending())]
-    actions = simulate(script, until_ms=10_000, sim=Sim(interims=interims))  # type: ignore[arg-type]
+    actions = simulate(script, until_ms=10_000, sim=Sim(interims=interims))
     turns = kinds(actions, RecordTurn)
     if interims:
         assert turns and turns[-1][1].text.startswith("I would put the refunds")  # type: ignore[union-attr]
@@ -342,14 +344,14 @@ def test_five_minutes_before_the_end_it_says_so_once() -> None:
 
 def test_the_same_timeline_gives_the_same_actions_every_run() -> None:
     script = [*speak(0, POINT), *speak(30_000, LONG), *detour_talk(3)]
-    first = simulate(script, until_ms=120_000)  # type: ignore[arg-type]
-    second = simulate(script, until_ms=120_000)  # type: ignore[arg-type]
+    first = simulate(script, until_ms=120_000)
+    second = simulate(script, until_ms=120_000)
     assert first == second
 
 
 def test_10000_inputs_take_under_1_s() -> None:
     state = initial(ends_at_ms=55 * 60_000)
-    inputs = []
+    inputs: list[tuple[int, Input]] = []
     for n in range(2_500):
         at = n * 400
         inputs += [
