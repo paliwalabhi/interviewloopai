@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `docs/plans/phase-2-conversation-flow.md`, the plan for interviews with no stages on screen and no stage moved by the clock. (#131)
 - `python tools/e2e_server.py --port 8770` (`docs/checking.md`): the real server, with the real session service, interviewer, leak guard and scoring job and a scripted model in place of the provider, serving `web/dist` for the browser tests. It needs no key, makes no network call and listens on 127.0.0.1 only; a scorecard quote is words the candidate wrote, so it opens an event that holds it. `--scoring fail` gives a failed scorecard, and `--test-routes` adds `POST /__test/advance` to move the clock. Refs #22
 - `docs/plans/phase-2-closure.md`, the plan that closes Phase 2: a scripted server so the browser tests can run against the real server (R1), the numbers and ticks still missing on the server side (R2), the gate tests (R3), a rerun on the default model (R4), the owner's mocks (R5) and the gate report that closes issues #15 to #22 (R6).
 - Session replay (`docs/web.md`): `?session=<id>&seq=<N>` opens a timeline of every event with event N marked and scrolled into view, beside the stage, the code, the test runs, the hints and the drawing as they stood at that event. Every scorecard quote opens its event there, and an unknown event shows a message. Refs #20 (#120)
@@ -56,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Drawing on the board now counts as activity (`docs/session.md`), so a candidate who is drawing is no longer offered a hint for being quiet. (#132)
 - A Gemini-API reply no longer includes the model's reasoning (`docs/models.md`). A reply that is only reasoning is reported as invalid output, not shown or scored. (#130)
 - `interviewloop mock` (`docs/cli.md`) no longer prints a new prompt every 5 seconds while you type. It prints one when the interviewer says something or the stage or its time warning changes, and pressing Enter on an empty line shows the time left. (#129)
 - The evaluator gives the model one more try when its answer does not fit the schema, for example `present` with no quote, and tells it how to quote a drawing (only the part labels) and to answer `absent` when nothing can be quoted. Results are in docs/plans/phase-1.md: on `claude-haiku-5-5` one full run passes five of six checks and the injection check passes in 3 of 3 reruns; on `gemini-3.1-flash-lite` the planted check now passes, but padding and injection still fail about one run in two. The prompt hash changes. Refs #22 (#126)

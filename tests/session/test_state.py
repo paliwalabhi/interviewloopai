@@ -7,6 +7,7 @@ from helpers import numbered, problem
 from interviewloop.evaluator.session_file import load_session_file
 from interviewloop.events import (
     CodeSnapshot,
+    Diagram,
     Hint,
     NewEvent,
     PhaseEntered,
@@ -97,6 +98,12 @@ def test_stuck_time_resets_on_code_and_candidate_turns_only() -> None:
     assert state(events, 4 * MIN).stuck_for_ms == 3 * MIN
     events.append(CodeSnapshot(at_ms=3 * MIN, language="python", code="x = 1"))
     assert state(events, 4 * MIN).stuck_for_ms == MIN
+
+
+def test_drawing_counts_as_activity() -> None:
+    events = started(Turn(at_ms=1 * MIN, speaker="candidate", text="a question"))
+    events.append(Diagram(at_ms=7 * MIN, scene={"elements": []}))
+    assert state(events, 7 * MIN + 1000, p=CODING).stuck_for_ms == 1000
 
 
 def test_a_hint_offer_is_open_until_a_hint_an_answer_or_a_new_offer() -> None:
