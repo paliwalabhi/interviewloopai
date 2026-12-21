@@ -1,5 +1,6 @@
-import { type KeyboardEvent, type SubmitEvent, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, type SubmitEvent, useState } from "react";
 
+import { chatPasteSignal, type IntegritySignal } from "../editor/integrity";
 import type { ChatMessage } from "./transcript";
 
 const who: Record<ChatMessage["role"], string> = {
@@ -34,9 +35,11 @@ export interface ChatPanelProps {
   disabled: boolean;
   sending: boolean;
   onSend: (text: string) => Promise<void>;
+  /** Called with the length of each paste into the box. The text never leaves the browser. */
+  onPaste?: (signal: IntegritySignal) => void;
 }
 
-export function ChatPanel({ messages, disabled, sending, onSend }: ChatPanelProps) {
+export function ChatPanel({ messages, disabled, sending, onSend, onPaste }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const blank = draft.trim() === "";
 
@@ -55,6 +58,11 @@ export function ChatPanel({ messages, disabled, sending, onSend }: ChatPanelProp
       e.preventDefault();
       submit();
     }
+  };
+
+  const onPasteText = (e: ClipboardEvent<HTMLTextAreaElement>): void => {
+    const signal = chatPasteSignal(e.clipboardData.getData("text/plain"));
+    if (signal !== null) onPaste?.(signal);
   };
 
   return (
@@ -78,6 +86,7 @@ export function ChatPanel({ messages, disabled, sending, onSend }: ChatPanelProp
             setDraft(e.target.value);
           }}
           onKeyDown={onKeyDown}
+          onPaste={onPasteText}
         />
         <button type="submit" disabled={disabled || sending || blank}>
           {sending ? "Sending" : "Send"}

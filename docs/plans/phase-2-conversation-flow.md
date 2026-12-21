@@ -95,11 +95,11 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 
 ## F6: Chat pastes are recorded
 
-- [ ] Depends on: none
-- [ ] Edits: `web/src/chat/`, `web/src/editor/integrity.ts`, `web/src/app/SessionPage.tsx`, `web/e2e/`, `docs/web.md`, `CHANGELOG.md`
-- [ ] Builds: a paste into the chat box writes an `integrity_signal` with its length, as in the editor. Shown, never scored
+- [x] Depends on: none
+- [x] Edits: `web/src/chat/`, `web/src/editor/integrity.ts`, `web/src/app/SessionPage.tsx`, `web/e2e/`, `docs/web.md`, `CHANGELOG.md`, its test `web/src/editor/integrity.test.ts`, and these boxes
+- [x] Builds: a paste into the chat box writes an `integrity_signal` with its length, as in the editor. Shown, never scored. `chatPasteSignal` in `integrity.ts`, sent from the chat box's `onPaste`
 - [ ] Result: the scorecard counts it
-- [ ] Unit: a paste sends the length and not the text
+- [x] Unit: a paste sends the length and not the text. `chatPasteSignal > sends the length of a paste into the chat and not the text` and `sends nothing for an empty paste`, red at e5ea2c9
 - [ ] Live: the browser test in CI pastes into the chat and finds the event
 - [ ] Perf: the existing bundle size check passes
 

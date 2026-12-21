@@ -9,7 +9,7 @@ import { latestScene } from "../board/scene";
 import { ChatPanel } from "../chat/ChatPanel";
 import { chatMessages } from "../chat/transcript";
 import { CodeEditor } from "../editor/CodeEditor";
-import { watchFocus } from "../editor/integrity";
+import { type IntegritySignal, watchFocus } from "../editor/integrity";
 import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
 import { timeline } from "../replay/state";
@@ -68,6 +68,16 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
       });
     });
   }, [client, sessionId, loaded, ended, notice]);
+
+  // A paste into the chat is recorded by its length, as in the editor, and never scored.
+  const sendPaste = useCallback(
+    (signal: IntegritySignal) => {
+      client.sendIntegrity(sessionId, signal).catch((err: unknown) => {
+        notice(err instanceof ApiError ? err.message : "A paste wasn't recorded.");
+      });
+    },
+    [client, sessionId, notice],
+  );
 
   // Read once, when the session has loaded; later snapshots come from the editor itself.
   const initial = useMemo(
@@ -132,6 +142,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
           disabled={ended}
           sending={session.sending}
           onSend={session.send}
+          onPaste={sendPaste}
         />
       </div>
       {!ended && (

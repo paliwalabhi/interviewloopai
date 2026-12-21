@@ -20,6 +20,12 @@ export function pasteSignal(chars: number): IntegritySignal {
   return { signal: "paste", chars };
 }
 
+/** A paste into the chat box, sent by its length like a paste into the editor. Empty sends none. */
+export function chatPasteSignal(clipboardText: string | undefined): IntegritySignal | null {
+  if (clipboardText === undefined || clipboardText === "") return null;
+  return pasteSignal(clipboardText.length);
+}
+
 /** Turns blur, hidden-tab and return events into one `focus_loss` for each time away. */
 export class FocusTracker {
   private readonly now: () => number;
