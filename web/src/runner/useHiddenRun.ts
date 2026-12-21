@@ -24,11 +24,16 @@ export function useHiddenRun(
   const queue = useRef<Promise<void>>(Promise.resolve());
 
   const enqueue = useCallback(
-    (pick: () => Promise<RunSnapshot | null>) => {
+    /** `pick` gives the code to run, null for no run, or a message saying why it cannot run. */
+    (pick: () => Promise<RunSnapshot | string | null>) => {
       queue.current = queue.current.then(async () => {
         try {
           const snapshot = await pick();
           if (snapshot === null) return;
+          if (typeof snapshot === "string") {
+            setStatus({ kind: "failed", message: snapshot });
+            return;
+          }
           setStatus({ kind: "running", cold: tests.cold });
           setStatus({ kind: "done", outcome: await tests.run("hidden", snapshot) });
         } catch (err) {
@@ -43,11 +48,11 @@ export function useHiddenRun(
   useEffect(() => {
     if (!due || asked.current.open) return;
     asked.current.open = true;
-    enqueue(async () => {
-      const snapshot = await snapshots.current?.snapshotForRun();
-      if (!snapshot) throw new Error("the code was not saved");
-      return snapshot;
-    });
+    enqueue(
+      async () =>
+        (await snapshots.current?.snapshotForRun()) ??
+        "Your code couldn't be saved, so the hidden tests didn't run.",
+    );
   }, [due, enqueue, snapshots]);
 
   const over = state !== null && state.ended && state.hidden_tests_released;

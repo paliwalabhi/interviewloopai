@@ -20,7 +20,7 @@ FREE_TIER_PACE_SECONDS = 4.0
 FREE_PROVIDERS = ("gemini", "groq")
 # How long scoring waits for the browser to run the hidden tests after the interview ends.
 HIDDEN_WAIT_SECONDS = 60.0
-_HIDDEN_POLL_SECONDS = 0.1
+_HIDDEN_POLL_SECONDS = 0.5
 
 ProviderSource = Callable[[str], AbstractAsyncContextManager[Provider]]
 
