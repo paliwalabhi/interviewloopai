@@ -11,6 +11,8 @@ ENV_VARS = {
     "INTERVIEWLOOP_SPEECH_MODEL",
     "INTERVIEWLOOP_VOICE_MODEL",
     "INTERVIEWLOOP_SPEECH_PAID",
+    "INTERVIEWLOOP_VOICE_INTERVIEW_MODEL",
+    "INTERVIEWLOOP_VOICE_ORIGINS",
 }
 
 
@@ -33,3 +35,10 @@ def test_every_speech_setting_is_in_env_example() -> None:
     assert aliases == ENV_VARS
     for name in ENV_VARS:
         assert f"{name}=" in example, name
+
+
+def test_voice_origins_are_read_as_a_comma_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERVIEWLOOP_VOICE_ORIGINS", " http://localhost:5173/ ,,http://a.test")
+    settings = SpeechSettings(_env_file=None)
+    assert settings.voice_origins == ("http://localhost:5173", "http://a.test")
+    assert settings.voice_interview_model == "anthropic:claude-haiku-5-5"
