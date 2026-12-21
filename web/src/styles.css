@@ -93,6 +93,7 @@ button:disabled {
 }
 
 .statement {
+  margin: 1rem 0;
   background: #fff;
   border: 1px solid #d9dbe0;
   border-radius: 8px;
