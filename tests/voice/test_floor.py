@@ -18,6 +18,7 @@ from interviewloop.interviewer.listener import Assessment, Judgement
 from interviewloop.speech.base import Final, Interim, SpeechStarted
 from interviewloop.voice import policy
 from interviewloop.voice.floor import (
+    Announce,
     Check,
     CodeChanged,
     CommitSaid,
@@ -364,3 +365,29 @@ def test_10000_inputs_take_under_1_s() -> None:
     for at, item in inputs:
         state, _ = step(state, item, at)
     assert time.perf_counter() - started < 1.0
+
+
+@INTERIMS
+def test_an_announcement_waits_for_a_pause_and_is_said_once(interims: bool) -> None:
+    offer = [(1_000, Announce(text="Would you like a hint?", kind="hint_offer"))]
+    actions = simulate(
+        [*speak(0, LONG), *offer], until_ms=80_000, sim=Sim(reply="", interims=interims)
+    )
+    offers = said(actions, "hint_offer")
+    assert len(offers) == 1
+    at, line = offers[0]
+    assert line.text == "Would you like a hint?" and line.log
+    # Never while they talk: only after a pause as long as the one before an ask.
+    assert at >= speech_end(0, LONG) + policy.ASK_PAUSE_MS
+
+
+def test_an_announcement_while_the_interviewer_speaks_waits_for_the_line_to_end() -> None:
+    script = [
+        *speak(0, POINT),
+        (speech_end(0, POINT) + 3_000, Announce(text="Would you like a hint?", kind="hint_offer")),
+    ]
+    actions = simulate(script, until_ms=40_000, sim=Sim(reply="What would you check first?"))
+    lines = said(actions)
+    assert [s.kind for _, s in lines] == ["reply", "hint_offer"]
+    reply_at, reply = lines[0]
+    assert lines[1][0] >= reply_at + len(reply.text) * 60
