@@ -13,6 +13,7 @@ web/
     app/      the problem list, the session page, the clock
     chat/     the conversation and the reply stream
     editor/   the code editor, code snapshots, paste and focus-loss signals
+    history/  the list of past interviews
     runner/   the visible tests in Pyodide, in a Web Worker
     voice/    spoken interviews: the microphone, the speaker, the voice socket and the voice panel
   e2e/        Playwright tests and the fake server they run against
@@ -140,6 +141,10 @@ Once the interview ends, the page shows the scorecard under it. The server start
 - **Score again:** asks for a rescore with the default model, then polls again. Every earlier evaluation stays on the server.
 - **This score is wrong:** a reason, for the whole scorecard or one dimension, sent to `POST .../score-disputes`. It is stored and changes no score.
 - **No scoring:** a server started without a scoring model answers 503 `scoring_unavailable`, and the page says that scoring is turned off.
+
+## Your interviews
+
+`?view=history`, linked as "Your interviews" from the problem list, lists every past interview from `GET /api/sessions`, newest first: the problem, when it started, typed or spoken, in progress or ended, and the scoring state. Each has "Open" (the interview), "Replay" (the replay at its first listed event, once there is one) and, once it has ended, "Scorecard" (the interview page at `#scorecard`). The server sends 50 at a time, and "Show older interviews" reads the next page. The list comes from the server's database, so a reload or a later visit finds every interview.
 
 ## Replay
 

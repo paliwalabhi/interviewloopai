@@ -3,6 +3,7 @@
 The API never sends the rubric, a hint before it is given, or a stage goal.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -235,6 +236,27 @@ class SessionOut(_Model):
     problem: ProblemOut
     state: StateOut
     mode: SessionMode = "text"
+
+
+class SessionSummary(_Model):
+    """One past interview, as the history page lists it."""
+
+    session_id: str
+    problem_id: str
+    problem_title: str
+    started_at: datetime
+    mode: SessionMode
+    ended: bool
+    # None when the server has no scoring.
+    evaluation: Literal["not_started", "running", "evaluated", "failed"] | None
+    # The first event the replay lists, or None when there is nothing to replay yet.
+    replay_seq: int | None
+
+
+class SessionList(_Model):
+    sessions: list[SessionSummary]
+    # Where the next page starts, or None on the last page.
+    next_offset: int | None
 
 
 class EventList(_Model):

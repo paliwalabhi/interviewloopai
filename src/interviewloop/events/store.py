@@ -67,6 +67,16 @@ class EventStore:
         logger.info("created session session_id=%s", session_id)
         return session_id
 
+    def list_sessions(self, limit: int, offset: int = 0) -> list[tuple[SessionId, SessionMeta]]:
+        """Sessions by when they started, newest first, then by when they were stored."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id, meta FROM sessions "
+                "ORDER BY json_extract(meta, '$.started_at') DESC, rowid DESC LIMIT ? OFFSET ?",
+                (limit, offset),
+            ).fetchall()
+        return [(SessionId(row[0]), SessionMeta.model_validate_json(row[1])) for row in rows]
+
     def get_meta(self, session_id: SessionId) -> SessionMeta:
         with self._connect() as conn:
             row = conn.execute("SELECT meta FROM sessions WHERE id = ?", (session_id,)).fetchone()

@@ -123,6 +123,24 @@ export const sessionDecoder = object({
 });
 export type Session = Decoded<typeof sessionDecoder>;
 
+export const sessionSummaryDecoder = object({
+  session_id: str,
+  problem_id: str,
+  problem_title: str,
+  started_at: str,
+  mode: literal("text", "voice"),
+  ended: bool,
+  evaluation: nullable(literal("not_started", "running", "evaluated", "failed")),
+  replay_seq: nullable(int),
+});
+export type SessionSummary = Decoded<typeof sessionSummaryDecoder>;
+
+export const sessionListDecoder = object({
+  sessions: array(sessionSummaryDecoder),
+  next_offset: nullable(int),
+});
+export type SessionList = Decoded<typeof sessionListDecoder>;
+
 export const eventListDecoder = object({ events: array(eventDecoder) });
 
 export const testSuiteDecoder = object({
