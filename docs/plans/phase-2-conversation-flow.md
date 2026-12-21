@@ -98,10 +98,10 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 - [x] Depends on: none
 - [x] Edits: `web/src/chat/`, `web/src/editor/integrity.ts`, `web/src/app/SessionPage.tsx`, `web/e2e/`, `docs/web.md`, `CHANGELOG.md`, its test `web/src/editor/integrity.test.ts`, and these boxes
 - [x] Builds: a paste into the chat box writes an `integrity_signal` with its length, as in the editor. Shown, never scored. `chatPasteSignal` in `integrity.ts`, sent from the chat box's `onPaste`
-- [ ] Result: the scorecard counts it
+- [x] Result: the scorecard counts it. `chat-paste.spec.ts` reads "1 paste" on the scorecard after the paste (CI on #143, 2026-12-21)
 - [x] Unit: a paste sends the length and not the text. `chatPasteSignal > sends the length of a paste into the chat and not the text` and `sends nothing for an empty paste`, red at e5ea2c9
-- [ ] Live: the browser test in CI pastes into the chat and finds the event
-- [ ] Perf: the existing bundle size check passes
+- [x] Live: the browser test in CI pastes into the chat and finds the event. `a paste into the chat is recorded by its length, and the scorecard counts it` passed in 434 ms, 38 passed and 2 skipped (the real-server ones), CI run 50879081343 on #143, 2026-12-21
+- [x] Perf: the existing bundle size check passes. First load JavaScript 79.2 kB gzipped, budget 300 kB (`scripts/task.sh check`, 2026-12-21)
 
 ## F7: Mocks again and close
 
