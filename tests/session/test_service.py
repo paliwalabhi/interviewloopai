@@ -22,7 +22,6 @@ from interviewloop.session import (
     HINT_OFFER_TEXT,
     ActionRefused,
     BrowserTestRun,
-    DeadlinePolicy,
     FakeClock,
     HiddenTestsLockedError,
     NoMoreHints,
@@ -38,10 +37,10 @@ MIN = 60_000
 
 
 class Rig:
-    def __init__(self, tmp_path: Path, policy: DeadlinePolicy | None = None) -> None:
+    def __init__(self, tmp_path: Path) -> None:
         self.store = EventStore(tmp_path / "events.db")
         self.clock = FakeClock(START_MS)
-        self.service = SessionService(self.store, self.clock, PROBLEMS, policy)
+        self.service = SessionService(self.store, self.clock, PROBLEMS)
 
     def start(self, problem_id: str = "token-budget") -> SessionId:
         return self.service.start(problem_id)
@@ -159,35 +158,21 @@ def test_two_threads_advancing_the_same_stage_write_one_event(rig: Rig) -> None:
     assert rig.kinds(sid).count("phase_entered") == 2
 
 
-def test_an_overdue_stage_moves_on_at_its_own_deadline_before_the_next_action(rig: Rig) -> None:
+def test_a_stage_that_runs_past_its_minutes_does_not_move(rig: Rig) -> None:
     sid = rig.start()
-    rig.clock.advance(6 * MIN)
-    rig.service.candidate_turn(sid, "sorry, I was away for a bit")
-    events = rig.store.read(sid)
-    moved = events[1].event
-    assert isinstance(moved, PhaseEntered)
-    assert (moved.phase, moved.reason, moved.at_ms) == ("approach", "timer", 5 * MIN)
-    assert events[2].event.at_ms == 6 * MIN
-
-
-def test_a_long_silence_walks_through_each_stage_in_order(rig: Rig) -> None:
-    sid = rig.start()
-    rig.clock.advance(30 * MIN)
+    rig.clock.advance(20 * MIN)
     state = rig.service.tick(sid)
-    phases = [e.event for e in rig.store.read(sid) if isinstance(e.event, PhaseEntered)]
-    assert [(p.phase, p.at_ms) for p in phases] == [
-        ("clarify", 0),
-        ("approach", 5 * MIN),
-        ("code", 12 * MIN),
-    ]
-    assert state.stage == "code" and state.stage_ends_ms == 32 * MIN
+    assert state.stage == "clarify" and state.session_ends_ms == 45 * MIN
+    rig.service.candidate_turn(sid, "still on the first question")
+    assert rig.kinds(sid) == ["phase_entered", "turn"]
 
 
-def test_the_session_ends_at_the_total_time_and_then_refuses_actions(rig: Rig) -> None:
+def test_the_session_ends_at_the_planned_time_and_then_refuses_actions(rig: Rig) -> None:
     sid = rig.start()
-    rig.clock.advance(90 * MIN)
-    state = rig.service.tick(sid)
-    assert state.ended
+    rig.clock.advance(45 * MIN - 1)
+    assert not rig.service.tick(sid).ended
+    rig.clock.advance(1)
+    assert rig.service.tick(sid).ended
     last = rig.store.read(sid)[-1].event
     assert last == SessionEnded(at_ms=45 * MIN, reason="timer")
     count = len(rig.store.read(sid))
@@ -198,32 +183,20 @@ def test_the_session_ends_at_the_total_time_and_then_refuses_actions(rig: Rig) -
     assert len(rig.store.read(sid)) == count
 
 
+def test_an_end_noticed_late_is_recorded_at_the_planned_time(rig: Rig) -> None:
+    sid = rig.start()
+    rig.clock.advance(300 * MIN)
+    assert rig.service.tick(sid).ended
+    assert rig.store.read(sid)[-1].event == SessionEnded(at_ms=45 * MIN, reason="timer")
+    assert rig.kinds(sid) == ["phase_entered", "session_ended"]
+
+
 def test_ending_twice_writes_one_event(rig: Rig) -> None:
     sid = rig.start()
     assert rig.service.end(sid).ended
     assert rig.service.end(sid).ended
     assert rig.kinds(sid).count("session_ended") == 1
     assert rig.store.read(sid)[-1].event == SessionEnded(at_ms=0, reason="candidate")
-
-
-def test_grace_mode_gives_a_warning_then_moves_on(tmp_path: Path) -> None:
-    rig = Rig(tmp_path, DeadlinePolicy("grace", grace_ms=60_000))
-    sid = rig.start()
-    rig.clock.advance(5 * MIN + 20_000)
-    state = rig.service.tick(sid)
-    assert state.stage == "clarify" and state.overrun_warning
-    rig.clock.advance(50_000)
-    assert rig.service.tick(sid).stage == "approach"
-    assert rig.store.get_meta(sid).deadline_mode == "grace"
-
-
-def test_warn_mode_never_cuts_the_candidate_off(tmp_path: Path) -> None:
-    rig = Rig(tmp_path, DeadlinePolicy("warn"))
-    sid = rig.start()
-    rig.clock.advance(300 * MIN)
-    state = rig.service.tick(sid)
-    assert state.stage == "clarify" and state.overrun_warning and not state.ended
-    rig.service.candidate_turn(sid, "still here and thinking")
 
 
 def test_a_restarted_service_agrees_with_the_running_one(rig: Rig) -> None:
@@ -285,6 +258,63 @@ def test_a_problem_without_a_hidden_stage_refuses_hidden_tests(rig: Rig) -> None
         rig.service.test_run(
             sid, BrowserTestRun(suite="hidden", code_seq=snapshot.seq, passed=1, failed=0)
         )
+
+
+def _hidden(seq: int) -> BrowserTestRun:
+    return BrowserTestRun(suite="hidden", code_seq=seq, passed=10, failed=6)
+
+
+@pytest.mark.parametrize("how", ["button", "clock"])
+def test_after_the_end_one_hidden_run_on_the_last_code_is_recorded(rig: Rig, how: str) -> None:
+    sid = rig.start()  # the test stage is never reached
+    older = rig.service.code_snapshot(sid, "x = 1")
+    last = rig.service.code_snapshot(sid, "x = 2")
+    if how == "button":
+        rig.service.end(sid)
+    else:
+        rig.clock.advance(45 * MIN)
+    assert rig.service.state(sid).hidden_tests_released
+    with pytest.raises(SessionClosedError):
+        rig.service.test_run(sid, _hidden(older.seq))
+    with pytest.raises(SessionClosedError):
+        rig.service.test_run(
+            sid, BrowserTestRun(suite="visible", code_seq=last.seq, passed=1, failed=0)
+        )
+    saved = rig.service.test_run(sid, _hidden(last.seq))
+    assert isinstance(saved.event, TestRun) and saved.event.provenance == "browser"
+    with pytest.raises(SessionClosedError):
+        rig.service.test_run(sid, _hidden(last.seq))
+    assert rig.kinds(sid)[-2:] == ["session_ended", "test_run"]
+
+
+def test_a_hidden_run_on_older_code_does_not_stop_the_one_on_the_last(rig: Rig) -> None:
+    sid = rig.start()
+    for stage in ("clarify", "approach", "code", "test"):
+        rig.service.advance(sid, stage)
+    older = rig.service.code_snapshot(sid, "x = 1")
+    rig.service.test_run(sid, _hidden(older.seq))
+    last = rig.service.code_snapshot(sid, "x = 2")
+    rig.service.end(sid)
+    rig.service.test_run(sid, _hidden(last.seq))
+
+
+def test_no_second_hidden_run_after_the_end_if_the_last_code_already_has_one(rig: Rig) -> None:
+    sid = rig.start()
+    for stage in ("clarify", "approach", "code", "test"):
+        rig.service.advance(sid, stage)
+    last = rig.service.code_snapshot(sid, "x = 1")
+    rig.service.test_run(sid, _hidden(last.seq))
+    rig.service.end(sid)
+    with pytest.raises(SessionClosedError):
+        rig.service.test_run(sid, _hidden(last.seq))
+
+
+def test_a_design_problem_records_no_hidden_run_after_the_end(rig: Rig) -> None:
+    sid = rig.start("shared-case")
+    snapshot = rig.service.code_snapshot(sid, "x = 1")
+    rig.service.end(sid)
+    with pytest.raises(SessionClosedError):
+        rig.service.test_run(sid, _hidden(snapshot.seq))
 
 
 def test_the_service_imports_no_provider_and_no_model_layer() -> None:

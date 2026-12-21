@@ -42,11 +42,21 @@ def close_clients() -> Iterator[None]:
 
 
 class Rig:
-    def __init__(self, tmp_path: Path, models: dict[str, FakeModel], scoring: bool = True) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        models: dict[str, FakeModel],
+        scoring: bool = True,
+        hidden_wait_seconds: float | None = None,
+    ) -> None:
+        # With a wait, the problem has hidden tests that open at the end.
+        problem = FIX.problem
+        if hidden_wait_seconds is not None:
+            problem = problem.model_copy(update={"hidden_tests_stage": problem.stages[-1].id})
         self.models = models
         self.store = EventStore(tmp_path / "e.db")
         self.clock = FakeClock(START)
-        self.service = SessionService(self.store, self.clock, {FIX.problem.id: FIX.problem})
+        self.service = SessionService(self.store, self.clock, {problem.id: problem})
         self.results = EvaluationStore(tmp_path / "e.db")
 
         @asynccontextmanager
@@ -55,10 +65,19 @@ class Rig:
 
         parts = AppParts(
             service=self.service,
-            problems={FIX.problem.id: FIX.problem},
+            problems={problem.id: problem},
             interviewer=ScriptedInterviewer([]),
             scoring=Scoring(
-                self.results, {FIX.problem.id: FIX.rubric}, source, "fake:a", self.clock
+                self.results,
+                {problem.id: FIX.rubric},
+                source,
+                "fake:a",
+                self.clock,
+                **(
+                    {}
+                    if hidden_wait_seconds is None
+                    else {"hidden_wait_seconds": hidden_wait_seconds}
+                ),
             )
             if scoring
             else None,
@@ -283,3 +302,30 @@ def test_evaluations_and_disputes_cannot_be_edited_or_deleted(tmp_path: Path) ->
 
 def test_the_fixture_problem_is_the_one_in_the_problem_dir() -> None:
     assert PROBLEM_DIR.is_dir() and FIX.problem.id == "mini-coding"
+
+
+def _new_code(rig: Rig) -> int:
+    """A last snapshot that no hidden run has seen."""
+    response = rig.client.post(f"/api/sessions/{rig.sid}/code", json={"code": "x = 2"})
+    return int(response.json()["seq"])
+
+
+def test_scoring_waits_for_the_hidden_run_on_the_last_code(tmp_path: Path) -> None:
+    fake = model(GOOD, GOOD, GOOD)
+    rig = Rig(tmp_path, {"fake:a": fake}, hidden_wait_seconds=30)
+    seq = _new_code(rig)
+    rig.end()
+    time.sleep(0.3)
+    assert rig.status()["status"] == "running" and fake.requests == []
+    run = {"suite": "hidden", "code_seq": seq, "passed": 1, "failed": 3}
+    assert rig.client.post(f"/api/sessions/{rig.sid}/test-runs", json=run).status_code == 201
+    assert rig.wait()["status"] == "evaluated"
+    assert "25%" in fake.requests[0].prompt
+
+
+def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path) -> None:
+    fake = model(GOOD, GOOD, GOOD)
+    rig = Rig(tmp_path, {"fake:a": fake}, hidden_wait_seconds=0.3)
+    _new_code(rig)
+    rig.end()
+    assert rig.wait()["status"] == "evaluated" and len(fake.requests) == 3

@@ -131,23 +131,22 @@ def test_asking_for_a_hint_gives_level_one_and_records_it(tmp_path: Path) -> Non
     assert f"Hint 1: {HINTS[0].text}" in rig.text
 
 
-def test_the_clock_moves_the_stage_while_the_candidate_is_quiet(tmp_path: Path) -> None:
+def test_the_clock_moves_no_stage_while_the_candidate_is_quiet(tmp_path: Path) -> None:
     rig = Rig(tmp_path, "token-budget")
     first = rig.problem.stages[0]
-    rig.clock.advance((first.minutes + 1) * MIN)
+    rig.clock.advance(20 * MIN)
 
     async def go() -> bool:
         return await rig.mock.idle()
 
     assert asyncio.run(go()) is False
-    assert rig.mock.prompt().startswith(f"[{rig.problem.stages[1].id}")
-    assert f"--- Stage: {rig.problem.stages[1].name} ---" in rig.text
-    assert rig.kinds().count("phase_entered") == 2
+    assert rig.mock.prompt() == f"[{first.id}, 25:00 left in the interview] you> "
+    assert rig.kinds().count("phase_entered") == 1
 
 
-def test_the_last_stage_running_out_ends_the_interview(tmp_path: Path) -> None:
+def test_the_planned_time_running_out_ends_the_interview(tmp_path: Path) -> None:
     rig = Rig(tmp_path, "token-budget")
-    rig.clock.advance(300 * MIN)
+    rig.clock.advance(45 * MIN)
     assert asyncio.run(rig.mock.idle()) is True
     assert "Time is up" in rig.text and rig.kinds()[-1] == "session_ended"
 
@@ -233,18 +232,16 @@ def test_a_quiet_wait_that_changes_nothing_leaves_the_typed_line_alone(tmp_path:
     assert rig.text.count("you> ") == 1
 
 
-def test_the_prompt_is_shown_again_when_a_quiet_wait_moves_the_stage(tmp_path: Path) -> None:
+def test_the_prompt_is_not_shown_again_because_time_passed(tmp_path: Path) -> None:
     rig = Rig(tmp_path, "token-budget")
-    first, second = rig.problem.stages[0], rig.problem.stages[1]
     lines = scripted(["<quiet>", None])
 
     async def next_line(timeout: float) -> str | None:
-        rig.clock.advance((first.minutes + 1) * MIN)
+        rig.clock.advance(6 * MIN)
         return await lines(timeout)
 
     asyncio.run(rig.mock.run(next_line))
-    assert rig.text.count("you> ") == 2
-    assert f"\n[{second.id}" in rig.text
+    assert rig.text.count("you> ") == 1
 
 
 # -- the command ----------------------------------------------------------------------------------

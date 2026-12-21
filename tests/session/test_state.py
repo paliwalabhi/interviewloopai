@@ -18,76 +18,47 @@ from interviewloop.events import (
 from interviewloop.session import (
     HINT_OFFER_TEXT,
     HINT_OFFER_TOPIC,
-    DeadlinePolicy,
     state_from_events,
 )
 
 MIN = 60_000
 CODING = problem("token-budget")
 DESIGN = problem("shared-case")
-AUTO = DeadlinePolicy("auto")
 
 
 def started(*more: NewEvent) -> list[NewEvent]:
     return [PhaseEntered(at_ms=0, phase="clarify", reason="start"), *more]
 
 
-def state(events: list[NewEvent], now: int, policy: DeadlinePolicy = AUTO, p=CODING):  # type: ignore[no-untyped-def]
-    return state_from_events(numbered(events), p, policy, now)
+def state(events: list[NewEvent], now: int, p=CODING):  # type: ignore[no-untyped-def]
+    return state_from_events(numbered(events), p, now)
 
 
-def test_the_first_stage_has_a_deadline_and_the_session_has_an_end() -> None:
+def test_the_first_stage_has_a_planned_end_and_the_session_has_one() -> None:
     s = state(started(), 0)
     assert s.stage == "clarify"
     assert s.stage_ends_ms == 5 * MIN
     assert s.session_ends_ms == 45 * MIN
-    assert s.due is None and not s.ended
+    assert not s.end_due and not s.ended
 
 
 def test_design_session_length_is_the_sum_of_its_stages() -> None:
     s = state_from_events(
-        numbered([PhaseEntered(at_ms=0, phase="requirements", reason="start")]),
-        DESIGN,
-        AUTO,
-        0,
+        numbered([PhaseEntered(at_ms=0, phase="requirements", reason="start")]), DESIGN, 0
     )
     assert s.session_ends_ms == 55 * MIN
 
 
-def test_a_session_never_runs_past_the_sum_of_its_stage_minutes() -> None:
-    events = started(PhaseEntered(at_ms=2 * MIN, phase="approach", reason="candidate"))
-    s = state(events, 2 * MIN)
-    assert s.session_ends_ms is not None and s.session_ends_ms <= 45 * MIN
+def test_moving_on_early_or_late_does_not_move_the_end() -> None:
+    early = started(PhaseEntered(at_ms=2 * MIN, phase="approach", reason="interviewer"))
+    assert state(early, 2 * MIN).session_ends_ms == 45 * MIN
+    late = started(PhaseEntered(at_ms=30 * MIN, phase="approach", reason="interviewer"))
+    assert state(late, 30 * MIN).session_ends_ms == 45 * MIN
 
 
-def test_auto_mode_is_due_at_the_deadline_and_not_before() -> None:
-    assert state(started(), 5 * MIN - 1).due is None
-    due = state(started(), 5 * MIN + 30_000).due
-    assert due is not None and due.kind == "next_stage" and due.at_ms == 5 * MIN
-
-
-def test_the_last_stage_is_followed_by_the_end() -> None:
-    events = started(PhaseEntered(at_ms=40 * MIN, phase="wrap_up", reason="timer"))
-    due = state(events, 45 * MIN).due
-    assert due is not None and due.kind == "end" and due.at_ms == 45 * MIN
-
-
-def test_grace_mode_warns_first_and_moves_on_after_the_grace_period() -> None:
-    policy = DeadlinePolicy("grace", grace_ms=60_000)
-    during = state(started(), 5 * MIN + 10_000, policy)
-    assert during.overrun_warning and during.due is None
-    after = state(started(), 6 * MIN, policy)
-    assert after.due is not None and after.due.at_ms == 6 * MIN and not after.overrun_warning
-
-
-def test_warn_mode_never_moves_the_stage() -> None:
-    policy = DeadlinePolicy("warn")
-    s = state(started(), 90 * MIN, policy)
-    assert s.due is None and s.overrun_warning and s.stage == "clarify"
-
-
-def test_auto_mode_shows_no_warning() -> None:
-    assert not state(started(), 5 * MIN + 1).overrun_warning
+def test_the_end_is_due_at_the_planned_time_and_not_before() -> None:
+    assert not state(started(), 45 * MIN - 1).end_due
+    assert state(started(), 45 * MIN).end_due
 
 
 def test_stuck_time_resets_on_code_and_candidate_turns_only() -> None:
@@ -132,11 +103,11 @@ def test_hints_are_counted() -> None:
 def test_hidden_tests_are_released_when_their_stage_has_ended() -> None:
     gated = CODING.model_copy(update={"hidden_tests_stage": "test"})
     base: list[NewEvent] = started(PhaseEntered(at_ms=MIN, phase="test", reason="candidate"))
-    assert not state_from_events(numbered(base), gated, AUTO, 2 * MIN).hidden_tests_released
+    assert not state_from_events(numbered(base), gated, 2 * MIN).hidden_tests_released
     moved = [*base, PhaseEntered(at_ms=3 * MIN, phase="wrap_up", reason="candidate")]
-    assert state_from_events(numbered(moved), gated, AUTO, 4 * MIN).hidden_tests_released
+    assert state_from_events(numbered(moved), gated, 4 * MIN).hidden_tests_released
     ended = [*base, SessionEnded(at_ms=3 * MIN, reason="candidate")]
-    assert state_from_events(numbered(ended), gated, AUTO, 4 * MIN).hidden_tests_released
+    assert state_from_events(numbered(ended), gated, 4 * MIN).hidden_tests_released
 
 
 def test_a_problem_with_no_hidden_stage_never_releases_hidden_tests() -> None:
@@ -146,7 +117,13 @@ def test_a_problem_with_no_hidden_stage_never_releases_hidden_tests() -> None:
 
 def test_an_ended_session_has_no_stage_and_nothing_due() -> None:
     s = state(started(SessionEnded(at_ms=MIN, reason="candidate")), 90 * MIN)
-    assert s.ended and s.stage is None and s.due is None and s.stage_ends_ms is None
+    assert s.ended and s.stage is None and not s.end_due and s.stage_ends_ms is None
+
+
+def test_the_end_opens_the_hidden_tests_even_if_their_stage_was_never_reached() -> None:
+    events = started(SessionEnded(at_ms=MIN, reason="candidate"))
+    gated = CODING.model_copy(update={"hidden_tests_stage": "test"})
+    assert state(events, 2 * MIN, p=gated).hidden_tests_released
 
 
 @pytest.mark.parametrize("name", ["coding-mid", "design-mid"])
@@ -154,7 +131,7 @@ def test_a_phase_1_session_file_still_gives_a_sensible_state(name: str) -> None:
     root = Path(__file__).parents[2]
     meta, events = load_session_file(root / "fixtures" / "sessions" / f"{name}.json")
     p = CODING if meta.interview_type == "coding" else DESIGN
-    s = state_from_events(events, p, AUTO, events[-1].event.at_ms)
+    s = state_from_events(events, p, events[-1].event.at_ms)
     assert s.stage == p.stages[-1].id
     assert s.hints_given >= 1 and not s.ended
 
@@ -165,5 +142,5 @@ def test_rebuilding_state_from_1000_events_is_fast() -> None:
         events.append(Turn(at_ms=i, speaker="candidate", text="word " * 10))
     numbered_events = numbered(events)
     begin = time.perf_counter()
-    state_from_events(numbered_events, CODING, AUTO, 999)
+    state_from_events(numbered_events, CODING, 999)
     assert time.perf_counter() - begin < 0.05

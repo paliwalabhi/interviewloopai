@@ -26,7 +26,8 @@ def settings() -> InterviewSettings:
 
 def test_defaults_match_the_documented_ones() -> None:
     s = settings()
-    assert (s.deadline_mode, s.grace_seconds, s.reply_mode) == ("auto", 60, "checked")
+    assert s.reply_mode == "checked"
+    assert not {"deadline_mode", "grace_seconds"} & set(type(s).model_fields)
     for kind in ("coding", "design"):
         timing = s.hint_timing(kind)
         assert (timing.stuck_after_ms, timing.offer_after_ms) == (180_000, 360_000)
