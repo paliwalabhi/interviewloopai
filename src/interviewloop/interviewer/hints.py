@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 
 from interviewloop.content_format import Problem
-from interviewloop.events import CodeSnapshot, Event, Hint, TestRun, Turn
+from interviewloop.events import CodeSnapshot, Diagram, Event, Hint, TestRun, Turn
 from interviewloop.session import HintTiming
 
 MIN_HINT_GAP_MS = 120_000
@@ -47,7 +47,7 @@ def stuck_facts(events: list[Event], turn_at_ms: int, turn_text: str) -> StuckFa
     for item in events:
         body = item.event
         if (isinstance(body, Turn) and body.speaker == "candidate") or isinstance(
-            body, CodeSnapshot
+            body, (CodeSnapshot, Diagram)
         ):
             last = body.at_ms
     runs = [e.event for e in events if isinstance(e.event, TestRun) and e.event.suite == "visible"]
