@@ -66,7 +66,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The interviewer now moves to the next stage when the conversation does, with no click: a model call on each turn says where the talk is, and code records it, only forward (`docs/interviewer.md`). The interviewer no longer names stages aloud. If the call fails, the stage stays and the reply still arrives.
+- The interviewer now moves to the next stage when the conversation does, with no click: a model call on each turn says where the talk is, and code records it, only forward (`docs/interviewer.md`). The interviewer no longer names stages aloud. If the call fails, the stage stays and the reply still arrives. (#)
 - CI runs only what a pull request's files need. A change to docs, the changelog or other Markdown files skips the lint, type, test and build steps. A change under `web/` skips the Python tests, and a change under `src/` or `tests/` skips the web tests. `docs/api.md` still runs everything, because a test checks it. Adding a label no longer runs the tests again, and the changelog reminder is its own workflow. The required checks still report.
 - The system design interview is about 55 minutes, matching its stage times (was about 45) in `docs/scope.md`.
 - The monthly spend cap for paid models is now 30 US dollars (was 5), approved by the owner on 2026-12-19. The default in `settings.py`, `.env.example`, `AGENTS.md` and `docs/scope.md` follow.
