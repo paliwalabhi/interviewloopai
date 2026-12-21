@@ -24,6 +24,7 @@ from interviewloop.events import (
 )
 from interviewloop.interviewer.prompt import (
     ECHO_NOTE,
+    SPOKEN_NOTE,
     SYSTEM_PROMPT,
     build_reply_request,
     echoes_last_question,
@@ -202,3 +203,12 @@ def test_the_interviewer_reads_a_corrected_turn_with_its_new_words_only() -> Non
     text = render_conversation(events)
     assert "a reranker stage" in text and "reran car" not in text
     assert text.count('kind="turn"') == 1
+
+
+def test_a_spoken_reply_is_asked_for_in_two_sentences_with_no_lists_or_symbols() -> None:
+    events = numbered([*start(), Turn(at_ms=1000, speaker="candidate", text="Hello there")])
+    spoken = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000, spoken=True)
+    typed = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000)
+    assert SPOKEN_NOTE in spoken.messages[0].content
+    assert SPOKEN_NOTE not in typed.messages[0].content
+    assert "two sentences" in SPOKEN_NOTE and "symbols" in SPOKEN_NOTE

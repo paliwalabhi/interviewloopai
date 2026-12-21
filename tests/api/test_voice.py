@@ -1,0 +1,334 @@
+"""The voice socket: a spoken interview held over one WebSocket, with scripted speech."""
+
+import time
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+from api_helpers import FOLDERS, PROBLEMS, START_MS
+from fastapi.testclient import TestClient
+from interviewloop.voice.conductor import VoiceParts
+from starlette.testclient import WebSocketTestSession
+from starlette.websockets import WebSocketDisconnect
+
+from interviewloop.api.parts import AppParts
+from interviewloop.content_format import load_candidate_files
+from interviewloop.events import EventStore, Probe, SessionId, Turn
+from interviewloop.interviewer.leak import LeakGuard
+from interviewloop.interviewer.listener import Listener
+from interviewloop.interviewer.reply import ModelInterviewer
+from interviewloop.interviewer.scripted import ScriptedInterviewer
+from interviewloop.interviewer.types import FALLBACK_LINE, EnterStage, ReplyPart, Said
+from interviewloop.main import create_app
+from interviewloop.models.base import Completion, ModelRequest, T, Usage
+from interviewloop.session import FakeClock, HintTiming, SessionService
+from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText
+from interviewloop.voice import policy
+
+ORIGIN = {"origin": "http://testserver"}
+GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
+TIMING = HintTiming(stuck_after_ms=180_000, offer_after_ms=360_000)
+
+
+class Judge:
+    """Answers the listener from a list, then on_track and finished."""
+
+    spec = "fake:listener"
+
+    def __init__(self, verdicts: Sequence[dict[str, object]] = ()) -> None:
+        self.verdicts = list(verdicts)
+
+    async def stream_text(self, request: ModelRequest) -> Any:
+        raise AssertionError("the listener never streams")
+        yield ""  # pragma: no cover
+
+    async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
+        answer = (
+            self.verdicts.pop(0)
+            if self.verdicts
+            else {"assessment": "on_track", "finished": True, "reason": "ok", "redirect": ""}
+        )
+        return Completion(
+            value=schema.model_validate(answer),
+            usage=Usage(input_tokens=1, output_tokens=1),
+            model="f",
+        )
+
+
+class Leaky:
+    """An interviewer model that reads out the first hint, which the leak guard must stop."""
+
+    spec = "fake:leaky"
+
+    async def stream_text(self, request: ModelRequest) -> Any:
+        yield PROBLEMS["shared-case"].hints[0].text
+
+    async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
+        fields = schema.model_fields
+        answer: dict[str, object] = {"stage": ""} if "stage" in fields else {"give_hint": False}
+        return Completion(
+            value=schema.model_validate(answer),
+            usage=Usage(input_tokens=1, output_tokens=1),
+            model="f",
+        )
+
+
+class VoiceRig:
+    def __init__(
+        self,
+        tmp_path: Path,
+        script: Sequence[str | Sequence[ReplyPart]] = (),
+        verdicts: Sequence[dict[str, object]] = (),
+        *,
+        leaky: bool = False,
+        speech_fails: bool = False,
+        origins: tuple[str, ...] = (),
+    ) -> None:
+        self.store = EventStore(tmp_path / "events.db")
+        self.clock = FakeClock(START_MS)
+        self.service = SessionService(self.store, self.clock, PROBLEMS)
+        self.voice = ScriptedVoice(seconds_per_line=0.1)
+        interviewer = (
+            ModelInterviewer(Leaky(), GUARDS, {"coding": TIMING, "design": TIMING})
+            if leaky
+            else ScriptedInterviewer(script)
+        )
+        parts = AppParts(
+            service=self.service,
+            problems=PROBLEMS,
+            interviewer=ScriptedInterviewer(),
+            files={
+                p: load_candidate_files(f, PROBLEMS[p].interview_type) for p, f in FOLDERS.items()
+            },
+            voice=VoiceParts(
+                speech=TextInSpeechToText(fail=speech_fails),
+                voice=self.voice,
+                listener=Listener(Judge(verdicts), GUARDS),
+                interviewer=interviewer,
+                origins=origins,
+                tick_s=0.01,
+            ),
+        )
+        self.client = TestClient(create_app(parts), raise_server_exceptions=False)
+
+    def start(self, mode: str = "voice") -> str:
+        response = self.client.post(
+            "/api/sessions", json={"problem_id": "shared-case", "mode": mode}
+        )
+        assert response.status_code == 201, response.text
+        return str(response.json()["session_id"])
+
+    def connect(self, sid: str, headers: dict[str, str] | None = None) -> Any:
+        return self.client.websocket_connect(
+            f"/api/sessions/{sid}/voice", headers=ORIGIN if headers is None else headers
+        )
+
+    def events(self, sid: str) -> list[Any]:
+        return [e.event for e in self.store.read(SessionId(sid))]
+
+
+def frame(ws: WebSocketTestSession, kind: str, limit: int = 200) -> dict[str, Any]:
+    """The next JSON frame of this type, skipping audio and other frames."""
+    for _ in range(limit):
+        message = ws.receive()
+        if message.get("text") is not None:
+            import json
+
+            data: dict[str, Any] = json.loads(message["text"])
+            if data["type"] == kind:
+                return data
+    raise AssertionError(f"no {kind} frame")
+
+
+def talk(ws: WebSocketTestSession, text: str) -> None:
+    ws.send_bytes(b"SAY:" + text.encode())
+
+
+def pause(rig: VoiceRig, ms: int) -> None:
+    """Move the server's clock through a silence, giving the conductor's ticks time to run."""
+    for _ in range(ms // 500):
+        rig.clock.advance(500)
+        time.sleep(0.03)
+
+
+def answered(rig: VoiceRig, ws: WebSocketTestSession, text: str) -> dict[str, Any]:
+    """Say something, stay quiet until the interviewer speaks, and let its line play to the end."""
+    talk(ws, text)
+    assert frame(ws, "caption")["final"] is True
+    pause(rig, 3_000)
+    say = frame(ws, "say")
+    ws.send_json({"type": "played", "utterance_id": say["utterance_id"], "ms": 900, "done": True})
+    return say
+
+
+def test_a_spoken_turn_is_captioned_answered_aloud_and_written(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users?"])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        assert frame(ws, "ready") == {"type": "ready"}
+        say = answered(rig, ws, "Several agents share one case and refunds move money.")
+        assert say["kind"] == "reply" and say["text"] == "Who are the users?"
+        written = frame(ws, "event")["event"]
+        assert written["event"]["source"] == "speech"
+        assert frame(ws, "event")["event"]["event"]["text"] == "Who are the users?"
+        assert "stage" in frame(ws, "state")["state"]
+    kinds = [(type(e).__name__, getattr(e, "source", None)) for e in rig.events(sid)]
+    assert kinds == [("PhaseEntered", None), ("Turn", "speech"), ("Turn", "typed")]
+    assert rig.voice.lines[-1] == "Who are the users?"
+
+
+def test_the_reply_audio_follows_its_say_frame(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users?"])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        frame(ws, "say")
+        audio = ws.receive()
+        assert audio.get("bytes") and len(audio["bytes"]) > 0
+
+
+def test_a_line_talked_over_is_written_cut_to_what_was_heard(tmp_path: Path) -> None:
+    line = "Who are the users of this system and what do they need from it today?"
+    rig = VoiceRig(tmp_path, [line])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        ws.send_json({"type": "talked_over", "utterance_id": say["utterance_id"], "ms": 20})
+        written = frame(ws, "event")["event"]["event"]
+        while written["text"] != line and written["speaker"] != "interviewer":
+            written = frame(ws, "event")["event"]["event"]
+    said = [e for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "interviewer"]
+    assert len(said) == 1 and said[0].text != line and line.startswith(said[0].text)
+
+
+def test_a_redirect_is_asked_aloud_and_written_as_a_redirect_probe(tmp_path: Path) -> None:
+    misread = {
+        "assessment": "misread",
+        "finished": True,
+        "reason": "one agent per case",
+        "redirect": "The statement says each case is worked by several AI agents. How?",
+    }
+    rig = VoiceRig(tmp_path, [], [misread, misread])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Each case gets exactly one agent for its whole life.")
+        pause(rig, 3_000)
+        talk(ws, "So nothing is shared and I need no locking.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        assert say["kind"] == "ask" and "several AI agents" in say["text"]
+        ws.send_json(
+            {"type": "played", "utterance_id": say["utterance_id"], "ms": 3000, "done": True}
+        )
+        frame(ws, "state")
+    probes = [e for e in rig.events(sid) if isinstance(e, Probe)]
+    assert [p.topic for p in probes] == [policy.REDIRECT_TOPIC]
+
+
+def test_a_stage_change_in_a_spoken_reply_is_written_before_the_reply(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, [[EnterStage("estimation"), Said("How many cases a day?")]])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        answered(rig, ws, "I have the requirements now, let us estimate.")
+        frame(ws, "state")
+    kinds = [type(e).__name__ for e in rig.events(sid)]
+    assert kinds == ["PhaseEntered", "Turn", "PhaseEntered", "Turn"]
+
+
+def test_a_leaking_reply_is_withheld_aloud_and_in_the_log(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, leaky=True)
+    sid = rig.start()
+    hint = PROBLEMS["shared-case"].hints[0].text
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        say = answered(rig, ws, "What would you do about the shared case?")
+        assert say["text"] == FALLBACK_LINE
+        frame(ws, "state")
+    # Nothing unchecked reaches the voice.
+    assert all(hint not in line for line in rig.voice.lines)
+    said = [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "interviewer"]
+    assert said == [FALLBACK_LINE]
+
+
+def test_a_wrong_origin_is_refused(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path)
+    sid = rig.start()
+    with pytest.raises(WebSocketDisconnect), rig.connect(sid, {"origin": "https://evil.example"}):
+        pass
+    with pytest.raises(WebSocketDisconnect), rig.connect(sid, {}):
+        pass
+
+
+def test_a_listed_origin_is_allowed(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, origins=("http://localhost:5173",))
+    sid = rig.start()
+    with rig.connect(sid, {"origin": "http://localhost:5173"}) as ws:
+        assert frame(ws, "ready")["type"] == "ready"
+
+
+def test_a_second_connection_text_session_or_unknown_session_is_refused(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        with pytest.raises(WebSocketDisconnect), rig.connect(sid):
+            pass
+    text = rig.start(mode="text")
+    for other in (text, "no-such-session"):
+        with pytest.raises(WebSocketDisconnect), rig.connect(other):
+            pass
+
+
+def test_speech_failure_sends_fallback_and_typing_still_works(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Typed reply."], speech_fails=True)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        assert frame(ws, "fallback")["reason"]
+        typed = rig.client.post(f"/api/sessions/{sid}/turn", json={"text": "I will type."})
+        assert typed.status_code == 200
+    assert [
+        e.source for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "candidate"
+    ] == ["typed"]
+
+
+def test_ending_writes_the_words_heard_and_stops_a_line_playing(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users of this system?"])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        talk(ws, "and the refunds")  # heard while the line plays: not yet written
+        ended = rig.client.post(f"/api/sessions/{sid}/end")
+        assert ended.status_code == 200 and ended.json()["ended"] is True
+        assert frame(ws, "stop")["utterance_id"] == say["utterance_id"]
+    texts = [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "candidate"]
+    assert texts == ["Several agents share one case.", "and the refunds"]
+
+
+def test_a_reconnect_continues_from_the_log(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["First reply.", "Second reply."])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        answered(rig, ws, "Several agents share one case.")
+        frame(ws, "state")
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        say = answered(rig, ws, "Refunds move real money.")
+        assert say["text"] == "Second reply."
+        frame(ws, "state")
+    candidate = [e for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "candidate"]
+    assert [t.text for t in candidate] == [
+        "Several agents share one case.",
+        "Refunds move real money.",
+    ]
