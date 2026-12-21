@@ -365,9 +365,9 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 ## V7: Corrections and redirects on the scorecard
 
 - [x] Depends on: V6 (#149)
-- [x] Edits: `api/`, `web/src/scorecard/`, `web/src/replay/`, `docs/{api,web,scoring}.md`, `tests/`, `CHANGELOG.md`. Amended: `web/src/api/schemas.ts` (the new fields, read as absent on older servers), `web/src/test/fixtures.ts` and `web/e2e/real-server-voice.spec.ts`
+- [x] Edits: `api/`, `web/src/scorecard/`, `web/src/replay/`, `docs/{api,web,scoring}.md`, `tests/`, `CHANGELOG.md`. Amended: `web/src/api/schemas.ts` (the new fields, read as absent on older servers), `web/src/test/fixtures.ts` and `web/e2e/real-voice.spec.ts`
 - [x] Builds: the scorecard marks quotes from corrected turns and lists redirects; the replay shows both the original and the correction. `EvidenceOut.corrected` and `Scorecard.redirects` in `docs/api.md`
-- [ ] Result: a term fixed during the interview is quoted with a mark. `real-server-voice.spec.ts` corrects a spoken turn, ends and finds the mark, in CI's real-server job
+- [ ] Result: a term fixed during the interview is quoted with a mark. `real-voice.spec.ts` corrects a spoken turn, ends and finds the mark, in CI's spoken-interview job
 - [x] Unit: the mark; the redirect list. Two cases in `tests/api/test_scoring_routes.py` and three web cases in `scorecard/view.test.tsx` and `replay/state.test.ts`, red at 2c33034
 - [ ] Live (builder): the browser test end to end, as above
 - [x] Perf: as V2. Finding the corrected turns and the redirects in 1,000 events: median 0.45 ms, worst 0.59 ms over 20 runs (2026-12-21), against V2's bar of 50 ms
