@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SessionSummary } from "../api/schemas";
 import { historyFrom } from "../app/url";
+import { groupAttempts } from "./attempts";
 import { HistoryList } from "./HistoryList";
 
 function summary(over: Partial<SessionSummary> = {}): SessionSummary {
@@ -15,6 +16,7 @@ function summary(over: Partial<SessionSummary> = {}): SessionSummary {
     ended: true,
     evaluation: "evaluated",
     replay_seq: 2,
+    retry_of: null,
     ...over,
   };
 }
@@ -70,5 +72,37 @@ describe("HistoryList", () => {
 
   it("says when there is nothing yet", () => {
     expect(renderToStaticMarkup(<HistoryList sessions={[]} />)).toContain("No interviews yet.");
+  });
+});
+
+describe("attempts", () => {
+  it("groups each retry with the attempts before it, oldest attempt first", () => {
+    const first = summary({ session_id: "a1", started_at: "2026-12-20T10:00:00Z" });
+    const other = summary({ session_id: "b1", started_at: "2026-12-20T11:00:00Z" });
+    const second = summary({
+      session_id: "a2",
+      retry_of: "a1",
+      started_at: "2026-12-21T10:00:00Z",
+    });
+    const third = summary({ session_id: "a3", retry_of: "a2", started_at: "2026-12-21T12:00:00Z" });
+    // The page comes newest first.
+    const groups = groupAttempts([third, second, other, first]);
+    expect(groups.map((g) => g.map((s) => s.session_id))).toEqual([["a1", "a2", "a3"], ["b1"]]);
+  });
+
+  it("shows each attempt's scorecard with no claim about a trend", () => {
+    const html = renderToStaticMarkup(
+      <HistoryList
+        sessions={[summary({ session_id: "a2", retry_of: "a1" }), summary({ session_id: "a1" })]}
+      />,
+    );
+    expect(html).toContain("Attempt 1");
+    expect(html).toContain("Attempt 2");
+    expect(html).toContain('href="?session=a1#scorecard"');
+    expect(html).toContain('href="?session=a2#scorecard"');
+    expect(html).toMatch(/Try again/);
+    for (const word of ["improved", "better", "worse", "progress"]) {
+      expect(html.toLowerCase()).not.toContain(word);
+    }
   });
 });
