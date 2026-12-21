@@ -383,3 +383,71 @@ button:disabled {
 .replay-board {
   height: 40vh;
 }
+
+/* Spoken interviews */
+
+.voice-notice {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #fff8e6;
+  border: 1px solid #e8d49a;
+  border-radius: 8px;
+}
+
+.voice {
+  margin-top: 1rem;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  border: 1px solid #d9dbe0;
+  border-radius: 8px;
+}
+
+.voice-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.voice-listening {
+  color: #1d6b3a;
+}
+
+.voice-speaking {
+  color: #1f4fbf;
+}
+
+.voice-off,
+.voice-connecting {
+  color: #6b6f78;
+}
+
+.voice-line {
+  margin: 0.5rem 0;
+  font-style: italic;
+}
+
+.captions {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  color: #3c4048;
+}
+
+.caption-interim {
+  color: #6b6f78;
+}
+
+.correctable {
+  all: unset;
+  cursor: text;
+  white-space: pre-wrap;
+  border-bottom: 1px dashed #9aa3b5;
+}
+
+.correctable:focus-visible {
+  outline: 2px solid #1f4fbf;
+}
+
+.correction textarea {
+  width: 100%;
+  min-height: 3rem;
+}
