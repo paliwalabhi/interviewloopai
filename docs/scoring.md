@@ -49,7 +49,7 @@ Not read: 2 freehand strokes
 - Groups and frames are listed with the parts in them and the group they are inside.
 - Deleted elements are ignored. Freehand strokes are counted, not read.
 - A scene that cannot be read gives "The drawing is empty." and never an error.
-- Every label is shown word for word, and a quote from a drawing is checked against the text the candidate can see in it (labels, arrow labels, frame names and free text, not deleted elements).
+- Every label is shown word for word, and a quote from a drawing is checked against the text the candidate can see in it (labels, arrow labels, frame names and free text, not deleted elements). The labels of the parts are checked in the order they are listed, so a quote may join them in that order, whatever order they were drawn in.
 
 The interviewer still sees only the labels of the latest drawing.
 

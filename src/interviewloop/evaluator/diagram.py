@@ -239,12 +239,14 @@ def _connection(element: _Element, names: dict[str, str], labels: dict[str, str]
 
 
 def visible_texts(scene: object) -> list[str]:
-    """Every piece of text the candidate can see in the drawing, in reading order. A quote from the
-    drawing is checked against this."""
+    """Every piece of text the candidate can see in the drawing. A quote from the drawing is checked
+    against this. Part labels come first, in the order the model is shown them, so that a quote may
+    join them."""
+    listed = [part.label for part in diagram_parts(scene).parts if part.label]
     elements, _ = _read(scene)
     found = [t for e in elements if (t := _clean(e.text)) is not None]
     found += [t for e in elements if e.type == "frame" and (t := _clean(e.name)) is not None]
-    return found
+    return [*listed, *(Counter(found) - Counter(listed)).elements()]
 
 
 def render_parts(drawing: DiagramParts) -> str:
