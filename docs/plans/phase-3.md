@@ -374,13 +374,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V8: Evaluator on spoken text
 
-- [ ] Depends on: V2
-- [ ] Edits: `fixtures/`, `evaluator/prompt.py`, `docs/{checking,planted-sessions,scoring}.md`, `tests/`, `CHANGELOG.md`
-- [ ] Builds: the planted design and coding sessions rewritten as speech (fillers, restarts, misheard words), labels unchanged; the evaluator told never to score fluency or accent
-- [ ] Result: a committed check report for spoken sessions
-- [ ] Unit: fixtures load; every label's quote exists
+- [x] Depends on: V2 (#145)
+- [x] Edits: `fixtures/`, `evaluator/prompt.py`, `docs/{checking,planted-sessions,scoring}.md`, `tests/`, `CHANGELOG.md`. The spoken sessions are in `fixtures/spoken/`, with the script that writes them
+- [x] Builds: the planted design and coding sessions rewritten as speech (fillers, restarts, misheard words), labels unchanged; the evaluator told never to score fluency or accent. All six sessions; `interviewloop check --fixtures fixtures/spoken` runs the checks on them
+- [ ] Result: a committed check report for spoken sessions. It needs the paid run below, so it is in the hand-back
+- [x] Unit: fixtures load; every label's quote exists. `tests/fixtures/test_spoken.py` (19 cases) and a prompt case, red at d2e8c5a. 82accfd fixed a red case that matched a restart in one letter case only
 - [ ] Hand-back (paid): the six checks of scope.md on `claude-haiku-5-5`. The bars are scope.md's and do not move
-- [ ] Perf: none
+- [x] Perf: none
 
 ## H1: Session history
 
