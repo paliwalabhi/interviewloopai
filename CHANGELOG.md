@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- A paste into the chat box is recorded as an `integrity_signal` with its length, never its text, as a paste into the editor is, and the scorecard counts it (`docs/web.md`). It is shown and never scored.
+- A paste into the chat box is recorded as an `integrity_signal` with its length, never its text, as a paste into the editor is, and the scorecard counts it (`docs/web.md`). It is shown and never scored. (#143)
 - `docs/plans/phase-3.md`, the plan for spoken practice interviews, session history, retry, feedback and a local install, with a first build that uses Gemini for speech and leaves local speech for later. Refs #23 (#139)
 - `docs/plans/phase-2-conversation-flow.md`, the plan for interviews with no stages on screen and no stage moved by the clock. (#131)
 - `python tools/e2e_server.py --port 8770` (`docs/checking.md`): the real server, with the real session service, interviewer, leak guard and scoring job and a scripted model in place of the provider, serving `web/dist` for the browser tests. It needs no key, makes no network call and listens on 127.0.0.1 only; a scorecard quote is words the candidate wrote, so it opens an event that holds it. `--scoring fail` gives a failed scorecard, and `--test-routes` adds `POST /__test/advance` to move the clock. Refs #22
