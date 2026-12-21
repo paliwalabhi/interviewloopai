@@ -9,12 +9,16 @@ from pydantic import BaseModel
 
 from interviewloop.models.base import (
     ChatMessage,
+    InvalidModelOutput,
     ModelRequest,
     ProviderAuthError,
     ProviderServerError,
+    ProviderTimeout,
     SpendCapReached,
+    Usage,
 )
 from interviewloop.models.factory import build_chain
+from interviewloop.models.spend import PriceTable, estimate_input_tokens
 from interviewloop.settings import Settings
 
 pytestmark = pytest.mark.anyio
@@ -115,3 +119,24 @@ async def test_stream_usage_is_recorded_from_the_provider(tmp_path: Path) -> Non
     provider, guard = chain(tmp_path, gemini, Script())
     _ = [c async for c in provider.stream_text(request())]
     assert guard.month_total_usd() == 0
+
+
+async def test_a_billed_reply_that_does_not_parse_is_still_counted(tmp_path: Path) -> None:
+    gemini = Script(*[httpx.Response(429) for _ in range(3)])
+    haiku = Script(ok("anthropic", "this is not JSON", 1000, 500))
+    provider, guard = chain(tmp_path, gemini, haiku)
+    with pytest.raises(InvalidModelOutput):
+        await provider.complete_json(request(), Colours)
+    assert guard.month_total_usd() == pytest.approx(0.00035)
+
+
+async def test_a_call_that_times_out_counts_its_worst_case(tmp_path: Path) -> None:
+    gemini = Script(*[httpx.Response(429) for _ in range(3)])
+    haiku = Script(*[httpx.ReadTimeout("slow") for _ in range(3)])
+    provider, guard = chain(tmp_path, gemini, haiku)
+    with pytest.raises(ProviderTimeout):
+        await provider.complete_json(request(), Colours)
+    price = PriceTable.load().get("anthropic:claude-haiku-5-5")
+    assert price is not None
+    worst = Usage(input_tokens=estimate_input_tokens(request()), output_tokens=100)
+    assert guard.month_total_usd() == pytest.approx(price.cost_micro(worst) / 1_000_000)
