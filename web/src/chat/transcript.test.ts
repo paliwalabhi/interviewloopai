@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { addEvents, applyFrame, chatMessages, emptyChat, lastSeq } from "./transcript";
+import {
+  addEvents,
+  applyFrame,
+  chatMessages,
+  emptyChat,
+  lastSeq,
+  syncedSeq,
+} from "./transcript";
 import { makeState, phase, turn } from "../test/fixtures";
 
 const names = new Map([["requirements", "Requirements"]]);
@@ -75,5 +82,14 @@ describe("transcript", () => {
       "notice",
       "candidate",
     ]);
+  });
+});
+
+describe("syncedSeq", () => {
+  it("stops before a gap, so an event written during a reply is still fetched", () => {
+    const chat = addEvents(emptyChat, [turn(1, "candidate", "a"), turn(3, "interviewer", "c")]);
+    expect(syncedSeq(chat)).toBe(1);
+    expect(lastSeq(chat)).toBe(3);
+    expect(syncedSeq(addEvents(chat, [turn(2, "candidate", "b")]))).toBe(3);
   });
 });

@@ -25,7 +25,15 @@ from interviewloop.events import (
 )
 from interviewloop.interviewer.hints import stuck_facts
 from interviewloop.interviewer.reply import EmptyReply
-from interviewloop.interviewer.types import Delta, GiveHint, OfferHint, Said, Withheld
+from interviewloop.models.base import InvalidModelOutput
+from interviewloop.interviewer.types import (
+    Delta,
+    EnterStage,
+    GiveHint,
+    OfferHint,
+    Said,
+    Withheld,
+)
 from interviewloop.session import HINT_OFFER_TEXT, HINT_OFFER_TOPIC
 
 HINTS = PROBLEMS["token-budget"].hints
@@ -48,6 +56,58 @@ def offer(at_ms: int) -> Probe:
 
 async def run(provider: ScriptedProvider, ctx):  # type: ignore[no-untyped-def]
     return await collect(interviewer(provider).reply(ctx))
+
+
+# -- the stage the conversation is in ----------------------------------------------------------------
+
+
+async def test_the_stage_moves_when_the_model_says_the_talk_has_moved_on() -> None:
+    provider = ScriptedProvider([CLEAN], stages=["approach"])
+    parts = await run(provider, context("token-budget", talk("I would drop the oldest turns.")))
+    assert parts == [EnterStage("approach"), Said(CLEAN)]
+    # The reply is written for the stage the talk is now in.
+    asked = provider.stream_requests[0].messages[0].content
+    assert "Approach and complexity" in asked.split("<record>")[0].split("Your note")[1]
+
+
+@pytest.mark.parametrize("answer", ["clarify", "", "no-such-stage"])
+async def test_the_same_or_an_unknown_stage_moves_nothing(answer: str) -> None:
+    provider = ScriptedProvider([CLEAN], stages=[answer])
+    assert await run(provider, context("token-budget", talk("Go on."))) == [Said(CLEAN)]
+
+
+async def test_the_stage_never_moves_back() -> None:
+    events = talk("I would drop the oldest turns.")
+    events.insert(1, PhaseEntered(at_ms=1, phase="approach", reason="interviewer"))
+    provider = ScriptedProvider([CLEAN], stages=["clarify"])
+    assert await run(provider, context("token-budget", events)) == [Said(CLEAN)]
+
+
+async def test_a_failed_stage_call_keeps_the_stage_and_still_replies() -> None:
+    provider = ScriptedProvider([CLEAN], stages=[InvalidModelOutput("bad")])
+    assert await run(provider, context("token-budget", talk("Go on."))) == [Said(CLEAN)]
+
+
+async def test_the_last_stage_needs_no_stage_call() -> None:
+    events = talk("I would cache it.")
+    events.insert(1, PhaseEntered(at_ms=1, phase="wrap_up", reason="interviewer"))
+    provider = ScriptedProvider([CLEAN])
+    assert await run(provider, context("token-budget", events)) == [Said(CLEAN)]
+    assert provider.stage_requests == []
+
+
+async def test_a_hint_turn_still_records_the_stage() -> None:
+    events = talk("Can I get a hint on the approach?")
+    provider = ScriptedProvider(json_answers=[{"give_hint": True}], stages=["approach"])
+    parts = await run(provider, context("token-budget", events))
+    assert parts == [EnterStage("approach"), GiveHint()]
+
+
+async def test_the_reply_prompt_keeps_stages_private() -> None:
+    provider = ScriptedProvider([CLEAN])
+    await run(provider, context("token-budget", talk("Hello there")))
+    assert "Never name a stage" in provider.stream_requests[0].system
+    assert "minutes left in the interview" in provider.stream_requests[0].messages[0].content
 
 
 # -- the reply and the leak check -----------------------------------------------------------------
