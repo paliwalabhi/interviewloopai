@@ -20,6 +20,7 @@ from interviewloop.events import (
     Probe,
     TestRun,
     Turn,
+    apply_corrections,
 )
 from interviewloop.interviewer.hints import StuckFacts
 from interviewloop.models.base import ChatMessage, ModelRequest
@@ -221,7 +222,11 @@ def render(body: NewEvent) -> str | None:
 
 
 def render_conversation(events: list[Event]) -> str:
-    """Every turn and hint, and only the latest code, drawing and test runs."""
+    """Every turn and hint, and only the latest code, drawing and test runs.
+
+    A corrected turn is shown with its newest words, once.
+    """
+    events = apply_corrections(events)
     last_code = max((e.seq for e in events if isinstance(e.event, CodeSnapshot)), default=None)
     last_scene = max((e.seq for e in events if isinstance(e.event, Diagram)), default=None)
     runs = [e.seq for e in events if isinstance(e.event, TestRun)][-2:]
@@ -308,6 +313,7 @@ def build_reply_request(
 
 
 def _recent(events: list[Event]) -> str:
+    events = apply_corrections(events)
     blocks = [b for e in events[-RECENT_EVENTS:] if (b := render(e.event)) is not None]
     return "\n".join(blocks)
 

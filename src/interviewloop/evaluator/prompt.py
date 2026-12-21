@@ -21,6 +21,7 @@ from interviewloop.events import (
     StatedNumber,
     TestRun,
     Turn,
+    apply_corrections,
 )
 
 SYSTEM_PROMPT = f"""You check a recorded practice interview against a list of yes/no questions \
@@ -154,7 +155,8 @@ def render_facts(facts: Facts) -> str:
 
 
 def build_user_message(rubric: Rubric, facts: Facts, events: list[Event]) -> str:
-    transcript = "\n".join(render_event(e) for e in events)
+    # A corrected turn is shown with its newest words, and the correction is not its own block.
+    transcript = "\n".join(render_event(e) for e in apply_corrections(events))
     return (
         f"RUBRIC (version {rubric.version})\n{render_rubric(rubric)}\n\n"
         f"FACTS (computed by code)\n{render_facts(facts)}\n\n"

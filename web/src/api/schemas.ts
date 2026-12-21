@@ -15,6 +15,7 @@ import {
   object,
   str,
   tagged,
+  withDefault,
 } from "./decode";
 
 // -- events ----------------------------------------------------------------------------------
@@ -25,6 +26,9 @@ const eventBody = {
     at_ms: int,
     speaker: literal("candidate", "interviewer"),
     text: str,
+    source: withDefault(literal("typed", "speech"), "typed"),
+    /** The seq of the candidate turn whose words this one replaces. */
+    corrects: withDefault(nullable(int), null),
   }),
   code_snapshot: object({ kind: literal("code_snapshot"), at_ms: int, language: str, code: str }),
   test_run: object({
@@ -115,6 +119,7 @@ export const sessionDecoder = object({
   session_id: str,
   problem: problemDecoder,
   state: stateDecoder,
+  mode: withDefault(literal("text", "voice"), "text"),
 });
 export type Session = Decoded<typeof sessionDecoder>;
 

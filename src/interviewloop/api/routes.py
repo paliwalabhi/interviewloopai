@@ -20,6 +20,7 @@ from interviewloop.api.models import (
     Accepted,
     AdvanceIn,
     CodeIn,
+    CorrectionIn,
     CreateSession,
     Delta,
     DiagramIn,
@@ -127,11 +128,12 @@ def list_problems(request: Request) -> ProblemList:
 @router.post("/sessions", status_code=201)
 def create_session(body: CreateSession, request: Request) -> SessionOut:
     parts = _parts(request)
-    sid = parts.service.start(body.problem_id)
+    sid = parts.service.start(body.problem_id, mode=body.mode)
     return SessionOut(
         session_id=sid,
         problem=ProblemOut.of(parts.problems[body.problem_id], parts.files.get(body.problem_id)),
         state=_state(parts, sid),
+        mode=body.mode,
     )
 
 
@@ -140,9 +142,13 @@ def get_session(session_id: str, request: Request) -> SessionOut:
     parts = _parts(request)
     sid = SessionId(session_id)
     state = _state(parts, sid)
-    problem = parts.problems[parts.service.meta(sid).problem_id]
+    meta = parts.service.meta(sid)
+    problem = parts.problems[meta.problem_id]
     return SessionOut(
-        session_id=sid, problem=ProblemOut.of(problem, parts.files.get(problem.id)), state=state
+        session_id=sid,
+        problem=ProblemOut.of(problem, parts.files.get(problem.id)),
+        state=state,
+        mode=meta.mode,
     )
 
 
@@ -161,6 +167,11 @@ def get_events(
 @router.post("/sessions/{session_id}/code", status_code=201)
 def post_code(session_id: str, body: CodeIn, request: Request) -> Event:
     return _parts(request).service.code_snapshot(SessionId(session_id), body.code, body.language)
+
+
+@router.post("/sessions/{session_id}/corrections", status_code=201)
+def post_correction(session_id: str, body: CorrectionIn, request: Request) -> Event:
+    return _parts(request).service.correct(SessionId(session_id), body.seq, body.text)
 
 
 @router.post("/sessions/{session_id}/test-runs", status_code=201)
