@@ -4,8 +4,6 @@ from pydantic import ValidationError
 from interviewloop.settings import InterviewSettings
 
 NAMES = [
-    "INTERVIEWLOOP_DEADLINE_MODE",
-    "INTERVIEWLOOP_GRACE_SECONDS",
     "INTERVIEWLOOP_REPLY_MODE",
     "INTERVIEWLOOP_STUCK_MINUTES_CODING",
     "INTERVIEWLOOP_STUCK_MINUTES_DESIGN",
