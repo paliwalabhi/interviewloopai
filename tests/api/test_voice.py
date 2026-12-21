@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 from api_helpers import FOLDERS, PROBLEMS, START_MS
 from fastapi.testclient import TestClient
-from interviewloop.voice.conductor import VoiceParts
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
@@ -25,6 +24,7 @@ from interviewloop.models.base import Completion, ModelRequest, T, Usage
 from interviewloop.session import FakeClock, HintTiming, SessionService
 from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText
 from interviewloop.voice import policy
+from interviewloop.voice.conductor import VoiceParts
 
 ORIGIN = {"origin": "http://testserver"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}

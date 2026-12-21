@@ -18,9 +18,12 @@ from interviewloop.cli import Connection, main  # noqa: E402
 from interviewloop.events import EventStore, StatedNumber  # noqa: E402
 from interviewloop.interviewer.types import FALLBACK_LINE  # noqa: E402
 from interviewloop.main import create_app  # noqa: E402
+from interviewloop.models.base import MissingKeyError  # noqa: E402
 from interviewloop.server import ServerSetupError, build_parts, check_host  # noqa: E402
 from interviewloop.session import FakeClock  # noqa: E402
 from interviewloop.settings import InterviewSettings  # noqa: E402
+from interviewloop.speech.base import SpeechToText, Voice  # noqa: E402
+from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText  # noqa: E402
 
 CLEAN = "Which rule would you check first, and why?"
 PROBLEMS_DIR = ROOT / "content" / "problems"
@@ -222,6 +225,7 @@ def test_the_serve_command_builds_the_app_and_refuses_a_public_bind(
         connect=connect_with(ScriptedProvider()),
         run_server=run_server,
         clock=FakeClock(START_MS),
+        speech=no_speech,
     )
     assert code == 0 and started[0][1:] == ("127.0.0.1", 8123)
     assert "http://127.0.0.1:8123" in capsys.readouterr().out
@@ -229,5 +233,50 @@ def test_the_serve_command_builds_the_app_and_refuses_a_public_bind(
         [*base, "--host", "0.0.0.0"],  # noqa: S104
         connect=connect_with(ScriptedProvider()),
         run_server=run_server,
+        speech=no_speech,
     )
     assert refused == 1 and len(started) == 1 and "refusing" in capsys.readouterr().err
+
+
+def no_speech() -> tuple[SpeechToText, Voice]:
+    raise MissingKeyError("no API key is set for gemini, which speech needs")
+
+
+def scripted_speech() -> tuple[SpeechToText, Voice]:
+    return TextInSpeechToText(), ScriptedVoice()
+
+
+@pytest.mark.parametrize("speech", [scripted_speech, no_speech], ids=["speech", "no-speech"])
+def test_serve_turns_on_spoken_interviews_only_when_speech_can_be_built(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    speech: Any,
+) -> None:
+    for name in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.setenv(name, "placeholder")
+    monkeypatch.setenv(
+        "INTERVIEWLOOP_VOICE_ORIGINS", "http://localhost:5173, http://127.0.0.1:5173"
+    )
+    started: list[FastAPI] = []
+
+    async def run_server(app: FastAPI, host: str, port: int) -> None:
+        started.append(app)
+
+    code = main(
+        ["serve", "--model", "fake:m", "--db", str(tmp_path / "s.db"), "--web-dir", str(tmp_path)],
+        connect=connect_with(ScriptedProvider()),
+        run_server=run_server,
+        clock=FakeClock(START_MS),
+        speech=speech,
+    )
+    voice = started[0].state.parts.voice
+    out = capsys.readouterr().out
+    assert code == 0
+    if speech is scripted_speech:
+        assert voice is not None
+        assert voice.origins == ("http://localhost:5173", "http://127.0.0.1:5173")
+        assert "Spoken interviews on" in out
+    else:
+        assert voice is None
+        assert "Spoken interviews are off" in out and "gemini" in out
