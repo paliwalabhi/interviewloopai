@@ -397,10 +397,10 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [x] Depends on: H1 (#152)
 - [x] Edits: `events/types.py`, `api/`, `evaluator/store.py`, `cli.py`, `web/src/{history,scorecard}/`, `docs/{api,web,cli}.md`, `tests/`, `CHANGELOG.md`. Amended: `session/service.py` (start a retry), `web/src/api/` (the client calls), `web/src/app/SessionPage.tsx` (feedback and "Try again" under the scorecard) and `web/e2e/` (the scripted server's routes and the browser test)
 - [x] Builds: "Try again" starts a new session of the same problem with `SessionMeta.retry_of`; history groups attempts and shows both scorecards with no trend claim; a feedback box (1 to 5 and free text); `Export` downloads feedback, disputes, problem ids and levels. The transcript is included only if the tester ticks it. Read as built: a retry keeps the mode too; the export is `GET /api/export`, and `interviewloop export` writes the same file; feedback needs scoring on, as disputes do
-- [ ] Result: a tester sends the owner one file. `retry-export.spec.ts` downloads `interviewloop-export.json` and reads it, in CI's browser tests
+- [x] Result: a tester sends the owner one file. `retry-export.spec.ts` downloads `interviewloop-export.json` and reads it, without and with what was said, passed in CI run 50901605507
 - [x] Unit: the export holds no key and, unticked, no transcript. `tests/api/test_retry_feedback_export.py` (5 cases) and web cases in `api/client.test.ts`, `history/history.test.tsx` and `scorecard/feedback.test.tsx`, red at 3d94962
-- [ ] Live (builder): the browser test reads the downloaded file
-- [ ] Perf: none
+- [x] Live (builder): the browser test reads the downloaded file, passed in CI run 50901605507 (2026-12-21)
+- [x] Perf: none, as planned
 
 ## I1: Local install
 
