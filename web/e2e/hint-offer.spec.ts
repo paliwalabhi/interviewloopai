@@ -9,14 +9,13 @@ test.skip(onRealServer, "the offer time and the clock are fake server settings")
 
 test.beforeEach(async ({ request }) => {
   await fakeConfig(request, {
-    deadline_mode: "warn",
     reply_mode: "checked",
     hint_offer_minutes: 6,
   });
 });
 
 test.afterEach(async ({ request }) => {
-  await fakeConfig(request, { deadline_mode: "auto", hint_offer_minutes: 0 });
+  await fakeConfig(request, { hint_offer_minutes: 0 });
 });
 
 test("after quiet time the interviewer offers a hint, and gives it only after yes", async ({

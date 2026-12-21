@@ -9,7 +9,6 @@ test.skip(onRealServer, "the scorecard comes from the fake server's scoring");
 
 test.beforeEach(async ({ request }) => {
   await fakeConfig(request, {
-    deadline_mode: "auto",
     reply_mode: "checked",
     scoring: "evaluated",
     scoring_delay_ms: 500,

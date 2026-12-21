@@ -54,7 +54,7 @@ function watchHiddenReads(page: Page): { count: number } {
 }
 
 test.beforeEach(async ({ request }) => {
-  if (!onRealServer) await fakeConfig(request, { deadline_mode: "auto", reply_mode: "checked" });
+  if (!onRealServer) await fakeConfig(request, { reply_mode: "checked" });
 });
 
 test("the hidden tests open when the test stage ends and run once on the latest code", async ({
@@ -118,36 +118,40 @@ for (const [name, expected] of WRONG) {
   });
 }
 
-test("ending in the test stage records the hidden run before the interview ends", async ({
+test("ending before the test stage still records one hidden run, after the end", async ({
   page,
   request,
 }) => {
   test.setTimeout(120_000);
   await start(page, CODING);
   await setCode(page, reference);
-  await goTo(page, "Test and extend");
   await page.getByRole("button", { name: "End the interview" }).click();
-  await expect(page.getByRole("link", { name: "Start another interview" })).toBeVisible({
-    timeout: 30_000,
+  await expect(page.getByTestId("hidden-result")).toHaveAttribute("data-passed", "16", {
+    timeout: 60_000,
   });
-  await expect(page.getByTestId("hidden-result")).toHaveAttribute("data-passed", "16");
 
   const log = await readLog(request, page);
   const kinds = log.map((e) =>
     e.event.kind === "test_run" ? `test_run ${String(e.event.suite)}` : e.event.kind,
   );
-  const hiddenAt = kinds.indexOf("test_run hidden");
-  expect(hiddenAt).toBeGreaterThan(-1);
-  expect(hiddenAt).toBeLessThan(kinds.indexOf("session_ended"));
-  expect(log.at(-1)?.event).toMatchObject({ kind: "session_ended", reason: "candidate" });
+  expect(kinds.filter((k) => k === "test_run hidden")).toHaveLength(1);
+  expect(kinds.indexOf("test_run hidden")).toBeGreaterThan(kinds.indexOf("session_ended"));
 });
 
-test("ending before the test stage leaves the hidden tests closed", async ({ page, request }) => {
-  const reads = watchHiddenReads(page);
+test("ending after the hidden run on the last code runs them no more", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
   await start(page, CODING);
+  await setCode(page, reference);
+  await goTo(page, "Complexity and wrap-up");
+  await expect(page.getByTestId("hidden-result")).toHaveAttribute("data-passed", "16", {
+    timeout: 60_000,
+  });
   await page.getByRole("button", { name: "End the interview" }).click();
   await expect(page.getByRole("link", { name: "Start another interview" })).toBeVisible();
-  expect(reads.count).toBe(0);
+  await page.waitForTimeout(2000);
   const log = await readLog(request, page);
-  expect(log.some((e) => e.event.kind === "test_run")).toBe(false);
+  expect(log.filter((e) => e.event.kind === "test_run")).toHaveLength(1);
 });

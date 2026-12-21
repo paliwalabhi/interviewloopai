@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { advanceBeforeEnd, hiddenRunDue } from "./hidden";
+import { hiddenRunDue, unrunSnapshot } from "./hidden";
 import { codingProblem, designProblem, makeState } from "../test/fixtures";
 import type { LogEvent } from "../api/schemas";
 
@@ -36,21 +36,22 @@ describe("hiddenRunDue", () => {
   });
 });
 
-describe("advanceBeforeEnd", () => {
-  it("leaves the hidden tests stage first, so the hidden run is recorded before the end", () => {
-    expect(advanceBeforeEnd(codingProblem, makeState({ stage: "test" }))).toBe("test");
+describe("unrunSnapshot", () => {
+  const snapshot = (seq: number): LogEvent => ({
+    seq,
+    event: { kind: "code_snapshot", at_ms: seq, language: "python", code: `v = ${String(seq)}` },
   });
 
-  it("does nothing in any other stage", () => {
-    expect(advanceBeforeEnd(codingProblem, makeState({ stage: "clarify" }))).toBeNull();
-    expect(
-      advanceBeforeEnd(codingProblem, makeState({ stage: "wrap_up", hidden_tests_released: true })),
-    ).toBeNull();
-    expect(advanceBeforeEnd(designProblem, makeState({ stage: "requirements" }))).toBeNull();
+  it("is the last code, when no hidden run has seen it", () => {
+    expect(unrunSnapshot([snapshot(2)])).toEqual({ seq: 2, code: "v = 2" });
+    expect(unrunSnapshot([snapshot(8), hiddenRun, snapshot(10)])).toEqual({
+      seq: 10,
+      code: "v = 10",
+    });
   });
 
-  it("cannot leave a hidden tests stage that is the last stage", () => {
-    const last = { ...codingProblem, hidden_tests_stage: "wrap_up" };
-    expect(advanceBeforeEnd(last, makeState({ stage: "wrap_up" }))).toBeNull();
+  it("is nothing once the last code has a hidden run, or with no code at all", () => {
+    expect(unrunSnapshot([snapshot(8), hiddenRun])).toBeNull();
+    expect(unrunSnapshot([])).toBeNull();
   });
 });

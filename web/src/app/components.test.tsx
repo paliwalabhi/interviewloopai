@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import { MessageList } from "../chat/ChatPanel";
 import { stageViews, timerView } from "./clock";
-import { OverrunWarning } from "./OverrunWarning";
 import { StageBar } from "./StageBar";
 import { Timer } from "./Timer";
 import { sessionIdFrom, withSessionId } from "./url";
@@ -49,18 +48,6 @@ describe("Timer", () => {
       0,
     );
     expect(renderToStaticMarkup(<Timer view={view} ended />)).toContain("The interview is over.");
-  });
-});
-
-describe("OverrunWarning", () => {
-  it("is an alert with the message", () => {
-    expect(renderToStaticMarkup(<OverrunWarning message="Time is up." />)).toBe(
-      '<p class="overrun" role="alert">Time is up.</p>',
-    );
-  });
-
-  it("shows nothing without a message", () => {
-    expect(renderToStaticMarkup(<OverrunWarning message={null} />)).toBe("");
   });
 });
 

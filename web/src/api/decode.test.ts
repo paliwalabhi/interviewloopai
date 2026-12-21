@@ -6,7 +6,7 @@ import { designProblem, makeState } from "../test/fixtures";
 
 describe("decoders", () => {
   it("accepts a state that follows the contract", () => {
-    const state = makeState({ overrun_warning: true, deadline_mode: "grace" });
+    const state = makeState({ hint_offer_open: true });
     expect(decode(stateDecoder, state)).toEqual(state);
   });
 
@@ -55,12 +55,6 @@ describe("decoders", () => {
     });
     expect(decode(sessionDecoder, session("test")).problem.hidden_tests_stage).toBe("test");
     expect(decode(sessionDecoder, session(null)).problem.hidden_tests_stage).toBeNull();
-  });
-
-  it("refuses a deadline mode the contract does not list", () => {
-    expect(() => decode(stateDecoder, { ...makeState(), deadline_mode: "never" })).toThrow(
-      DecodeError,
-    );
   });
 
   it("refuses an event kind the log does not have", () => {

@@ -11,8 +11,6 @@ export const onRealServer = Boolean(process.env.E2E_API_URL);
 export async function fakeConfig(
   request: APIRequestContext,
   config: {
-    deadline_mode?: string;
-    grace_seconds?: number;
     reply_mode?: string;
     hint_offer_minutes?: number;
     scoring?: "evaluated" | "failed" | "big" | "off";
@@ -40,11 +38,6 @@ export async function start(page: Page, title: string): Promise<void> {
     .click();
   await expect(page).toHaveURL(/\?session=[A-Za-z0-9_-]+$/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-}
-
-/** The overrun warning. Monaco adds empty alert regions of its own, so match the text too. */
-export function overrunWarning(page: Page) {
-  return page.getByRole("alert").filter({ hasText: "Time is up for this stage" });
 }
 
 export function currentStage(page: Page) {

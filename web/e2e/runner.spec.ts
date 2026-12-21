@@ -16,7 +16,7 @@ async function runTests(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ request }) => {
-  if (!onRealServer) await fakeConfig(request, { deadline_mode: "auto", reply_mode: "checked" });
+  if (!onRealServer) await fakeConfig(request, { reply_mode: "checked" });
 });
 
 test("the visible tests run in Pyodide and each run is recorded on its snapshot", async ({

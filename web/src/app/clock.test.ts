@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  elapsedNow,
-  enteredStages,
-  formatClock,
-  nextStage,
-  overrunMessage,
-  stageViews,
-  timerView,
-} from "./clock";
+import { elapsedNow, enteredStages, formatClock, nextStage, stageViews, timerView } from "./clock";
 import { designProblem, makeState, phase } from "../test/fixtures";
 
 describe("stageViews", () => {
@@ -59,24 +51,6 @@ describe("timer", () => {
     expect(formatClock(999)).toBe("00:01");
     expect(formatClock(0)).toBe("00:00");
     expect(formatClock(-5_000)).toBe("00:05");
-  });
-});
-
-describe("overrunMessage", () => {
-  it("is null with no warning", () => {
-    expect(overrunMessage(makeState(), 0)).toBeNull();
-  });
-
-  it("counts down the grace period in grace mode", () => {
-    const state = makeState({ overrun_warning: true, deadline_mode: "grace", grace_seconds: 60 });
-    expect(overrunMessage(state, 440_000)).toBe("Time is up for this stage. It moves on in 00:40.");
-  });
-
-  it("only warns in warn mode", () => {
-    const state = makeState({ overrun_warning: true, deadline_mode: "warn" });
-    expect(overrunMessage(state, 900_000)).toBe(
-      "Time is up for this stage. Move on when you are ready.",
-    );
   });
 });
 
