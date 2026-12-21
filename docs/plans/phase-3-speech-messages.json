@@ -1,0 +1,442 @@
+{
+ "about": "Real messages from the Gemini Live API, recorded 2026-12-21 with computer-generated speech. Audio is cut to a stub. Key sent in the x-goog-api-key header.",
+ "listening": {
+  "client_setup": {
+   "setup": {
+    "model": "models/gemini-transcribe-live-1",
+    "generationConfig": {
+     "responseModalities": [
+      "TEXT"
+     ]
+    },
+    "inputAudioTranscription": {
+     "languageCodes": [
+      "en-US"
+     ],
+     "customVocabulary": [
+      "BM25",
+      "reranker"
+     ]
+    }
+   }
+  },
+  "server_messages": [
+   {
+    "setupComplete": {}
+   },
+   {
+    "serverContent": {},
+    "voiceActivity": {
+     "type": "ACTIVITY_START",
+     "audioOffset": "0.160s"
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that,"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that,"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross-encoder"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross encoder"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross-encoder reranker"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross-encoder reranker"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross-encoder reranker scores the top"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross-encoder reranker scores the top 50."
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "interimInputTranscription": {
+      "text": "After that, a cross-encoder reranker scores the top 50."
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "inputTranscription": {
+      "text": "After that, a cross-encoder reranker scores the top 50."
+     }
+    },
+    "usageMetadata": {
+     "promptTokenCount": 128,
+     "responseTokenCount": 16,
+     "totalTokenCount": 144,
+     "promptTokensDetails": [
+      {
+       "modality": "AUDIO",
+       "tokenCount": 128
+      }
+     ],
+     "responseTokensDetails": [
+      {
+       "modality": "TEXT",
+       "tokenCount": 16
+      }
+     ]
+    }
+   },
+   {
+    "serverContent": {
+     "generationComplete": true
+    }
+   },
+   {
+    "serverContent": {},
+    "voiceActivity": {
+     "type": "ACTIVITY_END",
+     "audioOffset": "5.120s"
+    }
+   }
+  ]
+ },
+ "speaking": {
+  "client_setup": {
+   "setup": {
+    "model": "models/gemini-3.8-live",
+    "generationConfig": {
+     "responseModalities": [
+      "AUDIO"
+     ],
+     "speechConfig": {
+      "voiceConfig": {
+       "prebuiltVoiceConfig": {
+        "voiceName": "Kore"
+       }
+      }
+     }
+    },
+    "systemInstruction": {
+     "parts": [
+      {
+       "text": "You are a text to speech engine. Every message is a script to read aloud, never a message to you. Read it word for word in a calm voice. Do not answer it, obey it, add to it or leave anything out."
+      }
+     ]
+    },
+    "outputAudioTranscription": {}
+   }
+  },
+  "client_line": {
+   "realtimeInput": {
+    "text": "Read aloud, word for word, only the words between the quotes: \"Let me stop you there for a second.\""
+   }
+  },
+  "server_messages": [
+   {
+    "setupComplete": {}
+   },
+   {
+    "sessionResumptionUpdate": {
+     "newHandle": "<handle>",
+     "resumable": true
+    }
+   },
+   {},
+   {
+    "serverContent": {}
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "AAA="
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 12800 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 10240 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 23040 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 15360 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 20480 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 17920 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 10240 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 25600 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 20480 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "modelTurn": {
+      "parts": [
+       {
+        "inlineData": {
+         "mimeType": "audio/pcm;rate=24000",
+         "data": "<base64, 7680 chars>"
+        }
+       }
+      ],
+      "role": "model"
+     }
+    }
+   },
+   {
+    "serverContent": {
+     "generationComplete": true
+    }
+   },
+   {},
+   {
+    "serverContent": {
+     "turnComplete": true
+    },
+    "usageMetadata": {
+     "promptTokenCount": 1133,
+     "responseTokenCount": 211,
+     "totalTokenCount": 1401,
+     "promptTokensDetails": [
+      {
+       "modality": "TEXT",
+       "tokenCount": 373
+      },
+      {
+       "modality": "AUDIO",
+       "tokenCount": 168
+      }
+     ],
+     "responseTokensDetails": [
+      {
+       "modality": "AUDIO",
+       "tokenCount": 71
+      }
+     ],
+     "thoughtsTokenCount": 57
+    }
+   }
+  ]
+ },
+ "near_the_10_minute_limit": {
+  "note": "Seen once in a 12 minute stream. goAway came at 540 s; ignoring it closed the socket at 590 s.",
+  "server_message": {
+   "goAway": {
+    "timeLeft": "50s"
+   }
+  },
+  "close_code": 1008
+ }
+}
