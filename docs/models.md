@@ -22,6 +22,8 @@ A model is named `provider:model`, for example `gemini:gemini-3.1-flash-lite`. P
 - `prices.toml` lists the price of each model. A model missing from the file is refused.
 - Before a paid call the guard adds a worst case (input estimated at 4 characters a token, plus `max_output_tokens`) to the month's total. If that passes `INTERVIEWLOOP_SPEND_CAP_USD`, it raises `SpendCapReached`.
 - After a call it records the real token counts. A stream records the counts the provider sent, or an estimate if it sent none.
+- A billed reply that then fails to parse is recorded with the usage the provider reported (`UnparsedReply`, a kind of `InvalidModelOutput`), and a call that times out is recorded at its worst case, because the provider may have billed it.
+- Speech shares the cap. Its prices are in `prices.toml` too, free under `models` and paid under `paid_speech` (`docs/speech.md`).
 - The ledger is its own SQLite file (`INTERVIEWLOOP_SPEND_DB_PATH`). The month is the UTC calendar month.
 - Free models are never refused. Raising the cap needs the owner's approval.
 

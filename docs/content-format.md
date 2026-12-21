@@ -14,6 +14,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
 | `[[hints]]` | Optional. `level` 1 to 3, unique and rising, with `text` |
 | `hidden_tests_stage` | Optional. A stage id. Hidden tests may be reported once that stage has ended |
+| `vocabulary` | Optional. Up to 100 terms, each 1 to 60 characters, passed to speech to text as hints, such as names from the statement. Never shown to the candidate or the models |
 | `[[reference_ranges]]` | Optional, for design estimates. `label`, `low`, `high` (low not above high) and `unit` |
 
 ## rubric.toml

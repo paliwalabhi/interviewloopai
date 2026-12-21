@@ -1,0 +1,63 @@
+# Speech
+
+Spoken interviews need two speech jobs: speech to text, to hear the candidate, and a voice, to read the interviewer's lines aloud. Both sit behind our own interfaces in `src/interviewloop/speech/`, and no vendor is named outside that folder and the settings. The plan is [plans/phase-3.md](plans/phase-3.md), V1.
+
+Audio is never stored. The transcript is the record.
+
+## Interfaces
+
+`speech/base.py`:
+
+| Name | What it is |
+|---|---|
+| `SpeechToText.open(vocabulary)` | An async context manager. Yields a `Transcription` for one interview |
+| `Transcription.send(pcm)` | 16 kHz mono signed 16-bit little-endian audio, in any chunk size (the browser sends 100 ms) |
+| `Transcription.events()` | `SpeechStarted`, `Interim(text)`, `Final(text)`, `SpeechStopped`, `Closing(ms_left)` |
+| `Voice.speak(text)` | 24 kHz mono signed 16-bit little-endian audio of exactly that text |
+
+`Interim` is optional, because a local engine (L1) sends none. Nothing may depend on it. A failure raises `SpeechUnavailable`, and the candidate types instead. `VoiceOverrun` is described below.
+
+`speech/fake.py` holds `ScriptedSpeechToText` and `ScriptedVoice`, which play fixed events and silence with no network. The tests and the scripted server use them.
+
+## Gemini
+
+`speech/gemini.py` talks to the Gemini Live API over a WebSocket, at `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`. The key goes in the `x-goog-api-key` header, never in the URL or a log line. The WebSocket library's own logger stays at warnings, because at debug level it would log the headers. The message shapes follow real messages recorded on 2026-12-21, in `tests/speech/gemini_messages.json`.
+
+**Listening** (`GeminiSpeechToText`, model `gemini-transcribe-live-1`):
+- The setup asks for text replies and transcription of the input audio in `en-US`, with the problem's `vocabulary` as `customVocabulary` (`docs/content-format.md`). Nothing happens until `setupComplete`, and no reply within 10 seconds is `SpeechUnavailable`.
+- `voiceActivity` `ACTIVITY_START` and `ACTIVITY_END` become `SpeechStarted` and `SpeechStopped`, `interimInputTranscription` becomes `Interim` (each new text once), and `inputTranscription` becomes `Final`.
+- **Moving connections.** The service sends `goAway` a while before it closes a connection (seen at 540 s, with 50 s left, in a 12 minute stream). That gives `Closing(ms_left)` and opens a second connection. The audio moves to it at the next pause. Audio that arrives after the pause and before the new connection is ready waits and is sent there. The old connection may still deliver its last `Final` for 2 seconds, then closes. With no pause within 40 seconds of `goAway`, the move is forced and gives `Final("[inaudible]")`, because words may have been lost.
+- A connection that drops at any other time ends `events()` with `SpeechUnavailable`.
+
+**The voice** (`GeminiVoice`, model `gemini-3.8-live`):
+- A live model with audio replies, the voice "Kore", and a system instruction that it is a text to speech engine that reads every message word for word and never answers it.
+- Each line is sent as `Read aloud, word for word, only the words between the quotes: "<line>"`, with double quotes in the line turned into single quotes. In the prototype, this wording stopped the model from answering any of 15 lines.
+- The audio is `serverContent.modelTurn.parts[].inlineData.data`, until `turnComplete`. The connection is kept for the next line.
+- **Overrun stop.** A line takes about one second for every 14 characters. Audio past `characters / 14 * 1.3 + 1` seconds is cut there, `voice overrun` is logged, and `VoiceOverrun` is raised. The connection is dropped, so the rest of that answer is never played. This catches a long answer, not a short one, and does not prove that the model never says something unchecked. Every line it is given has already passed the leak guard.
+- A line stopped early for any reason (an overrun, a closed connection, the candidate talking over it) also drops the connection.
+
+The live model's own transcript of what it said was often blank or cut off in the prototype, so it is not used as a check.
+
+## Spending
+
+Speech shares the monthly cap with the models (`docs/models.md`).
+
+- `INTERVIEWLOOP_SPEECH_PAID` is `false` by default: speech runs on the free tier, priced at 0 in the `models` table of `prices.toml`. On the free tier Google may use the audio to improve its products, and people may listen to it.
+- With `true`, the prices in the `paid_speech` table apply. On 2026-12-21 Google's pricing page did not list either model, so these are the prices of the closest Live model it listed, `gemini-3.1-flash-live-preview`. They are to be checked before a paid run.
+- `SpeechMeter` records the token counts that a message's `usageMetadata` reports. At the end of a connection, any audio those counts did not cover is added at 25 tokens a second.
+- `SpeechMeter.check_session(seconds)` refuses a paid session whose audio, at 25 tokens a second in and out, could take the month past the cap.
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` | none | Needed only when a spoken interview starts |
+| `INTERVIEWLOOP_SPEECH_MODEL` | `gemini:gemini-transcribe-live-1` | Speech to text |
+| `INTERVIEWLOOP_VOICE_MODEL` | `gemini:gemini-3.8-live` | The voice |
+| `INTERVIEWLOOP_SPEECH_PAID` | `false` | Whether speech is charged against the cap |
+
+`speech/factory.py` builds both from `SpeechSettings`. A missing key, a provider other than `gemini`, or a model with no price is an error before any connection.
+
+## Live check
+
+`uv run python tools/live_checks/speech.py --max-usd 0.50 --runs 3` speaks 15 fixed lines with the voice, feeds each one's audio at real speed to speech to text, and prints the time to the first audio, the interim and final delays, and each line that was not read as written, marked `ANSWERED` when it came back longer than the line. Like every paid live check, it takes `--max-usd` and keeps its own spend ledger in `check-runs/live/`, and stops before a call could pass the limit or the app's cap (`tools/live_checks/budget.py`). It needs a real key, so it runs at the hand-back, not in CI.

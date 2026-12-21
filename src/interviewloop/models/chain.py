@@ -8,17 +8,22 @@ from interviewloop.models.base import (
     ModelRequest,
     Provider,
     ProviderRateLimited,
+    ProviderTimeout,
     T,
     Usage,
 )
-from interviewloop.models.http import HttpProvider
-from interviewloop.models.spend import SpendGuard, estimate_input_tokens
+from interviewloop.models.http import HttpProvider, UnparsedReply
+from interviewloop.models.spend import SpendGuard, estimate_input_tokens, worst_case_usage
 
 logger = logging.getLogger(__name__)
 
 
 class GuardedProvider:
-    """Checks the cap before each call and records the real usage after it."""
+    """Checks the cap before each call and records the real usage after it.
+
+    A reply that is billed and then fails to parse is recorded too, and a call that times out is
+    recorded at its worst case, because the provider may have billed it.
+    """
 
     def __init__(self, inner: HttpProvider, guard: SpendGuard) -> None:
         self._inner = inner
@@ -30,7 +35,14 @@ class GuardedProvider:
 
     async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
         self._guard.check(self.spec, request)
-        completion = await self._inner.complete_json(request, schema)
+        try:
+            completion = await self._inner.complete_json(request, schema)
+        except UnparsedReply as exc:
+            self._guard.record(self.spec, exc.usage)
+            raise
+        except ProviderTimeout:
+            self._guard.record(self.spec, worst_case_usage(request))
+            raise
         self._guard.record(self.spec, completion.usage)
         return completion
 
