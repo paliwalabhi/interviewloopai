@@ -20,6 +20,7 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue stage change. Poll it for the timer |
 | `GET` | `/api/sessions/{session_id}/events` | | 200 `EventList` | Query `after` (default 0) returns events with a larger `seq` |
 | `POST` | `/api/sessions/{session_id}/turn` | `TurnIn` | 200 event stream | See "Reply stream" |
+| `POST` | `/api/sessions/{session_id}/corrections` | `CorrectionIn` | 201 `Event` | New words for an earlier turn of the candidate's, while the interview is open. The event is a candidate `turn` whose `corrects` names that turn, and both stay in the log. 422 `refused` for an interviewer turn, an unknown `seq` or another correction; 409 `session_closed` after the end |
 | `POST` | `/api/sessions/{session_id}/code` | `CodeIn` | 201 `Event` | A code snapshot |
 | `POST` | `/api/sessions/{session_id}/test-runs` | `BrowserTestRun` | 201 `Event` | `provenance` is always `browser`. A hidden run before release gets 403 |
 | `POST` | `/api/sessions/{session_id}/diagram` | `DiagramIn` | 201 `Event` | The Excalidraw scene |
@@ -103,6 +104,14 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 | Field | Type |
 |---|---|
 | `problem_id` | string, one of `ProblemOut.id` |
+| `mode` | optional, `text` (default) or `voice`, a spoken interview |
+
+#### `CorrectionIn`
+
+| Field | Type |
+|---|---|
+| `seq` | integer, 1 or more: the candidate turn to correct |
+| `text` | string, 1 to 20,000 characters after trimming: its new words |
 
 #### `TurnIn`
 
@@ -236,6 +245,7 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | `session_id` | string |
 | `problem` | `ProblemOut` |
 | `state` | `StateOut` |
+| `mode` | `text` or `voice` |
 
 #### `EventList`
 

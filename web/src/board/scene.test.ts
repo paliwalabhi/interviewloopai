@@ -54,7 +54,14 @@ describe("latestScene", () => {
     });
     const turn: LogEvent = {
       seq: 3,
-      event: { kind: "turn", at_ms: 3, speaker: "candidate", text: "hi" },
+      event: {
+        kind: "turn",
+        at_ms: 3,
+        speaker: "candidate",
+        text: "hi",
+        source: "typed",
+        corrects: null,
+      },
     };
     expect(latestScene([])).toBeNull();
     expect(latestScene([at(1, { n: 1 }), at(2, { n: 2 }), turn])).toEqual({ n: 2 });

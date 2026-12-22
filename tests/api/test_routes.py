@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from api_helpers import PROBLEMS, ROOT, Rig, frames
 
-from interviewloop.events import Turn
+from interviewloop.events import SessionId, Turn
 from interviewloop.interviewer.types import (
     Delta,
     GiveHint,
@@ -86,6 +86,8 @@ def test_a_checked_reply_has_no_deltas(tmp_path: Path) -> None:
         "at_ms": 0,
         "speaker": "interviewer",
         "text": "Tell me about the load.",
+        "source": "typed",
+        "corrects": None,
     }
     assert got[2]["state"]["stage"] == "requirements"
     assert got[1]["event"]["seq"] == got[0]["event"]["seq"] + 1
@@ -463,3 +465,54 @@ def test_no_response_holds_a_line_of_the_solution_the_hidden_tests_or_a_wrong_so
         body = rig.client.get(path).text
         assert [line for line in secret if line in body] == [], path
     assert rig.client.get(f"/api/sessions/{sid}/hidden-tests").status_code == 403
+
+
+def test_a_session_can_be_started_as_a_spoken_interview(rig: Rig) -> None:
+    text = rig.client.post("/api/sessions", json={"problem_id": "shared-case"}).json()
+    voice = rig.client.post("/api/sessions", json={"problem_id": "shared-case", "mode": "voice"})
+    assert text["mode"] == "text"
+    assert voice.status_code == 201 and voice.json()["mode"] == "voice"
+    sid = voice.json()["session_id"]
+    assert rig.client.get(f"/api/sessions/{sid}").json()["mode"] == "voice"
+    bad = rig.client.post("/api/sessions", json={"problem_id": "shared-case", "mode": "video"})
+    assert bad.status_code == 422
+
+
+def test_a_turn_is_corrected_over_http_and_both_stay_in_the_log(rig: Rig) -> None:
+    sid = rig.start()
+    said = rig.service.candidate_turn(SessionId(sid), "a reran car stage", source="speech")
+    fixed = rig.client.post(
+        f"/api/sessions/{sid}/corrections", json={"seq": said.seq, "text": "a reranker stage"}
+    )
+    assert fixed.status_code == 201, fixed.text
+    assert fixed.json()["event"] == {
+        "kind": "turn",
+        "at_ms": 0,
+        "speaker": "candidate",
+        "text": "a reranker stage",
+        "source": "typed",
+        "corrects": said.seq,
+    }
+    texts = [
+        e["event"].get("text")
+        for e in rig.client.get(f"/api/sessions/{sid}/events").json()["events"]
+    ]
+    assert texts[-2:] == ["a reran car stage", "a reranker stage"]
+
+
+def test_a_correction_of_the_interviewer_or_an_unknown_turn_or_after_the_end_is_refused(
+    rig: Rig,
+) -> None:
+    sid = rig.start()
+    said = rig.service.candidate_turn(SessionId(sid), "hello")
+    asked = rig.service.interviewer_turn(SessionId(sid), "What is the peak load?")
+    for seq in (asked.seq, 999):
+        response = rig.client.post(
+            f"/api/sessions/{sid}/corrections", json={"seq": seq, "text": "new words"}
+        )
+        assert response.status_code == 422 and response.json()["error"]["code"] == "refused"
+    rig.client.post(f"/api/sessions/{sid}/end")
+    late = rig.client.post(
+        f"/api/sessions/{sid}/corrections", json={"seq": said.seq, "text": "hello there"}
+    )
+    assert late.status_code == 409 and late.json()["error"]["code"] == "session_closed"

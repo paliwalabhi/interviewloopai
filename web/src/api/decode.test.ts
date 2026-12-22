@@ -113,4 +113,37 @@ describe("decoders", () => {
     });
     expect(() => decode(frameDecoder, { type: "surprise" })).toThrow("type");
   });
+
+  it("reads a turn's source and correction, which older servers leave out", () => {
+    const plain = decode(eventDecoder, {
+      seq: 2,
+      event: { kind: "turn", at_ms: 1, speaker: "candidate", text: "hi" },
+    });
+    expect(plain.event).toMatchObject({ source: "typed", corrects: null });
+    const fixed = decode(eventDecoder, {
+      seq: 3,
+      event: {
+        kind: "turn",
+        at_ms: 2,
+        speaker: "candidate",
+        text: "hi",
+        source: "typed",
+        corrects: 2,
+      },
+    });
+    expect(fixed.event).toMatchObject({ corrects: 2 });
+    expect(() =>
+      decode(eventDecoder, {
+        seq: 3,
+        event: { kind: "turn", at_ms: 2, speaker: "candidate", text: "hi", source: "telepathy" },
+      }),
+    ).toThrow("event.source");
+  });
+
+  it("reads whether a session is spoken, and a text interview when it is left out", () => {
+    const session = { session_id: "s", problem: designProblem, state: makeState() };
+    expect(decode(sessionDecoder, session).mode).toBe("text");
+    expect(decode(sessionDecoder, { ...session, mode: "voice" }).mode).toBe("voice");
+    expect(() => decode(sessionDecoder, { ...session, mode: "video" })).toThrow("mode");
+  });
 });

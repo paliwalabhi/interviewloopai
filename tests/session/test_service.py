@@ -372,3 +372,40 @@ def test_a_stage_cannot_be_entered_after_the_end(rig: Rig) -> None:
     rig.service.end(sid)
     with pytest.raises(SessionClosedError):
         rig.service.enter_stage(sid, CODING.stages[1].id)
+
+
+def test_a_session_records_whether_it_is_spoken(rig: Rig) -> None:
+    assert rig.service.meta(rig.start()).mode == "text"
+    assert rig.service.meta(rig.service.start("shared-case", mode="voice")).mode == "voice"
+
+
+def test_a_candidate_turn_can_be_corrected_while_the_interview_is_open(rig: Rig) -> None:
+    sid = rig.service.start("shared-case", mode="voice")
+    said = rig.service.candidate_turn(sid, "I would use a BM 25 index", source="speech")
+    fixed = rig.service.correct(sid, said.seq, "  I would use a BM25 index ")
+    assert fixed.event == Turn(
+        at_ms=0, speaker="candidate", text="I would use a BM25 index", corrects=said.seq
+    )
+    assert [e.event.kind for e in rig.store.read(sid)] == ["phase_entered", "turn", "turn"]
+
+
+def test_a_correction_of_anything_but_a_candidate_turn_is_refused(rig: Rig) -> None:
+    sid = rig.start("shared-case")
+    said = rig.service.candidate_turn(sid, "hello")
+    asked = rig.service.interviewer_turn(sid, "What is the peak load?")
+    fixed = rig.service.correct(sid, said.seq, "hello there")
+    before = len(rig.store.read(sid))
+    for seq in (1, asked.seq, fixed.seq, 999):
+        with pytest.raises(ActionRefused):
+            rig.service.correct(sid, seq, "new words")
+    with pytest.raises(ActionRefused):
+        rig.service.correct(sid, said.seq, "   ")
+    assert len(rig.store.read(sid)) == before
+
+
+def test_a_correction_after_the_end_is_refused(rig: Rig) -> None:
+    sid = rig.start("shared-case")
+    said = rig.service.candidate_turn(sid, "hello")
+    rig.service.end(sid)
+    with pytest.raises(SessionClosedError):
+        rig.service.correct(sid, said.seq, "hello there")

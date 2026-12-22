@@ -29,9 +29,11 @@ from interviewloop.events import (
     SessionEnded,
     SessionId,
     SessionMeta,
+    SessionMode,
     StatedNumber,
     TestRun,
     Turn,
+    TurnSource,
 )
 from interviewloop.session.clock import Clock
 from interviewloop.session.state import (
@@ -123,7 +125,7 @@ class SessionService:
 
     # -- starting and ending ---------------------------------------------------------------
 
-    def start(self, problem_id: str) -> SessionId:
+    def start(self, problem_id: str, mode: SessionMode = "text") -> SessionId:
         problem = self._problems.get(problem_id)
         if problem is None:
             raise UnknownProblemError(problem_id)
@@ -132,10 +134,11 @@ class SessionService:
             problem_id=problem.id,
             interview_type=problem.interview_type,
             started_at=datetime.fromtimestamp(now / 1000, tz=UTC),
+            mode=mode,
         )
         sid = self._store.create_session(meta)
         self._store.append(sid, PhaseEntered(at_ms=0, phase=problem.stages[0].id, reason="start"))
-        logger.info("started session session_id=%s problem=%s", sid, problem.id)
+        logger.info("started session session_id=%s problem=%s mode=%s", sid, problem.id, mode)
         return sid
 
     def end(self, sid: SessionId) -> SessionState:
@@ -179,9 +182,30 @@ class SessionService:
 
     # -- what the candidate does -----------------------------------------------------------
 
-    def candidate_turn(self, sid: SessionId, text: str) -> Event:
+    def candidate_turn(self, sid: SessionId, text: str, source: TurnSource = "typed") -> Event:
         text = _check_text(text, MAX_TURN_CHARS, "turn")
-        return self._write(sid, lambda at: Turn(at_ms=at, speaker="candidate", text=text))
+        return self._write(
+            sid, lambda at: Turn(at_ms=at, speaker="candidate", text=text, source=source)
+        )
+
+    def correct(self, sid: SessionId, seq: int, text: str) -> Event:
+        """Replace the words of the candidate turn ``seq``, while the interview is open.
+
+        Both turns stay in the log. Only a candidate's own turn can be corrected, never the
+        interviewer's or another correction.
+        """
+        text = _check_text(text, MAX_TURN_CHARS, "correction")
+        with self._lock(sid):
+            _require_open(self._tick(sid))
+            target = next((e for e in self._store.read(sid) if e.seq == seq), None)
+            body = target.event if target is not None else None
+            if not (
+                isinstance(body, Turn) and body.speaker == "candidate" and body.corrects is None
+            ):
+                raise ActionRefused("only a turn the candidate said can be corrected")
+            return self._append(
+                sid, lambda at: Turn(at_ms=at, speaker="candidate", text=text, corrects=seq)
+            )
 
     def code_snapshot(self, sid: SessionId, code: str, language: str = "python") -> Event:
         if len(code) > MAX_CODE_CHARS:

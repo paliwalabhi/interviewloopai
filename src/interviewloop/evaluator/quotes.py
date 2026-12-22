@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 from interviewloop.diagram import visible_texts
 from interviewloop.evaluator.findings import Evidence, RunFindings
-from interviewloop.events import CodeSnapshot, Diagram, Event, NewEvent, Turn
+from interviewloop.events import CodeSnapshot, Diagram, Event, NewEvent, Turn, apply_corrections
 
 MIN_QUOTE_CHARS = 10
 
@@ -57,7 +57,8 @@ def _check_one(where: str, evidence: Evidence, by_seq: dict[int, Event]) -> Quot
 
 
 def check_quotes(findings: RunFindings, events: list[Event]) -> list[QuoteError]:
-    by_seq = {e.seq: e for e in events}
+    # A quote from a corrected turn must match the corrected words, at the turn's own seq.
+    by_seq = {e.seq: e for e in apply_corrections(events)}
     errors: list[QuoteError] = []
     for signal_id, finding in findings.signals.items():
         if finding.answer != "present" or finding.computed:

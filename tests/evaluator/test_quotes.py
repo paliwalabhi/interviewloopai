@@ -100,3 +100,18 @@ def test_event_text_covers_only_candidate_material() -> None:
     assert event_text(EVENTS[0].event) is None
     assert event_text(EVENTS[4].event) is None
     assert event_text(EVENTS[3].event) == "Case log with version number"
+
+
+def test_a_quote_must_match_the_corrected_words() -> None:
+    events = numbered(
+        Turn(at_ms=1, speaker="candidate", text="I would add a reran car stage", source="speech"),
+        Turn(at_ms=2, speaker="candidate", text="I would add a reranker stage", corrects=1),
+    )
+    assert check_quotes(findings(1, "I would add a reranker stage"), events) == []
+    assert [e.kind for e in check_quotes(findings(1, "I would add a reran car stage"), events)] == [
+        "not_found"
+    ]
+    # The correction is not an event a quote can name: it belongs to the turn it fixes.
+    assert [e.kind for e in check_quotes(findings(2, "I would add a reranker stage"), events)] == [
+        "unknown_event"
+    ]

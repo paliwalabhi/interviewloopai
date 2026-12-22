@@ -26,6 +26,8 @@ A quote is valid when all of these hold.
 
 Unscored strengths are checked the same way.
 
+The check reads the log through `apply_corrections` (`docs/event-log.md`). A quote from a turn the candidate corrected must match the corrected words, at that turn's `seq`. The correction's own `seq` is not an event a quote can name (`unknown_event`).
+
 ## Drawings
 
 The evaluator does not see a picture or raw Excalidraw JSON. Code turns the scene into a list of parts and connections (`src/interviewloop/diagram.py`, shared with the interviewer), and the prompt shows that list:

@@ -31,8 +31,9 @@ Sessions saved before this rule hold `deadline_mode` and `grace_seconds` in thei
 
 | Method | Writes | Refused when |
 |---|---|---|
-| `start(problem_id)` | The session and `phase_entered` for the first stage, `reason = start` | The problem is unknown |
-| `candidate_turn`, `interviewer_turn` | `turn` | Empty, or over 20,000 characters |
+| `start(problem_id, mode)` | The session, with `mode` `text` (default) or `voice`, and `phase_entered` for the first stage, `reason = start` | The problem is unknown |
+| `candidate_turn(text, source)`, `interviewer_turn` | `turn`. `source` is `typed` (default) or `speech` | Empty, or over 20,000 characters |
+| `correct(seq, text)` | A candidate `turn` with `corrects = seq` | `seq` is not a candidate turn (an interviewer turn, another correction, or unknown), the text is empty or over 20,000 characters, or the interview is over |
 | `code_snapshot` | `code_snapshot` | Over 100,000 characters |
 | `test_run(BrowserTestRun)` | `test_run`, always with `provenance = browser` | `code_seq` is not a code snapshot of this session, a hidden run before release, or any run after the end but the one below |
 | `diagram` | `diagram` | The scene is over 1 MB |

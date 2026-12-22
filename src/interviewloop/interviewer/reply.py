@@ -10,7 +10,7 @@ import re
 from collections.abc import AsyncIterator, Mapping
 
 from interviewloop.content_format.models import InterviewType
-from interviewloop.events import CodeSnapshot, Diagram, Event, Turn
+from interviewloop.events import CodeSnapshot, Diagram, Event, Turn, apply_corrections
 from interviewloop.interviewer.hints import (
     given_levels,
     hint_available,
@@ -58,7 +58,7 @@ class EmptyReply(Exception):
 
 def _candidate_texts(events: list[Event]) -> list[str]:
     texts: list[str] = []
-    for item in events:
+    for item in apply_corrections(events):
         body = item.event
         if isinstance(body, Turn) and body.speaker == "candidate":
             texts.append(body.text)

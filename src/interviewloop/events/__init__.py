@@ -1,3 +1,4 @@
+from interviewloop.events.corrections import apply_corrections
 from interviewloop.events.store import CorruptEventError, EventStore, UnknownSessionError
 from interviewloop.events.types import (
     CodeSnapshot,
@@ -13,9 +14,11 @@ from interviewloop.events.types import (
     SessionEnded,
     SessionId,
     SessionMeta,
+    SessionMode,
     StatedNumber,
     TestRun,
     Turn,
+    TurnSource,
 )
 
 __all__ = [
@@ -34,8 +37,11 @@ __all__ = [
     "SessionEnded",
     "SessionId",
     "SessionMeta",
+    "SessionMode",
     "StatedNumber",
     "TestRun",
     "Turn",
+    "TurnSource",
     "UnknownSessionError",
+    "apply_corrections",
 ]
