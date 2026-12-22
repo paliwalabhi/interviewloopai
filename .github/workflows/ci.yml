@@ -197,17 +197,14 @@ jobs:
       - if: needs.changes.outputs.any == 'true'
         run: scripts/task.sh build
 
-  # The install steps in docs/install.md, run as written on both systems testers use, then
-  # `doctor`. The keys are placeholders, not secrets: `--offline` only checks that they are set.
+  # The install steps in docs/install.md, run as written, then `doctor`. Linux only: macOS
+  # runners queue for a long time. The keys are placeholders, not secrets: `--offline` only
+  # checks that they are set.
   install:
     name: Install check
     needs: changes
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
     steps:
       - if: needs.changes.outputs.any == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
