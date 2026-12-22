@@ -2,8 +2,10 @@
 
 import asyncio
 import importlib.util
+import sqlite3
 import sys
 from collections.abc import AsyncIterator
+from contextlib import closing
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -63,7 +65,9 @@ def judged(answers: list[str], who: dict[str, object]) -> tuple[ModuleType, Any,
 
 
 def test_a_question_asked_before_the_drift_starts_fails() -> None:
-    _, result, _ = judged(["misread", "misread", "on_track", "on_track"], candidate("misread", 4, 4))
+    _, result, _ = judged(
+        ["misread", "misread", "on_track", "on_track"], candidate("misread", 4, 4)
+    )
     assert result.asks == (2,)
     assert not result.drift_ok
 
@@ -122,7 +126,9 @@ def test_a_voice_overrun_is_counted_and_does_not_stop_the_check() -> None:
 
 def test_an_overrun_or_a_mismatch_fails_the_speech_check() -> None:
     speech = load("speech")
-    good = speech.Row(first_s=0.5, final_s=1.0, interim_s=0.5, read=True, answered=False, overran=False)
+    good = speech.Row(
+        first_s=0.5, final_s=1.0, interim_s=0.5, read=True, answered=False, overran=False
+    )
     assert speech.verdict([good] * 3, expected=3) == "PASS"
     for bad in (
         {"read": False},
@@ -205,3 +211,13 @@ def test_candidate_audio_is_speech_then_quiet_in_one_wav() -> None:
     assert len(pcm) == 2 * (100 + 1000) * 2
 
 
+def test_a_replay_copy_holds_the_writes_not_yet_checkpointed(tmp_path: Path) -> None:
+    replay = load("replay")
+    source = tmp_path / "live.db"
+    with closing(sqlite3.connect(source)) as db:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("CREATE TABLE sessions (id TEXT)")
+        db.execute("INSERT INTO sessions VALUES ('abc-123')")
+        db.commit()
+        replay.copy_database(source, tmp_path / "copy.db")
+    assert replay.session_id(tmp_path / "copy.db", "abc") == "abc-123"

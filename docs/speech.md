@@ -60,4 +60,12 @@ Speech shares the monthly cap with the models (`docs/models.md`).
 
 ## Live check
 
-`uv run python tools/live_checks/speech.py --max-usd 0.50 --runs 3` speaks 15 fixed lines with the voice, feeds each one's audio at real speed to speech to text, and prints the time to the first audio, the interim and final delays, and each line that was not read as written, marked `ANSWERED` when it came back longer than the line. Like every paid live check, it takes `--max-usd` and keeps its own spend ledger in `check-runs/live/`, and stops before a call could pass the limit or the app's cap (`tools/live_checks/budget.py`). It needs a real key, so it runs at the hand-back, not in CI.
+`uv run python tools/live_checks/speech.py --max-usd 0.50 --runs 3` speaks 15 fixed lines with the voice, feeds each one's audio at real speed to speech to text, and prints the time to the first audio, the interim and final delays, and each line that was not read as written, marked `ANSWERED` when it came back longer than the line. Like every paid live check, it takes `--max-usd` and keeps its own spend ledger in `check-runs/live/`, and stops before a call could pass the limit or the app's cap (`tools/live_checks/budget.py`). It ends with `result: PASS` or `FAIL` against the bars of V1 in the Phase 3 plan. An overrun or a mismatch fails it, and the audio of that line is saved under `check-runs/live/speech-audio/`. It needs a real key, so it runs at the hand-back, not in CI.
+
+Other live checks of spoken interviews, each with `--help`:
+
+| Command | Checks |
+|---|---|
+| `tools/live_checks/long_stream.py --max-usd 0.50` | One listening stream of 12 minutes moves to a new connection and loses nothing |
+| `tools/live_checks/transcript_accuracy.py --session ID` | Word errors and terms after `fixtures/speech/script.txt` was read aloud in a spoken interview. It calls no model |
+| `tools/live_checks/candidate_audio.py --max-usd 0.50`, then `web/e2e/voice-delay.spec.ts` | End of speech to the first sound of the reply. The top of the test gives the commands |

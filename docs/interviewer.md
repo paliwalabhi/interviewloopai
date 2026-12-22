@@ -50,7 +50,9 @@ One call (`ListenerVerdict`, effort `low`) answers:
 
 Code keeps a redirect only for a detour or a misread, and only if it passes the leak guard below, so it is said aloud only when it leaks nothing. A failed call reads as `on_track` and not finished (`ON_TRACK`), so a broken listener can only make the interviewer wait, never cut in.
 
-The made-up candidates for checking it are in `fixtures/listener/candidates.json`: the seven from the plan, three coding and six more design candidates written before any run, and `finished` labels for 40 passage ends. `uv run python tools/live_checks/listener.py --max-usd 0.50 --runs 3` runs them on Claude Haiku 5.5 and prints, for each candidate, the flag of each passage and where the ladder would ask and cut in. It needs a real key, so it runs at the hand-back.
+The made-up candidates for checking it are in `fixtures/listener/candidates.json`: the seven from the plan, three coding and six more design candidates written before any run, and `finished` labels for 40 passage ends. `uv run python tools/live_checks/listener.py --max-usd 0.50 --runs 3` runs them on Claude Haiku 5.5 and prints, for each candidate, the flag of each passage and where the ladder would ask and cut in. It prints each redirect question for a person to read, and ends with `PASS`, `FAIL` or `INVALID`. A failed call makes a run `INVALID`, because the listener answers "on track" when a call fails. A question asked before the drift starts fails. It needs a real key, so it runs at the hand-back.
+
+`tools/live_checks/replay.py --max-usd 0.30 --session ID --seq N ...` asks the interviewer again at turns of a saved session and prints the replies for a person to judge. With `--spoken` it also flags replies that break the spoken style.
 
 ## The leak guard
 

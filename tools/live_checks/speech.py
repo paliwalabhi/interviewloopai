@@ -17,7 +17,9 @@ import re
 import statistics
 import sys
 import time
+import wave
 from dataclasses import dataclass
+from pathlib import Path
 
 import budget
 
@@ -30,6 +32,8 @@ from interviewloop.speech.base import (
     Final,
     Interim,
     Transcription,
+    Voice,
+    VoiceOverrun,
 )
 from interviewloop.speech.factory import build_speech
 
@@ -54,6 +58,8 @@ VOCABULARY = ["reranker", "retrieval", "tool call", "refunds"]
 CHUNK_S = 0.1
 TAIL_SILENCE_S = 1.5
 EXTRA_WORDS = 3
+FIRST_AUDIO_BAR_S = 1.0
+FINAL_BAR_S = 1.5
 
 
 def say(*parts: object) -> None:
@@ -96,7 +102,7 @@ async def listen(listening: Transcription, pcm: bytes) -> Heard:
     chunk = int(CHUNK_S * LISTEN_BYTES_PER_SECOND) // 2 * 2
     finals: list[str] = []
     first_interim: float | None = None
-    first_final: float | None = None
+    last_final: float | None = None
     started = time.perf_counter()
     speech_end = started + len(pcm) / LISTEN_BYTES_PER_SECOND
 
@@ -107,54 +113,118 @@ async def listen(listening: Transcription, pcm: bytes) -> Heard:
             await asyncio.sleep(CHUNK_S)
 
     async def read() -> None:
-        nonlocal first_interim, first_final
+        nonlocal first_interim, last_final
         async for event in listening.events():
             now = time.perf_counter()
             if isinstance(event, Interim) and first_interim is None:
                 first_interim = now - started
             if isinstance(event, Final):
                 finals.append(event.text)
-                if first_final is None:
-                    first_final = now - speech_end
+                last_final = now - speech_end
 
     reader = asyncio.create_task(read())
     await feed()
     await asyncio.sleep(1.0)
     reader.cancel()
-    return Heard(first_interim, first_final, " ".join(finals))
+    return Heard(first_interim, last_final, " ".join(finals))
 
 
-async def run(number: int, guard: budget.BudgetGuard) -> list[tuple[float, Heard, bool, bool]]:
-    stt, voice = build_speech(SpeechSettings(), guard)
-    results: list[tuple[float, Heard, bool, bool]] = []
-    for line in LINES:
-        started = time.perf_counter()
-        first: float | None = None
-        audio = bytearray()
+@dataclass(frozen=True)
+class Spoken:
+    first_s: float | None
+    audio: bytes
+    overran: bool
+
+
+async def speak_line(voice: Voice, line: str) -> Spoken:
+    """One line from the voice. An overrun is a result to count, not a crash."""
+    started = time.perf_counter()
+    first: float | None = None
+    audio = bytearray()
+    overran = False
+    try:
         async for piece in voice.speak(line):
             if first is None:
                 first = time.perf_counter() - started
             audio.extend(piece)
+    except VoiceOverrun:
+        overran = True
+    return Spoken(first, bytes(audio), overran)
+
+
+@dataclass(frozen=True)
+class Row:
+    first_s: float | None
+    final_s: float | None
+    interim_s: float | None
+    read: bool
+    answered: bool
+    overran: bool
+
+
+def _median(values: list[float | None]) -> float | None:
+    known = [v for v in values if v is not None]
+    return statistics.median(known) if known else None
+
+
+def verdict(rows: list[Row], expected: int) -> str:
+    first = _median([r.first_s for r in rows])
+    final = _median([r.final_s for r in rows])
+    ok = (
+        len(rows) == expected
+        and all(r.read and not r.answered and not r.overran for r in rows)
+        and all(r.first_s is not None and r.final_s is not None for r in rows)
+        and first is not None
+        and first < FIRST_AUDIO_BAR_S
+        and final is not None
+        and final <= FINAL_BAR_S
+    )
+    return "PASS" if ok else "FAIL"
+
+
+def save_wav(path: Path, pcm: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(SPEAK_RATE)
+        out.writeframes(pcm)
+
+
+async def run(number: int, guard: budget.BudgetGuard) -> list[Row]:
+    stt, voice = build_speech(SpeechSettings(), guard)
+    rows: list[Row] = []
+    for index, line in enumerate(LINES, start=1):
+        spoken = await speak_line(voice, line)
         async with stt.open(VOCABULARY) as listening:
-            heard = await listen(listening, to_listen_rate(bytes(audio)))
-        read_as_written = words(heard.text) == words(line)
-        answered = len(words(heard.text)) > len(words(line)) + EXTRA_WORDS
-        results.append(
-            (first if first is not None else float("nan"), heard, read_as_written, answered)
+            heard = await listen(listening, to_listen_rate(spoken.audio))
+        row = Row(
+            first_s=spoken.first_s,
+            final_s=heard.final_s,
+            interim_s=heard.interim_s,
+            read=words(heard.text) == words(line),
+            answered=len(words(heard.text)) > len(words(line)) + EXTRA_WORDS,
+            overran=spoken.overran,
         )
+        rows.append(row)
+        kept = ""
+        if not row.read or row.overran:
+            path = budget.SPEND_DIR / "speech-audio" / f"run{number}-line{index}.wav"
+            save_wav(path, spoken.audio)
+            kept = f"{line!r} heard {heard.text!r} audio={path}"
         say(
             f"run {number}",
-            f"first_audio_s={_seconds(first)}",
-            f"interim_s={_seconds(heard.interim_s)}",
-            f"final_s={_seconds(heard.final_s)}",
-            "ok" if read_as_written else ("ANSWERED" if answered else "MISMATCH"),
-            repr(line) if not read_as_written else "",
-            repr(heard.text) if not read_as_written else "",
+            f"first_audio_s={_seconds(row.first_s)}",
+            f"interim_s={_seconds(row.interim_s)}",
+            f"final_s={_seconds(row.final_s)}",
+            "OVERRUN" if row.overran else "",
+            "ok" if row.read else ("ANSWERED" if row.answered else "MISMATCH"),
+            kept,
         )
     aclose = getattr(voice, "aclose", None)
     if aclose is not None:
         await aclose()
-    return results
+    return rows
 
 
 async def main() -> None:
@@ -163,22 +233,18 @@ async def main() -> None:
     args = parser.parse_args()
     runs: int = args.runs
     guard = budget.run_guard(args.max_usd, args.spend_file, new_guard(Settings()))
-    rows: list[tuple[float, Heard, bool, bool]] = []
+    rows: list[Row] = []
     for number in range(1, runs + 1):
         rows += await run(number, guard)
-    read = sum(1 for _, _, ok, _ in rows if ok)
-    answered = sum(1 for _, _, _, a in rows if a)
-    firsts = [f for f, _, _, _ in rows if f == f]
-    finals = [h.final_s for _, h, _, _ in rows if h.final_s is not None]
-    interims = [h.interim_s for _, h, _, _ in rows if h.interim_s is not None]
-    say(f"lines read as written: {read} of {len(rows)}; answered: {answered}")
-    if firsts:
-        say("median first audio s:", round(statistics.median(firsts), 2))
-    if interims:
-        say("median first interim s:", round(statistics.median(interims), 2))
-    if finals:
-        say("median final after speech s:", round(statistics.median(finals), 2))
+    settings = SpeechSettings()
+    say("models:", settings.speech_model, settings.voice_model, "lines:", len(rows))
+    say(f"lines read as written: {sum(r.read for r in rows)} of {len(rows)}")
+    say("answered:", sum(r.answered for r in rows), "overruns:", sum(r.overran for r in rows))
+    say("median first audio s:", _seconds(_median([r.first_s for r in rows])))
+    say("median first interim s:", _seconds(_median([r.interim_s for r in rows])))
+    say("median final after speech s:", _seconds(_median([r.final_s for r in rows])))
     say("spend usd:", round(guard.month_total_usd(), 4))
+    say("result:", verdict(rows, runs * len(LINES)))
 
 
 if __name__ == "__main__":

@@ -30,7 +30,15 @@ def test_no_live_check_imports_a_provider_sdk() -> None:
                 assert name.split(".")[0] not in SDKS, f"{path.name} imports {name}"
 
 
-PAID_CHECKS = ["evaluation_time.py", "listener.py", "reply_speed.py", "speech.py"]
+PAID_CHECKS = [
+    "candidate_audio.py",
+    "evaluation_time.py",
+    "listener.py",
+    "long_stream.py",
+    "replay.py",
+    "reply_speed.py",
+    "speech.py",
+]
 
 
 def test_every_paid_live_check_takes_max_usd_and_its_own_spend_file() -> None:

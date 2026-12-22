@@ -1,0 +1,11 @@
+Let me restate the problem first. Several support agents share one customer case, and they must not overwrite each other. A refund moves real money, so I want that step to be safe before anything else.
+
+I would start with the requirements. About two million cases arrive every month, which is roughly seventy thousand a day. At the peak that might be twenty per second. The customer should see a first reply within five seconds, while the refund itself can take longer.
+
+For the design, an API accepts each case and puts it on a queue. A worker pool reads the queue and calls a model for triage. The case state lives in one database, and every write carries a version number. This is optimistic locking, so a stale write is rejected and the worker reads again.
+
+The billing agent never calls the payment service directly. It writes an intent with an idempotency key, and a separate service executes it once. If the call times out, we check the status before any retry. After three failures the message goes to a dead letter queue, and a person looks at it.
+
+For the answers, I would use retrieval over the policy documents. We split them into chunks, search by embedding, and let a reranker pick the best five. The prompt tells the model to cite the chunk it used.
+
+To know whether it works, I would keep an evaluation set of two hundred labelled cases and run it on every change. I would track latency, cost per case, refund accuracy and the rate of handoffs to a human. A guardrail blocks any reply that promises money before the payment is confirmed. I would roll out to five percent of traffic first, compare against the old process, and keep a switch to turn it off.

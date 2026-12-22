@@ -6,9 +6,9 @@ A box is ticked in its plan with the run, the date, the model and the sample siz
 
 ## 1. F5: interviewer faults ([phase-2-conversation-flow.md](phase-2-conversation-flow.md))
 
-- **Live:** replay the owner's seq 5, 36 and 58, the turns that failed, 5 times each, before and after F5, and count replies that rate the answer, answer their own question or add a requirement the problem lacks. Fail if any self-answer or added requirement remains. There is no script for this: the session is in the owner's own database. Start a session of the same problem, send the candidate turns up to each failing one through `POST /api/sessions/{id}/turn` with `uv run interviewloop serve` running, read the reply, and repeat. Run it on `main` before F5's merge commit and on the branch after it for "before" and "after".
+- **Live:** replay the owner's seq 5, 36 and 58, the turns that failed, 5 times each, before and after F5, and count replies that rate the answer, answer their own question or add a requirement the problem lacks. Fail if any self-answer or added requirement remains. `uv run python tools/live_checks/replay.py --max-usd 0.30 --session ID --seq 5 36 58` does this and prints the replies to judge. For "before", put a checkout of the commit before F5 first on `PYTHONPATH` and pass its `content/problems` as `--problems-dir`.
 - **Result:** replies start with the question or the fact asked for. Read it from the same replies.
-- **Perf:** as F2. Median reply start over 10 turns, paced 13 s apart on `gemini-3.1-flash-lite`. Fail above 8 s, or more than 2 s over the baseline of 1.15 s on main. `uv run python tools/live_checks/reply_speed.py --max-usd 0.30` times Haiku through the real server.
+- **Perf:** as F2. Median reply start over 10 turns, paced 13 s apart on `gemini-3.1-flash-lite`. Fail above 8 s, or more than 2 s over the baseline of 1.15 s on main. `uv run python tools/live_checks/reply_speed.py --max-usd 0.30 --model gemini:gemini-3.1-flash-lite --pace-s 13` times it through the real server.
 
 ## 2. V1: the speech layer
 
@@ -33,7 +33,7 @@ uv run python tools/live_checks/listener.py --max-usd 0.50 --runs 3
 
 ## 4. V6: spoken interviews in the browser
 
-- **Hand-back:** end of speech to the first sound of the reply, on real keys, with recorded audio fed to Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=FILE.wav`). Pass if the median is under 3.5 s and 9 in 10 are under 5 s, over 20 turns. The page marks each line it plays with the performance marks `voice-say-N` and `voice-play-N`, and `web/e2e/real-voice.spec.ts` shows how to drive it. There is no ready-made script for the real-key timing: adapt that test to a real server (`uv run interviewloop serve`) and a recording of 20 spoken turns, and measure from the end of each spoken turn in the recording to its `voice-play-N` mark.
+- **Hand-back:** end of speech to the first sound of the reply, on real keys, with recorded audio fed to Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=FILE.wav`). Pass if the median is under 3.5 s and 9 in 10 are under 5 s, over 20 turns. The page marks each line it plays with the performance marks `voice-say-N` and `voice-play-N`, and `web/e2e/real-voice.spec.ts` shows how to drive it. `tools/live_checks/candidate_audio.py` writes the recording and `web/e2e/voice-delay.spec.ts` measures it. The top of the test gives the commands.
 - **Live (owner):** one design interview with headphones and one on speakers. Note every false talk-over, echo and wrong interruption.
 
 ## 5. V8: the evaluator on spoken text (paid)
