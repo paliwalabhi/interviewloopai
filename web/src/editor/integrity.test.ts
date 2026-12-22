@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FocusTracker, pastedLength, pasteSignal } from "./integrity";
+import { chatPasteSignal, FocusTracker, pastedLength, pasteSignal } from "./integrity";
 
 describe("pasteSignal", () => {
   it("sends the length of the paste and never its text", () => {
@@ -57,5 +57,18 @@ describe("FocusTracker", () => {
       (s) => sent.push(s),
     ).back();
     expect(sent).toEqual([]);
+  });
+});
+
+describe("chatPasteSignal", () => {
+  it("sends the length of a paste into the chat and not the text", () => {
+    const signal = chatPasteSignal("My design keeps one queue per case.");
+    expect(signal).toEqual({ signal: "paste", chars: 35 });
+    expect(JSON.stringify(signal)).not.toContain("queue");
+  });
+
+  it("sends nothing for an empty paste", () => {
+    expect(chatPasteSignal("")).toBeNull();
+    expect(chatPasteSignal(undefined)).toBeNull();
   });
 });
