@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 InterviewType = Literal["coding", "design"]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
 NonEmpty = Annotated[str, Field(min_length=1)]
+SpeechTerm = Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
 
 
 class _Strict(BaseModel):
@@ -54,6 +55,8 @@ class Problem(_Strict):
     hints: tuple[HintStep, ...] = ()
     reference_ranges: tuple[ReferenceRange, ...] = ()
     hidden_tests_stage: Identifier | None = None
+    # Terms passed to speech to text as hints, such as names in the statement. Never shown.
+    vocabulary: tuple[SpeechTerm, ...] = Field((), max_length=100)
 
     @model_validator(mode="after")
     def _hidden_tests_stage_exists(self) -> Self:

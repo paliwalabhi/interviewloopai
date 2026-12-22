@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The speech layer for spoken interviews (`docs/speech.md`): `SpeechToText` and `Voice` interfaces with Gemini Live adapters over a WebSocket and scripted fakes, the key only in a header, a move to a new connection when the service sends `goAway` (marked `[inaudible]` if forced), and a stop when the voice runs past its line (`voice overrun`). New settings `INTERVIEWLOOP_SPEECH_MODEL`, `INTERVIEWLOOP_VOICE_MODEL` and `INTERVIEWLOOP_SPEECH_PAID`, a `vocabulary` list in `problem.toml` (`docs/content-format.md`), and the `websockets` dependency. Speech shares the monthly cap, a billed reply that fails to parse and a call that times out are now counted in the spend ledger (`docs/models.md`), and the paid live checks take `--max-usd`. Refs #24 (#144)
 - A paste into the chat box is recorded as an `integrity_signal` with its length, never its text, as a paste into the editor is, and the scorecard counts it (`docs/web.md`). It is shown and never scored. (#143)
 - `docs/plans/phase-3.md`, the plan for spoken practice interviews, session history, retry, feedback and a local install, with a first build that uses Gemini for speech and leaves local speech for later. Refs #23 (#139)
 - `docs/plans/phase-2-conversation-flow.md`, the plan for interviews with no stages on screen and no stage moved by the clock. (#131)

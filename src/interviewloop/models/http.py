@@ -50,6 +50,14 @@ def parse_model_json(text: str, schema: type[T]) -> T:
         raise InvalidModelOutput("model output did not fit the schema", errors) from None
 
 
+class UnparsedReply(InvalidModelOutput):
+    """A reply that was billed but did not fit the schema. ``usage`` is what it cost."""
+
+    def __init__(self, reason: str, errors: tuple[str, ...], usage: Usage) -> None:
+        super().__init__(reason, errors)
+        self.usage = usage
+
+
 async def sse_data(response: httpx.Response) -> AsyncIterator[str]:
     async for line in response.aiter_lines():
         if line.startswith("data:"):
@@ -112,7 +120,10 @@ class HttpProvider:
             label=self.provider,
         )
         text, usage, request_id = self._read_reply(response.content)
-        value = parse_model_json(text, schema)
+        try:
+            value = parse_model_json(text, schema)
+        except InvalidModelOutput as exc:
+            raise UnparsedReply(str(exc), exc.errors, usage) from None
         return Completion(value=value, usage=usage, model=self._model, request_id=request_id)
 
     async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:

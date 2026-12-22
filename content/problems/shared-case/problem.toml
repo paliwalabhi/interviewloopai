@@ -4,6 +4,7 @@ interview_type = "design"
 version = "1"
 source = "Written for this repository"
 licence = "MIT"
+vocabulary = ["triage", "billing", "refunds", "agent steps", "input tokens", "output tokens", "peak traffic", "QPS", "p95", "Redis", "Postgres", "Kafka"]
 statement = """
 A company handles 2 million customer support cases a month. Each case is worked by several AI agents, such as triage, billing, refunds and a writer, and sometimes by a human. The agents must work on the same case without overwriting each other. Design the system.
 

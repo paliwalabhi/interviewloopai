@@ -12,6 +12,7 @@ dependencies = [
     "pydantic",
     "pydantic-settings",
     "uvicorn>=0.58.0",
+    "websockets>=17.4",
 ]
 
 [project.scripts]

@@ -77,6 +77,22 @@ class Settings(BaseSettings):
         return self
 
 
+class SpeechSettings(BaseSettings):
+    """Speech to text and the voice. No key is needed until a spoken interview starts."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+    )
+
+    gemini_api_key: SecretStr | None = Field(None, validation_alias="GEMINI_API_KEY")
+    speech_model: str = Field(
+        "gemini:gemini-transcribe-live-1", validation_alias="INTERVIEWLOOP_SPEECH_MODEL"
+    )
+    voice_model: str = Field("gemini:gemini-3.8-live", validation_alias="INTERVIEWLOOP_VOICE_MODEL")
+    # On a paid key, speech is charged and counted against the monthly cap.
+    speech_paid: bool = Field(False, validation_alias="INTERVIEWLOOP_SPEECH_PAID")
+
+
 class StorageSettings(BaseSettings):
     """Where the session database is. It needs no model keys, so ``import`` works without them."""
 

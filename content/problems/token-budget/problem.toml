@@ -5,6 +5,7 @@ version = "1"
 source = "Written for this repository"
 licence = "MIT"
 hidden_tests_stage = "test"
+vocabulary = ["fit_messages", "count_tokens", "tool_call", "tool_result", "call_id", "ValueError", "pinned", "context window", "token budget", "assistant"]
 statement = """
 A chat with a language model gets too long for its context window, so your code must choose which messages to send.
 

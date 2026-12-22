@@ -324,3 +324,24 @@ def test_token_budget_opens_its_hidden_tests_after_the_test_stage() -> None:
     problem, _ = load_pair(folder)
     assert problem.hidden_tests_stage == "test"
     assert load_candidate_files(folder, "coding", needs_hidden_tests=True).hidden_tests
+
+
+def test_a_problem_with_no_terms_for_speech_has_none() -> None:
+    assert load_problem(SAMPLE / "problem.toml").vocabulary == ()
+
+
+def test_terms_for_speech_load_and_blank_terms_are_refused(tmp_path: Path) -> None:
+    text = (SAMPLE / "problem.toml").read_text()
+    head, sep, rest = text.partition("\n[[")
+    good = copy_sample(tmp_path, head + '\nvocabulary = ["BM25", "reranker"]\n' + sep + rest)
+    assert load_problem(good / "problem.toml").vocabulary == ("BM25", "reranker")
+    bad = copy_sample(tmp_path, head + '\nvocabulary = [" "]\n' + sep + rest)
+    with pytest.raises(ContentError):
+        load_problem(bad / "problem.toml")
+
+
+def test_every_shipped_problem_lists_terms_for_speech() -> None:
+    root = Path(__file__).parents[2] / "content" / "problems"
+    for folder in sorted(p for p in root.iterdir() if (p / "problem.toml").exists()):
+        terms = load_problem(folder / "problem.toml").vocabulary
+        assert 3 <= len(terms) <= 30, folder.name
