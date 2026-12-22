@@ -82,7 +82,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The system design problem now shows a short brief with no numbers. The interviewer holds the figures and gives one only when the candidate asks (problem version 2, `docs/content-format.md`). An estimate built on the candidate's own assumptions may show outside the reference range on the scorecard.
+- The system design problem now shows a short brief with no numbers. The interviewer holds the figures and gives one only when the candidate asks (problem version 2, `docs/content-format.md`). An estimate built on the candidate's own assumptions may show outside the reference range on the scorecard. Refs #22 (#164)
 - The long stream check says whether a missed line was late, had no final or was lost, and reports a dropped connection instead of crashing, and the reply speed check is `INVALID` after a failed model call (`docs/speech.md`, `docs/interviewer.md`). Refs #24 (#160)
 - The live checks fail when a bar is not met (`docs/speech.md`, `docs/interviewer.md`): the listener check is `INVALID` after a failed call and fails a question asked before the drift, and the speech check counts a voice overrun where it used to stop. New checks replay saved turns, run a long stream, time the voice reply and score a read script. Refs #24 (#159)
 - The pull request rules (`AGENTS.md`, `.github/PULL_REQUEST_TEMPLATE.md`): the squash commit body on `main` is now the list of commit messages (the repo's squash setting is `COMMIT_MESSAGES`), not the PR description, so commit messages must read well in `git log`, and the PR summary stays on the PR. A footer a tool adds to a PR description no longer reaches `main`. (#158)
