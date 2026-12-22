@@ -2,6 +2,7 @@
 
 import asyncio
 import importlib.util
+import logging
 import sqlite3
 import sys
 from collections.abc import AsyncIterator
@@ -175,10 +176,11 @@ def test_a_replay_stops_at_the_candidate_turn_asked_for() -> None:
             replay.events_up_to(log(), seq)
 
 
-def test_a_spoken_reply_with_a_list_or_three_sentences_is_flagged() -> None:
+def test_a_spoken_reply_with_a_list_is_flagged_and_a_longer_one_is_not() -> None:
     replay = load("replay")
     assert replay.spoken_faults("Good question. How many cases a day?") == []
-    assert replay.spoken_faults("One. Two. Three.") == ["sentences"]
+    assert replay.spoken_faults("One. Two. Three.") == []
+    assert replay.sentences("One. Two? Three.") == 3
     assert replay.spoken_faults("Think about:\n- the queue") == ["symbols"]
 
 
@@ -221,3 +223,32 @@ def test_a_replay_copy_holds_the_writes_not_yet_checkpointed(tmp_path: Path) -> 
         db.commit()
         replay.copy_database(source, tmp_path / "copy.db")
     assert replay.session_id(tmp_path / "copy.db", "abc") == "abc-123"
+
+
+def test_a_missed_line_is_told_apart_as_late_unfinished_or_lost() -> None:
+    stream = load("long_stream")
+    line = "What happens when a tool call fails halfway?"
+    said = "what happens when a tool call fails halfway"
+    assert stream.kind_of_miss(line, later=f"{said} go on", interim="") == "late"
+    assert stream.kind_of_miss(line, later="go on", interim=said) == "no final"
+    assert stream.kind_of_miss(line, later="go on", interim="what") == "lost"
+
+
+def test_a_dropped_connection_fails_the_stream_and_its_close_code_is_kept() -> None:
+    stream = load("long_stream")
+    log = stream.ConnectionLog()
+    for message, args in (
+        ("speech connection moved forced=%s", (False,)),
+        ("speech connection dropped code=%s", (1011,)),
+    ):
+        log.emit(logging.LogRecord("interviewloop.speech", 30, "", 0, message, args, None))
+    assert (log.moves, log.dropped) == (1, ["1011"])
+    assert stream.verdict(missed=0, inaudible=0, moves=1, dropped=1) == "FAIL"
+
+
+def test_a_reply_speed_run_with_a_failed_model_call_is_invalid() -> None:
+    speed = load("reply_speed")
+    assert speed.verdict(median_s=3.0, errors=0, failed_calls=1) == "INVALID"
+    assert speed.verdict(median_s=3.0, errors=0, failed_calls=0) == "PASS"
+    assert speed.verdict(median_s=4.0, errors=0, failed_calls=0) == "FAIL"
+    assert speed.verdict(median_s=3.0, errors=1, failed_calls=0) == "FAIL"
