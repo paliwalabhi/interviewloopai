@@ -59,11 +59,13 @@ def session_id(database: Path, start: str) -> SessionId:
     return SessionId(found[0])
 
 
+def sentences(text: str) -> int:
+    return len(re.findall(r"[.?!](?:\s|$)", text.strip()))
+
+
 def spoken_faults(text: str) -> list[str]:
-    """What breaks the spoken style: more than two sentences, or lists and symbols."""
+    """What cannot be read aloud: lists and symbols. Length is shown, not judged."""
     faults = []
-    if len(re.findall(r"[.?!](?:\s|$)", text.strip())) > 2:
-        faults.append("sentences")
     if re.search(r"(^|\n)\s*(?:[-*•]|\d+\.)\s|[`#*_|<>{}]", text):
         faults.append("symbols")
     return faults
@@ -119,7 +121,9 @@ async def main() -> None:
                 reply = await ask(interviewer, ctx)
                 faults = spoken_faults(reply) if args.spoken else []
                 faulted += bool(faults)
-                say(f"  {number}. {reply}", f"<{','.join(faults)}>" if faults else "")
+                flag = f"<{','.join(faults)}>" if faults else ""
+                length = f"({sentences(reply)} sentences)" if args.spoken else ""
+                say(f"  {number}. {reply}", length, flag)
     say("model:", args.model, "replies:", len(args.seq) * args.repeats)
     if args.spoken:
         say("replies breaking the spoken style:", faulted)

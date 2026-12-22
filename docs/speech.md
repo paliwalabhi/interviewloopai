@@ -66,6 +66,6 @@ Other live checks of spoken interviews, each with `--help`:
 
 | Command | Checks |
 |---|---|
-| `tools/live_checks/long_stream.py --max-usd 0.50` | One listening stream of 12 minutes moves to a new connection and loses nothing |
+| `tools/live_checks/long_stream.py --max-usd 0.50` | One listening stream of 12 minutes moves to a new connection and loses nothing. A missed line is reported as late, with no final, or lost, and a dropped connection is reported with its close code |
 | `tools/live_checks/transcript_accuracy.py --session ID` | Word errors and terms after `fixtures/speech/script.txt` was read aloud in a spoken interview. It calls no model |
 | `tools/live_checks/candidate_audio.py --max-usd 0.50`, then `web/e2e/voice-delay.spec.ts` | End of speech to the first sound of the reply. The top of the test gives the commands |

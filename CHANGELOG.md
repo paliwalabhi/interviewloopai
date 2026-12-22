@@ -81,6 +81,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The long stream check says whether a missed line was late, had no final or was lost, and reports a dropped connection instead of crashing, and the reply speed check is `INVALID` after a failed model call (`docs/speech.md`, `docs/interviewer.md`). Refs #24 (#160)
 - The live checks fail when a bar is not met (`docs/speech.md`, `docs/interviewer.md`): the listener check is `INVALID` after a failed call and fails a question asked before the drift, and the speech check counts a voice overrun where it used to stop. New checks replay saved turns, run a long stream, time the voice reply and score a read script. Refs #24 (#159)
 - The pull request rules (`AGENTS.md`, `.github/PULL_REQUEST_TEMPLATE.md`): the squash commit body on `main` is now the list of commit messages (the repo's squash setting is `COMMIT_MESSAGES`), not the PR description, so commit messages must read well in `git log`, and the PR summary stays on the PR. A footer a tool adds to a PR description no longer reaches `main`. (#158)
 - CI skips a pull request's jobs when the same tree already passed with the same set of jobs, for example a stacked pull request that is rebased after its parent is squash merged (`README.md`). The jobs still report, so the required checks go green, and a failed run saves nothing. A push to `main` always runs everything. (#156)

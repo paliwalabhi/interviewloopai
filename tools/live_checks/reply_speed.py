@@ -4,6 +4,7 @@
 import argparse
 import asyncio
 import json
+import logging
 import statistics
 import sys
 import tempfile
@@ -43,6 +44,23 @@ TURNS = [
 ]
 
 
+class FailedCalls(logging.Handler):
+    """Model calls that failed and were retried. Their waits are not the interviewer's speed."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.count = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.count += record.getMessage().startswith("model call failed")
+
+
+def verdict(median_s: float, errors: int, failed_calls: int) -> str:
+    if failed_calls:
+        return "INVALID"
+    return "PASS" if not errors and median_s <= START_BAR_S else "FAIL"
+
+
 def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = budget.parser("reply speed")
     parser.add_argument("--model", default=SPEC)
@@ -52,6 +70,8 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
 
 async def main() -> None:
     args = arguments()
+    failed = FailedCalls()
+    logging.getLogger("interviewloop.models").addHandler(failed)
     connect = budget.connector(budget.run_guard(args.max_usd, args.spend_file))
     tmp = Path(tempfile.mkdtemp())
     async with connect(args.model) as conn:
@@ -129,8 +149,9 @@ async def main() -> None:
         say("reply total s median:", round(statistics.median(totals), 2))
         say("spend usd:", round(conn.month_spend_usd() - before, 4))
         say("model:", args.model, "turns:", len(TURNS))
-        ok = not errs and len(starts) == len(TURNS) and statistics.median(starts) <= START_BAR_S
-        say("result:", "PASS" if ok else "FAIL", f"(median reply start bar {START_BAR_S} s)")
+        say("failed model calls:", failed.count)
+        outcome = verdict(statistics.median(starts), len(errs), failed.count)
+        say("result:", outcome, f"(median reply start bar {START_BAR_S} s)")
 
 
 if __name__ == "__main__":
