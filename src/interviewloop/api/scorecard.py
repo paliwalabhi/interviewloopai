@@ -5,6 +5,7 @@ from interviewloop.api.models import (
     EvidenceOut,
     IntegrityOut,
     MissingSignal,
+    OverallScore,
     RedirectOut,
     Scorecard,
     ScorecardFailed,
@@ -14,6 +15,7 @@ from interviewloop.api.models import (
 from interviewloop.content_format import Rubric
 from interviewloop.evaluator.evaluate import Evaluated
 from interviewloop.evaluator.findings import Evidence, Finding
+from interviewloop.evaluator.levels import overall_level
 from interviewloop.evaluator.report import NOT_VALIDATED
 from interviewloop.evaluator.store import StoredEvaluation
 from interviewloop.events import Event, Probe, Turn
@@ -112,7 +114,13 @@ def build_scorecard(
             label=NOT_VALIDATED,
             reasons=list(evaluation.reasons),
         )
+    levels = [o.level for o in evaluation.outcomes]
     return Scorecard(
+        overall=OverallScore(
+            level=overall_level(levels),
+            areas_reached=sum(level is not None for level in levels),
+            areas=len(levels),
+        ),
         evaluation_id=stored.id,
         created_at_ms=stored.created_at_ms,
         models=list(evaluation.models),

@@ -564,6 +564,7 @@ While `status` is `running` for a rescore, `evaluation_id` is still the previous
 | `rubric_id` | string |
 | `rubric_version` | string |
 | `label` | string, "Scores are not yet validated against human interviewers." |
+| `overall` | `OverallScore` |
 | `dimensions` | array of `DimensionScore`, in rubric order |
 | `unscored_strengths` | array of `StrengthOut` |
 | `integrity` | `IntegrityOut` |
@@ -578,6 +579,14 @@ While `status` is `running` for a rescore, `evaluation_id` is still the previous
 | `created_at_ms` | integer |
 | `label` | string |
 | `reasons` | array of strings, why it failed. There is no level to show |
+
+#### `OverallScore`
+
+| Field | Type |
+|---|---|
+| `level` | integer 1 to 4, or null when no dimension was assessed. A dimension not assessed counts as 1 (`docs/scoring.md`, "Overall level") |
+| `areas_reached` | integer: the dimensions that have a level |
+| `areas` | integer: all the dimensions |
 
 #### `DimensionScore`
 

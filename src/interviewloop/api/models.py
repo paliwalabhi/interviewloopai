@@ -190,6 +190,12 @@ class IntegrityOut(_Model):
     focus_loss_count: int
 
 
+class OverallScore(_Model):
+    level: int | None
+    areas_reached: int
+    areas: int
+
+
 class Scorecard(_Model):
     status: Literal["evaluated"] = "evaluated"
     evaluation_id: int
@@ -198,6 +204,7 @@ class Scorecard(_Model):
     rubric_id: str
     rubric_version: str
     label: str
+    overall: OverallScore
     dimensions: list[DimensionScore]
     unscored_strengths: list[StrengthOut]
     integrity: IntegrityOut

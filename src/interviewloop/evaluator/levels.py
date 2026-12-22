@@ -1,5 +1,7 @@
 """Turn signal answers into a level from 1 to 4. No model is involved."""
 
+from collections.abc import Sequence
+
 from pydantic import BaseModel, ConfigDict
 
 from interviewloop.content_format import Cap, Dimension, Rubric, Signal
@@ -40,6 +42,8 @@ def _base_level(core: list[Finding], strong: list[Finding]) -> int | None:
         return None
     present = sum(1 for f in assessed_core if f.answer == "present")
     if present == len(assessed_core):
+        if len(assessed_core) < len(core):
+            return 2  # not every core signal was judged, so "all of them" is not shown
         assessed_strong = [f for f in strong if f.answer != "not_assessed"]
         strong_present = sum(1 for f in assessed_strong if f.answer == "present")
         if assessed_strong and strong_present * 2 >= len(assessed_strong):
@@ -74,7 +78,7 @@ def level_for(
 
     missing: tuple[str, ...] = ()
     if base is not None and base < 3:
-        missing = tuple(s.id for s, f in core if f.answer == "absent")
+        missing = tuple(s.id for s, f in core if f.answer != "present")
     elif base == 3:
         missing = tuple(s.id for s, f in strong if f.answer != "present")
     return DimensionResult(
@@ -90,3 +94,14 @@ def score_run(rubric: Rubric, findings: RunFindings, facts: Facts) -> RunResult:
     return RunResult(
         dimensions=tuple(level_for(d, rubric, findings, facts) for d in rubric.dimensions)
     )
+
+
+def overall_level(levels: Sequence[int | None]) -> int | None:
+    """The level of the whole interview: the mean over every dimension, rounded down.
+
+    A dimension that was not assessed counts as 1, so ending early lowers the result. With none
+    assessed there is nothing to score, and the answer is None.
+    """
+    if all(level is None for level in levels):
+        return None
+    return sum(1 if level is None else level for level in levels) // len(levels)

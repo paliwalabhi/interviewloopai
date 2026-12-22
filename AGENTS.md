@@ -118,7 +118,7 @@ docs/
 - SQL uses parameterized queries. Never build SQL from strings.
 - The server never executes candidate code.
 - Test results from the browser can be faked. Keep their `provenance`.
-- Free tiers are the default. Paid models are opt-in, and the server enforces a spending cap of 30 US dollars a month, shared by speech and models. A spoken interview needs a paid Anthropic key. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
+- Free tiers are the default, except for scoring, which uses Claude Haiku because the free model has not passed the checks. Other paid models are opt-in, and the server enforces a spending cap of 30 US dollars a month, shared by speech and models. A spoken interview needs a paid Anthropic key. Raising the cap needs the owner's approval. Default models are in [docs/scope.md](docs/scope.md).
 - Never commit tester transcripts, session databases or spend databases.
 
 **Environment variables**

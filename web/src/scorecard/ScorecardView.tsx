@@ -78,6 +78,15 @@ function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScor
   const { paste_count: pastes, focus_loss_count: losses } = card.integrity;
   return (
     <>
+      <section className="overall" aria-label="Overall">
+        <h3>
+          Overall: <span className="level">{levelText(card.overall.level)}</span>
+        </h3>
+        <p>
+          {card.overall.areas_reached} of {card.overall.areas} areas reached. An area you did not
+          reach counts as level 1 here.
+        </p>
+      </section>
       {card.dimensions.map((d) => (
         <Dimension key={d.id} sessionId={sessionId} d={d} />
       ))}

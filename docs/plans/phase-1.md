@@ -111,6 +111,8 @@ A signal is **assessed** if it is Present or Absent.
 | Level 3 | All of them |
 | Level 4 | All of them, and at least half of the assessed strong signals |
 
+Changed 2026-12-22 by the owner: with a core signal left unassessed, a dimension stops at 2, and the scorecard adds an overall level ([scoring.md](../scoring.md)).
+
 Caps apply after this rule. A level 3 hint limits problem solving to 2.
 
 Across three runs, the middle level wins and any disagreement means low confidence. Two or more "not assessed" runs give "not assessed". One such run gives the lower of the other two levels.
