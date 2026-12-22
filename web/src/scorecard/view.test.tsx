@@ -56,6 +56,14 @@ describe("ScorecardView", () => {
     expect(html).toContain("2 focus losses");
   });
 
+  it("shows the overall level first, with how many areas were reached", () => {
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={scorecard} />);
+    expect(html).toContain("Overall: <span");
+    expect(html).toContain("Level 1 of 4");
+    expect(html).toContain("1 of 2 areas reached");
+    expect(html.indexOf("Overall")).toBeLessThan(html.indexOf("Requirements"));
+  });
+
   it("marks a quote from words the candidate corrected, and lists the redirects", () => {
     const card = structuredClone(scorecard);
     const quote = card.dimensions[0]?.signals[0]?.evidence[0];
