@@ -21,9 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      python: ${{ steps.changes.outputs.python }}
-      web: ${{ steps.changes.outputs.web }}
-      any: ${{ steps.changes.outputs.any }}
+      python: ${{ steps.seen.outputs.python }}
+      web: ${{ steps.seen.outputs.web }}
+      any: ${{ steps.seen.outputs.any }}
+      cached: ${{ steps.seen.outputs.cached }}
+      key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,6 +41,29 @@ jobs:
           else
             printf 'python=true\nweb=true\nany=true\n' | tee -a "$GITHUB_OUTPUT"
           fi
+      # A restack after a squash merge changes the commit but not the files. The key is the tree
+      # that is checked out (the PR merged into its base) and the jobs this run would do, so a
+      # saved pass is the same code through the same jobs. The cache belongs to this PR and a push
+      # to main never looks, so main always runs everything.
+      - id: key
+        env:
+          PYTHON: ${{ steps.changes.outputs.python }}
+          WEB: ${{ steps.changes.outputs.web }}
+        run: echo "key=ci-pass-v1-$(git rev-parse 'HEAD^{tree}')-py${PYTHON}-web${WEB}" | tee -a "$GITHUB_OUTPUT"
+      - id: lookup
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-pass
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - id: seen
+        env:
+          HIT: ${{ steps.lookup.outputs.cache-hit }}
+          PYTHON: ${{ steps.changes.outputs.python }}
+          WEB: ${{ steps.changes.outputs.web }}
+          ANY: ${{ steps.changes.outputs.any }}
+        run: scripts/ci-seen.sh "$HIT" "$PYTHON" "$WEB" "$ANY" | tee -a "$GITHUB_OUTPUT"
   lint:
     name: Lint and format
     needs: changes
@@ -205,3 +230,19 @@ jobs:
           GEMINI_API_KEY: placeholder
           ANTHROPIC_API_KEY: placeholder
         run: uv run interviewloop doctor --offline
+
+  # Saves the pass, so a later run on the same tree skips the jobs above. It is not a required check.
+  remember:
+    name: Remember the pass
+    needs: [changes, lint, typecheck, test-python, test-web, build, install]
+    if: success() && github.event_name == 'pull_request' && needs.changes.outputs.cached != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: mkdir .ci-pass && echo "$KEY" > .ci-pass/key
+        env:
+          KEY: ${{ needs.changes.outputs.key }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-pass
+          key: ${{ needs.changes.outputs.key }}
