@@ -81,6 +81,7 @@ export function timeline(events: readonly LogEvent[]): TimelineEvent[] {
 export function describeEvent(ev: TimelineEvent["event"]): string {
   switch (ev.kind) {
     case "turn":
+      if (ev.corrects !== null) return `You, correcting event ${String(ev.corrects)}: ${ev.text}`;
       return `${ev.speaker === "candidate" ? "You" : "Interviewer"}: ${ev.text}`;
     case "code_snapshot":
       return "Code saved";

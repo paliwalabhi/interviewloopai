@@ -144,6 +144,15 @@ class EvaluationOut(_Model):
 class EvidenceOut(_Model):
     seq: int
     quote: str
+    # The candidate corrected the words of this turn during the interview.
+    corrected: bool = False
+
+
+class RedirectOut(_Model):
+    """A question asked aloud that pointed the candidate back to the statement."""
+
+    seq: int
+    text: str
 
 
 class StrengthOut(_Model):
@@ -191,6 +200,7 @@ class Scorecard(_Model):
     dimensions: list[DimensionScore]
     unscored_strengths: list[StrengthOut]
     integrity: IntegrityOut
+    redirects: list[RedirectOut]
 
 
 class ScorecardFailed(_Model):

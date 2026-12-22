@@ -150,7 +150,12 @@ const level: Decoder<number> = (value, path) => {
   return n;
 };
 
-const evidenceDecoder = object({ seq: int, quote: str });
+const evidenceDecoder = object({
+  seq: int,
+  quote: str,
+  /** The candidate corrected the words of that turn during the interview. */
+  corrected: withDefault(bool, false),
+});
 
 const dimensionDecoder = object({
   id: str,
@@ -184,6 +189,7 @@ export const scorecardDecoder = tagged("status", {
     dimensions: array(dimensionDecoder),
     unscored_strengths: array(object({ text: str, evidence: array(evidenceDecoder) })),
     integrity: object({ paste_count: int, focus_loss_count: int }),
+    redirects: withDefault(array(object({ seq: int, text: str })), []),
   }),
   failed: object({
     status: literal("failed"),

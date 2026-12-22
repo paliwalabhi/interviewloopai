@@ -107,6 +107,27 @@ describe("describeEvent", () => {
   });
 });
 
+describe("a correction in the replay", () => {
+  it("shows the original turn as it was and the correction as its own line", () => {
+    const spoken = (seq: number, text: string, corrects: number | null) => ({
+      seq,
+      event: {
+        kind: "turn" as const,
+        at_ms: seq * 1000,
+        speaker: "candidate" as const,
+        text,
+        source: "speech" as const,
+        corrects,
+      },
+    });
+    const words = timeline([
+      spoken(2, "to million cases", null),
+      spoken(5, "two million cases", 2),
+    ]).map((e) => describeEvent(e.event));
+    expect(words).toEqual(["You: to million cases", "You, correcting event 2: two million cases"]);
+  });
+});
+
 describe("seqFrom", () => {
   it("reads ?seq=N, and tells a missing seq from one that is not a number", () => {
     expect(seqFrom("?session=s1&seq=12")).toBe(12);

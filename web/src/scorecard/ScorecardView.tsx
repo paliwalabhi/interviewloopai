@@ -3,12 +3,28 @@
 import type { DimensionScore, EvaluatedScorecard, Scorecard } from "../api/schemas";
 import { levelText, plural, quoteHref } from "./view";
 
-function Quote({ sessionId, seq, quote }: { sessionId: string; seq: number; quote: string }) {
+function Quote({
+  sessionId,
+  seq,
+  quote,
+  corrected,
+}: {
+  sessionId: string;
+  seq: number;
+  quote: string;
+  corrected: boolean;
+}) {
   return (
     <li>
       <a className="quote" href={quoteHref(sessionId, seq)} data-seq={seq}>
         “{quote}”
       </a>
+      {corrected && (
+        <span className="quote-corrected" data-corrected="true">
+          {" "}
+          (words corrected during the interview)
+        </span>
+      )}
     </li>
   );
 }
@@ -77,6 +93,21 @@ function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScor
                     <Quote key={`${String(e.seq)}:${e.quote}`} sessionId={sessionId} {...e} />
                   ))}
                 </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {card.redirects.length > 0 && (
+        <section className="redirects" aria-label="Redirects">
+          <h3>Redirects</h3>
+          <p>Questions the interviewer asked to point you back to the problem. Not scored.</p>
+          <ul>
+            {card.redirects.map((r) => (
+              <li key={r.seq}>
+                <a href={quoteHref(sessionId, r.seq)} data-seq={r.seq}>
+                  {r.text}
+                </a>
               </li>
             ))}
           </ul>

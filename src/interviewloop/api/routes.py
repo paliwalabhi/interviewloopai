@@ -279,7 +279,7 @@ def _scorecard(
     )
     if stored is None:
         raise EvaluationNotReadyError
-    return build_scorecard(stored, scoring.rubric(problem_id))
+    return build_scorecard(stored, scoring.rubric(problem_id), parts.service.events(sid))
 
 
 @router.get("/sessions/{session_id}/scorecard")

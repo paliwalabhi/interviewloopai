@@ -19,7 +19,7 @@ from interviewloop.evaluator.evaluate import Evaluated  # noqa: E402
 from interviewloop.evaluator.job import Scoring  # noqa: E402
 from interviewloop.evaluator.report import NOT_VALIDATED  # noqa: E402
 from interviewloop.evaluator.store import EvaluationStore  # noqa: E402
-from interviewloop.events import EventStore  # noqa: E402
+from interviewloop.events import EventStore, SessionId, Turn  # noqa: E402
 from interviewloop.interviewer.scripted import ScriptedInterviewer  # noqa: E402
 from interviewloop.main import create_app  # noqa: E402
 from interviewloop.session import FakeClock, SessionService  # noqa: E402
@@ -236,6 +236,37 @@ def test_a_dispute_needs_an_evaluation_a_real_dimension_and_a_reason(tmp_path: P
     assert rig.client.post(url, json={"reason": ""}).status_code == 422
     assert rig.client.post(url, json={"reason": "   "}).status_code == 422
     assert rig.results.disputes(rig.sid) == []
+
+
+def test_a_quote_from_a_corrected_turn_is_marked_and_redirects_are_listed(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    sid = SessionId(rig.sid)
+    quoted = sorted({e.seq for f in GOOD.signals.values() for e in getattr(f, "evidence", ())})
+    fixed = quoted[0]
+    before = next(e for e in rig.service.events(sid) if e.seq == fixed)
+    assert isinstance(before.event, Turn)
+    # The new words keep the quoted ones, so every quote still checks out.
+    rig.service.correct(sid, fixed, before.event.text + " That is the term I meant.")
+    asked = rig.service.redirect(sid, "The statement says the budget is per request. How?")
+    rig.end()
+    assert rig.wait()["status"] == "evaluated"
+    card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    quotes = [e for d in card["dimensions"] for s in d["signals"] for e in s["evidence"]]
+    assert {q["seq"] for q in quotes if q["corrected"]} == {fixed}
+    assert all(q["corrected"] is (q["seq"] == fixed) for q in quotes)
+    assert card["redirects"] == [
+        {"seq": asked.seq, "text": "The statement says the budget is per request. How?"}
+    ]
+
+
+def test_a_scorecard_with_no_corrections_or_redirects_marks_nothing(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    rig.end()
+    rig.wait()
+    card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
+    quotes = [e for d in card["dimensions"] for s in d["signals"] for e in s["evidence"]]
+    assert quotes and not any(q["corrected"] for q in quotes)
+    assert card["redirects"] == []
 
 
 def test_paste_and_focus_loss_are_counted_and_move_no_level(tmp_path: Path) -> None:

@@ -104,7 +104,7 @@ export const scorecard = {
           id: "req_scale",
           question: "Did they ask about scale?",
           answer: "present" as const,
-          evidence: [{ seq: 12, quote: "What peak load should I plan for?" }],
+          evidence: [{ seq: 12, quote: "What peak load should I plan for?", corrected: false }],
           reason: "",
         },
         {
@@ -128,9 +128,13 @@ export const scorecard = {
     },
   ],
   unscored_strengths: [
-    { text: "Named the trade-off clearly.", evidence: [{ seq: 20, quote: "locking costs" }] },
+    {
+      text: "Named the trade-off clearly.",
+      evidence: [{ seq: 20, quote: "locking costs", corrected: false }],
+    },
   ],
   integrity: { paste_count: 1, focus_loss_count: 2 },
+  redirects: [] as { seq: number; text: string }[],
 };
 
 export const failedScorecard = {

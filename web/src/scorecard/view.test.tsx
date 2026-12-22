@@ -56,6 +56,26 @@ describe("ScorecardView", () => {
     expect(html).toContain("2 focus losses");
   });
 
+  it("marks a quote from words the candidate corrected, and lists the redirects", () => {
+    const card = structuredClone(scorecard);
+    const quote = card.dimensions[0]?.signals[0]?.evidence[0];
+    if (quote) quote.corrected = true;
+    card.redirects = [{ seq: 30, text: "The statement says refunds move real money. How?" }];
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={card} />);
+    expect(html).toContain('data-corrected="true"');
+    expect(html).toContain("corrected during the interview");
+    expect(html).toContain("Redirects");
+    expect(html).toContain("The statement says refunds move real money. How?");
+    expect(html).toContain('href="?session=s1&amp;seq=30"');
+    expect(quoteCount(card)).toBe(2);
+  });
+
+  it("shows no mark and no redirect list when there are none", () => {
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={scorecard} />);
+    expect(html).not.toContain('data-corrected="true"');
+    expect(html).not.toContain("Redirects");
+  });
+
   it("shows a failed evaluation as failed, with its reasons and no level", () => {
     const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={failedScorecard} />);
     expect(html).toContain("Scores are not yet validated against human interviewers.");
