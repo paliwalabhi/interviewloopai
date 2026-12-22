@@ -372,6 +372,8 @@ class TalkedOverIn(_Model):
     type: Literal["talked_over"]
     utterance_id: int = Field(ge=1)
     ms: int = Field(ge=0)
+    level: float | None = Field(default=None, ge=0)
+    """The loudest microphone level that stopped the line. Only logged."""
 
 
 VoiceIn = Annotated[MuteIn | UnmuteIn | PlayedIn | TalkedOverIn, Field(discriminator="type")]

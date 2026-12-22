@@ -1,5 +1,7 @@
 """The voice socket: a spoken interview held over one WebSocket, with scripted speech."""
 
+import asyncio
+import logging
 import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -105,11 +107,12 @@ class VoiceRig:
         origins: tuple[str, ...] = (),
         interviewer: Interviewer | None = None,
         nudge_every_ms: int = 30_000,
+        voice: ScriptedVoice | None = None,
     ) -> None:
         self.store = EventStore(tmp_path / "events.db")
         self.clock = FakeClock(START_MS)
         self.service = SessionService(self.store, self.clock, PROBLEMS)
-        self.voice = ScriptedVoice(seconds_per_line=0.1)
+        self.voice = voice or ScriptedVoice(seconds_per_line=0.1)
         if interviewer is None:
             interviewer = (
                 ModelInterviewer(Leaky(), GUARDS, {"coding": TIMING, "design": TIMING})
@@ -522,3 +525,84 @@ def test_speech_that_cannot_be_opened_again_falls_back_to_typing(tmp_path: Path)
         assert frame(ws, "fallback")["reason"]
         typed = rig.client.post(f"/api/sessions/{sid}/turn", json={"text": "I will type."})
         assert typed.status_code == 200
+
+
+class StallingVoice(ScriptedVoice):
+    """Sends the first piece of one line and then nothing, as a voice that stalls does."""
+
+    def __init__(self, stalls_on: str) -> None:
+        super().__init__(seconds_per_line=0.1)
+        self._stalls_on = stalls_on
+
+    async def speak(self, text: str) -> AsyncIterator[bytes]:
+        async for chunk in super().speak(text):
+            yield chunk
+            if text == self._stalls_on:
+                await asyncio.sleep(3_600)
+
+
+def logged(caplog: pytest.LogCaptureFixture, phrase: str) -> str:
+    """The one log line that starts with this phrase."""
+    for _ in range(200):
+        lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith(phrase)]
+        if lines:
+            assert len(lines) == 1, lines
+            return lines[0]
+        time.sleep(0.01)
+    raise AssertionError(f"nothing logged {phrase!r}")
+
+
+LINE = "Who are the users of this system and what do they need from it today?"
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        ({"type": "talked_over", "ms": 20, "level": 0.0312}, "talked_over"),
+        ({"type": "played", "ms": 900, "done": True}, "played"),
+    ],
+)
+def test_the_log_says_why_a_line_ended_and_holds_none_of_its_words(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    answer: dict[str, object],
+    reason: str,
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, [LINE])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        while not ws.receive().get("bytes"):
+            pass
+        time.sleep(0.05)  # the rest of the line's audio has been sent
+        ws.send_json({**answer, "utterance_id": say["utterance_id"]})
+        ended = logged(caplog, "voice line ended")
+    assert f"session_id={sid}" in ended and f"reason={reason}" in ended
+    assert "words=15" in ended
+    if reason == "talked_over":
+        assert ended.endswith("kept=3")  # 20 of 100 ms of audio
+        assert "level=0.0312" in logged(caplog, "voice talked over")
+    assert not any("users" in r.getMessage() or "agents" in r.getMessage() for r in caplog.records)
+
+
+def test_a_line_that_stops_before_all_its_audio_arrived_is_logged_as_a_gap(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, [LINE], voice=StallingVoice(LINE))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        while not ws.receive().get("bytes"):
+            pass
+        ws.send_json(
+            {"type": "played", "utterance_id": say["utterance_id"], "ms": 100, "done": True}
+        )
+        assert "reason=audio_gap" in logged(caplog, "voice line ended")

@@ -26,7 +26,9 @@ def interviewer_view(problem: Problem) -> str:
     stages = "\n".join(
         f"{n}. {s.name} ({s.minutes} min): {s.goal}" for n, s in enumerate(problem.stages, start=1)
     )
-    text = f"{problem.title}\n\n{problem.statement.strip()}\n\nStages:\n{stages}\n"
+    facts = "".join(f"\n- {f}" for f in problem.facts)
+    facts = f"\n\nFacts, given when asked:{facts}" if facts else ""
+    text = f"{problem.title}\n\n{problem.statement.strip()}{facts}\n\nStages:\n{stages}\n"
     if problem.hints:
         hints = "\n".join(f"Level {h.level}: {h.text}" for h in problem.hints)
         text += f"\nHints, to give one level at a time and only when asked or stuck:\n{hints}\n"

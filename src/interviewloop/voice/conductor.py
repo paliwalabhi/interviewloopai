@@ -345,6 +345,7 @@ class Conductor:
             return
         if isinstance(frame, MuteIn):
             self._muted = True
+            logger.info("voice muted session_id=%s", self._sid)
             self._held = None
             self._interim, self._speaking = "", False
             if self._listening is not None:
@@ -352,9 +353,17 @@ class Conductor:
         elif isinstance(frame, PlayedIn):
             await self._inputs.put(PlaybackEnded(frame.utterance_id, frame.ms, frame.done))
         elif isinstance(frame, TalkedOverIn):
+            logger.info(
+                "voice talked over session_id=%s utterance=%d heard_ms=%d level=%s",
+                self._sid,
+                frame.utterance_id,
+                frame.ms,
+                "unknown" if frame.level is None else f"{frame.level:.4f}",
+            )
             await self._inputs.put(TalkedOver(frame.utterance_id, frame.ms))
         elif isinstance(frame, UnmuteIn) and self._muted:
             self._muted = False
+            logger.info("voice unmuted session_id=%s", self._sid)
             self._listen()
 
     def _send(self, frame: BaseModel) -> None:
@@ -682,13 +691,30 @@ class Conductor:
             return self._audio_bytes.get(utterance, 0) * 1000 // SPEAK_BYTES_PER_SECOND
         return len(text) * 1000 // CHARS_PER_SECOND
 
+    def _log_line_end(self, said: CommitSaid, audio_ms: int, heard: str) -> None:
+        """Why a line stopped. ``audio_gap``: the browser ran out of audio before all was sent."""
+        sent = said.utterance in self._audio_done
+        reason = "talked_over" if not said.done else "played" if sent else "audio_gap"
+        logger.log(
+            logging.WARNING if reason == "audio_gap" else logging.INFO,
+            "voice line ended session_id=%s utterance=%d kind=%s reason=%s played_ms=%d "
+            "audio_ms=%d audio_complete=%s words=%d kept=%d",
+            self._sid,
+            said.utterance,
+            said.kind,
+            reason,
+            said.played_ms,
+            audio_ms,
+            sent,
+            len(said.text.split()),
+            len(heard.split()),
+        )
+
     async def _commit(self, said: CommitSaid) -> None:
         line = self._lines.pop(said.utterance, None)
-        heard = (
-            said.text
-            if said.done
-            else heard_part(said.text, said.played_ms, self._audio_ms(said.utterance, said.text))
-        )
+        audio_ms = self._audio_ms(said.utterance, said.text)
+        heard = said.text if said.done else heard_part(said.text, said.played_ms, audio_ms)
+        self._log_line_end(said, audio_ms, heard)
         try:
             if said.kind == "reply":
                 parts = line.parts if line is not None and line.parts else (iv.Said(said.text),)

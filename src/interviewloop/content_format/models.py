@@ -51,6 +51,8 @@ class Problem(_Strict):
     source: NonEmpty
     licence: NonEmpty
     statement: NonEmpty
+    # Facts the candidate has to ask for. Only the interviewer holds them.
+    facts: tuple[NonEmpty, ...] = ()
     stages: tuple[Stage, ...] = Field(min_length=1)
     hints: tuple[HintStep, ...] = ()
     reference_ranges: tuple[ReferenceRange, ...] = ()

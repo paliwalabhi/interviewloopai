@@ -59,6 +59,7 @@ After an interview, the scorecard has a feedback box. To send the owner everythi
 
 ## When something goes wrong
 
+- **A spoken reply is cut off, or something else misbehaves**: send `interviewloop.log` from the project folder. It says why each line ended and holds no words of yours.
 - **`doctor` says a key is refused**: copy it again in full, with no spaces or quotes, and check that it is still active on the provider's page.
 - **`doctor` says it could not check a key**: the provider did not answer, often because the machine is offline. `uv run interviewloop doctor --offline` checks only that the keys are set.
 - **The web app is not built**: run `npm --prefix web ci && npm --prefix web run build` again and look for the first error.

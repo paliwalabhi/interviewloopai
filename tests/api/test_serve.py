@@ -1,5 +1,6 @@
 """The real interviewer behind the routes, the nudge route, the web mount and `serve`."""
 
+import logging
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -280,3 +281,25 @@ def test_serve_turns_on_spoken_interviews_only_when_speech_can_be_built(
     else:
         assert voice is None
         assert "Spoken interviews are off" in out and "gemini" in out
+
+
+def test_serve_writes_the_apps_log_to_a_file_beside_the_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.setenv(name, "placeholder")
+
+    async def run_server(app: FastAPI, host: str, port: int) -> None:
+        logging.getLogger("interviewloop.voice").info("voice line ended session_id=%s", "s-1")
+
+    args = ["serve", "--model", "fake:m", "--db", str(tmp_path / "s.db")]
+    args += ["--web-dir", str(tmp_path)]
+    assert (
+        main(
+            args, connect=connect_with(ScriptedProvider()), run_server=run_server, speech=no_speech
+        )
+        == 0
+    )
+    written = (tmp_path / "interviewloop.log").read_text(encoding="utf-8")
+    assert "INFO interviewloop.voice voice line ended session_id=s-1" in written
+    assert logging.getLogger("interviewloop").handlers == []

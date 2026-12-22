@@ -78,7 +78,7 @@ Typed turns, code, drawings and the end still use the HTTP routes. Before `POST 
 | binary | 16 kHz mono signed 16-bit little-endian audio, about 100 ms a frame |
 | `{"type": "mute"}`, `{"type": "unmute"}` | On mute the server closes its speech connection, and reopens it on unmute |
 | `{"type": "played", "utterance_id": int, "ms": int, "done": bool}` | Playback of a line ended: `ms` of it played, and `done` when it played to the end |
-| `{"type": "talked_over", "utterance_id": int, "ms": int}` | The candidate spoke over the line for 300 ms, so the browser stopped it after `ms`. Not sent in the first 3 s of a `cut_in` |
+| `{"type": "talked_over", "utterance_id": int, "ms": int, "level": number}` | The candidate spoke over the line for 300 ms, so the browser stopped it after `ms`. `level` is the loudest microphone level in that time, optional and only logged. Not sent in the first 3 s of a `cut_in` |
 
 | From the server | Meaning |
 |---|---|
@@ -473,6 +473,7 @@ The JSON frames of the voice socket (see "Voice"). The browser's frames are chec
 | `type` | `talked_over` |
 | `utterance_id` | integer, 1 or more |
 | `ms` | integer, 0 or more: how much played before the browser stopped it |
+| `level` | number, 0 or more, or null: the loudest microphone level that stopped it, optional |
 
 #### `VoiceReady`
 
