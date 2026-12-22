@@ -105,6 +105,7 @@ def test_a_missing_key_is_named_with_what_needs_it(
     assert "missing" in line
     assert "fallback" in line and "spoken" in line
     assert "INTERVIEWLOOP_FALLBACK_MODEL=none" in text
+    assert "INTERVIEWLOOP_EVALUATOR_MODEL=gemini:gemini-3.1-flash-lite" in text
     assert "docs/install.md" in text
     assert all(r.url.host != "api.anthropic.com" for r in seen)
     assert GEMINI not in text
