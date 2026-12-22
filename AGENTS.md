@@ -191,7 +191,7 @@ Each PR in a `docs/plans/` plan keeps the fields the existing plans use (`Depend
 **Branches and commits**
 - Branch from `main`: `<type>/<short-slug>`, for example `feat/event-log`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, with an optional scope, such as `feat(evaluator): check quotes`. Mark a breaking change with `!`.
-- Keep commits small, one logical unit each. The squash drops them, but a reviewer reads them.
+- Keep commits small, one logical unit each. The squash keeps every commit message in the `main` commit body (the repo's squash setting is `COMMIT_MESSAGES`), so write each message to read well in `git log` a year later. Put what changed and why in the body of the commit that makes the change. Do not use messages such as "fix" or "address review".
 - Stage files by name. Never use `git add -A` or `git add .`.
 - Once a PR is under review, or if someone else uses the branch, never amend or force-push a pushed commit. Fix forward with a new commit.
 - Never push to `main`. Open a PR and fill in [the template](.github/PULL_REQUEST_TEMPLATE.md).
@@ -202,11 +202,11 @@ Each PR in a `docs/plans/` plan keeps the fields the existing plans use (`Depend
 - One PR is one logical change that a reviewer can read in one sitting. Split unrelated work into separate PRs.
 - Every PR is squash merged, so `main` has one commit per PR and a linear history. Never use a merge commit or a rebase merge.
 - The PR title becomes the commit subject, so it is a Conventional Commit with no issue number in it. GitHub adds the PR number.
-- The PR description starts with a `## Summary` of two to four sentences of prose, with no bullets. It becomes the commit body, so it says what changed and why, in words that still make sense in `git log` a year later. Do not rely on the intermediate commit messages, because the squash drops them.
+- The PR description starts with a `## Summary` of two to four sentences of prose, with no bullets, saying what changed and why. It is for the reviewer and stays on the PR. It does not reach `main`, so do not rely on it as the record. The commit messages are the record.
 - Link the issue with `Closes #<number>`, and keep that line out of the summary.
 - Keep a PR current by merging or rebasing `main` into the branch before review. Once review has started, add new commits instead of rewriting history, so a reviewer can see what changed.
 - A stacked PR names its parent PR in the description. Change its base to `main` when the parent merges.
-- Only the owner merges. An agent never merges, and checks that the squash message is the PR title and summary before asking the owner to merge. Delete the branch after the merge.
+- Only the owner merges. An agent never merges, and checks that the squash message is the PR title and a list of clear commit messages with no AI credit before asking the owner to merge. Delete the branch after the merge.
 - To undo a merged change, open a PR with `git revert`. Never rewrite `main`.
 
 ## Asking the owner
