@@ -79,7 +79,7 @@ Each problem has a "Spoken interview" button beside Start. It opens a notice to 
 
 - **Microphone**: `getUserMedia` with echo cancellation, noise suppression and automatic gain. An AudioWorklet (`voice/capture.worklet.ts`) brings it down to 16 kHz and hands the page 100 ms frames with their loudness, which go to the voice socket as binary frames (`docs/api.md`, "Voice").
 - **Speaker**: each `say` frame starts a line, and the binary frames after it are scheduled back to back at 24 kHz. A line is over 250 ms after its last audio has played, and the page then sends `played` with `done`.
-- **Talked over**: 300 ms of the microphone above the speech level while a line plays stops it, and the page sends `talked_over` with how much played. Not in a cut-in's first 3 s.
+- **Talked over**: 300 ms of the microphone above the speech level while a line plays stops it, and the page sends `talked_over` with how much played and how loud the sound was. Not in a cut-in's first 3 s.
 - **The voice panel** shows "Listening", "Speaking", "Off" or "Connecting", the line being spoken, the words being heard (the newest final captions and the interim one) and a Mute button. Mute stops sending audio and tells the server, which closes its speech connection. When speech fails or the socket closes, the panel says so and the candidate types.
 - **Corrections**: a spoken turn of the candidate's in the chat is a button. Clicking it opens its words to edit, and Save sends `POST .../corrections`. The chat shows the newest words in place of the old ones, once. Typed turns cannot be corrected.
 - Events and the state the socket sends go into the chat and the clock as the HTTP routes' do. Typing, code and the drawing work as in a typed interview.

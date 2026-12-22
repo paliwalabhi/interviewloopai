@@ -157,7 +157,7 @@ export class VoiceConnection {
     const playing = this.player?.playing() ?? null;
     if (playing !== null && !this.muted && this.talkOver.feed(frame.level, FRAME_MS, playing)) {
       const played = this.player?.stop(playing.id) ?? playing.playedMs;
-      this.send(talkedOverFrame(playing.id, played));
+      this.send(talkedOverFrame(playing.id, played, this.talkOver.level));
       this.handlers.action({ type: "line_ended", utterance_id: playing.id });
     }
     if (!this.muted) this.send(frame.pcm);
