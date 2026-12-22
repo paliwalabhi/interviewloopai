@@ -1,6 +1,6 @@
 # InterviewLoop AI: version 1 scope
 
-Date: 2026-12-17. Status: final, agreed by the owner on 2026-12-17. This closes Phase 0 of the [roadmap](roadmap.md).
+Date: 2026-12-17. Status: final, agreed by the owner on 2026-12-17. This closes Phase 0 of the [roadmap](roadmap.md). Changed on 2026-12-21 by the voice, install and spending decisions in [plans/phase-3.md](plans/phase-3.md#decisions).
 
 ## Goal
 
@@ -27,11 +27,13 @@ The examples show the intent. They are not the problem set.
 | Role | Senior Software Engineer (AI engineering): multi-agent systems, RAG, AI evaluation |
 | Interview types | Coding (Python only) and system design |
 | Model providers | Claude, Gemini, OpenAI, and any OpenAI-compatible endpoint |
-| Running it | Both: one server the owner hosts, or a local install with your own key |
+| Running it | A local install with your own keys. A server the owner hosts, with invite links, moves to Phase 7.5 of the [roadmap](roadmap.md) |
 | Code execution | In the browser (Pyodide). A locked server container arrives in Phase 8 |
 | Problems | Original, drafted with AI agents and reviewed by the owner before use |
 | Rubric review | The owner |
-| Spending | Free tiers first. Paid Haiku 5.5 is used only once Gemini is out of quota, and is capped at 30 US dollars a month, enforced by the server |
+| Spending | Free tiers first. Paid Haiku 5.5 is used only once Gemini is out of quota, and is capped at 30 US dollars a month, enforced by the server. Speech and models share that cap |
+| Voice | Continuous listening, with no button to press while speaking. Gemini for speech to text and for the voice, each behind our own interface. A spoken interview needs a paid Anthropic key |
+| Audio | Never stored. The transcript is the record |
 | Licence | MIT |
 | Testers | Friends and family only |
 
@@ -123,7 +125,7 @@ The 90% bars are starting proposals. A model is offered as evaluator only if it 
 | Editor and board | Monaco, Excalidraw | Existing MIT components |
 | Code execution | Pyodide in a Web Worker | No untrusted code on the server |
 | Model layer | Our own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters, over `httpx` without provider SDKs | Exact control of each call, so scores can be rerun |
-| Voice | Local speech to text (Whisper), the same text interviewer, the browser's built-in text to speech, push to talk | Free, audio is not sent to a speech service, works with any model, transcript stays the record |
+| Voice | Continuous listening. Speech to text with Gemini `gemini-transcribe-live-1` behind our `SpeechToText` interface, the voice with Gemini `gemini-3.8-live` behind our `Voice` interface, and the same text interviewer. Local speech to text (whisper.cpp) and the browser's own voice come later, as an option (L1 in [phase-3.md](plans/phase-3.md)) | Fast and accurate in the prototype. No vendor name outside `speech/` and settings, so another adapter can be added. Audio is never stored, and the transcript stays the record |
 | Tests | pytest, Vitest, Playwright | Written first |
 
 ### Default models
@@ -135,6 +137,8 @@ The 90% bars are starting proposals. A model is offered as evaluator only if it 
 | Cross-family check | The other family from the one in use | | Shows whether agreement comes from the model family |
 | Simulated candidates | `gemini-3.5-flash-lite` | | Keeps the main model's quota for the other two roles |
 | Fallback | `openai/gpt-oss-120b` on Groq, through the OpenAI-compatible adapter | | A second free provider. Only 100 requests a day, so not a main path. Not in the automatic chain |
+
+In a voice interview, `claude-haiku-5-5` writes the replies and does the listener, the stages, the stated numbers and the scoring. Text interviews keep the Gemini-first chain.
 
 The provider is chosen in settings. Both families go through the same interface, so nothing else changes. P9 compares `gemini-3.5-flash-lite` and Gemma 4 31B against the default, and tests `gemini-decision-2` as a checker.
 
@@ -151,7 +155,7 @@ Checked on 2026-12-18 against Google's [pricing](https://ai.google.dev/gemini-ap
 - xAI's Grok is supported through the OpenAI-compatible adapter but is not a default, because it appears to have no free tier.
 - **No LiteLLM.** The model layer stays our own thin interface over `httpx`. Three adapters are small, the evaluator needs exact control of usage, retries and JSON output, and a large dependency must install on Python 3.11 to 3.15. A LiteLLM adapter can be added later behind the same interface.
 
-Evaluator model versions are pinned. Keys stay on the server, or on your own machine when run locally. A hosted instance has a spending cap.
+Evaluator model versions are pinned. Keys stay on your own machine, and the server there enforces the spending cap.
 
 ## Build order
 
@@ -170,8 +174,10 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 
 **Phase 3, practice launch**
 
-8. Voice with a correctable transcript. Done when recorded scripts stay under error and delay limits set before the test.
-9. Hosted and local setup, session history, retry. Done when a tester finishes on the hosted server with only an invite link, and another on a local install with only the README.
+8. Voice with continuous listening and a transcript the candidate can correct during the interview. Done when recorded scripts stay under error and delay limits set before the test.
+9. Local install, session history, retry and feedback. Done when the owner and one tester each finish one spoken design interview on their own install, with their own keys.
+
+Hosting with invite links is Phase 7.5.
 
 ## Trust topics
 
@@ -181,7 +187,7 @@ Evaluator model versions are pinned. Keys stay on the server, or on your own mac
 | Human review | Owner review and the dispute button | A person decides every hiring outcome |
 | Validation | The checks above | Blind human raters |
 | Fairness | None beyond the padding check | Name, dialect and phrasing tests by group |
-| Consent | Testers are told the owner can read hosted sessions, that transcripts go to the model provider, and that a free-tier provider may use them and have people read them | Recorded consent and deletion |
+| Consent | Testers are told that transcripts go to the model provider, that their audio goes to the speech provider and is not stored by this app, and that a free-tier provider may use them and have people listen or read | Recorded consent and deletion |
 | Privacy | No employer concept exists. Hiring gets a separate deployment and database. Tester transcripts are not committed to the repo | Retention rules |
 | Cheating | Paste and focus loss are recorded and shown, never scored | Stronger controls |
 
