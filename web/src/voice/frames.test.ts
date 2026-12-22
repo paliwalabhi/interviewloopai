@@ -76,10 +76,11 @@ describe("voice frames", () => {
       ms: 1201,
       done: true,
     });
-    expect(JSON.parse(talkedOverFrame(5, 310))).toEqual({
+    expect(JSON.parse(talkedOverFrame(5, 310, 0.031249))).toEqual({
       type: "talked_over",
       utterance_id: 5,
       ms: 310,
+      level: 0.0312,
     });
     expect(JSON.parse(muteFrame(true))).toEqual({ type: "mute" });
     expect(JSON.parse(muteFrame(false))).toEqual({ type: "unmute" });

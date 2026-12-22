@@ -24,6 +24,14 @@ describe("talking over the interviewer", () => {
     expect(results.at(-1)).toBe(true);
   });
 
+  it("says how loud the sound that stopped the line was", () => {
+    const detector = new TalkOver();
+    feed(detector, LOUD * 3, 100);
+    feed(detector, QUIET, 100);
+    feed(detector, LOUD, TALK_OVER_MS);
+    expect(detector.level).toBeCloseTo(LOUD);
+  });
+
   it("starts counting again after a gap of silence", () => {
     const detector = new TalkOver();
     feed(detector, LOUD, 200);
