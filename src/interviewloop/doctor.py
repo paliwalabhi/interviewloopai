@@ -150,6 +150,20 @@ async def _check(client: httpx.AsyncClient, request: httpx.Request, provider: st
     return "unknown"
 
 
+def _without(uses: list[str]) -> str | None:
+    """The settings that would do without a provider's key, or None when something needs it."""
+    spoken = [u for u in uses if u.startswith("spoken")]
+    if len(spoken) == len(uses) or set(uses) - {"the evaluator", "the fallback model", *spoken}:
+        return None
+    lines = []
+    if "the evaluator" in uses:
+        lines.append("INTERVIEWLOOP_EVALUATOR_MODEL=gemini:gemini-3.1-flash-lite")
+    if "the fallback model" in uses:
+        lines.append("INTERVIEWLOOP_FALLBACK_MODEL=none")
+    text = " and ".join(lines)
+    return f"{text}, which leaves spoken interviews off" if spoken else text
+
+
 async def diagnose(
     settings: DoctorSettings,
     speech: SpeechSettings,
@@ -166,13 +180,7 @@ async def diagnose(
                 f"{BASE_URL_NAME}: missing. Needed by {_join(need.uses)}, "
                 "which use an OpenAI-compatible model"
             )
-        instead = None
-        if need.uses == ["the fallback model"]:
-            instead = "INTERVIEWLOOP_FALLBACK_MODEL=none"
-        elif "the fallback model" in need.uses and all(
-            u == "the fallback model" or u.startswith("spoken") for u in need.uses
-        ):
-            instead = "INTERVIEWLOOP_FALLBACK_MODEL=none, which leaves spoken interviews off"
+        instead = _without(need.uses)
         key = _key(settings, need.provider)
         if key is None:
             result.keys.append(KeyReport(name, "missing", need.uses, instead))

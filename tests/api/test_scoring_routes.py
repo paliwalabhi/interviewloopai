@@ -122,6 +122,12 @@ def test_a_session_that_ends_is_evaluated_and_the_scorecard_can_be_read(tmp_path
     assert stored is not None and isinstance(stored.evaluation, Evaluated)
     levels = [o.level for o in stored.evaluation.outcomes]
     assert [d["level"] for d in card["dimensions"]] == levels
+    reached = sum(level is not None for level in levels)
+    assert card["overall"] == {
+        "level": sum(level or 1 for level in levels) // len(levels),
+        "areas_reached": reached,
+        "areas": len(levels),
+    }
     quotes = [e for d in card["dimensions"] for s in d["signals"] for e in s["evidence"]]
     assert quotes and all(isinstance(q["seq"], int) and q["quote"] for q in quotes)
 

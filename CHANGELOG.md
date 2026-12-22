@@ -83,6 +83,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The scorecard opens with an overall level, in which an area never reached counts as 1, so ending early lowers it. A dimension with a core signal that was never judged now stops at 2. Scoring uses `anthropic:claude-haiku-5-5` by default, which is paid and needs `ANTHROPIC_API_KEY`; set `INTERVIEWLOOP_EVALUATOR_MODEL` to keep the free model (`docs/scoring.md`, `docs/install.md`). (#165)
 - The system design problem now shows a short brief with no numbers. The interviewer holds the figures and gives one only when the candidate asks (problem version 2, `docs/content-format.md`). An estimate built on the candidate's own assumptions may show outside the reference range on the scorecard. Refs #22 (#164)
 - The long stream check says whether a missed line was late, had no final or was lost, and reports a dropped connection instead of crashing, and the reply speed check is `INVALID` after a failed model call (`docs/speech.md`, `docs/interviewer.md`). Refs #24 (#160)
 - The live checks fail when a bar is not met (`docs/speech.md`, `docs/interviewer.md`): the listener check is `INVALID` after a failed call and fails a question asked before the drift, and the speech check counts a voice overrun where it used to stop. New checks replay saved turns, run a long stream, time the voice reply and score a read script. Refs #24 (#159)

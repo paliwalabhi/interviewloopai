@@ -208,6 +208,7 @@ export const scorecardDecoder = tagged("status", {
     rubric_id: str,
     rubric_version: str,
     label: str,
+    overall: object({ level: nullable(level), areas_reached: int, areas: int }),
     dimensions: array(dimensionDecoder),
     unscored_strengths: array(object({ text: str, evidence: array(evidenceDecoder) })),
     integrity: object({ paste_count: int, focus_loss_count: int }),

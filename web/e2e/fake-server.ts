@@ -181,6 +181,7 @@ function scorecardFor(s: Session, id: number, createdAtMs: number): Record<strin
     rubric_id: s.problem.id,
     rubric_version: "2",
     label: LABEL,
+    overall: { level: 2, areas_reached: dimensions.length, areas: dimensions.length },
     dimensions,
     unscored_strengths: [],
     integrity: {

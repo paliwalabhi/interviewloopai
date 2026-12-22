@@ -75,12 +75,16 @@ A signal is assessed if it is `present` or `absent`.
 | Not assessed | No core signal is assessed |
 | Level 1 | Fewer than half of the assessed core signals are present |
 | Level 2 | At least half |
-| Level 3 | All of them |
+| Level 3 | All of them, and no core signal left unassessed. With one unassessed the level is 2 |
 | Level 4 | All of them, and at least half of the assessed strong signals (at least one must be assessed) |
 
 Caps apply after the rule and only lower a level. A cap needs one fact: a hint at or above a level, or a hidden pass rate below a fraction. A cap on a dimension that was not assessed changes nothing. The result lists the caps that lowered the level and the level before caps.
 
-"Why not higher" lists the signals behind the next level, based on the level before caps. For level 1 or 2 it lists the absent core signals. For level 3 it lists the strong signals that are not present.
+"Why not higher" lists the signals behind the next level, based on the level before caps. For level 1 or 2 it lists the core signals that are not present, absent or not assessed. For level 3 it lists the strong signals that are not present.
+
+## Overall level
+
+The scorecard has one level for the whole interview, worked out by code from the dimension levels when it is read: the mean over every dimension, rounded down. A dimension that was not assessed counts as 1, so ending early or running out of time lowers it. It is shown with how many dimensions were assessed. With none assessed there is no overall level. The dimension itself still reads "not assessed".
 
 ## Three runs
 

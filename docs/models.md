@@ -13,7 +13,7 @@ A model is named `provider:model`, for example `gemini:gemini-3.1-flash-lite`. P
 
 ## Order of use
 
-1. The model in `INTERVIEWLOOP_INTERVIEWER_MODEL` or `INTERVIEWLOOP_EVALUATOR_MODEL` answers. By default that is Gemini on the free tier.
+1. The model in `INTERVIEWLOOP_INTERVIEWER_MODEL` or `INTERVIEWLOOP_EVALUATOR_MODEL` answers. By default the interviewer is Gemini on the free tier and the evaluator is `anthropic:claude-haiku-5-5`, which is paid.
 2. If it is out of quota, the call goes to `INTERVIEWLOOP_FALLBACK_MODEL` (default `anthropic:claude-haiku-5-5`). Out of quota means HTTP 429 after the retries, or a `Retry-After` over 60 seconds. Any other error, such as a 500 or a bad key, does not start a paid call. A stream falls back only if no text has arrived yet. Set the fallback to `none` to stay free only.
 3. Every call to a paid model goes through the spend cap.
 

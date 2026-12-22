@@ -38,7 +38,7 @@ class Settings(BaseSettings):
         "gemini:gemini-3.1-flash-lite", validation_alias="INTERVIEWLOOP_INTERVIEWER_MODEL"
     )
     evaluator_model: str = Field(
-        "gemini:gemini-3.1-flash-lite", validation_alias="INTERVIEWLOOP_EVALUATOR_MODEL"
+        "anthropic:claude-haiku-5-5", validation_alias="INTERVIEWLOOP_EVALUATOR_MODEL"
     )
     # Used only when the first model is out of quota. "none" turns it off.
     fallback_model: str = Field(

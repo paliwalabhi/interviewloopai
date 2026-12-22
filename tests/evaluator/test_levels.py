@@ -3,7 +3,12 @@ import pytest
 from interviewloop.content_format import Rubric
 from interviewloop.evaluator.facts import Facts
 from interviewloop.evaluator.findings import RunFindings
-from interviewloop.evaluator.levels import MissingFindingError, level_for, score_run
+from interviewloop.evaluator.levels import (
+    MissingFindingError,
+    level_for,
+    overall_level,
+    score_run,
+)
 
 RUBRIC = Rubric.model_validate(
     {
@@ -82,9 +87,26 @@ def test_the_level_rule(kw: dict[str, str], level: int | None) -> None:
     assert approach(answers(**kw)).level == level
 
 
-def test_not_assessed_core_signals_do_not_count_against_the_candidate() -> None:
-    result = approach(answers(a1="p", a2="p", a3="n", a4="n"))
-    assert result.level == 3
+def test_a_dimension_with_a_core_signal_that_was_never_judged_stops_at_2() -> None:
+    result = approach(answers(a1="p", a2="p", a3="n", a4="n", x1="p", x2="p"))
+    assert (result.level, result.level_before_caps) == (2, 2)
+    assert result.missing_for_next == ("a3", "a4")
+
+
+@pytest.mark.parametrize(
+    ("levels", "overall"),
+    [
+        ([3, None, None, 2, None, None, None, 2], 1),  # 12 points over 8 areas, rounded down
+        ([3, 3, 3, 3, 3, 3, 3, 3], 3),
+        ([4, 4, 4, 4, 4, 4, 4, 3], 3),
+        ([4, 4, None, None], 2),
+        ([None, None], None),  # nothing was judged, so there is no score to give
+    ],
+)
+def test_the_overall_level_counts_an_unreached_area_as_1(
+    levels: list[int | None], overall: int | None
+) -> None:
+    assert overall_level(levels) == overall
 
 
 def test_missing_for_next_level() -> None:

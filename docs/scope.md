@@ -93,7 +93,7 @@ class Evaluation:  session_id; rubric_version; prompt_hash; model; findings; lev
 1. Code computes the facts: test results, hints used, stages reached, estimates compared with reference ranges.
 2. The model answers yes/no signals for each dimension and gives evidence before each answer.
 3. Code checks each quote. The event must exist, the words must appear in it, and it must be the candidate's own turn, code or diagram.
-4. Code turns signals into a level from 1 to 4, by the [level rule](plans/phase-1.md#level-rule-d3), and applies caps (for example, a level 3 hint limits problem solving to 2).
+4. Code turns signals into a level from 1 to 4, by the [level rule](plans/phase-1.md#level-rule-d3), and applies caps (for example, a level 3 hint limits problem solving to 2). The scorecard adds an [overall level](scoring.md#overall-level), in which an area never reached counts as 1.
 5. The evaluator runs three times. The middle level wins, and disagreement shows as low confidence.
 
 Coding dimensions: problem solving, correctness, code quality, complexity analysis, testing, communication. Design dimensions: requirements, estimation, interfaces and data model, architecture, depth, evaluation plan, trade-offs and failures, communication. Signals come from the role table above.
@@ -133,7 +133,7 @@ The 90% bars are starting proposals. A model is offered as evaluator only if it 
 | Role | Free (default) | Paid (opt-in) | Why |
 |---|---|---|---|
 | Interviewer | `gemini-3.1-flash-lite` | `claude-haiku-5-5`, effort `low` | The free model keeps cost at 0. The owner's own benchmark found Haiku 5.5 better at instruction following and coding |
-| Evaluator | `gemini-3.1-flash-lite` | `claude-haiku-5-5`, effort `medium` | Either must pass the checks below before its scores are used |
+| Evaluator | | `claude-haiku-5-5`, effort `medium`, the default | It has passed the checks below and the free model has not, so the owner made the paid model the default on 2026-12-22. Any model must pass before its scores are used |
 | Cross-family check | The other family from the one in use | | Shows whether agreement comes from the model family |
 | Simulated candidates | `gemini-3.5-flash-lite` | | Keeps the main model's quota for the other two roles |
 | Fallback | `openai/gpt-oss-120b` on Groq, through the OpenAI-compatible adapter | | A second free provider. Only 100 requests a day, so not a main path. Not in the automatic chain |

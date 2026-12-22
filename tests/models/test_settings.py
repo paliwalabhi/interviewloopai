@@ -35,6 +35,7 @@ def test_defaults_are_gemini_first_with_haiku_as_fallback() -> None:
     s = settings(GEMINI_API_KEY="g", ANTHROPIC_API_KEY="a")
     assert s.interviewer_model == "gemini:gemini-3.1-flash-lite"
     assert s.fallback_spec == "anthropic:claude-haiku-5-5"
+    assert s.evaluator_model == "anthropic:claude-haiku-5-5"
     assert s.spend_cap_usd == 30
 
 
@@ -44,7 +45,11 @@ def test_missing_key_for_a_chosen_model_fails_at_startup() -> None:
 
 
 def test_fallback_can_be_turned_off() -> None:
-    s = settings(GEMINI_API_KEY="g", INTERVIEWLOOP_FALLBACK_MODEL="none")
+    s = settings(
+        GEMINI_API_KEY="g",
+        INTERVIEWLOOP_FALLBACK_MODEL="none",
+        INTERVIEWLOOP_EVALUATOR_MODEL="gemini:gemini-3.1-flash-lite",
+    )
     assert s.fallback_spec is None
 
 
@@ -60,7 +65,7 @@ def test_keys_do_not_show_in_repr() -> None:
 
 def test_unknown_provider_is_a_clear_error() -> None:
     with pytest.raises(MissingKeyError):
-        settings(GEMINI_API_KEY="g", INTERVIEWLOOP_FALLBACK_MODEL="none").key_for("mystery")
+        settings(GEMINI_API_KEY="g", ANTHROPIC_API_KEY="a").key_for("mystery")
 
 
 def test_bad_spec() -> None:

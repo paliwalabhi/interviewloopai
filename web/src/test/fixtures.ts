@@ -90,6 +90,7 @@ export const scorecard = {
   rubric_id: "shared-case",
   rubric_version: "2",
   label: "Scores are not yet validated against human interviewers.",
+  overall: { level: 1, areas_reached: 1, areas: 2 },
   dimensions: [
     {
       id: "requirements",
