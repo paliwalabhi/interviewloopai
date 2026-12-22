@@ -1,0 +1,13 @@
+refund
+queue
+worker pool
+triage
+optimistic locking
+idempotency key
+dead letter queue
+retrieval
+chunks
+embedding
+reranker
+latency
+guardrail

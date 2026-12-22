@@ -1,6 +1,7 @@
 """Q7b live: a full design interview through the real server (uvicorn, real HTTP) on Haiku. Takes --max-usd (tools/live_checks/budget.py)."""
 
 # ruff: noqa: E501
+import argparse
 import asyncio
 import json
 import statistics
@@ -26,6 +27,8 @@ def say(*parts: object) -> None:
 
 SPEC = "anthropic:claude-haiku-5-5"
 PORT = 8765
+# F5: at most 2 s over the 1.15 s baseline, which is inside the 8 s limit.
+START_BAR_S = 3.15
 TURNS = [
     "Let me clarify first. How many cases per day does the shared case system get, and who edits them?",
     "I assume about 70,000 cases a day, so roughly 0.8 cases per second on average, and maybe 20 per second at peak.",
@@ -40,14 +43,18 @@ TURNS = [
 ]
 
 
-ARGS = budget.parser("reply speed").parse_args()
-GUARD = budget.run_guard(ARGS.max_usd, ARGS.spend_file)
-CONNECT = budget.connector(GUARD)
+def arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = budget.parser("reply speed")
+    parser.add_argument("--model", default=SPEC)
+    parser.add_argument("--pace-s", type=float, default=0.0, help="wait this long between turns")
+    return parser.parse_args(argv)
 
 
 async def main() -> None:
+    args = arguments()
+    connect = budget.connector(budget.run_guard(args.max_usd, args.spend_file))
     tmp = Path(tempfile.mkdtemp())
-    async with CONNECT(SPEC) as conn:
+    async with connect(args.model) as conn:
         before = conn.month_spend_usd()
         parts = build_parts(
             conn.provider,
@@ -58,8 +65,8 @@ async def main() -> None:
             clock=SystemClock(),
             settings=InterviewSettings(),
             db_path=tmp / "e.db",
-            scoring_source=_providers(CONNECT),
-            scoring_model=SPEC,
+            scoring_source=_providers(connect),
+            scoring_model=args.model,
         )
         server = uvicorn.Server(
             uvicorn.Config(
@@ -83,7 +90,9 @@ async def main() -> None:
                 "session_id"
             ]
             starts, totals, kinds = [], [], []
-            for text in TURNS:
+            for number, text in enumerate(TURNS):
+                if number:
+                    await asyncio.sleep(args.pace_s)
                 t0 = time.monotonic()
                 first = None
                 frames = []
@@ -119,6 +128,10 @@ async def main() -> None:
         )
         say("reply total s median:", round(statistics.median(totals), 2))
         say("spend usd:", round(conn.month_spend_usd() - before, 4))
+        say("model:", args.model, "turns:", len(TURNS))
+        ok = not errs and len(starts) == len(TURNS) and statistics.median(starts) <= START_BAR_S
+        say("result:", "PASS" if ok else "FAIL", f"(median reply start bar {START_BAR_S} s)")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
