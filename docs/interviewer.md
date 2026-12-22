@@ -35,6 +35,23 @@ Code writes every hint, word for word from the problem file. The model only deci
 - **Offer.** After the offer time with no progress, `nudge` yields `OfferHint`. The session service records the fixed line "Would you like a hint?". The candidate's next turn goes to a second yes/no call (`HintAnswer`). On yes the next hint is given. On no, or a change of subject, the offer closes and nothing is given.
 - **Limits.** At most three hints, at least two minutes apart. An offer is not made while one is open, within one offer time of the last, or when the ladder is used up. The offer time is 0 to switch it off. Both times are settings for each interview type (`docs/session.md`).
 
+## The listener
+
+In a spoken interview a silent listener (`interviewer/listener.py`) judges what the candidate is saying, while they say it. It never talks to the candidate and never decides timing, which `voice/` does (V4). It gets the problem statement, the passages said so far with the newest one marked, and the latest code or drawing. It never sees the rubric, a hint or a score. Candidate words are escaped, so they cannot close a block or mark themselves as the newest passage.
+
+One call (`ListenerVerdict`, effort `low`) answers:
+
+| Field | Meaning |
+|---|---|
+| `assessment` | `on_track`, `detour` (detail the problem does not need now), `misread` (solving a different problem from the one asked), `question_to_you` or `wants_time`. A wrong number or a weak choice is `on_track`, because the interviewer probes those later |
+| `finished` | Whether the newest passage ends on a complete point or a question, so a reply is expected now |
+| `reason` | A few words |
+| `redirect` | For a detour or a misread, one short spoken question that quotes a line of the statement and asks how the work meets it |
+
+Code keeps a redirect only for a detour or a misread, and only if it passes the leak guard below, so it is said aloud only when it leaks nothing. A failed call reads as `on_track` and not finished (`ON_TRACK`), so a broken listener can only make the interviewer wait, never cut in.
+
+The made-up candidates for checking it are in `fixtures/listener/candidates.json`: the seven from the plan, three coding and six more design candidates written before any run, and `finished` labels for 40 passage ends. `uv run python tools/live_checks/listener.py --max-usd 0.50 --runs 3` runs them on Claude Haiku 5.5 and prints, for each candidate, the flag of each passage and where the ladder would ask and cut in. It needs a real key, so it runs at the hand-back.
+
 ## The leak guard
 
 `LeakGuard` checks every reply before the candidate sees it. A reply is withheld when it holds a run of seven words that appears in:
