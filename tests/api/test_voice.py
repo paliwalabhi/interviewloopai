@@ -41,7 +41,7 @@ from interviewloop.speech.base import (
 )
 from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInTranscription
 from interviewloop.voice import policy
-from interviewloop.voice.conductor import VoiceParts
+from interviewloop.voice.conductor import RECONNECT_DELAYS_S, VoiceParts
 
 ORIGIN = {"origin": "http://testserver"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
@@ -101,7 +101,7 @@ class VoiceRig:
         leaky: bool = False,
         speech_fails: bool = False,
         speech: SpeechToText | None = None,
-        reconnect_delays: tuple[float, ...] | None = None,
+        reconnect_delays: tuple[float, ...] = RECONNECT_DELAYS_S,
         origins: tuple[str, ...] = (),
         interviewer: Interviewer | None = None,
         nudge_every_ms: int = 30_000,
@@ -131,7 +131,7 @@ class VoiceRig:
                 origins=origins,
                 tick_s=0.01,
                 nudge_every_ms=nudge_every_ms,
-                **({} if reconnect_delays is None else {"reconnect_delays": reconnect_delays}),
+                reconnect_delays=reconnect_delays,
             ),
         )
         self.client = TestClient(create_app(parts), raise_server_exceptions=False)
@@ -441,11 +441,18 @@ def test_a_whole_spoken_design_interview_writes_turns_a_stage_a_redirect_and_hin
 
 class Dropping(TextInTranscription):
     """Speech that can lose its connection: ``DROP`` ends it, ``HALF:words`` ends it while the
-    candidate is mid-sentence, and ``DEAD`` makes a send fail without the reader noticing."""
+    candidate is mid-sentence, and ``DEAD`` makes a send on the first connection fail without the
+    reader noticing."""
+
+    def __init__(self, *, first: bool) -> None:
+        super().__init__()
+        self._first = first
 
     async def send(self, pcm: bytes) -> None:
         if pcm == b"DEAD":
-            raise SpeechUnavailable("the speech connection closed")
+            if self._first:
+                raise SpeechUnavailable("the speech connection closed")
+            return
         if pcm.startswith(b"HALF:"):
             for event in (SpeechStarted(), Interim(pcm[5:].decode())):
                 await self._heard.put(event)
@@ -470,7 +477,7 @@ class DroppingSpeech:
         if self.opened >= self._opens:
             raise SpeechUnavailable("no connection")
         self.opened += 1
-        yield Dropping()
+        yield Dropping(first=self.opened == 1)
 
 
 def spoken(rig: VoiceRig, sid: str) -> list[str]:
