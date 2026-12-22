@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- Two to four sentences: what changed and why. This becomes the squash commit body, so write it for someone reading `git log` later. The title must be a Conventional Commit. -->
+<!-- Two to four sentences: what changed and why. This stays on the PR. The squash commit body is the list of commit messages, so put what changed and why in them as well. The title must be a Conventional Commit. -->
 
 ## Why
 
