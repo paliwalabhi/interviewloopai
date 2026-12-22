@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from interviewloop.evaluator.diagram import (
+from interviewloop.diagram import (
     Connection,
     describe_scene,
     diagram_parts,
@@ -17,7 +17,7 @@ from interviewloop.evaluator.quotes import check_quotes, event_text
 from interviewloop.evaluator.session_file import load_session_file
 from interviewloop.events import Diagram, Event
 
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).parents[1]
 DIAGRAMS = ROOT / "fixtures" / "diagrams"
 NAMES = sorted(p.name.removesuffix(".excalidraw") for p in DIAGRAMS.glob("*.excalidraw"))
 

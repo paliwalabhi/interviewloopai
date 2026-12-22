@@ -85,11 +85,11 @@ Every PR writes its failing test first, adds a changelog line, updates the docs 
 
 ## F5: Interviewer faults
 
-- [ ] Depends on: F2
-- [ ] Edits: `interviewer/`, `evaluator/diagram.py` (moved to `diagram.py`), its callers, `docs/interviewer.md`, `tests/`, `CHANGELOG.md`
-- [ ] Builds: the interviewer does not rate answers, does not answer its own question when the candidate repeats it back, adds no requirement the problem lacks, and sees the arrows in the drawing, not only the labels
+- [x] Depends on: F2 (#133)
+- [x] Edits: `interviewer/`, `evaluator/diagram.py` (moved to `diagram.py`), its callers (`evaluator/{prompt,quotes}.py`, `web/e2e/board.spec.ts`, the path in `docs/scoring.md`), `docs/interviewer.md`, `tests/`, `CHANGELOG.md`, and these boxes
+- [x] Builds: the interviewer does not rate answers, does not answer its own question when the candidate repeats it back, adds no requirement the problem lacks, and sees the arrows in the drawing, not only the labels. Three rules in `SYSTEM_PROMPT`, a private note when `echoes_last_question` finds the last turn repeats the question, and the drawing shown through `describe_scene`. Whether a real model follows them is the hand-back (Phase 3 R)
 - [ ] Result: replies start with the question or the fact asked for
-- [ ] Unit: the prompt holds the drawing's connections; the echoed question is a case with a scripted model
+- [x] Unit: the prompt holds the drawing's connections; the echoed question is a case with a scripted model. `test_the_prompt_holds_the_drawings_connections_and_not_only_its_labels`, `test_the_rules_forbid_rating_an_answer_answering_its_own_question_and_new_requirements`, `test_a_question_repeated_back_is_an_echo_and_an_answer_is_not`, `test_an_echoed_question_tells_the_model_not_to_answer_it`, red at e8afd65
 - [ ] Live: replay the turns that failed (the owner's seq 5, 36 and 58) 5 times each and count replies that rate, self-answer or add a requirement, before and after. Fail if any self-answer or added requirement remains
 - [ ] Perf: as F2
 

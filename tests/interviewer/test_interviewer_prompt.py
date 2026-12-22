@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from interviewer_fakes import (
     FOLDERS,
     PROBLEMS,
@@ -10,10 +13,20 @@ from interviewer_fakes import (
 
 from interviewloop.content_format import load_pair
 from interviewloop.content_format.views import leaked_strings
-from interviewloop.events import CodeSnapshot, Diagram, NewEvent, PhaseEntered, TestRun, Turn
+from interviewloop.events import (
+    CodeSnapshot,
+    Diagram,
+    NewEvent,
+    PhaseEntered,
+    Probe,
+    TestRun,
+    Turn,
+)
 from interviewloop.interviewer.prompt import (
+    ECHO_NOTE,
     SYSTEM_PROMPT,
     build_reply_request,
+    echoes_last_question,
     problem_brief,
     render_conversation,
 )
@@ -78,8 +91,8 @@ def test_only_the_latest_code_and_drawing_and_two_test_runs_are_shown() -> None:
             *start(),
             CodeSnapshot(at_ms=1, language="python", code="old_version = 1"),
             CodeSnapshot(at_ms=2, language="python", code="new_version = 2"),
-            Diagram(at_ms=3, scene={"elements": [{"text": "old box"}]}),
-            Diagram(at_ms=4, scene={"elements": [{"text": "new box"}]}),
+            Diagram(at_ms=3, scene={"elements": [{"id": "a", "type": "text", "text": "old box"}]}),
+            Diagram(at_ms=4, scene={"elements": [{"id": "b", "type": "text", "text": "new box"}]}),
             run(5),
             run(6),
             run(7),
@@ -92,8 +105,6 @@ def test_only_the_latest_code_and_drawing_and_two_test_runs_are_shown() -> None:
 
 
 def test_the_hint_offer_is_shown_as_the_interviewers() -> None:
-    from interviewloop.events import Probe
-
     events = numbered(
         [*start(), Probe(at_ms=1, topic=HINT_OFFER_TOPIC, text="Would you like a hint?")]
     )
@@ -117,3 +128,64 @@ def test_a_request_asks_for_a_low_effort_short_answer() -> None:
     request = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000)
     assert request.effort == "low"
     assert 1000 <= request.max_output_tokens <= 4000  # room for thinking, still bounded
+
+
+DIAGRAMS = Path(__file__).parents[2] / "fixtures" / "diagrams"
+
+
+def test_the_prompt_holds_the_drawings_connections_and_not_only_its_labels() -> None:
+    scene = json.loads((DIAGRAMS / "two-boxes-and-arrow.excalidraw").read_text())
+    expected = (DIAGRAMS / "two-boxes-and-arrow.expected.txt").read_text().strip()
+    events = numbered([*start(), Diagram(at_ms=1, scene=scene)])
+    text = render_conversation(events)
+    assert 'kind="latest_drawing"' in text
+    assert "Connections:" in expected and expected in text
+
+
+def test_the_rules_forbid_rating_an_answer_answering_its_own_question_and_new_requirements() -> (
+    None
+):
+    rules = SYSTEM_PROMPT.lower()
+    assert "never praise, rate or judge" in rules
+    assert "start with your question, or with the fact they asked for" in rules
+    assert "repeats your question back" in rules
+    assert "never add a requirement" in rules
+
+
+def asked(question: str, answer: str) -> list[NewEvent]:
+    return [
+        PhaseEntered(at_ms=0, phase="requirements", reason="start"),
+        Turn(at_ms=1000, speaker="interviewer", text=f"Thanks. {question}"),
+        Turn(at_ms=2000, speaker="candidate", text=answer),
+    ]
+
+
+def test_a_question_repeated_back_is_an_echo_and_an_answer_is_not() -> None:
+    question = "How many documents does each user upload in a day?"
+    assert echoes_last_question(numbered(asked(question, question)))
+    assert echoes_last_question(numbered(asked(question, "How many documents per user a day?")))
+    assert echoes_last_question(
+        numbered(asked(question, "Each user uploads how many documents a day, you mean?"))
+    )
+    assert not echoes_last_question(
+        numbered(asked(question, "About ten documents a day, mostly PDFs of a few pages."))
+    )
+    assert not echoes_last_question(numbered(asked("Shall we go on?", "Shall we go on?")))
+    probe = [*start(), Probe(at_ms=1, topic="x", text=question)]
+    assert echoes_last_question(
+        numbered([*probe, Turn(at_ms=2, speaker="candidate", text=question)])
+    )
+
+
+async def test_an_echoed_question_tells_the_model_not_to_answer_it() -> None:
+    question = "How many documents does each user upload in a day?"
+    echoed = ScriptedProvider(["What would you assume?"])
+    answered = ScriptedProvider(["Thanks."])
+    await collect(interviewer(echoed).reply(context("shared-case", asked(question, question))))
+    await collect(
+        interviewer(answered).reply(
+            context("shared-case", asked(question, "About ten, mostly short PDFs."))
+        )
+    )
+    assert ECHO_NOTE in echoed.stream_requests[0].messages[0].content
+    assert ECHO_NOTE not in answered.stream_requests[0].messages[0].content

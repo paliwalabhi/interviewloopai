@@ -28,7 +28,7 @@ Unscored strengths are checked the same way.
 
 ## Drawings
 
-The evaluator does not see a picture or raw Excalidraw JSON. Code turns the scene into a list of parts and connections (`evaluator/diagram.py`), and the prompt shows that list:
+The evaluator does not see a picture or raw Excalidraw JSON. Code turns the scene into a list of parts and connections (`src/interviewloop/diagram.py`, shared with the interviewer), and the prompt shows that list:
 
 ```text
 Parts:

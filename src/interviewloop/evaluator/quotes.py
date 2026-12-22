@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from interviewloop.evaluator.diagram import visible_texts
+from interviewloop.diagram import visible_texts
 from interviewloop.evaluator.findings import Evidence, RunFindings
 from interviewloop.events import CodeSnapshot, Diagram, Event, NewEvent, Turn
 

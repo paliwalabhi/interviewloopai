@@ -5,7 +5,7 @@ import json
 import re
 
 from interviewloop.content_format import Rubric
-from interviewloop.evaluator.diagram import describe_scene
+from interviewloop.diagram import describe_scene
 from interviewloop.evaluator.facts import Facts
 from interviewloop.evaluator.findings import RunFindings
 from interviewloop.evaluator.quotes import MIN_QUOTE_CHARS
