@@ -584,7 +584,7 @@ def test_the_log_says_why_a_line_ended_and_holds_none_of_its_words(
     assert f"session_id={sid}" in ended and f"reason={reason}" in ended
     assert "words=15" in ended
     if reason == "talked_over":
-        assert "kept=1 " in ended + " "
+        assert ended.endswith("kept=3")  # 20 of 100 ms of audio
         assert "level=0.0312" in logged(caplog, "voice talked over")
     assert not any("users" in r.getMessage() or "agents" in r.getMessage() for r in caplog.records)
 
