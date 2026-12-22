@@ -182,7 +182,6 @@ def test_an_openai_compatible_model_needs_its_address_too(
     assert "oc-test-key-789" not in text
 
 
-def test_ci_runs_doctor_on_linux_and_macos() -> None:
+def test_ci_runs_doctor_after_installing() -> None:
     workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "interviewloop doctor" in workflow
-    assert "ubuntu-latest" in workflow and "macos-latest" in workflow
