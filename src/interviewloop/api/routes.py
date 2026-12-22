@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
+from interviewloop.api import voice
 from interviewloop.api.errors import (
     EvaluationNotReadyError,
     EvaluationRunningError,
@@ -65,6 +66,7 @@ from interviewloop.session import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
+router.include_router(voice.router)
 
 
 def _parts(request: Request) -> AppParts:
@@ -203,6 +205,8 @@ async def post_advance(session_id: str, body: AdvanceIn, request: Request) -> St
 async def post_end(session_id: str, request: Request) -> StateOut:
     parts = _parts(request)
     sid = SessionId(session_id)
+    if parts.voice is not None:
+        await parts.voice.hub.flush(sid)  # words heard and not yet written go in first
     await run_in_threadpool(parts.service.end, sid)
     return await _state_after(parts, sid)
 

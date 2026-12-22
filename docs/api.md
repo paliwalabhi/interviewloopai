@@ -63,6 +63,31 @@ Every error has this body, with an HTTP status that goes with the code. No error
 | `interviewer_failed` | in a stream | The interviewer could not answer. The candidate's turn is kept. See "Reply stream" |
 | `internal` | 500 | An unexpected error. The message is always the same |
 
+## Voice
+
+`WS /api/sessions/{session_id}/voice` carries a spoken interview (`docs/voice.md`). The session must have been started with `mode` `voice`. Browsers do not apply CORS to WebSockets, so the server checks the `Origin` header itself: it must be this server's own origin (the scheme and the `Host` header), or one listed in `INTERVIEWLOOP_VOICE_ORIGINS`. A wrong origin, an unknown session, a text session, an ended session or a second connection to the same session is refused before the socket opens (HTTP 403). One connection per session. A reconnect rebuilds where the interview stands from the log.
+
+Typed turns, code, drawings and the end still use the HTTP routes. Before `POST .../end` ends a spoken session, any words heard and not yet written are written, and the same happens when the clock ends it or the socket closes. Events written by any route are sent on the socket too.
+
+| From the browser | Meaning |
+|---|---|
+| binary | 16 kHz mono signed 16-bit little-endian audio, about 100 ms a frame |
+| `{"type": "mute"}`, `{"type": "unmute"}` | On mute the server closes its speech connection, and reopens it on unmute |
+| `{"type": "played", "utterance_id": int, "ms": int, "done": bool}` | Playback of a line ended: `ms` of it played, and `done` when it played to the end |
+| `{"type": "talked_over", "utterance_id": int, "ms": int}` | The candidate spoke over the line for 300 ms, so the browser stopped it after `ms`. Not sent in the first 3 s of a `cut_in` |
+
+| From the server | Meaning |
+|---|---|
+| `{"type": "ready"}` | The socket is open and speech is listening |
+| `{"type": "caption", "text": str, "final": bool}` | What speech to text heard. A final caption replaces the interim ones before it |
+| `{"type": "say", "utterance_id": int, "text": str, "kind": str}`, then binary frames | A line to play, with its text to show. The binary frames after it, until the next `say` or `stop`, are its audio: 24 kHz mono signed 16-bit little-endian. `kind` is `reply`, `go_on`, `take_your_time`, `ask`, `cut_in`, `five_minutes` or `hint_offer` |
+| `{"type": "stop", "utterance_id": int}` | Stop playing that line now |
+| `{"type": "event", "event": Event}` | An event written to the log, as in `EventList` |
+| `{"type": "state", "state": StateOut}` | The state after events, as in the reply stream. A candidate's own turn alone comes with none |
+| `{"type": "fallback", "reason": str}` | Speech is off, because it failed, has no key or ended. The candidate types instead |
+
+Every line the server speaks has passed the leak guard, or is one of the fixed lines in `voice/policy.py`. A line is written to the log when its playback ends, cut to the part the candidate heard: a reply as the interviewer's turn, a redirect (`ask` or `cut_in`) as a probe with topic `redirect`, a hint offer as the offer probe. "Go on." is never written.
+
 ## Reply stream
 
 `POST /api/sessions/{session_id}/turn` records the candidate's turn, then answers with `text/event-stream`. A refused turn is an ordinary HTTP error before the stream starts. The stream ends after the `done` frame. Each frame is one server-sent event. The event name is the frame's `type`, and the data is the frame as JSON.
@@ -332,6 +357,90 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 |---|---|
 | `type` | `done` |
 | `state` | `StateOut` |
+
+### Voice frames
+
+The JSON frames of the voice socket (see "Voice"). The browser's frames are checked, and one that does not parse is ignored.
+
+#### `MuteIn`
+
+| Field | Type |
+|---|---|
+| `type` | `mute` |
+
+#### `UnmuteIn`
+
+| Field | Type |
+|---|---|
+| `type` | `unmute` |
+
+#### `PlayedIn`
+
+| Field | Type |
+|---|---|
+| `type` | `played` |
+| `utterance_id` | integer, 1 or more: the line from its `say` frame |
+| `ms` | integer, 0 or more: how much of it played |
+| `done` | boolean: it played to the end |
+
+#### `TalkedOverIn`
+
+| Field | Type |
+|---|---|
+| `type` | `talked_over` |
+| `utterance_id` | integer, 1 or more |
+| `ms` | integer, 0 or more: how much played before the browser stopped it |
+
+#### `VoiceReady`
+
+| Field | Type |
+|---|---|
+| `type` | `ready` |
+
+#### `Caption`
+
+| Field | Type |
+|---|---|
+| `type` | `caption` |
+| `text` | string: words heard |
+| `final` | boolean: false while the words may still change |
+
+#### `SayOut`
+
+| Field | Type |
+|---|---|
+| `type` | `say` |
+| `utterance_id` | integer: names the line in `played`, `talked_over` and `stop` |
+| `text` | string: the line, to show while it plays |
+| `kind` | `reply`, `go_on`, `take_your_time`, `ask`, `cut_in`, `five_minutes` or `hint_offer` |
+
+#### `StopOut`
+
+| Field | Type |
+|---|---|
+| `type` | `stop` |
+| `utterance_id` | integer |
+
+#### `EventOut`
+
+| Field | Type |
+|---|---|
+| `type` | `event` |
+| `event` | `Event` |
+
+#### `StateFrame`
+
+| Field | Type |
+|---|---|
+| `type` | `state` |
+| `state` | `StateOut` |
+
+#### `FallbackOut`
+
+| Field | Type |
+|---|---|
+| `type` | `fallback` |
+| `reason` | string: why speech is off, to show the candidate |
 
 ## Scoring
 

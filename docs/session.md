@@ -39,6 +39,7 @@ Sessions saved before this rule hold `deadline_mode` and `grace_seconds` in thei
 | `diagram` | `diagram` | The scene is over 1 MB |
 | `integrity` | `integrity_signal` | |
 | `stated_number` | `stated_number` | |
+| `redirect(text)` | A `probe` with topic `redirect`: a question asked aloud in a spoken interview that points back to the statement | Empty, or over 20,000 characters |
 | `offer_hint` | A `probe` with topic `hint_offer`. No hint is given | An offer is already open. Returns `NoMoreHints` when the ladder is used up |
 | `give_hint` | The next ladder step from the problem file, word for word | Returns `NoMoreHints` after the last step |
 | `enter_stage(sid, target)` | `phase_entered`, `reason = interviewer`, for every stage after the current one up to `target` | Nothing is written if `target` is the current, an earlier or an unknown stage. Refused after the end |

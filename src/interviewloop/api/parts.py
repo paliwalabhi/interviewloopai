@@ -9,6 +9,7 @@ from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.types import Interviewer
 from interviewloop.session import SessionService
 from interviewloop.settings import ReplyMode
+from interviewloop.voice.conductor import VoiceParts
 
 
 @dataclass(frozen=True)
@@ -23,3 +24,5 @@ class AppParts:
     numbers: StatedNumberExtractor | None = None
     # Scores sessions that end. None means the routes answer 503 scoring_unavailable.
     scoring: Scoring | None = None
+    # Spoken interviews. None means the voice socket refuses every connection.
+    voice: VoiceParts | None = None

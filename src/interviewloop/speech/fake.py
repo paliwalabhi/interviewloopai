@@ -1,9 +1,19 @@
 """Scripted speech for tests and the scripted server. No network, no vendor."""
 
+import asyncio
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
-from interviewloop.speech.base import SPEAK_BYTES_PER_SECOND, SpeechEvent, SpeechUnavailable
+from interviewloop.speech.base import (
+    SPEAK_BYTES_PER_SECOND,
+    Final,
+    SpeechEvent,
+    SpeechStarted,
+    SpeechStopped,
+    SpeechUnavailable,
+)
+
+SAY_PREFIX = b"SAY:"
 
 
 class ScriptedTranscription:
@@ -54,3 +64,45 @@ class ScriptedVoice:
             size = min(chunk, left)
             left -= size
             yield b"\x00" * size
+
+
+class TextInTranscription:
+    """Hears text sent as audio: a frame ``b"SAY:" + words`` is one spoken passage."""
+
+    def __init__(self) -> None:
+        self._heard: asyncio.Queue[SpeechEvent | None] = asyncio.Queue()
+
+    async def send(self, pcm: bytes) -> None:
+        if pcm.startswith(SAY_PREFIX):
+            text = pcm[len(SAY_PREFIX) :].decode()
+            for event in (SpeechStarted(), SpeechStopped(), Final(text)):
+                await self._heard.put(event)
+
+    async def close(self) -> None:
+        await self._heard.put(None)
+
+    async def events(self) -> AsyncIterator[SpeechEvent]:
+        while (event := await self._heard.get()) is not None:
+            yield event
+
+
+class TextInSpeechToText:
+    """Speech to text for tests and the fake server: the browser sends the words themselves.
+
+    Any frame that does not start with ``SAY:`` is taken as silence.
+    """
+
+    def __init__(self, *, fail: bool = False) -> None:
+        self._fail = fail
+        self.vocabularies: list[list[str]] = []
+
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[TextInTranscription]:
+        if self._fail:
+            raise SpeechUnavailable("text-in speech is set to fail")
+        self.vocabularies.append(list(vocabulary))
+        transcription = TextInTranscription()
+        try:
+            yield transcription
+        finally:
+            await transcription.close()

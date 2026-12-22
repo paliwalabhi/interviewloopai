@@ -20,6 +20,7 @@ from interviewloop.events import (
 )
 from interviewloop.session import (
     HINT_OFFER_TEXT,
+    REDIRECT_TOPIC,
     ActionRefused,
     BrowserTestRun,
     FakeClock,
@@ -409,3 +410,15 @@ def test_a_correction_after_the_end_is_refused(rig: Rig) -> None:
     rig.service.end(sid)
     with pytest.raises(SessionClosedError):
         rig.service.correct(sid, said.seq, "hello there")
+
+
+def test_a_spoken_redirect_is_written_as_a_redirect_probe(rig: Rig) -> None:
+    sid = rig.service.start("shared-case", mode="voice")
+    asked = rig.service.redirect(sid, "The statement says refunds move real money. How?")
+    assert asked.event == Probe(
+        at_ms=0, topic=REDIRECT_TOPIC, text="The statement says refunds move real money. How?"
+    )
+    assert REDIRECT_TOPIC == "redirect"
+    rig.service.end(sid)
+    with pytest.raises(SessionClosedError):
+        rig.service.redirect(sid, "Too late.")

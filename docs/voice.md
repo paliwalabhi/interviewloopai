@@ -9,19 +9,20 @@ In a spoken interview the microphone stays open and there is no button to press.
 | Input | Meaning |
 |---|---|
 | `Heard(event)` | A speech event: `SpeechStarted`, `Interim`, `Final`, `SpeechStopped` or `Closing` (`docs/speech.md`) |
-| `Tick()` | Time has passed. The conductor sends one about every 100 ms |
+| `Tick()` | Time has passed. The conductor sends one every 250 ms |
 | `Judged(check, judgement)` | The listener's answer to a `Check` (`docs/interviewer.md`) |
 | `ReplyReady(draft, text)` | A drafted reply. Empty text means the interviewer has nothing to add |
 | `PlaybackEnded(utterance, played_ms, done)`, `TalkedOver(utterance, played_ms)` | From the browser |
 | `CodeChanged()` | The candidate changed the code |
 | `Ending()` | The session ends now, by the button or the clock |
+| `Announce(text, kind)` | A checked line to say at the next pause, such as a hint offer |
 
 | Action | Meaning |
 |---|---|
 | `RecordTurn(text)` | Write a candidate turn heard by speech |
 | `Check(check, earlier, newest)` | Ask the listener about the newest words. One is in flight at a time |
 | `Draft(draft, words)` / `DropDraft(draft)` | Draft a reply to words that may not be written yet, or throw it away |
-| `Say(utterance, text, kind, log)` | Speak a line. `kind` is `reply`, `go_on`, `take_your_time`, `ask`, `cut_in` or `five_minutes`. `log` is false for "Go on", which is never written |
+| `Say(utterance, text, kind, log)` | Speak a line. `kind` is `reply`, `go_on`, `take_your_time`, `ask`, `cut_in`, `five_minutes` or `hint_offer`. `log` is false for "Go on", which is never written |
 | `Stop(utterance)` | Stop the line playing now |
 | `CommitSaid(utterance, text, kind, played_ms, done, log)` | Playback ended: write the line, cut to what the candidate heard. An `ask` or a `cut_in` is written as a probe with topic `redirect` |
 
@@ -48,7 +49,28 @@ The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `Interviewer
 | Echo | While a line plays and 500 ms after, transcript that shares 60% of its words with that line is dropped |
 | Candidate turn | Written when the interviewer takes the floor, after 3 s of silence, or at the first final past 80 words |
 | Five minutes left | "We have about five minutes left." once, at the next pause |
+| Announcement | At a pause of 1 s, after any redirect question, and never over a line playing |
 
 A flagged passage (a detour or a misread) gets no ordinary reply. When the candidate starts speaking again while a reply is being drafted, the draft is dropped and nothing is written. When the session ends mid-sentence, the words heard so far, interim included, are written, and a line still playing is stopped.
 
 The tests run one timeline for each rule, each with and without interim text, through a small simulator in `tests/voice/voice_sim.py` that answers the listener, drafts and playback by rule.
+
+## The conductor
+
+`voice/conductor.py` serves one spoken session over the voice socket (`docs/api.md`, "Voice"). It runs the actions above and is the only part that talks to speech, the voice, the listener and the session service for a spoken session.
+
+- **Speech heard**: audio from the browser goes to speech to text, opened with the problem's `vocabulary`. Each interim and final is sent back as a caption and fed to the floor.
+- **Checks**: the listener (`docs/interviewer.md`) is shown the passages with the newest code and drawing from the log.
+- **Drafts**: the interviewer drafts its reply with the candidate's words added as a turn that is not written yet. The reply is asked for in checked mode, so it has passed the leak guard before anyone hears it, and in a spoken style: two sentences at most, with no lists or symbols. Nothing of the draft is written until it is spoken.
+- **Speaking**: the `say` frame goes first, then the audio. The fixed lines ("Go on.", "Take your time.", the five-minute warning and the hint offer) are spoken once when the socket opens and then played from memory. Every other line is a reply that passed the leak guard, a hint from the problem file, or a redirect the listener's leak guard passed.
+- **Writing**: a line is written when its playback ends, cut to the share of its audio that played. For a reply, a stage change is written first, then the reply as the interviewer's turn (the fixed line if it was withheld), then a hint if it gave one. An `ask` or a `cut_in` is written as a probe with topic `redirect`, a hint offer as the offer probe, and "Go on." not at all. A line stopped by the end is not written.
+- **Hint offers**: every 30 s of quiet the conductor asks the interviewer's `nudge` whether to offer a hint, and says the offer at the next pause. The browser does not call `POST .../nudge` in a spoken session.
+- **The end**: before `POST .../end` ends the session, the words heard are written and a line playing is stopped. The clock's end is taken 1 s early for the same reason. When the browser leaves, what it reported is still carried out and the words heard are written.
+- **A reconnect** starts a new conductor. It rebuilds from the log whether the five-minute warning was given and when cut-ins were made, and sends only events written from then on.
+- **Failure**: if speech cannot start or stops, the browser gets `fallback` and the candidate types through the HTTP routes. If the voice fails partway through a line, the line counts as said, since its text was shown.
+
+Every service call runs in a worker thread, and events written by anyone (typed turns, code, the end) are sent to the browser at the next tick. A spoken session uses `INTERVIEWLOOP_VOICE_INTERVIEW_MODEL` for the interviewer and the listener, and the socket accepts pages from `INTERVIEWLOOP_VOICE_ORIGINS` besides the server's own. `interviewloop serve` turns spoken interviews on only when speech can be built and that model has a key, and says so when it starts.
+
+One voice connection is shared by every spoken session on a server, so only one session should speak at a time. That suits one person practising on their own machine.
+
+The tests hold whole spoken sessions over the socket with `TextInSpeechToText`, which takes a frame of `SAY:` and the words as a spoken passage. `tools/e2e_server.py` uses it too.

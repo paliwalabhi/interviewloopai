@@ -23,6 +23,7 @@ class TurnContext:
     state: SessionState
     mode: ReplyMode
     elapsed_ms: int  # now, since the session began
+    spoken: bool = False  # the reply will be read aloud, so it is asked for in a spoken style
 
 
 @dataclass(frozen=True)

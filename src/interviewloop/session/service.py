@@ -39,6 +39,7 @@ from interviewloop.session.clock import Clock
 from interviewloop.session.state import (
     HINT_OFFER_TEXT,
     HINT_OFFER_TOPIC,
+    REDIRECT_TOPIC,
     SessionState,
     awaited_hidden_run,
     next_stage_id,
@@ -277,6 +278,11 @@ class SessionService:
     def interviewer_turn(self, sid: SessionId, text: str) -> Event:
         text = _check_text(text, MAX_TURN_CHARS, "turn")
         return self._write(sid, lambda at: Turn(at_ms=at, speaker="interviewer", text=text))
+
+    def redirect(self, sid: SessionId, text: str) -> Event:
+        """Record a question, asked aloud, that points the candidate back to the statement."""
+        text = _check_text(text, MAX_TURN_CHARS, "redirect")
+        return self._write(sid, lambda at: Probe(at_ms=at, topic=REDIRECT_TOPIC, text=text))
 
     def stated_number(self, sid: SessionId, label: str, value: float, unit: str) -> Event:
         return self._write(
