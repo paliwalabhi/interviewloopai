@@ -1,4 +1,4 @@
-"""``interviewloop import`` and ``interviewloop evaluate``."""
+"""The ``interviewloop`` command line (``docs/cli.md``)."""
 
 import argparse
 import asyncio
@@ -24,6 +24,8 @@ from interviewloop.checks.suite import NAMES
 from interviewloop.checks.types import CheckSetupError
 from interviewloop.content_format import ContentError, Rubric, load_pair
 from interviewloop.content_format.models import InterviewType
+from interviewloop.doctor import DoctorSettings, HttpClient, diagnose, new_doctor_client
+from interviewloop.doctor import render as render_doctor
 from interviewloop.evaluator.evaluate import Evaluated, Evaluation, evaluate
 from interviewloop.evaluator.facts import Facts, compute_facts
 from interviewloop.evaluator.job import ProviderSource, pace_for
@@ -151,6 +153,13 @@ def _parser() -> argparse.ArgumentParser:
     sim.add_argument("--scripts-dir", type=Path, default=Path("fixtures/scripts"))
     sim.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
     sim.add_argument("--runs-dir", type=Path, default=Path("check-runs/simulate"))
+    doc = commands.add_parser(
+        "doctor", help="say which key is missing or refused and whether the web app is built"
+    )
+    doc.add_argument("--web-dir", type=Path, default=Path("web/dist"), help="the built web app")
+    doc.add_argument(
+        "--offline", action="store_true", help="only check that keys are set, ask no provider"
+    )
     chk = commands.add_parser("check", help="run the six evaluator checks on a model")
     chk.add_argument("--model", required=True, help="provider:model")
     chk.add_argument("--run-id", default=None, help="resume this run, or name a new one")
@@ -193,6 +202,18 @@ def _import(args: argparse.Namespace) -> int:
         return 1
     _say(session_id)
     return 0
+
+
+async def _doctor(args: argparse.Namespace, http: HttpClient) -> int:
+    settings = DoctorSettings()
+    speech = SpeechSettings()
+    if args.offline:
+        result = await diagnose(settings, speech, args.web_dir, None)
+    else:
+        async with http() as client:
+            result = await diagnose(settings, speech, args.web_dir, client)
+    _write(render_doctor(result, args.web_dir))
+    return 0 if result.ready else 1
 
 
 def _export(args: argparse.Namespace) -> int:
@@ -487,6 +508,7 @@ def main(
     clock: Clock | None = None,
     run_server: RunServer = _run_uvicorn,
     speech: SpeechSource = speech_with_settings,
+    http: HttpClient = new_doctor_client,
 ) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -494,6 +516,8 @@ def main(
             return _import(args)
         if args.command == "export":
             return _export(args)
+        if args.command == "doctor":
+            return asyncio.run(_doctor(args, http))
         if args.command == "serve":
             return asyncio.run(_serve(args, connect, run_server, clock or SystemClock(), speech))
         if args.command == "mock":

@@ -171,3 +171,37 @@ jobs:
         run: scripts/task.sh install
       - if: needs.changes.outputs.any == 'true'
         run: scripts/task.sh build
+
+  # The install steps in docs/install.md, run as written on both systems testers use, then
+  # `doctor`. The keys are placeholders, not secrets: `--offline` only checks that they are set.
+  install:
+    name: Install check
+    needs: changes
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - if: needs.changes.outputs.any == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.any == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: ${{ hashFiles('uv.lock') != '' }}
+      - if: needs.changes.outputs.any == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - if: needs.changes.outputs.any == 'true'
+        run: |
+          uv sync --locked
+          npm --prefix web ci
+          npm --prefix web run build
+      - if: needs.changes.outputs.any == 'true'
+        env:
+          GEMINI_API_KEY: placeholder
+          ANTHROPIC_API_KEY: placeholder
+        run: uv run interviewloop doctor --offline
