@@ -332,13 +332,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## V4: Turn-taking core
 
-- [ ] Depends on: V2
-- [ ] Edits: `src/interviewloop/voice/{floor,policy}.py`, `docs/voice.md`, `tests/voice/`, `CHANGELOG.md`
-- [ ] Builds: `step` and the rules table, with no I/O
-- [ ] Result: a timeline of inputs in a test gives the same actions every run
-- [ ] Unit: one timeline per row of the rules table, each also run with no `Interim` events, plus: the candidate resumes while a reply is being drafted (the draft is dropped, nothing is written); a cut-in while code is being typed; the session ends mid-sentence
-- [ ] Live: none
-- [ ] Perf: 10,000 inputs under 1 s
+- [x] Depends on: V2 (#145)
+- [x] Edits: `src/interviewloop/voice/{floor,policy}.py`, `docs/voice.md`, `tests/voice/`, `CHANGELOG.md`, and the package's `voice/__init__.py`
+- [x] Builds: `step` and the rules table, with no I/O. Read as built: "Take your time" comes once after 90 s of silence, a check made while the candidate is still talking drafts no reply, and a cut-in the limit blocks is not made
+- [x] Result: a timeline of inputs in a test gives the same actions every run. `test_the_same_timeline_gives_the_same_actions_every_run`
+- [x] Unit: one timeline per row of the rules table, each also run with no `Interim` events, plus: the candidate resumes while a reply is being drafted (the draft is dropped, nothing is written); a cut-in while code is being typed; the session ends mid-sentence. 42 cases in `tests/voice/test_floor.py`, red at be91704. Later, four cases for a long point already checked while it was spoken, which never got a reply: red at 55baabd, fixed in 9b0dd63, found by V5's live run
+- [x] Live: none
+- [x] Perf: 10,000 inputs under 1 s. Median 0.108 s over 5 runs of 10,000 inputs (2,500 passages with interims, finals and ticks), worst 0.109 s (2026-12-21), and `test_10000_inputs_take_under_1_s`
 
 ## V5: Voice server
 
