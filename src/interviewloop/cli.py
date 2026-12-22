@@ -4,9 +4,15 @@ import argparse
 import asyncio
 import logging
 import sys
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import (
+    AbstractAsyncContextManager,
+    AsyncExitStack,
+    asynccontextmanager,
+    contextmanager,
+)
 from datetime import UTC, datetime
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import uvicorn
@@ -70,6 +76,9 @@ logger = logging.getLogger(__name__)
 
 PROBLEMS_DIR = Path("content/problems")
 # Gemini's free tier allows 15 requests a minute.
+
+LOG_NAME = "interviewloop.log"
+LOG_BYTES = 5_000_000
 
 
 class Connection:
@@ -313,8 +322,31 @@ async def _serve(
         _say(f"InterviewLoop at http://{host}:{args.port} ({built}).")
         _say(f"Interviewer model {spec}. Scoring model {settings.evaluator_model}.")
         _say(voice_line)
-        await run_server(app, host, args.port)
+        with _logging_to(_db_path(args.db).with_name(LOG_NAME)):
+            await run_server(app, host, args.port)
     return 0
+
+
+@contextmanager
+def _logging_to(path: Path) -> Iterator[None]:
+    """The app's own log lines, from INFO up, on the terminal and in ``path``."""
+    app_log = logging.getLogger("interviewloop")
+    handlers: list[logging.Handler] = [
+        logging.StreamHandler(),
+        RotatingFileHandler(path, maxBytes=LOG_BYTES, backupCount=1, encoding="utf-8"),
+    ]
+    level = app_log.level
+    app_log.setLevel(logging.INFO)
+    for handler in handlers:
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+        app_log.addHandler(handler)
+    try:
+        yield
+    finally:
+        app_log.setLevel(level)
+        for handler in handlers:
+            app_log.removeHandler(handler)
+            handler.close()
 
 
 async def _simulate(args: argparse.Namespace, connect: Connect) -> int:

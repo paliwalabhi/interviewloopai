@@ -54,8 +54,13 @@ export function playedFrame(utteranceId: number, ms: number, done: boolean): str
   return JSON.stringify({ type: "played", utterance_id: utteranceId, ms: Math.round(ms), done });
 }
 
-export function talkedOverFrame(utteranceId: number, ms: number): string {
-  return JSON.stringify({ type: "talked_over", utterance_id: utteranceId, ms: Math.round(ms) });
+export function talkedOverFrame(utteranceId: number, ms: number, level: number): string {
+  return JSON.stringify({
+    type: "talked_over",
+    utterance_id: utteranceId,
+    ms: Math.round(ms),
+    level: Math.round(level * 10_000) / 10_000,
+  });
 }
 
 export function muteFrame(muted: boolean): string {

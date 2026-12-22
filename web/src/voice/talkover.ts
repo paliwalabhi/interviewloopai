@@ -22,6 +22,8 @@ export interface Playing {
 
 export class TalkOver {
   private spokenMs = 0;
+  /** The loudest level in the sound counted so far, or that last stopped a line. */
+  level = 0;
 
   /** Feeds one frame of microphone level. True means stop the line now. */
   feed(level: number, frameMs: number, line: Playing | null): boolean {
@@ -33,6 +35,7 @@ export class TalkOver {
       this.spokenMs = 0;
       return false;
     }
+    this.level = this.spokenMs === 0 ? level : Math.max(this.level, level);
     this.spokenMs += frameMs;
     if (this.spokenMs >= TALK_OVER_MS) {
       this.spokenMs = 0;
