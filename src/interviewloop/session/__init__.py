@@ -9,6 +9,7 @@ from interviewloop.session.service import (
     HiddenTestsLockedError,
     NoMoreHints,
     SessionClosedError,
+    SessionRecord,
     SessionService,
     UnknownProblemError,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "HintTiming",
     "NoMoreHints",
     "SessionClosedError",
+    "SessionRecord",
     "SessionService",
     "SessionState",
     "SystemClock",

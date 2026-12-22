@@ -46,6 +46,9 @@ export function ProblemPicker({
     <main className="picker">
       <h1>InterviewLoop AI</h1>
       <p>Pick an interview. It ends at its planned time.</p>
+      <p>
+        <a href="?view=history">Your interviews</a>
+      </p>
       {error && <p role="alert">{error}</p>}
       {problems === null && !error && <p>Loading problems</p>}
       <ul className="problems">

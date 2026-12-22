@@ -43,7 +43,9 @@ from interviewloop.api.models import (
     RescoreIn,
     Scorecard,
     ScorecardFailed,
+    SessionList,
     SessionOut,
+    SessionSummary,
     StateOut,
     TestSuiteOut,
     TurnIn,
@@ -137,6 +139,54 @@ def create_session(body: CreateSession, request: Request) -> SessionOut:
         state=_state(parts, sid),
         mode=body.mode,
     )
+
+
+HISTORY_PAGE = 50
+HISTORY_MAX = 200
+
+
+def _evaluation_status(
+    parts: AppParts, sid: SessionId
+) -> Literal["not_started", "running", "evaluated", "failed"] | None:
+    scoring = parts.scoring
+    if scoring is None:
+        return None
+    if scoring.is_running(sid):
+        return "running"
+    latest = scoring.store.latest(sid)
+    return "not_started" if latest is None else latest.evaluation.status
+
+
+def _history(parts: AppParts, offset: int, limit: int) -> SessionList:
+    # One more than the page, to know whether another page follows.
+    records = parts.service.history(limit + 1, offset)
+    page = records[:limit]
+    return SessionList(
+        sessions=[
+            SessionSummary(
+                session_id=r.session_id,
+                problem_id=r.meta.problem_id,
+                problem_title=parts.problems[r.meta.problem_id].title,
+                started_at=r.meta.started_at,
+                mode=r.meta.mode,
+                ended=r.state.ended,
+                evaluation=_evaluation_status(parts, r.session_id),
+                replay_seq=r.replay_seq,
+            )
+            for r in page
+        ],
+        next_offset=offset + limit if len(records) > limit else None,
+    )
+
+
+@router.get("/sessions")
+async def list_sessions(
+    request: Request,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=HISTORY_MAX)] = HISTORY_PAGE,
+) -> SessionList:
+    """Every past interview, newest first, a page at a time."""
+    return await run_in_threadpool(_history, _parts(request), offset, limit)
 
 
 @router.get("/sessions/{session_id}")

@@ -5,16 +5,19 @@ import { ReplayPage } from "../replay/ReplayPage";
 import { seqFrom } from "../replay/state";
 import { ProblemPicker } from "./ProblemPicker";
 import { SessionPage } from "./SessionPage";
-import { sessionIdFrom, withSessionId } from "./url";
+import { historyFrom, sessionIdFrom, withSessionId } from "./url";
+import { HistoryPage } from "../history/HistoryPage";
 
 export function App({ client }: { client: ApiClient }) {
   const [sessionId, setSessionId] = useState(() => sessionIdFrom(window.location.search));
   const [seq, setSeq] = useState(() => seqFrom(window.location.search));
+  const [history, setHistory] = useState(() => historyFrom(window.location.search));
 
   useEffect(() => {
     const onPop = (): void => {
       setSessionId(sessionIdFrom(window.location.search));
       setSeq(seqFrom(window.location.search));
+      setHistory(historyFrom(window.location.search));
     };
     window.addEventListener("popstate", onPop);
     return () => {
@@ -22,6 +25,7 @@ export function App({ client }: { client: ApiClient }) {
     };
   }, []);
 
+  if (history && sessionId === null) return <HistoryPage client={client} />;
   if (sessionId === null) {
     return (
       <ProblemPicker

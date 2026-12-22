@@ -16,6 +16,7 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `GET` | `/api/health` | | 200 `Health` | |
 | `GET` | `/api/problems` | | 200 `ProblemList` | What a candidate may see of each problem |
 | `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage at time 0 |
+| `GET` | `/api/sessions` | | 200 `SessionList` | Every past interview, newest first by when it started. Query `limit` (1 to 200, default 50) and `offset` (default 0). Ends any session whose planned time is over, as reading its state does |
 | `GET` | `/api/sessions/{session_id}` | | 200 `SessionOut` | |
 | `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue stage change. Poll it for the timer |
 | `GET` | `/api/sessions/{session_id}/events` | | 200 `EventList` | Query `after` (default 0) returns events with a larger `seq` |
@@ -271,6 +272,26 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | `problem` | `ProblemOut` |
 | `state` | `StateOut` |
 | `mode` | `text` or `voice` |
+
+#### `SessionSummary`
+
+| Field | Type |
+|---|---|
+| `session_id` | string |
+| `problem_id` | string |
+| `problem_title` | string |
+| `started_at` | ISO 8601 time, as in the session's metadata |
+| `mode` | `text` or `voice` |
+| `ended` | boolean |
+| `evaluation` | `not_started`, `running`, `evaluated`, `failed`, or `null` when the server has no scoring |
+| `replay_seq` | integer, the first event the replay lists, or `null` when there is nothing to replay yet |
+
+#### `SessionList`
+
+| Field | Type |
+|---|---|
+| `sessions` | list of `SessionSummary`, newest first |
+| `next_offset` | integer to pass as `offset` for the next page, or `null` on the last page |
 
 #### `EventList`
 

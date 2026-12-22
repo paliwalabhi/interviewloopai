@@ -86,6 +86,7 @@ export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessi
     <section
       className="scorecard"
       aria-label="Scorecard"
+      id="scorecard"
       data-testid="scorecard"
       data-render-ms={renderMs ?? undefined}
     >

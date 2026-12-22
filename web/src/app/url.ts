@@ -13,3 +13,8 @@ export function withSessionId(href: string, sessionId: string): string {
   url.hash = "";
   return url.toString();
 }
+
+/** The list of past interviews lives at `?view=history`. */
+export function historyFrom(search: string): boolean {
+  return new URLSearchParams(search).get("view") === "history";
+}

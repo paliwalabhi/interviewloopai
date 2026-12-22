@@ -19,6 +19,8 @@ import {
   type Problem,
   problemListDecoder,
   type Session,
+  type SessionList,
+  sessionListDecoder,
   type SessionState,
   sessionDecoder,
   stateDecoder,
@@ -77,6 +79,11 @@ export class ApiClient {
       seq,
       text,
     });
+  }
+
+  /** A page of past interviews, newest first. */
+  listSessions(offset = 0): Promise<SessionList> {
+    return this.json("GET", `/api/sessions?offset=${String(offset)}`, sessionListDecoder);
   }
 
   getSession(sessionId: string): Promise<Session> {

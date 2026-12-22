@@ -76,6 +76,28 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("reads a page of past interviews, newest first", async () => {
+    const page = {
+      sessions: [
+        {
+          session_id: "s2",
+          problem_id: "shared-case",
+          problem_title: "Support agents sharing one customer case",
+          started_at: "2026-12-21T10:00:00Z",
+          mode: "voice",
+          ended: true,
+          evaluation: "evaluated",
+          replay_seq: 2,
+        },
+      ],
+      next_offset: 50,
+    };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, page));
+    const result = await new ApiClient(fetch).listSessions(50);
+    expect(result).toEqual(page);
+    expect(calls[0]?.url).toBe("/api/sessions?offset=50");
+  });
+
   it("asks for events after a seq", async () => {
     const { fetch, calls } = fakeFetch(() =>
       jsonResponse(200, { events: [turn(4, "candidate", "hi")] }),

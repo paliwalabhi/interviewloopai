@@ -384,13 +384,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## H1: Session history
 
-- [ ] Depends on: V0
-- [ ] Edits: `events/store.py`, `session/`, `api/`, `web/src/{api,app,history}/`, `web/e2e/`, `docs/{api,web}.md`, `tests/`, `CHANGELOG.md`
-- [ ] Builds: `GET /api/sessions`, newest first, with problem, date, mode, ended and evaluation status; a "Your interviews" page that opens the interview, replay or scorecard
-- [ ] Result: a reload after a week finds every past interview
-- [ ] Unit: order; paging past 50; an empty list
-- [ ] Live (builder): the browser test
-- [ ] Perf: 200 sessions listed in under 200 ms
+- [x] Depends on: V0 (#141)
+- [x] Edits: `events/store.py`, `session/`, `api/`, `web/src/{api,app,history}/`, `web/e2e/`, `docs/{api,web}.md`, `tests/`, `CHANGELOG.md`. Amended: `web/src/scorecard/ScorecardPanel.tsx` (an `id` for the scorecard link)
+- [x] Builds: `GET /api/sessions`, newest first, with problem, date, mode, ended and evaluation status; a "Your interviews" page that opens the interview, replay or scorecard. Read as built: newest first by the session's start time, so an imported session sorts by when it happened; each entry also carries the first event the replay lists
+- [x] Result: a reload after a week finds every past interview. `history.spec.ts` reloads the page and finds both interviews, passed in CI run 50899688831; the list is read from the server's database, which a week does not change
+- [x] Unit: order; paging past 50; an empty list. `tests/api/test_history.py` (6 cases) and web cases in `history/history.test.tsx` and `api/client.test.ts`, red at f5dfd10
+- [x] Live (builder): the browser test, as above, passed in CI run 50899688831 (2026-12-21)
+- [x] Perf: 200 sessions listed in under 200 ms. `GET /api/sessions?limit=200` with 200 stored sessions: median 88 ms, worst 127 ms over 10 reads (2026-12-21), and `test_200_sessions_list_in_under_200_ms`
 
 ## H2: Retry, feedback and export
 

@@ -459,6 +459,36 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
   }
   if (path[0] !== "sessions") throw new HttpError(404, "not_found", "No such route.");
 
+  if (path.length === 1 && method === "GET") {
+    // Newest first, a page at a time, as GET /api/sessions in docs/api.md.
+    const offset = Number(url.searchParams.get("offset") ?? "0");
+    const limit = Number(url.searchParams.get("limit") ?? "50");
+    if (
+      !Number.isInteger(offset) ||
+      offset < 0 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 200
+    )
+      throw new HttpError(422, "invalid_request", "query: offset or limit out of range");
+    const all = [...sessions.values()].reverse();
+    for (const s of all) tick(s);
+    const page = all.slice(offset, offset + limit);
+    send(res, 200, {
+      sessions: page.map((s) => ({
+        session_id: s.id,
+        problem_id: s.problem.id,
+        problem_title: s.problem.title,
+        started_at: new Date(s.startedAt).toISOString(),
+        mode: s.mode,
+        ended: s.ended,
+        evaluation: config.scoring === "off" ? null : evaluationOut(s).status,
+        replay_seq: s.events.find((e) => e.event.kind !== "phase_entered")?.seq ?? null,
+      })),
+      next_offset: offset + limit < all.length ? offset + limit : null,
+    });
+    return;
+  }
   if (path.length === 1) {
     allow("POST");
     const body = fields(await readBody(req), ["problem_id", "mode"]);

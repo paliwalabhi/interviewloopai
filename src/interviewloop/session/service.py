@@ -57,6 +57,17 @@ MAX_FAILURES = 200
 MAX_FAILURE_CHARS = 500
 
 
+@dataclass(frozen=True)
+class SessionRecord:
+    """One session as the history lists it."""
+
+    session_id: SessionId
+    meta: SessionMeta
+    state: SessionState
+    # The first event a replay lists (any but a stage entry), or None.
+    replay_seq: int | None
+
+
 class ActionRefused(ValueError):
     """The action is not allowed now. Nothing was written."""
 
@@ -119,6 +130,25 @@ class SessionService:
 
     def meta(self, sid: SessionId) -> SessionMeta:
         return self._meta(sid)
+
+    def history(self, limit: int, offset: int = 0) -> list[SessionRecord]:
+        """Sessions newest first, each with its state now. A session whose problem is no longer
+        loaded is left out, since its state cannot be worked out."""
+        records: list[SessionRecord] = []
+        for sid, meta in self._store.list_sessions(limit, offset):
+            with self._registry:
+                self._metas.setdefault(sid, meta)
+            try:
+                state = self.state(sid)
+            except UnknownProblemError:
+                logger.info("history skipped session_id=%s reason=unknown_problem", sid)
+                continue
+            replay = next(
+                (e.seq for e in self._store.read(sid) if not isinstance(e.event, PhaseEntered)),
+                None,
+            )
+            records.append(SessionRecord(sid, meta, state, replay))
+        return records
 
     def elapsed_ms(self, sid: SessionId) -> int:
         """Milliseconds since the session began, on the server's clock."""
