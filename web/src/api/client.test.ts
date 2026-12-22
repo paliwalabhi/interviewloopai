@@ -88,6 +88,7 @@ describe("ApiClient", () => {
           ended: true,
           evaluation: "evaluated",
           replay_seq: 2,
+          retry_of: null,
         },
       ],
       next_offset: 50,
@@ -96,6 +97,31 @@ describe("ApiClient", () => {
     const result = await new ApiClient(fetch).listSessions(50);
     expect(result).toEqual(page);
     expect(calls[0]?.url).toBe("/api/sessions?offset=50");
+  });
+
+  it("starts another attempt at an interview", async () => {
+    const session = { session_id: "s2", problem: designProblem, state: makeState(), mode: "text" };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
+    const again = await new ApiClient(fetch).retry("s1");
+    expect(again.session_id).toBe("s2");
+    expect(calls[0]).toMatchObject({ url: "/api/sessions/s1/retry", method: "POST" });
+  });
+
+  it("sends feedback on an interview", async () => {
+    const saved = { id: 1, rating: 4, text: "Useful.", created_at_ms: 5 };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, saved));
+    expect(await new ApiClient(fetch).sendFeedback("s1", 4, "Useful.")).toEqual(saved);
+    expect(calls[0]).toEqual({
+      url: "/api/sessions/s1/feedback",
+      method: "POST",
+      body: { rating: 4, text: "Useful." },
+    });
+  });
+
+  it("names the export address, with the transcript only when asked", () => {
+    const client = new ApiClient(fakeFetch(() => jsonResponse(200, {})).fetch);
+    expect(client.exportUrl(false)).toBe("/api/export?transcripts=false");
+    expect(client.exportUrl(true)).toBe("/api/export?transcripts=true");
   });
 
   it("asks for events after a seq", async () => {

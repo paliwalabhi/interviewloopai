@@ -156,7 +156,9 @@ class SessionService:
 
     # -- starting and ending ---------------------------------------------------------------
 
-    def start(self, problem_id: str, mode: SessionMode = "text") -> SessionId:
+    def start(
+        self, problem_id: str, mode: SessionMode = "text", retry_of: SessionId | None = None
+    ) -> SessionId:
         problem = self._problems.get(problem_id)
         if problem is None:
             raise UnknownProblemError(problem_id)
@@ -166,11 +168,29 @@ class SessionService:
             interview_type=problem.interview_type,
             started_at=datetime.fromtimestamp(now / 1000, tz=UTC),
             mode=mode,
+            retry_of=retry_of,
         )
         sid = self._store.create_session(meta)
         self._store.append(sid, PhaseEntered(at_ms=0, phase=problem.stages[0].id, reason="start"))
         logger.info("started session session_id=%s problem=%s mode=%s", sid, problem.id, mode)
         return sid
+
+    def retry(self, sid: SessionId) -> SessionId:
+        """A new session of the same problem and mode, as another attempt at ``sid``."""
+        meta = self._meta(sid)
+        return self.start(meta.problem_id, meta.mode, retry_of=sid)
+
+    def logged(self) -> list[tuple[SessionId, SessionMeta, list[Event]]]:
+        """Every session with its log, newest first. For the export."""
+        out: list[tuple[SessionId, SessionMeta, list[Event]]] = []
+        page = 200
+        offset = 0
+        while True:
+            listed = self._store.list_sessions(page, offset)
+            out.extend((sid, meta, self._store.read(sid)) for sid, meta in listed)
+            if len(listed) < page:
+                return out
+            offset += page
 
     def end(self, sid: SessionId) -> SessionState:
         """End the interview. A second call changes nothing."""

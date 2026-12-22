@@ -1,4 +1,4 @@
-"""SQLite storage for evaluations and score disputes. Both tables only append.
+"""SQLite storage for evaluations, score disputes and feedback. Every table only appends.
 
 They sit in the same database file as the session log, and ``CREATE TABLE IF NOT EXISTS`` adds
 them to a database made before they existed. No session row or event changes.
@@ -29,6 +29,17 @@ CREATE TABLE IF NOT EXISTS score_disputes (
     reason TEXT NOT NULL,
     created_at_ms INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    text TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS feedback_no_update BEFORE UPDATE ON feedback
+BEGIN SELECT RAISE(ABORT, 'feedback is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_no_delete BEFORE DELETE ON feedback
+BEGIN SELECT RAISE(ABORT, 'feedback is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS evaluations_no_update BEFORE UPDATE ON evaluations
 BEGIN SELECT RAISE(ABORT, 'evaluations are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS evaluations_no_delete BEFORE DELETE ON evaluations
@@ -60,6 +71,16 @@ class StoredDispute(BaseModel):
     evaluation_id: int
     dimension_id: str | None
     reason: str
+    created_at_ms: int
+
+
+class StoredFeedback(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    session_id: str
+    rating: int
+    text: str
     created_at_ms: int
 
 
@@ -161,4 +182,32 @@ class EvaluationStore:
             ).fetchall()
         return [
             StoredDispute(**dict(zip(StoredDispute.model_fields, r, strict=True))) for r in rows
+        ]
+
+    def add_feedback(
+        self, session_id: str, rating: int, text: str, created_at_ms: int
+    ) -> StoredFeedback:
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "INSERT INTO feedback (session_id, rating, text, created_at_ms) "
+                "VALUES (?, ?, ?, ?)",
+                (session_id, rating, text, created_at_ms),
+            )
+        return StoredFeedback(
+            id=int(cursor.lastrowid or 0),
+            session_id=session_id,
+            rating=rating,
+            text=text,
+            created_at_ms=created_at_ms,
+        )
+
+    def feedback(self, session_id: str) -> list[StoredFeedback]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id, session_id, rating, text, created_at_ms "
+                "FROM feedback WHERE session_id = ? ORDER BY id",
+                (session_id,),
+            ).fetchall()
+        return [
+            StoredFeedback(**dict(zip(StoredFeedback.model_fields, r, strict=True))) for r in rows
         ]

@@ -139,12 +139,16 @@ Once the interview ends, the page shows the scorecard under it. The server start
 - **Redirects:** in a spoken interview, the questions the interviewer asked to point the candidate back to the problem are listed under "Redirects", each linking to its event. They are not scored.
 - **A failed evaluation:** it says the scoring failed and lists the server's reasons, with no level.
 - **Score again:** asks for a rescore with the default model, then polls again. Every earlier evaluation stays on the server.
+- **Feedback:** under an ended interview's scorecard, a rating from 1 to 5 and words, sent to `POST .../feedback`. It is stored and changes no score.
 - **This score is wrong:** a reason, for the whole scorecard or one dimension, sent to `POST .../score-disputes`. It is stored and changes no score.
 - **No scoring:** a server started without a scoring model answers 503 `scoring_unavailable`, and the page says that scoring is turned off.
 
 ## Your interviews
 
 `?view=history`, linked as "Your interviews" from the problem list, lists every past interview from `GET /api/sessions`, newest first: the problem, when it started, typed or spoken, in progress or ended, and the scoring state. Each has "Open" (the interview), "Replay" (the replay at its first listed event, once there is one) and, once it has ended, "Scorecard" (the interview page at `#scorecard`). The server sends 50 at a time, and "Show older interviews" reads the next page. The list comes from the server's database, so a reload or a later visit finds every interview.
+
+- **Try again**: an ended interview, here or on its own page, has "Try again", which starts a new session of the same problem and mode (`POST .../retry`) and opens it. Attempts linked this way are shown together, oldest first, as "Attempt 1", "Attempt 2" and so on, each with its own scorecard link. The page makes no claim about how the scores moved.
+- **Export**: writes one file, `interviewloop-export.json`, with every interview's problem, levels, disputes and feedback (`GET /api/export`), for a tester to send the owner. It never holds a key. What was said is included only when "Include what was said in each interview" is ticked.
 
 ## Replay
 
