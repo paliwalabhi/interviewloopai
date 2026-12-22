@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -31,9 +32,16 @@ from interviewloop.interviewer.types import (
 from interviewloop.main import create_app
 from interviewloop.models.base import Completion, ModelRequest, T, Usage
 from interviewloop.session import FakeClock, HintTiming, SessionService
-from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText
+from interviewloop.speech.base import (
+    Interim,
+    SpeechEvent,
+    SpeechStarted,
+    SpeechToText,
+    SpeechUnavailable,
+)
+from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInTranscription
 from interviewloop.voice import policy
-from interviewloop.voice.conductor import VoiceParts
+from interviewloop.voice.conductor import RECONNECT_DELAYS_S, VoiceParts
 
 ORIGIN = {"origin": "http://testserver"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
@@ -92,6 +100,8 @@ class VoiceRig:
         *,
         leaky: bool = False,
         speech_fails: bool = False,
+        speech: SpeechToText | None = None,
+        reconnect_delays: tuple[float, ...] = RECONNECT_DELAYS_S,
         origins: tuple[str, ...] = (),
         interviewer: Interviewer | None = None,
         nudge_every_ms: int = 30_000,
@@ -114,13 +124,14 @@ class VoiceRig:
                 p: load_candidate_files(f, PROBLEMS[p].interview_type) for p, f in FOLDERS.items()
             },
             voice=VoiceParts(
-                speech=TextInSpeechToText(fail=speech_fails),
+                speech=speech or TextInSpeechToText(fail=speech_fails),
                 voice=self.voice,
                 listener=Listener(Judge(verdicts), GUARDS),
                 interviewer=interviewer,
                 origins=origins,
                 tick_s=0.01,
                 nudge_every_ms=nudge_every_ms,
+                reconnect_delays=reconnect_delays,
             ),
         )
         self.client = TestClient(create_app(parts), raise_server_exceptions=False)
@@ -426,3 +437,88 @@ def test_a_whole_spoken_design_interview_writes_turns_a_stage_a_redirect_and_hin
     assert {e.source for e in events if isinstance(e, Turn) and e.speaker == "candidate"} == {
         "speech"
     }
+
+
+class Dropping(TextInTranscription):
+    """Speech that can lose its connection: ``DROP`` ends it, ``HALF:words`` ends it while the
+    candidate is mid-sentence, and ``DEAD`` makes a send on the first connection fail without the
+    reader noticing."""
+
+    def __init__(self, *, first: bool) -> None:
+        super().__init__()
+        self._first = first
+
+    async def send(self, pcm: bytes) -> None:
+        if pcm == b"DEAD":
+            if self._first:
+                raise SpeechUnavailable("the speech connection closed")
+            return
+        if pcm.startswith(b"HALF:"):
+            for event in (SpeechStarted(), Interim(pcm[5:].decode())):
+                await self._heard.put(event)
+        if pcm == b"DROP" or pcm.startswith(b"HALF:"):
+            await self._heard.put(None)
+            return
+        await super().send(pcm)
+
+    async def events(self) -> AsyncIterator[SpeechEvent]:
+        async for event in super().events():
+            yield event
+        raise SpeechUnavailable("the speech connection closed")
+
+
+class DroppingSpeech:
+    def __init__(self, *, opens: int = 99) -> None:
+        self._opens = opens
+        self.opened = 0
+
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[Dropping]:
+        if self.opened >= self._opens:
+            raise SpeechUnavailable("no connection")
+        self.opened += 1
+        yield Dropping(first=self.opened == 1)
+
+
+def spoken(rig: VoiceRig, sid: str) -> list[str]:
+    return [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.source == "speech"]
+
+
+@pytest.mark.parametrize("lost", [b"DROP", b"DEAD"])
+def test_a_lost_speech_connection_is_opened_again_and_audio_is_kept(
+    tmp_path: Path, lost: bytes
+) -> None:
+    speech = DroppingSpeech()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.2,))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_bytes(lost)
+        # Said while there is no connection, so it must be heard on the next one.
+        say = answered(rig, ws, "Several agents share one case.")
+        assert say["text"] == "Who are the users?"
+    assert speech.opened == 2
+    assert spoken(rig, sid) == ["Several agents share one case."]
+
+
+def test_words_half_heard_when_speech_drops_are_written_and_marked(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Go on then."], speech=DroppingSpeech(), reconnect_delays=(0.05,))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_bytes(b"HALF:refunds move real")
+        frame(ws, "ready")
+        pause(rig, 6_000)
+    assert spoken(rig, sid) == ["refunds move real [inaudible]"]
+
+
+def test_speech_that_cannot_be_opened_again_falls_back_to_typing(tmp_path: Path) -> None:
+    speech = DroppingSpeech(opens=1)
+    rig = VoiceRig(tmp_path, ["Typed reply."], speech=speech, reconnect_delays=(0.01, 0.01))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_bytes(b"DROP")
+        assert frame(ws, "fallback")["reason"]
+        typed = rig.client.post(f"/api/sessions/{sid}/turn", json={"text": "I will type."})
+        assert typed.status_code == 200

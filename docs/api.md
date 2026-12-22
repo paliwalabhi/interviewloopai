@@ -82,7 +82,7 @@ Typed turns, code, drawings and the end still use the HTTP routes. Before `POST 
 
 | From the server | Meaning |
 |---|---|
-| `{"type": "ready"}` | The socket is open and speech is listening |
+| `{"type": "ready"}` | The socket is open and speech is listening. Sent again after a lost speech connection is replaced |
 | `{"type": "caption", "text": str, "final": bool}` | What speech to text heard. A final caption replaces the interim ones before it |
 | `{"type": "say", "utterance_id": int, "text": str, "kind": str}`, then binary frames | A line to play, with its text to show. The binary frames after it, until the next `say` or `stop`, are its audio: 24 kHz mono signed 16-bit little-endian. `kind` is `reply`, `go_on`, `take_your_time`, `ask`, `cut_in`, `five_minutes` or `hint_offer` |
 | `{"type": "stop", "utterance_id": int}` | Stop playing that line now |

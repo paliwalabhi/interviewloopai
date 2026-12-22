@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import logging
 import threading
+from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from typing import TypeVar
@@ -60,10 +61,15 @@ from interviewloop.session import (
     SessionState,
 )
 from interviewloop.speech.base import (
+    INAUDIBLE,
+    LISTEN_BYTES_PER_SECOND,
     SPEAK_BYTES_PER_SECOND,
     Final,
     Interim,
     SpeechError,
+    SpeechEvent,
+    SpeechStarted,
+    SpeechStopped,
     SpeechToText,
     Transcription,
     Voice,
@@ -114,6 +120,10 @@ FIXED_LINES = (
     HINT_OFFER_TEXT,
 )
 SPEECH_FAILED = "Speech stopped working, so type your answers instead."
+# The waits before each new try after a lost connection. When they are used up, speech is off.
+RECONNECT_DELAYS_S = (0.5, 1.0, 2.0)
+# Audio kept while there is no connection. The oldest goes first.
+HELD_BYTES = 10 * LISTEN_BYTES_PER_SECOND
 
 _BROWSER: TypeAdapter[MuteIn | UnmuteIn | PlayedIn | TalkedOverIn] = TypeAdapter(VoiceIn)
 
@@ -158,6 +168,7 @@ class VoiceParts:
     tick_s: float = 0.25
     # How often, in quiet time, the interviewer is asked whether to offer a hint.
     nudge_every_ms: int = 30_000
+    reconnect_delays: tuple[float, ...] = RECONNECT_DELAYS_S
     hub: VoiceHub = field(default_factory=VoiceHub)
 
 
@@ -266,6 +277,15 @@ class Conductor:
         self._transcription: Transcription | None = None
         self._listening: asyncio.Task[None] | None = None
         self._muted = False
+        # Speech has worked once, so losing it is worth another try.
+        self._opened = False
+        # Lost connections in a row, with nothing heard between them.
+        self._drops = 0
+        # Audio waiting for a new connection, or None while no reconnect is under way.
+        self._held: deque[bytes] | None = None
+        # The words of the passage in progress that have no final yet.
+        self._interim = ""
+        self._speaking = False
 
     # -- the socket ----------------------------------------------------------------------------
 
@@ -310,11 +330,8 @@ class Conductor:
                 return
             data = message.get("bytes")
             if data is not None:
-                if self._transcription is not None and not self._muted:
-                    try:
-                        await self._transcription.send(data)
-                    except SpeechError as exc:
-                        self._speech_failed(exc)
+                if not self._muted:
+                    await self._send_audio(data)
                 continue
             text = message.get("text")
             if text is not None:
@@ -328,6 +345,8 @@ class Conductor:
             return
         if isinstance(frame, MuteIn):
             self._muted = True
+            self._held = None
+            self._interim, self._speaking = "", False
             if self._listening is not None:
                 self._listening.cancel()
         elif isinstance(frame, PlayedIn):
@@ -370,31 +389,96 @@ class Conductor:
 
     # -- listening -----------------------------------------------------------------------------
 
+    async def _send_audio(self, data: bytes) -> None:
+        if self._transcription is None:
+            self._hold(data)
+            return
+        try:
+            await self._transcription.send(data)
+        except SpeechError as exc:
+            # The reader may not have noticed, so it is stopped and the loss handled here.
+            if self._listening is not None:
+                self._listening.cancel()
+            self._transcription = None
+            self._held = deque([data])
+            self._listening = asyncio.create_task(self._hear(lost=exc))
+
+    def _hold(self, data: bytes) -> None:
+        if self._held is not None:
+            self._held.append(data)
+            while sum(map(len, self._held)) > HELD_BYTES and len(self._held) > 1:
+                self._held.popleft()
+
     def _listen(self) -> None:
         if self._listening is None or self._listening.done():
             self._listening = asyncio.create_task(self._hear())
 
-    async def _hear(self) -> None:
-        try:
-            async with self._parts.speech.open(list(self._problem.vocabulary)) as transcription:
-                self._transcription = transcription
-                self._send(VoiceReady())
-                async for event in transcription.events():
-                    if isinstance(event, Interim):
-                        self._send(Caption(text=event.text, final=False))
-                    elif isinstance(event, Final):
-                        self._send(Caption(text=event.text, final=True))
-                    await self._inputs.put(Heard(event))
-        except SpeechError as exc:
-            self._speech_failed(exc)
-        finally:
+    async def _hear(self, lost: SpeechError | None = None) -> None:
+        """Listen until muted or gone, opening a new connection when one is lost."""
+        while True:
+            if lost is not None and not await self._wait_to_reconnect(lost):
+                return
+            try:
+                await self._listen_once()
+                return
+            except SpeechError as exc:
+                lost = exc
+                self._transcription = None
+
+    async def _listen_once(self) -> None:
+        async with self._parts.speech.open(list(self._problem.vocabulary)) as transcription:
+            # Audio still arriving is held behind what is held already, so the order is kept.
+            while self._held:
+                await transcription.send(self._held[0])
+                self._held.popleft()
+            self._held = None
+            self._opened = True
+            self._transcription = transcription
+            self._send(VoiceReady())
+            async for event in transcription.events():
+                self._drops = 0
+                await self._heard(event)
             self._transcription = None
+
+    async def _heard(self, event: SpeechEvent) -> None:
+        if isinstance(event, Interim):
+            self._interim = event.text
+            self._send(Caption(text=event.text, final=False))
+        elif isinstance(event, Final):
+            self._interim = ""
+            self._send(Caption(text=event.text, final=True))
+        elif isinstance(event, SpeechStarted):
+            self._speaking = True
+        elif isinstance(event, SpeechStopped):
+            self._speaking = False
+        await self._inputs.put(Heard(event))
+
+    async def _wait_to_reconnect(self, exc: SpeechError) -> bool:
+        """Keep the words half heard, then wait. False when speech is off."""
+        delays = self._parts.reconnect_delays
+        if not self._opened or self._drops >= len(delays):
+            self._speech_failed(exc)
+            return False
+        if self._held is None:
+            self._held = deque()
+        logger.warning(
+            "speech lost session_id=%s error=%s try=%d",
+            self._sid,
+            type(exc).__name__,
+            self._drops + 1,
+        )
+        if self._interim:
+            await self._heard(Final(f"{self._interim} {INAUDIBLE}"))
+        if self._speaking:
+            await self._heard(SpeechStopped())
+        await asyncio.sleep(delays[self._drops])
+        self._drops += 1
+        return True
 
     def _speech_failed(self, exc: SpeechError) -> None:
         logger.warning("speech off session_id=%s error=%s", self._sid, type(exc).__name__)
         self._transcription = None
-        if self._listening is not None and self._listening is not asyncio.current_task():
-            self._listening.cancel()
+        self._held = None
         self._send(FallbackOut(reason=SPEECH_FAILED))
 
     # -- the floor -----------------------------------------------------------------------------
