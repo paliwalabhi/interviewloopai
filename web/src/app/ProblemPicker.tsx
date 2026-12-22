@@ -13,6 +13,8 @@ export function ProblemPicker({
   const [problems, setProblems] = useState<Problem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
+  // The problem whose voice notice is open.
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,10 +32,10 @@ export function ProblemPicker({
     };
   }, [client]);
 
-  const start = async (id: string): Promise<void> => {
+  const start = async (id: string, mode: "text" | "voice" = "text"): Promise<void> => {
     setStarting(id);
     try {
-      onStarted((await client.createSession(id)).session_id);
+      onStarted((await client.createSession(id, mode)).session_id);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "The interview could not start.");
       setStarting(null);
@@ -56,10 +58,44 @@ export function ProblemPicker({
             </p>
             <button type="button" disabled={starting !== null} onClick={() => void start(p.id)}>
               {starting === p.id ? "Starting" : "Start"}
+            </button>{" "}
+            <button
+              type="button"
+              disabled={starting !== null}
+              aria-expanded={notice === p.id}
+              onClick={() => {
+                setNotice(notice === p.id ? null : p.id);
+              }}
+            >
+              Spoken interview
             </button>
+            {notice === p.id && <VoiceNotice onBegin={() => void start(p.id, "voice")} />}
           </li>
         ))}
       </ul>
     </main>
+  );
+}
+
+/** Read before a spoken interview begins. */
+function VoiceNotice({ onBegin }: { onBegin: () => void }) {
+  return (
+    <div className="voice-notice" role="region" aria-label="Before you speak">
+      <p>
+        The interviewer listens and talks. You speak, and you can still type. There is no button to
+        press between answers.
+      </p>
+      <ul>
+        <li>
+          With a free Gemini key, Google uses your audio to improve its products, and people may
+          listen to it.
+        </li>
+        <li>Use headphones, so the interviewer does not hear itself.</li>
+        <li>This app does not store your audio.</li>
+      </ul>
+      <button type="button" onClick={onBegin}>
+        Begin speaking
+      </button>
+    </div>
   );
 }

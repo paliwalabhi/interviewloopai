@@ -129,6 +129,11 @@ refuses any host but `127.0.0.1`. The browser tests point at it with `E2E_API_UR
 | `--test-routes` | Uses a fake clock and adds `POST /__test/advance` with `{"minutes": N}`. |
 | `--db`, `--web-dir` | Use a given database file or build folder. |
 
+Spoken interviews are on, with scripted speech and a silent scripted voice. A binary frame of `SAY:`
+and words is heard as those words. Any other audio is heard by loudness: a burst of sound followed by
+0.6 s of quiet is heard as the next of three fixed lines, so a browser with a fake microphone can hold
+a spoken interview. The scripted listener always says the candidate is on track.
+
 The scripted scorer marks every second signal present with a quote copied from a candidate turn, and
 marks the rest absent with a reason. A scorecard from it checks the plumbing. It says nothing about
 how well a model scores.

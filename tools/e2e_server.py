@@ -50,6 +50,14 @@ QUOTE_WORDS = 6
 ScoringMode = Literal["ok", "fail", "off"]
 
 
+# What the fake server hears from a browser's fake microphone, one line for each burst of sound.
+SPOKEN_LINES = (
+    "Several agents share one case, and refunds move real money.",
+    "I would keep a version number on each case and refuse a stale write.",
+    "A refund carries a key, so a retry never pays twice.",
+)
+
+
 class ScriptedModel:
     """Answers every call from a rule. It is the interviewer, the number finder and the scorer."""
 
@@ -166,7 +174,8 @@ def build_app(
         scoring_model=model.spec,
         # Spoken interviews with scripted speech: the browser sends b"SAY:" and the words.
         voice_provider=model,
-        speech=(TextInSpeechToText(), ScriptedVoice(seconds_per_line=0.5)),
+        # A browser with a fake microphone sends sound, and each burst is heard as the next line.
+        speech=(TextInSpeechToText(lines=SPOKEN_LINES), ScriptedVoice(seconds_per_line=0.5)),
     )
     if scoring == "off":
         parts = replace(parts, scoring=None)

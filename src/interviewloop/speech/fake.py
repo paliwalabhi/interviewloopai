@@ -1,10 +1,13 @@
 """Scripted speech for tests and the scripted server. No network, no vendor."""
 
+import array
 import asyncio
+import math
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
 from interviewloop.speech.base import (
+    LISTEN_BYTES_PER_SECOND,
     SPEAK_BYTES_PER_SECOND,
     Final,
     SpeechEvent,
@@ -14,6 +17,10 @@ from interviewloop.speech.base import (
 )
 
 SAY_PREFIX = b"SAY:"
+# A burst of sound louder than this (root mean square of 16-bit samples) is speech, and this much
+# quiet after it ends the passage.
+LOUD_LEVEL = 500
+QUIET_MS = 600
 
 
 class ScriptedTranscription:
@@ -66,17 +73,49 @@ class ScriptedVoice:
             yield b"\x00" * size
 
 
-class TextInTranscription:
-    """Hears text sent as audio: a frame ``b"SAY:" + words`` is one spoken passage."""
+def _level(pcm: bytes) -> float:
+    samples = array.array("h", pcm[: len(pcm) // 2 * 2])
+    if not samples:
+        return 0.0
+    return math.sqrt(sum(s * s for s in samples) / len(samples))
 
-    def __init__(self) -> None:
+
+class TextInTranscription:
+    """Hears text sent as audio: a frame ``b"SAY:" + words`` is one spoken passage. With
+    ``lines``, a burst of sound followed by quiet is heard as the next line, in turn."""
+
+    def __init__(self, lines: Sequence[str] = ()) -> None:
         self._heard: asyncio.Queue[SpeechEvent | None] = asyncio.Queue()
+        self._lines = list(lines)
+        self._next = 0
+        self._speaking = False
+        self._quiet_ms = 0.0
 
     async def send(self, pcm: bytes) -> None:
         if pcm.startswith(SAY_PREFIX):
             text = pcm[len(SAY_PREFIX) :].decode()
             for event in (SpeechStarted(), SpeechStopped(), Final(text)):
                 await self._heard.put(event)
+        elif self._lines:
+            await self._sound(pcm)
+
+    async def _sound(self, pcm: bytes) -> None:
+        ms = len(pcm) * 1000 / LISTEN_BYTES_PER_SECOND
+        if _level(pcm) >= LOUD_LEVEL:
+            self._quiet_ms = 0
+            if not self._speaking:
+                self._speaking = True
+                await self._heard.put(SpeechStarted())
+            return
+        if not self._speaking:
+            return
+        self._quiet_ms += ms
+        if self._quiet_ms >= QUIET_MS:
+            self._speaking = False
+            line = self._lines[self._next % len(self._lines)]
+            self._next += 1
+            await self._heard.put(SpeechStopped())
+            await self._heard.put(Final(line))
 
     async def close(self) -> None:
         await self._heard.put(None)
@@ -89,11 +128,13 @@ class TextInTranscription:
 class TextInSpeechToText:
     """Speech to text for tests and the fake server: the browser sends the words themselves.
 
-    Any frame that does not start with ``SAY:`` is taken as silence.
+    Any frame that does not start with ``SAY:`` is taken as silence, unless ``lines`` are given:
+    then a burst of sound is heard as the next of them, for a browser with a fake microphone.
     """
 
-    def __init__(self, *, fail: bool = False) -> None:
+    def __init__(self, *, fail: bool = False, lines: Sequence[str] = ()) -> None:
         self._fail = fail
+        self._lines = tuple(lines)
         self.vocabularies: list[list[str]] = []
 
     @asynccontextmanager
@@ -101,7 +142,7 @@ class TextInSpeechToText:
         if self._fail:
             raise SpeechUnavailable("text-in speech is set to fail")
         self.vocabularies.append(list(vocabulary))
-        transcription = TextInTranscription()
+        transcription = TextInTranscription(self._lines)
         try:
             yield transcription
         finally:

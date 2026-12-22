@@ -21,6 +21,7 @@ import { useHiddenRun } from "../runner/useHiddenRun";
 import { elapsedNow, timerView } from "./clock";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
+import { VoicePanel } from "../voice/VoicePanel";
 
 /** How often the timer redraws between reads of the state. */
 const TICK_MS = 250;
@@ -137,13 +138,24 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             saver={board}
           />
         )}
-        <ChatPanel
-          messages={messages}
-          disabled={ended}
-          sending={session.sending}
-          onSend={session.send}
-          onPaste={sendPaste}
-        />
+        <div className="talk-pane">
+          {session.mode === "voice" && (
+            <VoicePanel
+              sessionId={sessionId}
+              live={!ended}
+              onEvent={session.addLive}
+              onState={session.keepState}
+            />
+          )}
+          <ChatPanel
+            messages={messages}
+            disabled={ended}
+            sending={session.sending}
+            onSend={session.send}
+            onPaste={sendPaste}
+            onCorrect={ended ? undefined : session.correct}
+          />
+        </div>
       </div>
       {!ended && (
         <div className="controls">

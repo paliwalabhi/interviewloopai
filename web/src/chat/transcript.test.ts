@@ -78,4 +78,31 @@ describe("syncedSeq", () => {
     expect(lastSeq(chat)).toBe(3);
     expect(syncedSeq(addEvents(chat, [turn(2, "candidate", "b")]))).toBe(3);
   });
+
+  it("shows a corrected turn with its newest words, once, and marks spoken turns as correctable", () => {
+    const spoken = (seq: number, text: string, corrects: number | null = null) => ({
+      seq,
+      event: {
+        kind: "turn" as const,
+        at_ms: seq * 1000,
+        speaker: "candidate" as const,
+        text,
+        source: "speech" as const,
+        corrects,
+      },
+    });
+    const chat = addEvents(emptyChat, [
+      spoken(1, "to million cases"),
+      turn(2, "interviewer", "How many a second?"),
+      spoken(3, "two million cases", 1),
+    ]);
+    const messages = chatMessages(chat);
+    expect(messages.map((m) => [m.role, m.text])).toEqual([
+      ["candidate", "two million cases"],
+      ["interviewer", "How many a second?"],
+    ]);
+    expect(messages[0]).toMatchObject({ correctable: 1 });
+    const typed = chatMessages(addEvents(emptyChat, [turn(1, "candidate", "typed words")]));
+    expect(typed[0]).not.toHaveProperty("correctable");
+  });
 });
