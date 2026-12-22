@@ -112,7 +112,9 @@ async def record_stated_numbers(
     if problem.interview_type != "design":
         return 0
     labels = [r.label for r in problem.reference_ranges]
-    proposals = await extractor.extract(problem.statement, turn_text, labels)
+    proposals = await extractor.extract(
+        "\n".join([problem.statement, *problem.facts]), turn_text, labels
+    )
     for p in proposals:
         service.stated_number(session_id, p.label, p.value, p.unit or "count")
     return len(proposals)

@@ -9,6 +9,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | Field | Rule |
 |---|---|
 | `id`, `title`, `version`, `statement` | Required, not empty. `id` is lower case letters, digits, `-` or `_` |
+| `facts` | Optional. Facts the candidate has to ask for. The interviewer holds them and gives one only when asked. Never shown to the candidate |
 | `interview_type` | `coding` or `design` |
 | `source`, `licence` | Required. Every problem records where it came from and under what licence |
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
@@ -40,7 +41,7 @@ Neither shows a signal, a cap or a reference range. `leaked_strings(text, proble
 
 ## Design problems
 
-A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement. The first design problem is `content/problems/shared-case/`.
+A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement or the facts, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement. The first design problem is `content/problems/shared-case/`.
 
 ## Check a folder
 

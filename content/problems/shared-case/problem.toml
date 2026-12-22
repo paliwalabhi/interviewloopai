@@ -1,34 +1,33 @@
 id = "shared-case"
 title = "Support agents sharing one customer case"
 interview_type = "design"
-version = "1"
+version = "2"
 source = "Written for this repository"
 licence = "MIT"
 vocabulary = ["triage", "billing", "refunds", "agent steps", "input tokens", "output tokens", "peak traffic", "QPS", "p95", "Redis", "Postgres", "Kafka"]
 statement = """
-A company handles 2 million customer support cases a month. Each case is worked by several AI agents, such as triage, billing, refunds and a writer, and sometimes by a human. The agents must work on the same case without overwriting each other. Design the system.
-
-Facts you can rely on:
-- A case takes an average of 6 agent steps.
-- Each step sends about 3,000 input tokens to a model and gets about 400 output tokens back.
-- Peak traffic is 10 times the average.
-- The customer should see a first reply within 5 seconds.
-- Refunds move real money.
-
-State any other assumption you need.
+A company wants AI agents, such as triage, billing and refunds, to handle its customer support cases. Several agents, and sometimes a human, may work on the same case, and they must not overwrite each other's work. Design the system.
 """
+facts = [
+    "The company handles 2 million customer support cases a month.",
+    "A case takes an average of 6 agent steps.",
+    "Each step sends about 3,000 input tokens to a model and gets about 400 output tokens back.",
+    "Peak traffic is 10 times the average.",
+    "The customer should see a first reply within 5 seconds.",
+    "Refunds move real money.",
+]
 
 [[stages]]
 id = "requirements"
 name = "Requirements"
 minutes = 7
-goal = "Let the candidate ask about scale, latency and which agents exist. Answer from the facts in the statement. For anything else say it is up to them, and ask them to state the assumption."
+goal = "Let the candidate ask about scale, latency and which agents exist. Give a fact you hold only when they ask about it. For anything else say it is up to them, and ask them to state the assumption."
 
 [[stages]]
 id = "estimation"
 name = "Estimation"
 minutes = 7
-goal = "The candidate estimates load and token volume and shows the steps. Ask them to say each number aloud. Do not correct a number. If they ask for a figure that is not in the statement, tell them to assume one."
+goal = "The candidate estimates load and token volume and shows the steps. Ask them to say each number aloud. Do not correct a number. Give a fact you hold if they ask for it. If they ask for any other figure, tell them to assume one."
 
 [[stages]]
 id = "interfaces"

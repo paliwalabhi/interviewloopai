@@ -2,7 +2,7 @@
 
 For the owner and the tests. The interviewer never sees this file or the ranges. Code compares the candidate's stated numbers with the ranges, and the model does not judge them.
 
-Inputs from the statement: 2,000,000 cases a month, 6 agent steps a case, 3,000 input tokens and 400 output tokens a step, peak 10 times average, first reply within 5 seconds.
+Inputs from the facts the interviewer holds: 2,000,000 cases a month, 6 agent steps a case, 3,000 input tokens and 400 output tokens a step, peak 10 times average, first reply within 5 seconds.
 
 | Number | Working | Value | Range in problem.toml |
 |---|---|---|---|
@@ -14,4 +14,4 @@ Inputs from the statement: 2,000,000 cases a month, 6 agent steps a case, 3,000 
 
 The ranges are wide on purpose. They allow a 28 to 31 day month, rounding, and a candidate who counts the first step as free or adds a retry. A candidate outside a range is not marked wrong by this file. The score only records that a stated number was below, inside or above the range.
 
-Output tokens per month (2,000,000 x 6 x 400 = 4.8 billion) is not a reference range, because the statement leaves output cost open.
+Output tokens per month (2,000,000 x 6 x 400 = 4.8 billion) is not a reference range, because the problem leaves output cost open.
