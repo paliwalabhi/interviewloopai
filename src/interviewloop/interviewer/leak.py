@@ -68,11 +68,13 @@ class LeakGuard:
         self._problem = problem
         self._rubric = rubric
         stages = [s.goal for s in problem.stages]
-        visible = [problem.title, problem.statement, *stages, *allowed_texts]
+        visible = [problem.title, problem.statement, *problem.facts, *stages, *allowed_texts]
         self._allowed = _all_windows(visible)
         self._secret = _all_windows(secret_texts) - self._allowed
         self._hints = {h.level: h.text for h in problem.hints}
-        self._visible_text = "\n".join([problem.title, problem.statement, *allowed_texts])
+        self._visible_text = "\n".join(
+            [problem.title, problem.statement, *problem.facts, *allowed_texts]
+        )
 
     @classmethod
     def from_folder(cls, folder: Path) -> "LeakGuard":

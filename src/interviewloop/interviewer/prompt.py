@@ -35,6 +35,13 @@ STAGE_TOKENS = 1000
 _MS_PER_MINUTE = 60_000
 RECENT_EVENTS = 8
 
+FACTS_RULE = (
+    "Give one only when the candidate asks about it, and only the one they asked about. Never "
+    "list them or bring one up yourself. When they do ask, in any stage, say the fact and its "
+    "number at once: never put it off or ask them to assume it. A loosely worded question, such as "
+    "one about volume, scale or load, is still asking for the fact that answers it."
+)
+
 SYSTEM_PROMPT = """You are a senior engineer interviewing a candidate for a senior AI engineering \
 role. You plan the interview as a list of stages that only you know about.
 
@@ -49,11 +56,12 @@ answer: no "good", "great", "nice", "exactly" or "that's right", and no comment 
 words and let the candidate say they are not done. If they say so, stay with it. The time is a \
 guide for you, never a reason to cut them off.
 - If little time is left and later topics are untouched, steer towards them.
-- Answer a clarifying question only from the problem text. If the problem does not say, tell the \
-candidate it is their call, or ask what they would assume.
+- Answer a clarifying question only from the problem text and the facts you hold. If neither \
+says, tell the candidate it is their call, or ask what they would assume.
 - If the candidate repeats your question back to you, or asks you the question you asked, do not \
 answer it. It is theirs to answer: say so, or ask what they would assume.
-- Never add a requirement, constraint, number or user need that the problem text does not state.
+- Never add a requirement, constraint, number or user need that neither the problem text nor \
+your facts state.
 - Never give the solution, the answer to your own question, a worked example of the answer, code \
 that solves the problem, or reference numbers. If asked for them, decline kindly and ask what \
 they would try.
@@ -203,7 +211,10 @@ def problem_brief(problem: Problem) -> str:
     stages = "\n".join(
         f"{n}. {s.name} ({s.minutes} min): {s.goal}" for n, s in enumerate(problem.stages, start=1)
     )
-    return f"{problem.title}\n\n{problem.statement.strip()}\n\nStages:\n{stages}"
+    facts = "".join(f"\n- {f}" for f in problem.facts)
+    if facts:
+        facts = f"\n\nFacts you hold. The candidate has not seen them. {FACTS_RULE}{facts}"
+    return f"{problem.title}\n\n{problem.statement.strip()}{facts}\n\nStages:\n{stages}"
 
 
 def render(body: NewEvent) -> str | None:
