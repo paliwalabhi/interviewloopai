@@ -6,7 +6,7 @@ from interviewloop.content_format import load_pair
 
 PROBLEM = Path(__file__).parents[2] / "content" / "problems" / "shared-case"
 
-# The facts in the statement.
+# The facts the interviewer gives when asked.
 CASES_PER_MONTH = 2_000_000
 STEPS_PER_CASE = 6
 INPUT_TOKENS_PER_STEP = 3_000
@@ -14,10 +14,16 @@ PEAK_FACTOR = 10
 SECONDS_PER_MONTH_RANGE = (28 * 86_400, 31 * 86_400)
 
 
-def test_the_statement_holds_the_numbers_the_ranges_come_from() -> None:
+def test_the_statement_shown_gives_no_number_away() -> None:
     problem, _ = load_pair(PROBLEM)
+    assert not any(c.isdigit() for c in problem.statement), problem.statement
+
+
+def test_the_facts_hold_the_numbers_the_ranges_come_from() -> None:
+    problem, _ = load_pair(PROBLEM)
+    facts = " ".join(problem.facts)
     for text in ("2 million", "6 agent steps", "3,000 input tokens", "10 times", "5 seconds"):
-        assert text in problem.statement, text
+        assert text in facts, text
 
 
 def test_each_reference_range_holds_the_value_computed_from_the_statement() -> None:
