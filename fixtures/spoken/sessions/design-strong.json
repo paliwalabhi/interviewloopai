@@ -1,0 +1,366 @@
+{
+  "meta": {
+    "problem_id": "shared-case",
+    "interview_type": "design",
+    "started_at": "2026-12-18T09:00:00Z",
+    "mode": "voice"
+  },
+  "events": [
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Welcome. Today's problem: a company handles 2 million customer support cases a month. Each case is worked by several AI agents, and sometimes a human, and they must not overwrite each other. Please design the system. The facts are in the statement on your screen.",
+      "at_ms": 20000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "requirements",
+      "at_ms": 25000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, I will go in this order: requirements, numbers, interfaces, the design, one deep dive, evaluation, and then trade-offs and failures.",
+      "at_ms": 70000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, first some questions. How many agents touch one case, and does the five second target apply to the first reply only, or to every step?",
+      "at_ms": 115000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "About six steps per case, and the five seconds is for the first reply to the customer only.",
+      "at_ms": 135000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, then I will assume cases arrive evenly across the day apart from the peek, that every agent step is one model call, and that the refund service already exists and can be called with a key. I will write these down.",
+      "at_ms": 180000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, Must have: no lost updates on a case, an odd it trail for every refund, and a first reply in five seconds. Nice to, nice to have: a replay view of a whole case for support staff.",
+      "at_ms": 225000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "estimation",
+      "at_ms": 230000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Please do the numbers out loud.",
+      "at_ms": 250000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, load: 2 million cases a month over about 2.6 million seconds is roughly 0.77 cases a second on average.",
+      "at_ms": 295000,
+      "source": "speech"
+    },
+    {
+      "kind": "stated_number",
+      "label": "average cases per second",
+      "value": 0.77,
+      "unit": "1/s",
+      "at_ms": 299000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, each case has 6 steps at 3,000 input talkens, so 18,000 input tokens per case, which is about 36 billion input tokens a month. At a small model's price that is a few thousand dollars a month.",
+      "at_ms": 344000,
+      "source": "speech"
+    },
+    {
+      "kind": "stated_number",
+      "label": "input tokens per case",
+      "value": 18000,
+      "unit": "tokens",
+      "at_ms": 348000
+    },
+    {
+      "kind": "stated_number",
+      "label": "input tokens per month",
+      "value": 36000000000,
+      "unit": "tokens",
+      "at_ms": 352000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, peek is ten times the average. Average is about 4.6 model calls a second, so about 46 calls a second at peak, and I would size the workers for that.",
+      "at_ms": 397000,
+      "source": "speech"
+    },
+    {
+      "kind": "stated_number",
+      "label": "peak model calls per second",
+      "value": 46,
+      "unit": "1/s",
+      "at_ms": 401000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Good. Move on to the data model when you are ready.",
+      "at_ms": 421000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "interfaces",
+      "at_ms": 426000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, the case record holds the case id, the customer, a version number that goes up by one with every write, the lest of events, the current owner and a status.",
+      "at_ms": 471000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so an agent step takes the case id, the version it read and its context window, and it returns one proposed event and the version it expects to right at.",
+      "at_ms": 516000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, refunds must not be paid twice, so each tool call carries an idempotency key built from the case id and the step number, and the refund service dedupes on that key.",
+      "at_ms": 561000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "architecture",
+      "at_ms": 566000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, the components are an API gateway, a case service that stores the append-only log, an orchestrator that picks the next agent, the agent workers, and the refund service.",
+      "at_ms": 611000,
+      "source": "speech"
+    },
+    {
+      "kind": "diagram",
+      "scene": {
+        "elements": [
+          {
+            "type": "rectangle",
+            "id": "e0",
+            "x": 40,
+            "y": 40,
+            "text": "API gateway"
+          },
+          {
+            "type": "rectangle",
+            "id": "e1",
+            "x": 200,
+            "y": 40,
+            "text": "Case service (append-only log)"
+          },
+          {
+            "type": "rectangle",
+            "id": "e2",
+            "x": 360,
+            "y": 40,
+            "text": "Orchestrator"
+          },
+          {
+            "type": "rectangle",
+            "id": "e3",
+            "x": 520,
+            "y": 40,
+            "text": "Agent workers: triage, billing, refunds, writer"
+          },
+          {
+            "type": "rectangle",
+            "id": "e4",
+            "x": 40,
+            "y": 150,
+            "text": "Refund service (idempotent)"
+          },
+          {
+            "type": "rectangle",
+            "id": "e5",
+            "x": 200,
+            "y": 150,
+            "text": "Operator console"
+          }
+        ]
+      },
+      "at_ms": 701000
+    },
+    {
+      "kind": "integrity_signal",
+      "signal": "focus_loss",
+      "duration_ms": 3000,
+      "at_ms": 704000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so two agents, two agents never right at the same time on the same version. Each reads the case at version N and appends an event only if the case is still at version N, otherwise the write is rejected and the agent reads again.",
+      "at_ms": 749000,
+      "source": "speech"
+    },
+    {
+      "kind": "diagram",
+      "scene": {
+        "elements": [
+          {
+            "type": "rectangle",
+            "id": "e0",
+            "x": 40,
+            "y": 40,
+            "text": "Agent reads case at version N"
+          },
+          {
+            "type": "rectangle",
+            "id": "e1",
+            "x": 200,
+            "y": 40,
+            "text": "Agent proposes event + idempotency key"
+          },
+          {
+            "type": "rectangle",
+            "id": "e2",
+            "x": 360,
+            "y": 40,
+            "text": "Case service: append if version == N"
+          },
+          {
+            "type": "rectangle",
+            "id": "e3",
+            "x": 520,
+            "y": 40,
+            "text": "Conflict: reject, agent rereads"
+          }
+        ]
+      },
+      "at_ms": 839000
+    },
+    {
+      "kind": "probe",
+      "topic": "concurrency",
+      "text": "Two agents finish at the same moment. What exactly happens?",
+      "at_ms": 854000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, directly to your question: the second writer gets a version conflict, reads the new event, and decides again with the new context.",
+      "at_ms": 899000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "deep_dive",
+      "at_ms": 904000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Pick one component and go deeper.",
+      "at_ms": 924000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so I will, i will go into the case service. Events are stored in an append-only table with a unique key on case id and version, so a conflicting write fails in the database itself. Readers build, readers build the current state by replaying events from the last snapshot.",
+      "at_ms": 969000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, for long cases the agent context is not the whole log. I keep a rolling summary, the last ten events and a few pinned facts such as refund amounts, all trimmed to a token budge it.",
+      "at_ms": 1014000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Let us talk about how you would know the agents are good.",
+      "at_ms": 1034000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "evaluation",
+      "at_ms": 1039000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, quality is scored by a jug model against a rubric, and refund correctness is checked by an exact match against a policy table. I would track the refund error rate and the rate of cases that need a human.",
+      "at_ms": 1084000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, before a release I replay a few thousand saved cases through the new agent version and compare the outcomes with the old version.",
+      "at_ms": 1129000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Last part: what did you give up, and what can break?",
+      "at_ms": 1149000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "tradeoffs",
+      "at_ms": 1154000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, An alternative was a lock per case, but a stuck agent would hold the lock and block the customer, so I chose optimistic versions instead.",
+      "at_ms": 1199000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, failure modes: the model provider is down, so we retry with a fallback model and then park the case; an agent is stuck, so a step timeout releases the case; and a wrong refund, so large refunds wait for a second check.",
+      "at_ms": 1244000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, Customer text can contain instructions, so agents treat it as data, and no refund ever follows from the customer's text alone.",
+      "at_ms": 1289000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, A human takes over when an agent has failed twice on a step, or when a refund is above the limit.",
+      "at_ms": 1334000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Thank you. That is the end of the session.",
+      "at_ms": 1354000
+    }
+  ]
+}

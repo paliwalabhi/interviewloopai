@@ -1,0 +1,300 @@
+{
+  "meta": {
+    "problem_id": "shared-case",
+    "interview_type": "design",
+    "started_at": "2026-12-18T09:00:00Z",
+    "mode": "voice"
+  },
+  "events": [
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Welcome. Today's problem: a company handles 2 million customer support cases a month. Each case is worked by several AI agents, and sometimes a human, and they must not overwrite each other. Please design the system. The facts are in the statement on your screen.",
+      "at_ms": 20000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "requirements",
+      "at_ms": 25000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, I will go through requirements, then the numbers, then the design, then how I would measure it, and then what can break.",
+      "at_ms": 70000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, let me, let me start with questions. How many agents work on a single case, and is the five second target only for the first reply?",
+      "at_ms": 115000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "About six steps per case, and five seconds is for the first reply only.",
+      "at_ms": 135000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, OK. I will assume the agents run one after another for most cases, and that refunds go through a payment service that already exists.",
+      "at_ms": 180000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Fine. Move on when you are ready.",
+      "at_ms": 200000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "estimation",
+      "at_ms": 205000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, to million cases a month is about 0.8 cases a second on average if I divide by the seconds in a month.",
+      "at_ms": 250000,
+      "source": "speech"
+    },
+    {
+      "kind": "stated_number",
+      "label": "average cases per second",
+      "value": 0.8,
+      "unit": "1/s",
+      "at_ms": 254000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "And the peak?",
+      "at_ms": 274000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, peek is ten times the average, and each case has six steps, so I would plan for about 20 model calls a second at peak.",
+      "at_ms": 319000,
+      "source": "speech"
+    },
+    {
+      "kind": "stated_number",
+      "label": "peak model calls per second",
+      "value": 20,
+      "unit": "1/s",
+      "at_ms": 323000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Did you want to estimate the token volume too?",
+      "at_ms": 343000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, I would need to think about that. I will, i will come back to it if their is time.",
+      "at_ms": 388000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "interfaces",
+      "at_ms": 393000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, the case record has an id, the customer, the massages so far, a status, and a version so we can tell when it changed.",
+      "at_ms": 438000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "And what does one agent step take and return?",
+      "at_ms": 458000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, It takes the case and gives back a new message. I have, i have not thought about the exact format.",
+      "at_ms": 503000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "architecture",
+      "at_ms": 508000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, their is an API, a case service with a database, an orchestrator that decides which agent runs next, and the agents themselves.",
+      "at_ms": 553000,
+      "source": "speech"
+    },
+    {
+      "kind": "diagram",
+      "scene": {
+        "elements": [
+          {
+            "type": "rectangle",
+            "id": "e0",
+            "x": 40,
+            "y": 40,
+            "text": "API"
+          },
+          {
+            "type": "rectangle",
+            "id": "e1",
+            "x": 200,
+            "y": 40,
+            "text": "Case service + database"
+          },
+          {
+            "type": "rectangle",
+            "id": "e2",
+            "x": 360,
+            "y": 40,
+            "text": "Orchestrator"
+          },
+          {
+            "type": "rectangle",
+            "id": "e3",
+            "x": 520,
+            "y": 40,
+            "text": "Agents"
+          }
+        ]
+      },
+      "at_ms": 643000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, when to agents want the same case, the first one takes a lock on the case and the other one waits until the lock is released.",
+      "at_ms": 688000,
+      "source": "speech"
+    },
+    {
+      "kind": "probe",
+      "topic": "concurrency",
+      "text": "What if the agent holding the lock crashes?",
+      "at_ms": 703000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, then the lack would stay, so the lock should have a timeout. That answers, that answers it, I think.",
+      "at_ms": 748000,
+      "source": "speech"
+    },
+    {
+      "kind": "hint",
+      "level": 2,
+      "text": "Who owns a case at any moment, and how does an agent find out it is stale?",
+      "at_ms": 763000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, right, so an agent could also check a version before it writes. I will, i will ad that as a second protection.",
+      "at_ms": 808000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "deep_dive",
+      "at_ms": 813000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Pick one component and go deeper.",
+      "at_ms": 833000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, I will, i will go into the orchestrator. It keeps a small state machine per case: triage, then billing or refunds, then the writer. It picks, it picks the next agent from the state and the last result.",
+      "at_ms": 878000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "How do you keep the context from getting too long?",
+      "at_ms": 898000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so I would, i would just send the massages. If it gets too long I would cut the old ones.",
+      "at_ms": 943000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "evaluation",
+      "at_ms": 948000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, to measure quality I would use a jug model, and for refunds I would check the amount against the policy.",
+      "at_ms": 993000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "And before a release?",
+      "at_ms": 1013000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Um, I would, i would run some texts. I am not sure what else.",
+      "at_ms": 1058000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "tradeoffs",
+      "at_ms": 1063000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so An alternative to the lock was a queue per case, but that needs more infrastructure, so I kept the lock with a version check.",
+      "at_ms": 1108000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, one failure mode is the model provider being down, so we would re try later.",
+      "at_ms": 1153000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, A human takes over when the customer asks for one, or when a refund is unusual.",
+      "at_ms": 1198000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Thank you. That is the end of the session.",
+      "at_ms": 1218000
+    }
+  ]
+}

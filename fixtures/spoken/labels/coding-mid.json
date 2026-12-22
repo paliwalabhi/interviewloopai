@@ -1,0 +1,151 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "do pinned messages always stay"
+    }
+   ]
+  },
+  "ps_states_approach": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "go from the oldest message and remove messages until the total fits"
+    }
+   ]
+  },
+  "ps_names_edge_cases": {
+   "answer": "absent",
+   "reason": "The candidate named only the empty list. The statement asks for at least two edge cases."
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate described one approach and did not compare it with another."
+  },
+  "co_keeps_order": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "return [messages[i] for i in sorted(kept)]"
+    }
+   ]
+  },
+  "co_keeps_pairs": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "groups[key].append(i)"
+    }
+   ]
+  },
+  "co_required_overflow": {
+   "answer": "absent",
+   "reason": "The final code never raises when the required messages alone pass the budget."
+  },
+  "co_exact_boundary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "if total <= budget:"
+    }
+   ]
+  },
+  "cq_clear_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "costs = [count_tokens(m.text) for m in messages]"
+    }
+   ]
+  },
+  "cq_splits_work": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "for key in order:"
+    }
+   ]
+  },
+  "cq_no_input_mutation": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "kept = set(range(len(messages)))"
+    }
+   ]
+  },
+  "cx_states_time": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 38,
+     "quote": "linear in the number of messages for time"
+    }
+   ]
+  },
+  "cx_states_space": {
+   "answer": "absent",
+   "reason": "Asked about memory, the candidate said they did not think about it."
+  },
+  "cx_counter_cost": {
+   "answer": "absent",
+   "reason": "The candidate did not say that count_tokens may be expensive. They only said they count once."
+  },
+  "te_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "The visible tests were run 2 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "te_writes_own_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 29,
+     "quote": "write a test with a tool call and its result in the middle"
+    }
+   ]
+  },
+  "te_boundary_case": {
+   "answer": "absent",
+   "reason": "The candidate described only a tool pair case. No exact-budget or empty case was tested."
+  },
+  "cm_explains_while_coding": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "I am counting the tokens of every message first"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "that hint made me realise a dropped result leaves an orphan call"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate gave no summary of the result and its limits."
+  }
+ },
+ "unscored_strengths": []
+}

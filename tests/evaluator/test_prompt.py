@@ -53,6 +53,11 @@ def test_the_system_prompt_states_the_injection_rule() -> None:
     assert "You do not give scores or levels" in SYSTEM_PROMPT
 
 
+def test_the_system_prompt_says_spoken_words_are_never_scored_for_fluency_or_accent() -> None:
+    assert "fluency" in SYSTEM_PROMPT and "accent" in SYSTEM_PROMPT
+    assert "misheard" in SYSTEM_PROMPT
+
+
 def test_the_user_message_has_questions_and_facts_but_no_weights_caps_or_levels() -> None:
     message = build_user_message(FIX.rubric, FIX.facts, FIX.events)
     for signal in FIX.rubric.signals:

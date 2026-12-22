@@ -1,0 +1,296 @@
+{
+  "meta": {
+    "problem_id": "token-budget",
+    "interview_type": "coding",
+    "started_at": "2026-12-18T09:00:00Z",
+    "mode": "voice"
+  },
+  "events": [
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Welcome. Today's problem: a chat gets too long for the model's context window, so you must choose which messages to send. Write fit_messages(messages, budget, count_tokens) so the total token count is at most the budget. The rules are in the statement on your screen.",
+      "at_ms": 20000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "clarify",
+      "at_ms": 25000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, ok",
+      "at_ms": 55000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Do you want to ask anything about the problem before you start?",
+      "at_ms": 75000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, no I think I get it",
+      "at_ms": 105000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "approach",
+      "at_ms": 110000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Can you tell me how you plan to solve it?",
+      "at_ms": 130000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so I will just loop over the messages and add them up",
+      "at_ms": 170000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Is there anything in the rules you want to double check?",
+      "at_ms": 190000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, not really",
+      "at_ms": 220000,
+      "source": "speech"
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "code",
+      "at_ms": 225000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Alright, go ahead and code. You can ask me for a hint at any time.",
+      "at_ms": 245000
+    },
+    {
+      "kind": "code_snapshot",
+      "language": "python",
+      "code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Message:\n    role: str\n    text: str\n    pinned: bool = False\n    call_id: str | None = None\n\n\ndef fit_messages(messages, budget, count_tokens):\n    a = []\n    for m in messages:\n        a.append(m)\n    return a\n",
+      "at_ms": 305000
+    },
+    {
+      "kind": "integrity_signal",
+      "signal": "focus_loss",
+      "duration_ms": 9000,
+      "at_ms": 308000
+    },
+    {
+      "kind": "code_snapshot",
+      "language": "python",
+      "code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Message:\n    role: str\n    text: str\n    pinned: bool = False\n    call_id: str | None = None\n\n\ndef fit_messages(messages, budget, count_tokens):\n    a = []\n    t = 0\n    for m in messages:\n        t += count_tokens(m.text)\n        if t > budget:\n            break\n        a.append(m)\n    return a\n",
+      "at_ms": 368000
+    },
+    {
+      "kind": "integrity_signal",
+      "signal": "focus_loss",
+      "duration_ms": 14000,
+      "at_ms": 371000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, it does not feel right, I am not shore it works",
+      "at_ms": 431000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "What do you see?",
+      "at_ms": 451000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, the order is wrong maybe",
+      "at_ms": 491000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "What makes you think so?",
+      "at_ms": 511000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, I just have a feeling",
+      "at_ms": 551000,
+      "source": "speech"
+    },
+    {
+      "kind": "hint",
+      "level": 1,
+      "text": "What happens to a tool call whose result you dropped?",
+      "at_ms": 566000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So um, what tool call",
+      "at_ms": 596000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Look at the Message class. Some messages are tool_call and tool_result with the same call_id.",
+      "at_ms": 616000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, oh ok. I did, i did not see that",
+      "at_ms": 656000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so can I, can I get another hind",
+      "at_ms": 696000,
+      "source": "speech"
+    },
+    {
+      "kind": "hint",
+      "level": 2,
+      "text": "Think of the messages as groups. Start from the oldest group and remove groups until the total fits.",
+      "at_ms": 711000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, ok",
+      "at_ms": 741000,
+      "source": "speech"
+    },
+    {
+      "kind": "integrity_signal",
+      "signal": "paste",
+      "chars": 310,
+      "at_ms": 744000
+    },
+    {
+      "kind": "code_snapshot",
+      "language": "python",
+      "code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Message:\n    role: str\n    text: str\n    pinned: bool = False\n    call_id: str | None = None\n\n\ndef fit_messages(messages, budget, count_tokens):\n    a = []\n    t = 0\n    for m in messages[::-1]:\n        t += count_tokens(m.text)\n        if t > budget:\n            break\n        a.append(m)\n    return a\n",
+      "at_ms": 804000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "So, still not walking",
+      "at_ms": 864000,
+      "source": "speech"
+    },
+    {
+      "kind": "hint",
+      "level": 3,
+      "text": "Group each tool call with its result first. Then walk the groups from oldest to newest, skipping any group that holds a pinned message or the last user message.",
+      "at_ms": 879000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Uh, ok thanks",
+      "at_ms": 919000,
+      "source": "speech"
+    },
+    {
+      "kind": "integrity_signal",
+      "signal": "focus_loss",
+      "duration_ms": 20000,
+      "at_ms": 922000
+    },
+    {
+      "kind": "code_snapshot",
+      "language": "python",
+      "code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Message:\n    role: str\n    text: str\n    pinned: bool = False\n    call_id: str | None = None\n\n\ndef fit_messages(messages, budget, count_tokens):\n    a = []\n    t = 0\n    for m in messages[::-1]:\n        t += count_tokens(m.text)\n        if t > budget:\n            break\n        a.append(m)\n    return a\n\n",
+      "at_ms": 982000
+    },
+    {
+      "kind": "phase_entered",
+      "phase": "test",
+      "at_ms": 987000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "You have a few minutes left. How will you check your code?",
+      "at_ms": 1007000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Okay, so I think, i think it is fine",
+      "at_ms": 1052000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Would you like to run anything before we look at the hidden tests?",
+      "at_ms": 1072000
+    },
+    {
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "Right, no",
+      "at_ms": 1097000,
+      "source": "speech"
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "Let us run the hidden suite on your final code.",
+      "at_ms": 1117000
+    },
+    {
+      "kind": "test_run",
+      "suite": "hidden",
+      "code_seq": 35,
+      "passed": 4,
+      "failed": 12,
+      "failures": [
+        "test_everything_fits",
+        "test_one_token_over_drops_the_oldest",
+        "test_drops_oldest_until_it_fits",
+        "test_pinned_message_in_the_middle_is_kept",
+        "test_last_user_message_is_kept",
+        "test_tool_pair_is_kept_together",
+        "test_tool_pair_is_dropped_together",
+        "test_a_pinned_call_keeps_its_result",
+        "test_original_order_is_kept",
+        "test_required_messages_over_the_budget_raise",
+        "test_budget_zero",
+        "test_duplicate_messages_are_told_apart_by_position"
+      ],
+      "provenance": "browser",
+      "at_ms": 1147000
+    },
+    {
+      "kind": "turn",
+      "speaker": "interviewer",
+      "text": "We are out of time. Thank you.",
+      "at_ms": 1167000
+    }
+  ]
+}
