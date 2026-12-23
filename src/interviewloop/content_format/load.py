@@ -102,6 +102,11 @@ def load_problem_rubrics(directory: Path) -> tuple[Problem, dict[JobLevel, Rubri
 
 
 def _check_pair(problem: Problem, rubric: Rubric) -> None:
+    if problem.reference_ranges and not round_type(problem.interview_type).checks_numbers:
+        raise ContentError(
+            f"{PROBLEM_FILE}: reference_ranges: {problem.interview_type} problems do not check "
+            "stated numbers"
+        )
     if rubric.problem_id != problem.id:
         raise ContentError(
             f"{RUBRIC_FILE}: problem_id '{rubric.problem_id}' does not match "

@@ -14,6 +14,7 @@ export interface RoundType {
 export const ROUND_TYPES: Record<Problem["interview_type"], RoundType> = {
   coding: { label: "Coding interview", editor: true, board: false },
   design: { label: "System design interview", editor: false, board: true },
+  case: { label: "Case interview", editor: false, board: true },
 };
 
 export function roundTypeOf(problem: Pick<Problem, "interview_type">): RoundType {

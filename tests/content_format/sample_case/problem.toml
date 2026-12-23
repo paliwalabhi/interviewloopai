@@ -1,0 +1,24 @@
+id = "sample-case"
+title = "Sample case problem"
+interview_type = "case"
+version = "1"
+source = "Written for this repository as a format sample"
+licence = "MIT"
+statement = "Weekly orders at a grocery delivery app fell last month. Find out why."
+facts = ["Orders fell 12% in four weeks.", "The drop is in one city only."]
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Let the candidate ask what changed and where"
+
+[[stages]]
+id = "diagnose"
+name = "Diagnose"
+minutes = 15
+goal = "The candidate splits the drop and names what they would check first"
+
+[[hints]]
+level = 1
+text = "Is the drop the same everywhere?"
