@@ -35,6 +35,15 @@ ROUND_TYPES: Mapping[InterviewType, RoundType] = {
         board=True,
         checks_numbers=True,
     ),
+    # Product, metrics and analytics cases: a conversation with the board. The stated number
+    # check reads system design turns, so a case problem has no reference ranges.
+    "case": RoundType(
+        id="case",
+        spoken_name="case interview",
+        code_files=False,
+        board=True,
+        checks_numbers=False,
+    ),
 }
 
 
