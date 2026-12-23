@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from interviewloop.checks.types import Case, CheckSetupError, Context
-from interviewloop.content_format import ContentError, load_pair
+from interviewloop.content_format import ContentError, load_problem_rubrics
 from interviewloop.evaluator.computed import computed_findings
 from interviewloop.evaluator.facts import compute_facts
 from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
@@ -31,7 +31,10 @@ def load_context(fixtures: Path, problems: Path) -> Context:
         try:
             meta, events = load_session_file(path)
             labels = RunFindings.model_validate_json(label_path.read_text(encoding="utf-8"))
-            problem, rubric = load_pair(problems / meta.problem_id)
+            problem, rubrics = load_problem_rubrics(problems / meta.problem_id)
+            if meta.job_level not in rubrics:
+                raise CheckSetupError(f"{name}: {meta.problem_id} has no {meta.job_level} rubric")
+            rubric = rubrics[meta.job_level]
         except (SessionFileError, ValidationError, ContentError) as exc:
             raise CheckSetupError(f"{name}: {exc}") from exc
         problems_found = rubric_mismatches(labels, rubric) + [
