@@ -10,7 +10,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 |---|---|
 | `id`, `title`, `version`, `statement` | Required, not empty. `id` is lower case letters, digits, `-` or `_` |
 | `facts` | Optional. Facts the candidate has to ask for. The interviewer holds them and gives one only when asked. Never shown to the candidate |
-| `interview_type` | `coding`, `design` or `case`, a round type below |
+| `interview_type` | `coding`, `design`, `case` or `behavioural`, a round type below |
 | `source`, `licence` | Required. Every problem records where it came from and under what licence |
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
 | `[[hints]]` | Optional. `level` 1 to 3, unique and rising, with `text` |
@@ -40,8 +40,13 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `coding` | Yes | No | No | a coding interview |
 | `design` | No | Yes | Yes | a system design interview |
 | `case` | No | Yes | No | a case interview |
+| `behavioural` | No | No | No | a behavioural interview |
 
 A case round is a conversation with the board open, for product, metrics and analytics questions. Its problem holds facts the candidate has to ask for, as a design problem does, and has no reference ranges: the stated number check reads system design turns, so a case problem with `[[reference_ranges]]` fails to load. A sample is in `tests/content_format/sample_case/`.
+
+A behavioural round is talk only: the interviewer asks for one past situation at a time and follows up on what the candidate did and what came of it. A sample is in `tests/content_format/sample_behavioural/`.
+
+No rubric of any round type may ask how a candidate sounds: a signal whose question names tone, confidence, enthusiasm, emotion, accent or charisma fails to load, because version 1 scores what a candidate said and did, never how they sound.
 
 Each type also has two settings, `INTERVIEWLOOP_STUCK_MINUTES_<TYPE>` and `INTERVIEWLOOP_HINT_OFFER_MINUTES_<TYPE>`, for when a hint may be offered. A new type is a new entry in both tables and two new settings.
 
