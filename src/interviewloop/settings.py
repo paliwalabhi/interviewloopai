@@ -141,6 +141,12 @@ class InterviewSettings(BaseSettings):
     hint_offer_minutes_case: int = Field(
         6, ge=0, validation_alias="INTERVIEWLOOP_HINT_OFFER_MINUTES_CASE"
     )
+    stuck_minutes_behavioural: int = Field(
+        3, ge=1, validation_alias="INTERVIEWLOOP_STUCK_MINUTES_BEHAVIOURAL"
+    )
+    hint_offer_minutes_behavioural: int = Field(
+        6, ge=0, validation_alias="INTERVIEWLOOP_HINT_OFFER_MINUTES_BEHAVIOURAL"
+    )
 
     def hint_timing(self, interview_type: InterviewType) -> HintTiming:
         """Each round type has a `stuck_minutes_<id>` and a `hint_offer_minutes_<id>` setting."""

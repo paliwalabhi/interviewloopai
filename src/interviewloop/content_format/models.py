@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-InterviewType = Literal["coding", "design", "case"]
+InterviewType = Literal["coding", "design", "case", "behavioural"]
 # The job level a session practises for. It picks the rubric, and is not a rubric level.
 JobLevel = Literal["mid", "senior"]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
