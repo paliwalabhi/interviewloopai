@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { fakeConfig, onRealServer, readLog, start } from "./helpers.ts";
+import { endInterview, fakeConfig, onRealServer, readLog, start } from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 
@@ -86,7 +86,7 @@ test("ending the interview saves the last code and locks the editor", async ({ p
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("pass");
   // End before the 2 second pause: the code is saved first.
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByRole("timer")).toHaveText("The interview is over.");
   const log = await readLog(request, page);
   const snapshot = log.findIndex((e) => e.event.kind === "code_snapshot");
@@ -103,7 +103,7 @@ test("ending with no edits writes no snapshot", async ({ page, request }) => {
   await expect(page.getByTestId("code-editor").locator(".view-lines")).toContainText(
     "def fit_messages",
   );
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByRole("timer")).toHaveText("The interview is over.");
   expect((await readLog(request, page)).some((e) => e.event.kind === "code_snapshot")).toBe(false);
 });

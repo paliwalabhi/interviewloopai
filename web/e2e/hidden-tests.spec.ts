@@ -3,7 +3,15 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceTo, fakeConfig, onRealServer, readLog, setCode, start } from "./helpers.ts";
+import {
+  advanceTo,
+  endInterview,
+  fakeConfig,
+  onRealServer,
+  readLog,
+  setCode,
+  start,
+} from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 const CONTENT = join(import.meta.dirname, "..", "..", "content", "problems", "token-budget");
@@ -117,7 +125,7 @@ test("ending before the test stage still records one hidden run, after the end",
   test.setTimeout(120_000);
   await start(page, CODING);
   await setCode(page, reference);
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByTestId("hidden-result")).toHaveAttribute("data-passed", "16", {
     timeout: 60_000,
   });
@@ -141,7 +149,7 @@ test("ending after the hidden run on the last code runs them no more", async ({
   await expect(page.getByTestId("hidden-result")).toHaveAttribute("data-passed", "16", {
     timeout: 60_000,
   });
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByRole("link", { name: "Start another interview" })).toBeVisible();
   await page.waitForTimeout(2000);
   const log = await readLog(request, page);

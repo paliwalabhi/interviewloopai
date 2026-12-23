@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { fakeConfig, onRealServer, say, start } from "./helpers.ts";
+import { endInterview, fakeConfig, onRealServer, say, start } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 test.beforeEach(async ({ request }) => {
@@ -24,7 +24,7 @@ test("a candidate completes a design interview in the browser", async ({ page })
   await expect(page.getByRole("button", { name: /Next stage/ })).toHaveCount(0);
   await expect(page.getByText(/in this stage|Stage:/)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByRole("timer")).toHaveText("The interview is over.");
   await expect(log).toContainText("The interview is over.");
   await expect(page.getByLabel("Your message")).toBeDisabled();

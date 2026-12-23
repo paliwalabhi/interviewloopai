@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { fakeConfig, onRealServer, readLog, say, start } from "./helpers.ts";
+import { endInterview, fakeConfig, onRealServer, readLog, say, start } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const LABEL = "Scores are not yet validated against human interviewers.";
@@ -27,7 +27,7 @@ async function finish(page: Page, turns: string[]): Promise<void> {
     await say(page, text);
     await expect(log.locator('[data-role="interviewer"]')).toHaveCount(i + 1);
   }
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
 }
 
 test("the candidate reads a scorecard whose quotes link to the events that hold them", async ({

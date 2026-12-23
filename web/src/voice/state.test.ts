@@ -66,3 +66,25 @@ describe("the voice state", () => {
     expect(state.finals).toEqual(["line 2", "line 3", "line 4"]);
   });
 });
+
+describe("the microphone level", () => {
+  const level = (value: number) => ({ type: "level", level: value }) as const;
+
+  it("follows the microphone", () => {
+    expect(voiceReducer(initialVoice, level(0.2)).level).toBe(0.2);
+  });
+
+  it.each([
+    [{ type: "mute", muted: true }],
+    [{ type: "closed", reason: "gone" }],
+    [{ type: "fallback", reason: "gone" }],
+  ] as const)("drops to nothing on %o", (action) => {
+    const heard = voiceReducer(initialVoice, level(0.2));
+    expect(voiceReducer(heard, action).level).toBe(0);
+  });
+
+  it("stays at nothing while muted", () => {
+    const muted = voiceReducer(initialVoice, { type: "mute", muted: true });
+    expect(voiceReducer(muted, level(0.2)).level).toBe(0);
+  });
+});

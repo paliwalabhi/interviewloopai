@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { onRealServer, readLog } from "./helpers.ts";
+import { endInterview, onRealServer, readLog } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const RATE = 48_000;
@@ -76,6 +76,10 @@ async function startSpoken(page: Page): Promise<void> {
   await expect(notice).toContainText("This app does not store your audio.");
   await notice.getByRole("button", { name: "Begin speaking" }).click();
   await expect(page.getByRole("heading", { name: DESIGN })).toBeVisible();
+  // The work leads: the transcript stays closed until asked for.
+  await expect(page.getByLabel("Your message")).toBeHidden();
+  await page.getByRole("button", { name: "Transcript" }).click();
+  await expect(page.getByLabel("Your message")).toBeVisible();
 }
 
 function voiceStatus(page: Page) {
@@ -95,6 +99,10 @@ test("a spoken interview runs with no button pressed between Start and End", asy
   // Two answers heard and two replies spoken and written, with nothing pressed.
   await expect(turns(page, "interviewer")).toHaveCount(2, { timeout: 45_000 });
   await expect(turns(page, "candidate").first()).toContainText("Several agents share one case");
+  const said = await turns(page, "interviewer").last().locator(".message-text").innerText();
+  await page.getByRole("button", { name: "Transcript" }).click();
+  await expect(page.getByRole("region", { name: "Voice" })).toContainText(said);
+  await page.getByRole("button", { name: "Transcript" }).click();
 
   // Each line started playing soon after its say frame.
   const starts = await page.evaluate(() => {
@@ -111,7 +119,7 @@ test("a spoken interview runs with no button pressed between Start and End", asy
   for (const ms of starts) expect(ms).not.toBeNull();
   for (const ms of starts) expect(ms ?? Infinity).toBeLessThan(500);
 
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByText("The interview is over.").first()).toBeVisible();
   await expect(voiceStatus(page)).toHaveText("Off");
 
@@ -166,7 +174,7 @@ test("a term fixed in a spoken interview is quoted with a mark, and the replay s
   await page.getByRole("button", { name: "Save" }).click();
   await expect(first).toContainText("through the ledger");
 
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   const card = page.getByTestId("scorecard");
   await expect(card.locator(".scorecard-body")).toHaveAttribute("data-status", "evaluated", {
     timeout: 30_000,

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { fakeConfig, onRealServer, readLog, start } from "./helpers.ts";
+import { endInterview, fakeConfig, onRealServer, readLog, start } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const PASTED = "Each case gets one owner agent that writes its state.";
@@ -34,7 +34,7 @@ test("a paste into the chat is recorded by its length, and the scorecard counts 
   const signals = (await readLog(request, page)).filter((e) => e.event.kind === "integrity_signal");
   expect(JSON.stringify(signals)).not.toContain("owner agent");
 
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   const card = page.getByTestId("scorecard");
   await expect(card.locator(".scorecard-body")).toHaveAttribute("data-status", "evaluated", {
     timeout: 15_000,

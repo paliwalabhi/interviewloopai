@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { say, sessionId, start } from "./helpers.ts";
+import { endInterview, say, sessionId, start } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const SAID = "I would keep a version number on each case.";
@@ -11,7 +11,7 @@ test("a tester tries again, leaves feedback and sends the owner one file", async
   await start(page, DESIGN);
   const first = sessionId(page);
   await say(page, SAID);
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByTestId("scorecard")).toBeVisible();
 
   const feedback = page.getByRole("form", { name: "Feedback" });
