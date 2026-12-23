@@ -1,6 +1,7 @@
 """Load problem.toml and rubric.toml, and report errors by field."""
 
 import logging
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -101,7 +102,20 @@ def load_problem_rubrics(directory: Path) -> tuple[Problem, dict[JobLevel, Rubri
     return problem, rubrics
 
 
+# Version 1 scores what a candidate said and did, never how they sound (AGENTS.md).
+_HOW_THEY_SOUND = re.compile(
+    r"\b(tone|confiden\w*|enthusias\w*|emotion\w*|accent|charisma\w*)\b",
+    re.IGNORECASE,
+)
+
+
 def _check_pair(problem: Problem, rubric: Rubric) -> None:
+    for signal in rubric.signals:
+        if _HOW_THEY_SOUND.search(signal.question):
+            raise ContentError(
+                f"{RUBRIC_FILE}: signal '{signal.id}': asks how the candidate sounds, which is "
+                "never scored"
+            )
     if problem.reference_ranges and not round_type(problem.interview_type).checks_numbers:
         raise ContentError(
             f"{PROBLEM_FILE}: reference_ranges: {problem.interview_type} problems do not check "

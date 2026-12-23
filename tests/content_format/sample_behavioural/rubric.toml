@@ -1,0 +1,14 @@
+id = "sample-behavioural-rubric"
+problem_id = "sample-behavioural"
+interview_type = "behavioural"
+version = "1"
+
+[[dimensions]]
+id = "ownership"
+name = "Ownership"
+
+[[signals]]
+id = "ow_names_own_action"
+dimension = "ownership"
+question = "Did the candidate say what they themselves did, not only what the team did?"
+weight = "core"

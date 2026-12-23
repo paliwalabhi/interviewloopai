@@ -44,6 +44,14 @@ ROUND_TYPES: Mapping[InterviewType, RoundType] = {
         board=True,
         checks_numbers=False,
     ),
+    # One past situation at a time, talked through. Nothing to code or draw.
+    "behavioural": RoundType(
+        id="behavioural",
+        spoken_name="behavioural interview",
+        code_files=False,
+        board=False,
+        checks_numbers=False,
+    ),
 }
 
 

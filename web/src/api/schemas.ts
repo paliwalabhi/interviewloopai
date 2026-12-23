@@ -87,7 +87,7 @@ export type Stage = Decoded<typeof stageDecoder>;
 export const problemDecoder = object({
   id: str,
   title: str,
-  interview_type: literal("coding", "design", "case"),
+  interview_type: literal("coding", "design", "case", "behavioural"),
   statement: str,
   stages: array(stageDecoder),
   /** The problem's starter.py with \n line ends, or null for a design problem. */

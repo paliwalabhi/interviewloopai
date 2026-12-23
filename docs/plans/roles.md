@@ -171,9 +171,19 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [x] Live: none
 - [x] Perf: none
 
-## R5 to R13
+## R5: The behavioural round
 
-Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R5, R7 and R13 add their round type as R2's table describes and R4 did. Their boxes are written in full once R3 has merged.
+- [x] Depends on: R3 (#172), stacked on R4 (#173)
+- [x] Edits: the round type tables, `content_format/models.py` and `load.py`, `settings.py`, `.env.example`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/api.md`, the tests of those, `CHANGELOG.md`, this plan
+- [x] Builds: the behavioural entry, with no editor, no board and no number checks. A signal that asks about tone, confidence, enthusiasm, emotion, accent or charisma fails to load in any rubric, so the rule in D6 and AGENTS.md is checked by code
+- [x] Result: `tests/content_format/sample_behavioural/` loads and runs end to end with a scripted interviewer (`test_a_behavioural_interview_runs_end_to_end_with_a_scripted_interviewer`)
+- [x] Unit: `tests/content_format/test_behavioural_round.py` (6 cases), and the behavioural tests in `test_round_types.py` and `web/src/app/roundTypes.test.ts`. Red at cc81f9b
+- [x] Live: none
+- [x] Perf: none
+
+## R6 to R13
+
+Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R7 and R13 add their round type as R4 and R5 did. Their boxes are written in full once R3 has merged.
 
 ## G: Exit check, per role
 
