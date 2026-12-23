@@ -19,7 +19,15 @@ dependencies = [
 interviewloop = "interviewloop.cli:main"
 
 [dependency-groups]
-dev = ["mypy", "pytest", "ruff"]
+dev = [
+    # Problem tests that use DuckDB run in CPython as in Pyodide. 1.5.1 is the version in the
+    # pinned Pyodide; 2.0.1 is the first with a wheel for Python 3.15.
+    "duckdb==1.5.1; python_version < '3.15'",
+    "duckdb==2.0.1; python_version >= '3.15'",
+    "mypy",
+    "pytest",
+    "ruff",
+]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]

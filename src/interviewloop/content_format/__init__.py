@@ -20,6 +20,7 @@ from interviewloop.content_format.models import (
     InterviewType,
     JobLevel,
     Problem,
+    PyodidePackage,
     ReferenceRange,
     Role,
     Round,
@@ -32,6 +33,7 @@ from interviewloop.content_format.round_types import ROUND_TYPES, RoundType, rou
 __all__ = [
     "InterviewType",
     "JobLevel",
+    "PyodidePackage",
     "ROUND_TYPES",
     "RoundType",
     "round_type",

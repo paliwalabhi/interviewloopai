@@ -85,6 +85,8 @@ class ProblemOut(_Model):
     stages: list[StageOut]
     starter_code: str | None
     hidden_tests_stage: str | None
+    # Pyodide packages the browser loads before it runs the code or the tests.
+    packages: list[str]
 
     @classmethod
     def of(cls, problem: Problem, files: CandidateFiles | None = None) -> "ProblemOut":
@@ -96,6 +98,7 @@ class ProblemOut(_Model):
             stages=[StageOut(id=s.id, name=s.name, minutes=s.minutes) for s in problem.stages],
             starter_code=files.starter_code if files else None,
             hidden_tests_stage=problem.hidden_tests_stage,
+            packages=list(problem.packages),
         )
 
 
