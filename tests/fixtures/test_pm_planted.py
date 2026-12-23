@@ -89,9 +89,9 @@ def test_session_loads_for_its_problem_and_job_level(
     assert session.meta.interview_type == session.problem.interview_type
     assert session.rubric.job_level == session.job_level
     assert [e.seq for e in session.events] == list(range(1, len(session.events) + 1))
-    # A case or behavioural round has no code or test events, so it is shorter than a
+    # A case or behavioural round has no code, test or diagram events, so it is shorter than a
     # Phase 1 session.
-    assert 25 <= len(session.events) <= 80
+    assert 20 <= len(session.events) <= 80
 
 
 @pytest.mark.parametrize("name", ALL)
