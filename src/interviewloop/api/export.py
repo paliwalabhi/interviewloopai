@@ -44,6 +44,7 @@ def _session(
         problem_id=meta.problem_id,
         started_at=meta.started_at,
         mode=meta.mode,
+        job_level=meta.job_level,
         retry_of=meta.retry_of,
         ended=any(isinstance(e.event, SessionEnded) for e in events),
         evaluation=None if latest is None else latest.evaluation.status,

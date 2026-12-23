@@ -23,6 +23,7 @@ import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
 import { elapsedNow, timerView } from "./clock";
 import { EndButton } from "./EndButton";
+import { LEVEL_NAMES } from "./levels";
 import { roundTypeOf } from "./roundTypes";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
@@ -126,6 +127,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     <main className={`session ${ended ? "session-ended" : "session-live"}`}>
       <header className="session-header">
         <h1>{problem.title}</h1>
+        <span className="session-level">{LEVEL_NAMES[session.jobLevel]}</span>
         <Timer view={timerView(state, now)} ended={ended} />
         {!ended && <EndButton busy={session.busy} onEnd={() => void session.end(beforeEnd)} />}
       </header>

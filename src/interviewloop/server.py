@@ -11,10 +11,11 @@ from pathlib import Path
 from interviewloop.api.parts import AppParts
 from interviewloop.content_format import (
     ContentError,
+    JobLevel,
     Problem,
     Rubric,
     load_candidate_files,
-    load_pair,
+    load_problem_rubrics,
     load_roles,
     roles_by_problem,
     roles_dir_for,
@@ -77,7 +78,7 @@ def build_parts(
     problems: dict[str, Problem] = {}
     guards: dict[str, LeakGuard] = {}
     files = {}
-    rubrics: dict[str, Rubric] = {}
+    rubrics: dict[str, dict[JobLevel, Rubric]] = {}
     folders = (
         sorted(p for p in problems_dir.iterdir() if (p / "problem.toml").is_file())
         if (problems_dir.is_dir())
@@ -87,18 +88,24 @@ def build_parts(
         raise ServerSetupError(f"no problems found in {problems_dir}")
     for folder in folders:
         try:
-            problem, rubric = load_pair(folder)
+            problem, by_level = load_problem_rubrics(folder)
             files[problem.id] = load_candidate_files(folder, problem.interview_type)
             guards[problem.id] = LeakGuard.from_folder(folder)
         except (ContentError, OSError) as exc:
             raise ServerSetupError(f"{folder.name}: {exc}") from exc
         problems[problem.id] = problem
-        rubrics[problem.id] = rubric
+        rubrics[problem.id] = by_level
     try:
         roles = load_roles(roles_dir_for(problems_dir), problems)
     except (ContentError, OSError) as exc:
         raise ServerSetupError(str(exc)) from exc
     by_problem = roles_by_problem(roles)
+    for pid, role in by_problem.items():
+        missing = [lvl for lvl in role.levels if lvl not in rubrics[pid]]
+        if missing:
+            raise ServerSetupError(
+                f"{pid}: role '{role.id}' offers {', '.join(missing)}, which has no rubric"
+            )
     timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     voice = None
     if voice_provider is not None and speech is not None:

@@ -81,7 +81,7 @@ In a spoken interview the voice server makes hint offers itself, so the page doe
 
 ## Problem list
 
-The first page lists the interviews under their roles, from `GET /api/problems` and `GET /api/roles`: the role's title, then each round's name above its problem, in the role's order. A problem that no role names is listed last with no heading, which the server does not allow, so only a test sees it.
+The first page lists the interviews under their roles, from `GET /api/problems` and `GET /api/roles`: the role's title, then each round's name above its problem, in the role's order. A role that offers more than one job level shows a choice of "Mid-level" or "Senior" under its title, on senior until changed, and Start uses it. The session page shows the level beside the title, and history beside typed or spoken. A problem that no role names is listed last with no heading, which the server does not allow, so only a test sees it.
 
 ## Spoken interviews
 

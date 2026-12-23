@@ -40,6 +40,7 @@ interface Session {
   id: string;
   problem: Problem;
   mode: "text" | "voice";
+  jobLevel: "mid" | "senior";
   startedAt: number;
   /** Added to the real clock, so a test can jump to a deadline. */
   offsetMs: number;
@@ -117,6 +118,7 @@ const ROLES = [
   {
     id: "ai-engineering",
     title: "Senior Software Engineer (AI engineering)",
+    levels: ["senior"],
     rounds: [
       { name: "Coding", problem_id: "token-budget" },
       { name: "System design", problem_id: "shared-case" },
@@ -313,7 +315,13 @@ function stateOut(s: Session): Record<string, unknown> {
 }
 
 function sessionOut(s: Session): Record<string, unknown> {
-  return { session_id: s.id, problem: s.problem, state: stateOut(s), mode: s.mode };
+  return {
+    session_id: s.id,
+    problem: s.problem,
+    state: stateOut(s),
+    mode: s.mode,
+    job_level: s.jobLevel,
+  };
 }
 
 function open(s: Session): void {
@@ -496,6 +504,7 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
           problem_id: s.problem.id,
           started_at: new Date(s.startedAt).toISOString(),
           mode: s.mode,
+          job_level: s.jobLevel,
           retry_of: s.retryOf,
           ended: s.ended,
           evaluation: latest ? latest.status : null,
@@ -541,6 +550,7 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
         problem_title: s.problem.title,
         started_at: new Date(s.startedAt).toISOString(),
         mode: s.mode,
+        job_level: s.jobLevel,
         ended: s.ended,
         evaluation: config.scoring === "off" ? null : evaluationOut(s).status,
         replay_seq: s.events.find((e) => e.event.kind !== "phase_entered")?.seq ?? null,
@@ -552,17 +562,21 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
   }
   if (path.length === 1) {
     allow("POST");
-    const body = fields(await readBody(req), ["problem_id", "mode"]);
+    const body = fields(await readBody(req), ["problem_id", "mode", "job_level"]);
     const problemId = stringField(body, "problem_id");
     const mode = body.mode ?? "text";
     if (mode !== "text" && mode !== "voice")
       throw new HttpError(422, "invalid_request", "body.mode: expected text or voice");
+    const jobLevel = body.job_level ?? "senior";
+    if (jobLevel !== "mid" && jobLevel !== "senior")
+      throw new HttpError(422, "invalid_request", "body.job_level: expected mid or senior");
     const problem = PROBLEMS.find((p) => p.id === problemId);
     if (!problem) throw new HttpError(404, "unknown_problem", "No problem has this id.");
     const s: Session = {
       id: randomBytes(16).toString("hex"),
       problem,
       mode,
+      jobLevel,
       startedAt: Date.now(),
       offsetMs: 0,
       events: [],

@@ -153,13 +153,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## R3: Job levels
 
-- [ ] Depends on: R2
-- [ ] Edits: `src/interviewloop/content_format/`, `events/`, `session/`, `evaluator/`, `api/`, `web/src/app/`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/event-log.md`, `docs/scoring.md`, `docs/api.md`, `docs/web.md`, the tests of those, `CHANGELOG.md`
-- [ ] Builds: rubric files per job level, the job level in the session's first event, the level picker beside Start, and the level on the scorecard and in history
-- [ ] Result: a session saved on `main` loads and rescores to the same scorecard, shown as senior
-- [ ] Unit: loading both rubric names; an old session read as senior; the evaluator picks the rubric of the session's level
-- [ ] Live: none
-- [ ] Perf: none
+- [x] Depends on: R2 (#171)
+- [x] Edits: `src/interviewloop/content_format/`, `events/`, `session/`, `evaluator/`, `api/`, `web/src/app/`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/event-log.md`, `docs/scoring.md`, `docs/api.md`, `docs/web.md`, the tests of those, `CHANGELOG.md`. Amended: `interviewer/leak.py`, so the leak guard checks every level's rubric; `server.py` and `cli.py`, which load the rubrics and score with the session's level; `web/src/api/client.ts`, `web/src/history/HistoryList.tsx` and `web/src/styles.css`; `docs/cli.md`; and this plan
+- [x] Builds: rubric files per job level, the job level in the session's metadata (the log's first record, ahead of the first event), `job_level` on `POST /api/sessions`, the level choice on the problem list for a role with more than one level, and the level beside the session's title and in history. The scorecard itself is unchanged: the session page that shows it names the level
+- [x] Result: a session saved before levels reads as senior (`test_a_session_saved_before_job_levels_reads_as_senior`), and the two current problems load their plain `rubric.toml` as the senior rubric, so their sessions score as on `main`: every existing scoring test passes unchanged
+- [x] Unit: `tests/content_format/test_job_levels.py` (9 cases), the service, store, routes and scoring tests named for job levels, `test_the_text_of_a_rubric_for_another_job_level_is_a_leak_too`, and the level choice, client and history tests in `web/`. Red at 5c1430d: collection fails with no `load_rubrics`
+- [x] Live: none
+- [x] Perf: none
 
 ## R4 to R13
 

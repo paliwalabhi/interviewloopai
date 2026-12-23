@@ -5,6 +5,8 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 InterviewType = Literal["coding", "design"]
+# The job level a session practises for. It picks the rubric, and is not a rubric level.
+JobLevel = Literal["mid", "senior"]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
 NonEmpty = Annotated[str, Field(min_length=1)]
 SpeechTerm = Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
@@ -126,6 +128,8 @@ class Rubric(_Strict):
     id: Identifier
     problem_id: Identifier
     interview_type: InterviewType
+    # A plain rubric.toml is the senior rubric, as every rubric was before job levels.
+    job_level: JobLevel = "senior"
     version: NonEmpty
     dimensions: tuple[Dimension, ...] = Field(min_length=1)
     signals: tuple[Signal, ...] = Field(min_length=1)
@@ -169,7 +173,16 @@ class Role(_Strict):
     # Who asks and what for, as in "You are {interviewer} interviewing a candidate for {position}."
     interviewer: NonEmpty
     position: NonEmpty
+    # Each problem of the role has a rubric for every level offered.
+    levels: tuple[JobLevel, ...] = Field(("senior",), min_length=1)
     rounds: tuple[Round, ...] = Field(min_length=1)
+
+    @field_validator("levels")
+    @classmethod
+    def _levels_once(cls, levels: tuple[JobLevel, ...]) -> tuple[JobLevel, ...]:
+        if len(set(levels)) != len(levels):
+            raise ValueError("a level is named more than once")
+        return levels
 
     @field_validator("rounds")
     @classmethod

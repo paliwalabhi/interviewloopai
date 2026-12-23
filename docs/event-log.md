@@ -2,7 +2,7 @@
 
 A session is one append-only log of numbered events, stored in SQLite by `interviewloop.events`. The session service is the only writer. The evaluator only reads.
 
-Each event has a `kind` and `at_ms`, the milliseconds since the session started. The store assigns `seq`, starting at 1 for each session. Unknown fields and unknown kinds are rejected. The session metadata holds `mode` (`text` or `voice`; sessions saved before spoken interviews are `text`). It also holds `deadline_mode` and `grace_seconds` for sessions saved before the planned end became the only clock rule; see [session.md](session.md).
+Each event has a `kind` and `at_ms`, the milliseconds since the session started. The store assigns `seq`, starting at 1 for each session. Unknown fields and unknown kinds are rejected. The session metadata holds `mode` (`text` or `voice`; sessions saved before spoken interviews are `text`) and `job_level` (`mid` or `senior`, which picks the rubric; sessions saved before job levels are `senior`). It also holds `deadline_mode` and `grace_seconds` for sessions saved before the planned end became the only clock rule; see [session.md](session.md).
 
 | Kind | Fields | Notes |
 |---|---|---|

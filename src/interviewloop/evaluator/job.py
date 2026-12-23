@@ -5,7 +5,7 @@ import logging
 from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 
-from interviewloop.content_format import Problem, Rubric
+from interviewloop.content_format import JobLevel, Problem, Rubric
 from interviewloop.evaluator.evaluate import Evaluation, Failed, evaluate
 from interviewloop.evaluator.facts import compute_facts
 from interviewloop.evaluator.store import EvaluationStore
@@ -35,7 +35,7 @@ class Scoring:
     def __init__(
         self,
         store: EvaluationStore,
-        rubrics: Mapping[str, Rubric],
+        rubrics: Mapping[str, Mapping[JobLevel, Rubric]],
         source: ProviderSource,
         default_model: str,
         clock: Clock,
@@ -55,8 +55,9 @@ class Scoring:
     def is_running(self, session_id: str) -> bool:
         return session_id in self._running
 
-    def rubric(self, problem_id: str) -> Rubric:
-        return self._rubrics[problem_id]
+    def rubric(self, problem_id: str, job_level: JobLevel = "senior") -> Rubric:
+        """The rubric a session of this problem and job level is scored with."""
+        return self._rubrics[problem_id][job_level]
 
     def start(
         self,
@@ -65,6 +66,7 @@ class Scoring:
         events: list[Event],
         problem: Problem,
         *,
+        job_level: JobLevel = "senior",
         only_if_none_stored: bool = False,
         reload: Callable[[], list[Event]] | None = None,
     ) -> bool:
@@ -75,7 +77,8 @@ class Scoring:
             return False
         if only_if_none_stored and self.store.count(session_id) > 0:
             return False
-        task = asyncio.create_task(self._run(session_id, spec, events, problem, reload))
+        rubric = self.rubric(problem.id, job_level)
+        task = asyncio.create_task(self._run(session_id, spec, events, problem, rubric, reload))
         self._running[session_id] = task
         return True
 
@@ -103,12 +106,13 @@ class Scoring:
         spec: str,
         events: list[Event],
         problem: Problem,
+        rubric: Rubric,
         reload: Callable[[], list[Event]] | None,
     ) -> None:
         try:
             if reload is not None:
                 events = await self._with_hidden_run(session_id, events, problem, reload)
-            evaluation = await self._evaluate(session_id, spec, events, problem)
+            evaluation = await self._evaluate(session_id, spec, events, problem, rubric)
             self.store.add(session_id, spec, self._clock.now_ms(), evaluation)
             logger.info(
                 "evaluation stored session_id=%s status=%s calls=%d",
@@ -120,14 +124,14 @@ class Scoring:
             del self._running[session_id]
 
     async def _evaluate(
-        self, session_id: str, spec: str, events: list[Event], problem: Problem
+        self, session_id: str, spec: str, events: list[Event], problem: Problem, rubric: Rubric
     ) -> Evaluation:
         try:
             facts = compute_facts(events, problem)
             async with self._source(spec) as provider:
                 return await evaluate(
                     provider,
-                    self._rubrics[problem.id],
+                    rubric,
                     events,
                     facts,
                     pace_seconds=pace_for(spec),

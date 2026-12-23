@@ -38,9 +38,13 @@ describe("ApiClient", () => {
     const session = { session_id: "s1", problem: designProblem, state: makeState() };
     const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
     const result = await new ApiClient(fetch).createSession("shared-case");
-    expect(result).toEqual({ ...session, mode: "text" });
+    expect(result).toEqual({ ...session, mode: "text", job_level: "senior" });
     expect(calls).toEqual([
-      { url: "/api/sessions", method: "POST", body: { problem_id: "shared-case", mode: "text" } },
+      {
+        url: "/api/sessions",
+        method: "POST",
+        body: { problem_id: "shared-case", mode: "text", job_level: "senior" },
+      },
     ]);
   });
 
@@ -49,6 +53,7 @@ describe("ApiClient", () => {
       {
         id: "ai-engineering",
         title: "Senior Software Engineer (AI engineering)",
+        levels: ["senior"],
         rounds: [{ name: "Coding", problem_id: "token-budget" }],
       },
     ];
@@ -62,7 +67,24 @@ describe("ApiClient", () => {
     const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
     const result = await new ApiClient(fetch).createSession("shared-case", "voice");
     expect(result.mode).toBe("voice");
-    expect(calls[0]?.body).toEqual({ problem_id: "shared-case", mode: "voice" });
+    expect(calls[0]?.body).toEqual({
+      problem_id: "shared-case",
+      mode: "voice",
+      job_level: "senior",
+    });
+  });
+
+  it("starts a session at the job level asked for", async () => {
+    const session = {
+      session_id: "s1",
+      problem: designProblem,
+      state: makeState(),
+      job_level: "mid",
+    };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
+    const result = await new ApiClient(fetch).createSession("shared-case", "text", "mid");
+    expect(result.job_level).toBe("mid");
+    expect(calls[0]?.body).toEqual({ problem_id: "shared-case", mode: "text", job_level: "mid" });
   });
 
   it("sends a correction of a turn and returns the recorded event", async () => {
@@ -102,6 +124,7 @@ describe("ApiClient", () => {
           evaluation: "evaluated",
           replay_seq: 2,
           retry_of: null,
+          job_level: "mid",
         },
       ],
       next_offset: 50,

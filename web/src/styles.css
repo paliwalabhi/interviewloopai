@@ -118,6 +118,20 @@ button:disabled {
   font-size: 1.1rem;
 }
 
+.session-level,
+.level-choice {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.level-choice {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  display: flex;
+  gap: 1rem;
+}
+
 .round-name {
   margin: 0 0 0.25rem;
   color: var(--muted);

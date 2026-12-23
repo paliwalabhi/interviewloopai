@@ -55,6 +55,14 @@ def rig(tmp_path: Path) -> Rig:
     return Rig(tmp_path)
 
 
+def test_a_session_records_its_job_level_and_a_retry_keeps_it(rig: Rig) -> None:
+    sid = rig.service.start("token-budget", job_level="mid")
+    assert rig.service.meta(sid).job_level == "mid"
+    again = rig.service.retry(sid)
+    assert rig.service.meta(again).job_level == "mid"
+    assert rig.service.meta(rig.start()).job_level == "senior"
+
+
 def test_starting_writes_the_first_stage_at_time_zero(rig: Rig) -> None:
     sid = rig.start()
     (first,) = rig.store.read(sid)

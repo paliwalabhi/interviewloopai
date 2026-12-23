@@ -24,9 +24,12 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 |---|---|
 | `id`, `version` | Required. Version every rubric |
 | `problem_id`, `interview_type` | Must match the problem in the same folder |
+| `job_level` | Optional, `senior` (default) or `mid`. It must match the file's name, below |
 | `[[dimensions]]` | At least one. `id` (unique) and `name`. Each needs at least one core signal |
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, `weight` (`core` or `strong`), and an optional `stage` (a stage id of the problem). If the interview never reaches that stage, code sets the signal to `not_assessed` and ignores the model's answer. An optional `computed` (`visible_tests_run`) names a fact that code uses to answer the signal. The model is not asked about it |
 | `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
+
+**One rubric per job level.** A problem folder holds `rubric-mid.toml` and `rubric-senior.toml`, or a plain `rubric.toml`, which is the senior rubric, as every rubric was before job levels. A folder with both `rubric.toml` and `rubric-senior.toml` fails to load. A job level is the level a session practises for, and picks the rubric. It is not the 1 to 4 level a rubric gives a dimension. The interviewer's leak guard checks the text of every rubric in the folder.
 
 ## Round types
 
@@ -46,6 +49,7 @@ A role is a folder `content/roles/<id>/` holding `role.toml`, read by the same l
 | Field | Rule |
 |---|---|
 | `id`, `title`, `version` | Required, not empty. `id` is lower case letters, digits, `-` or `_`, and matches the folder's name |
+| `levels` | Optional, `["senior"]` by default. The job levels a session of this role may choose, each once. The server does not start if a problem of the role has no rubric for one of them |
 | `interviewer`, `position` | Required. The interviewer's system prompt opens "You are {interviewer} interviewing a candidate for {position}." (`docs/interviewer.md`) |
 | `[[rounds]]` | At least one. Each has a `name` and one `problem`, the id of a problem folder. A role names a problem once |
 
