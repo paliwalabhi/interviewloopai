@@ -21,7 +21,7 @@ Phase 1 status (2026-12-19): the check passes on `claude-haiku-5-5`, see [phase-
 
 Phase 2 and 3 status (2026-12-21): Phase 2 is not closed. F5, F6 and F7 of [phase-2-conversation-flow.md](plans/phase-2-conversation-flow.md) and issue #22 remain. By the owner's decision A1 in [phase-3.md](plans/phase-3.md), Phase 3 runs beside it, which sets aside "do not start the next phase" for these two. Hosting moved out of Phase 3 into Phase 7.5, numbered so that references to Phase 8 stay true.
 
-More roles: a plan to make the role a data file and add product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE is proposed in [roles.md](plans/roles.md) (2026-12-23). It is not approved, and its decisions D1 to D8 are open.
+More roles: a plan to make the role a data file and add product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE is in [roles.md](plans/roles.md). The owner answered its decisions D1 to D8 on 2026-12-23: each role at mid-level and senior, SQL on DuckDB and pandas in the browser, a behavioural round for product manager now, and the work runs beside the unclosed Phases 2 and 3, as Phase 3 does.
 
 ## Future scope
 
