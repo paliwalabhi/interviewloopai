@@ -31,3 +31,23 @@ export function quoteCount(card: Scorecard): number {
 export function plural(n: number, one: string, many: string): string {
   return `${String(n)} ${n === 1 ? one : many}`;
 }
+
+const openKey = (sessionId: string): string => `scorecard-open:${sessionId}`;
+
+/** The areas left open in this tab. None when there is no storage, or what it holds is not a list. */
+export function readOpen(sessionId: string): ReadonlySet<string> {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(openKey(sessionId)) ?? "[]");
+    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveOpen(sessionId: string, open: ReadonlySet<string>): void {
+  try {
+    sessionStorage.setItem(openKey(sessionId), JSON.stringify([...open]));
+  } catch {
+    // Storage can be off or full. The areas then start closed next time.
+  }
+}
