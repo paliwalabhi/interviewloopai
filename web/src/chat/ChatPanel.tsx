@@ -1,4 +1,12 @@
-import { type ClipboardEvent, type KeyboardEvent, type SubmitEvent, useState } from "react";
+import {
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type SubmitEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { chatPasteSignal, type IntegritySignal } from "../editor/integrity";
 import type { ChatMessage } from "./transcript";
@@ -78,8 +86,51 @@ export function MessageList({
   /** Given, spoken turns of the candidate's can be corrected by clicking them. */
   onCorrect?: ((seq: number, text: string) => Promise<void>) | undefined;
 }) {
+  // The newest message stays in view, unless the reader has scrolled back.
+  const list = useRef<HTMLOListElement>(null);
+  const following = useRef(true);
+  const height = useRef(0);
+  const toEnd = (): void => {
+    if (list.current && following.current) list.current.scrollTop = list.current.scrollHeight;
+  };
+  const onScroll = (): void => {
+    const el = list.current;
+    if (el) following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  };
+  const last = messages.at(-1);
+  // Not only the last message: a quick reply can arrive in the same render as the turn.
+  const sent = messages.findLast((m) => m.role === "candidate")?.key;
+  const seen = useRef(sent);
+  useLayoutEffect(() => {
+    // Sending a message of their own brings the reader back to the end.
+    if (sent !== seen.current) following.current = true;
+    seen.current = sent;
+    toEnd();
+  }, [sent, last?.key, last?.text]);
+  useEffect(() => {
+    if (!list.current) return;
+    const observer = new ResizeObserver(() => {
+      // A list shown for the first time, or again, opens at the end.
+      const now = list.current?.clientHeight ?? 0;
+      if (height.current === 0) following.current = true;
+      height.current = now;
+      toEnd();
+    });
+    observer.observe(list.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <ol className="messages" role="log" aria-live="polite" aria-label="Conversation">
+    <ol
+      ref={list}
+      onScroll={onScroll}
+      className="messages"
+      role="log"
+      aria-live="polite"
+      aria-label="Conversation"
+    >
       {messages.map((m) => (
         <li key={m.key} className={`message message-${m.role}`} data-role={m.role}>
           {who[m.role] && (
@@ -165,7 +216,7 @@ export function ChatPanel({
           onKeyDown={onKeyDown}
           onPaste={onPasteText}
         />
-        <button type="submit" disabled={disabled || sending || blank}>
+        <button type="submit" className="primary" disabled={disabled || sending || blank}>
           {sending ? "Sending" : "Send"}
         </button>
       </form>

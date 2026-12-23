@@ -40,6 +40,12 @@ export async function start(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
+/** Ends the interview, answering the question that asks first. */
+export async function endInterview(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "End the interview" }).click();
+  await page.getByRole("button", { name: "End now" }).click();
+}
+
 /** Moves the session forward over the API, as the interviewer does when the talk moves on. */
 export async function advanceTo(
   request: APIRequestContext,

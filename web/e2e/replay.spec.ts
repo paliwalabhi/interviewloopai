@@ -1,6 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { API, fakeConfig, onRealServer, readLog, say, setCode, start } from "./helpers.ts";
+import {
+  API,
+  endInterview,
+  fakeConfig,
+  onRealServer,
+  readLog,
+  say,
+  setCode,
+  start,
+} from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 const DESIGN = "Support agents sharing one customer case";
@@ -57,7 +66,7 @@ test("a coding session replays, and every quote on its scorecard opens its event
   await expect(
     page.getByRole("log", { name: "Conversation" }).locator('[data-role="interviewer"]'),
   ).toHaveCount(2);
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
 
   const opened = await everyQuoteOpensItsEvent(page);
   console.log(`Coding session: ${opened} quotes each opened their event`);
@@ -97,7 +106,7 @@ test("a design session replays with its drawing, and every quote opens its event
   await expect(
     page.getByRole("log", { name: "Conversation" }).locator('[data-role="interviewer"]'),
   ).toHaveCount(2);
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
 
   const opened = await everyQuoteOpensItsEvent(page);
   console.log(`Design session: ${opened} quotes each opened their event`);

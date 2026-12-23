@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initialVoice, voiceReducer, type VoiceAction, voiceStatus } from "./state";
+import { initialVoice, voiceLabel, voiceReducer, type VoiceAction, voiceStatus } from "./state";
 
 function run(...actions: VoiceAction[]) {
   return actions.reduce(voiceReducer, initialVoice);
@@ -64,5 +64,42 @@ describe("the voice state", () => {
       state = voiceReducer(state, { type: "caption", text: `line ${i}`, final: true });
     }
     expect(state.finals).toEqual(["line 2", "line 3", "line 4"]);
+  });
+});
+
+describe("the microphone level", () => {
+  const level = (value: number) => ({ type: "level", level: value }) as const;
+
+  it("follows the microphone", () => {
+    expect(voiceReducer(initialVoice, level(0.2)).level).toBe(0.2);
+  });
+
+  it.each([
+    [{ type: "mute", muted: true }],
+    [{ type: "closed", reason: "gone" }],
+    [{ type: "fallback", reason: "gone" }],
+  ] as const)("drops to nothing on %o", (action) => {
+    const heard = voiceReducer(initialVoice, level(0.2));
+    expect(voiceReducer(heard, action).level).toBe(0);
+  });
+
+  it("stays at nothing while muted", () => {
+    const muted = voiceReducer(initialVoice, { type: "mute", muted: true });
+    expect(voiceReducer(muted, level(0.2)).level).toBe(0);
+  });
+});
+
+describe("after voice has failed", () => {
+  const muted = voiceReducer(initialVoice, { type: "mute", muted: true });
+  const failed = voiceReducer(muted, { type: "fallback", reason: "gone" });
+
+  it("says it is off, not muted", () => {
+    expect(voiceLabel(failed)).toBe("Off");
+    expect(voiceLabel(muted)).toBe("Muted");
+  });
+
+  it("takes no more microphone levels", () => {
+    const closed = voiceReducer(initialVoice, { type: "closed", reason: "gone" });
+    expect(voiceReducer(closed, { type: "level", level: 0.2 }).level).toBe(0);
   });
 });

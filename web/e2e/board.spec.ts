@@ -3,7 +3,15 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { API, fakeConfig, onRealServer, readLog, sessionId, start } from "./helpers.ts";
+import {
+  API,
+  endInterview,
+  fakeConfig,
+  onRealServer,
+  readLog,
+  sessionId,
+  start,
+} from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -41,10 +49,14 @@ async function showBoard(page: Page): Promise<void> {
   await page.waitForTimeout(300); // let Excalidraw read its new position
 }
 
+/** The width of the style panel Excalidraw opens at the left while a tool is picked. */
+const STYLE_PANEL = 200;
+
+/** Where the free part of the board starts, right of the style panel. */
 async function origin(page: Page): Promise<{ x: number; y: number }> {
   const box = await canvas(page).boundingBox();
   if (!box) throw new Error("The board has no canvas.");
-  return { x: box.x, y: box.y };
+  return { x: box.x + STYLE_PANEL, y: box.y };
 }
 
 /** Draws a labelled box with its top-left corner at (x, y) on the board. */
@@ -147,7 +159,7 @@ test("a candidate draws the design and the saved scene reads as parts and connec
   expect(after).toHaveLength(drawings.length);
 
   // Ending the interview locks the board.
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByRole("link", { name: "Start another interview" })).toBeVisible();
   await expect(page.locator(".excalidraw.excalidraw--view-mode")).toHaveCount(1);
 });
