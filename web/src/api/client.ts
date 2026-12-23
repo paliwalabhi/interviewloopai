@@ -19,7 +19,9 @@ import {
   type Nudge,
   nudgeDecoder,
   type Problem,
+  type Role,
   problemListDecoder,
+  roleListDecoder,
   type Session,
   type SessionList,
   sessionListDecoder,
@@ -69,6 +71,10 @@ export class ApiClient {
 
   async problems(): Promise<Problem[]> {
     return (await this.json("GET", "/api/problems", problemListDecoder)).problems;
+  }
+
+  async roles(): Promise<Role[]> {
+    return (await this.json("GET", "/api/roles", roleListDecoder)).roles;
   }
 
   createSession(problemId: string, mode: "text" | "voice" = "text"): Promise<Session> {

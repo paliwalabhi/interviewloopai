@@ -4,7 +4,14 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from interviewloop.content_format import ContentError, Problem, load_pair
+from interviewloop.content_format import (
+    ContentError,
+    Problem,
+    Role,
+    find_role,
+    load_pair,
+    roles_dir_for,
+)
 from interviewloop.content_format.models import InterviewType
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
@@ -44,10 +51,12 @@ async def run_simulation(
         plans = make_plan(scripts, runs)
         problems: dict[str, Problem] = {}
         guards: dict[str, LeakGuard] = {}
+        roles: dict[str, Role] = {}
         for problem_id in {p.script.problem_id for p in plans}:
             folder = problems_dir / problem_id
             problems[problem_id] = load_pair(folder)[0]
             guards[problem_id] = LeakGuard.from_folder(folder)
+            roles[problem_id] = find_role(roles_dir_for(problems_dir), problem_id)
     except (ScriptError, ContentError, OSError) as exc:
         raise SimulationSetupError(str(exc)) from exc
     timings: dict[InterviewType, HintTiming] = {
@@ -55,7 +64,8 @@ async def run_simulation(
         "design": settings.hint_timing("design"),
     }
     interviewers = {
-        pid: ModelInterviewer(provider, {pid: guards[pid]}, timings) for pid in problems
+        pid: ModelInterviewer(provider, {pid: guards[pid]}, timings, {pid: roles[pid]})
+        for pid in problems
     }
     before = month_spend_usd()
     run_dir = out_dir / run_id

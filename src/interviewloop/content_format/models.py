@@ -151,3 +151,31 @@ class Rubric(_Strict):
             if not any(s.dimension == did and s.weight == "core" for s in self.signals):
                 raise ValueError(f"dimensions: '{did}' has no core signal")
         return self
+
+
+class Round(_Strict):
+    """One interview of a role, with the one problem it uses for now."""
+
+    name: NonEmpty
+    problem: Identifier
+
+
+class Role(_Strict):
+    """A job a candidate practises for. The interviewer prompt is written from it."""
+
+    id: Identifier
+    title: NonEmpty
+    version: NonEmpty
+    # Who asks and what for, as in "You are {interviewer} interviewing a candidate for {position}."
+    interviewer: NonEmpty
+    position: NonEmpty
+    rounds: tuple[Round, ...] = Field(min_length=1)
+
+    @field_validator("rounds")
+    @classmethod
+    def _one_round_per_problem(cls, rounds: tuple[Round, ...]) -> tuple[Round, ...]:
+        problems = [r.problem for r in rounds]
+        for pid in problems:
+            if problems.count(pid) > 1:
+                raise ValueError(f"problem '{pid}' is named more than once")
+        return rounds

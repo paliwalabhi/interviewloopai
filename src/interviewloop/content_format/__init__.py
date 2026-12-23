@@ -1,10 +1,15 @@
 from interviewloop.content_format.load import (
     CandidateFiles,
     ContentError,
+    find_role,
     load_candidate_files,
     load_pair,
     load_problem,
+    load_role,
+    load_roles,
     load_rubric,
+    roles_by_problem,
+    roles_dir_for,
 )
 from interviewloop.content_format.models import (
     Cap,
@@ -12,6 +17,8 @@ from interviewloop.content_format.models import (
     HintStep,
     Problem,
     ReferenceRange,
+    Role,
+    Round,
     Rubric,
     Signal,
     Stage,
@@ -25,6 +32,8 @@ __all__ = [
     "Problem",
     "CandidateFiles",
     "ReferenceRange",
+    "Role",
+    "Round",
     "Rubric",
     "Signal",
     "Stage",
@@ -32,4 +41,9 @@ __all__ = [
     "load_problem",
     "load_candidate_files",
     "load_rubric",
+    "find_role",
+    "load_role",
+    "load_roles",
+    "roles_by_problem",
+    "roles_dir_for",
 ]

@@ -15,6 +15,9 @@ from interviewloop.content_format import (
     Rubric,
     load_candidate_files,
     load_pair,
+    load_roles,
+    roles_by_problem,
+    roles_dir_for,
 )
 from interviewloop.content_format.models import InterviewType
 from interviewloop.evaluator.job import ProviderSource, Scoring
@@ -67,7 +70,7 @@ def build_parts(
     speech: tuple[SpeechToText, Voice] | None = None,
     voice_origins: tuple[str, ...] = (),
 ) -> AppParts:
-    """Load every problem and fail loudly if one is broken.
+    """Load every problem and role, and fail loudly if one is broken.
 
     Spoken interviews are on when both a voice provider and speech are given.
     """
@@ -91,6 +94,11 @@ def build_parts(
             raise ServerSetupError(f"{folder.name}: {exc}") from exc
         problems[problem.id] = problem
         rubrics[problem.id] = rubric
+    try:
+        roles = load_roles(roles_dir_for(problems_dir), problems)
+    except (ContentError, OSError) as exc:
+        raise ServerSetupError(str(exc)) from exc
+    by_problem = roles_by_problem(roles)
     timings: dict[InterviewType, HintTiming] = {
         "coding": settings.hint_timing("coding"),
         "design": settings.hint_timing("design"),
@@ -101,16 +109,17 @@ def build_parts(
             speech=speech[0],
             voice=speech[1],
             listener=Listener(voice_provider, guards),
-            interviewer=ModelInterviewer(voice_provider, guards, timings),
+            interviewer=ModelInterviewer(voice_provider, guards, timings, by_problem),
             origins=voice_origins,
         )
     return AppParts(
         service=SessionService(store, clock, problems),
         problems=problems,
-        interviewer=ModelInterviewer(provider, guards, timings),
+        interviewer=ModelInterviewer(provider, guards, timings, by_problem),
         reply_mode=settings.reply_mode,
         files=files,
         numbers=StatedNumberExtractor(provider),
         scoring=Scoring(EvaluationStore(db_path), rubrics, scoring_source, scoring_model, clock),
         voice=voice,
+        roles=roles,
     )
