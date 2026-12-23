@@ -45,7 +45,7 @@ describe("TestRunner", () => {
     const outcome = runner.run("def f(): pass", "def test_a(): assert True");
     const worker = workers[0];
     expect(worker?.sent).toEqual([
-      { id: 1, code: "def f(): pass", tests: "def test_a(): assert True" },
+      { id: 1, code: "def f(): pass", tests: "def test_a(): assert True", packages: [] },
     ]);
     worker?.reply({
       id: 1,
@@ -66,6 +66,14 @@ describe("TestRunner", () => {
       loadMs: 4100,
       runMs: 30,
     });
+  });
+
+  it("asks the worker to load the packages a problem needs", () => {
+    const { runner, workers } = rig();
+    void runner.run("import duckdb", "def test_a(): pass", ["duckdb"]);
+    expect(workers[0]?.sent).toEqual([
+      { id: 1, code: "import duckdb", tests: "def test_a(): pass", packages: ["duckdb"] },
+    ]);
   });
 
   it("stops an endless loop after 5 seconds and starts a new worker", async () => {

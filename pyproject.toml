@@ -38,6 +38,7 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "T20"]
 "tests/**" = ["S101"]
 # Problem tests are plain Python run in the solution's namespace, so names come from the solution
 "content/**" = ["S101", "F821"]
+"tests/**/sample_*/tests_*.py" = ["S101", "F821"]
 
 [tool.mypy]
 strict = true
@@ -46,6 +47,8 @@ files = ["src", "tests", "tools"]
 plugins = ["pydantic.mypy"]
 # Shared test helpers live directly in tests/
 mypy_path = "tests"
+# Sample problem folders hold problem tests, which use names from the solution
+exclude = ["tests/.*/sample_[a-z]+/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
