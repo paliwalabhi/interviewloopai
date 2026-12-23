@@ -96,6 +96,7 @@ export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessi
       )}
       {phase.kind === "waiting" && (
         <p role="status" className="scorecard-waiting">
+          <span className="spinner" aria-hidden="true" />
           {phase.running
             ? "Scoring your interview. This can take a minute."
             : "Waiting for the scoring to start."}

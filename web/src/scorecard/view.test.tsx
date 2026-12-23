@@ -56,6 +56,20 @@ describe("ScorecardView", () => {
     expect(html).toContain("2 focus losses");
   });
 
+  it("shows each level as a meter too, with its own look when not assessed", () => {
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={scorecard} />);
+    expect(html).toContain('data-level="3"');
+    expect(html).toContain('data-level="none"');
+    expect(html.match(/class="meter"/g)).toHaveLength(3);
+  });
+
+  it("starts with every area closed, so the levels read as a summary", () => {
+    const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={scorecard} />);
+    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html).not.toContain("open=");
+    expect(html).toContain("Open all");
+  });
+
   it("shows the overall level first, with how many areas were reached", () => {
     const html = renderToStaticMarkup(<ScorecardView sessionId="s1" card={scorecard} />);
     expect(html).toContain("Overall: <span");
