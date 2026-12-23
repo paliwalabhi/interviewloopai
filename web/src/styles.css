@@ -601,10 +601,9 @@ main.session {
 .session-live .code-pane,
 .session-live .board-pane,
 .session-live .editor {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  min-height: 0;
   margin: 0;
 }
 
@@ -707,7 +706,18 @@ main.session {
   margin: 0.5rem;
 }
 
-.talk-pane:has(.transcript:not([hidden])) :is(.voice-line, .captions) {
+.talk-pane:has(.transcript:not([hidden])) .voice-line {
+  display: none;
+}
+
+.talk-pane:has(.transcript:not([hidden])) .captions {
+  flex-basis: 100%;
+  max-height: 4.5rem;
+  overflow-y: auto;
+}
+
+/* Earlier captions are turns in the transcript by now. */
+.talk-pane:has(.transcript:not([hidden])) .captions li:not(:last-child) {
   display: none;
 }
 

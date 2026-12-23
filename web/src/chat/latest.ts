@@ -1,9 +1,15 @@
 import type { ChatMessage } from "./transcript";
 
-/**
- * The newest line that is not the candidate's: what the interviewer last said, or a notice. A
- * spoken interview shows it while the transcript is closed.
- */
+const saidByInterviewer = (m: ChatMessage): boolean =>
+  m.role !== "candidate" && m.role !== "notice";
+
+/** What the interviewer last said, which a spoken interview shows with the transcript closed. */
 export function latestFromInterviewer(messages: readonly ChatMessage[]): ChatMessage | null {
-  return messages.findLast((m) => m.role !== "candidate") ?? null;
+  return messages.findLast(saidByInterviewer) ?? null;
+}
+
+/** The newest notice that nothing from the interviewer has followed. */
+export function trailingNotice(messages: readonly ChatMessage[]): string | null {
+  const after = messages.slice(messages.findLastIndex(saidByInterviewer) + 1);
+  return after.findLast((m) => m.role === "notice")?.text ?? null;
 }

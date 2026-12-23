@@ -9,14 +9,7 @@ import {
 
 import type { LogEvent, SessionState } from "../api/schemas";
 import { VoiceConnection } from "./connection";
-import { initialVoice, voiceReducer, voiceStatus, type VoiceStatus } from "./state";
-
-const LABELS: Record<VoiceStatus, string> = {
-  connecting: "Connecting",
-  listening: "Listening",
-  speaking: "Speaking",
-  off: "Off",
-};
+import { initialVoice, voiceLabel, voiceReducer, voiceStatus } from "./state";
 
 export interface VoicePanelProps {
   sessionId: string;
@@ -26,6 +19,8 @@ export interface VoicePanelProps {
   onState: (state: SessionState) => void;
   /** Shown when nothing is being spoken: the interviewer's last line, unless it shows elsewhere. */
   latest: string | null;
+  /** Something that went wrong, shown apart from what the interviewer said. */
+  notice: string | null;
   /** Called when voice stops working, so the page can show the place to type. */
   onFailed: () => void;
   /** Buttons placed beside Mute. */
@@ -39,6 +34,7 @@ export function VoicePanel({
   onEvent,
   onState,
   latest,
+  notice,
   onFailed,
   children,
 }: VoicePanelProps) {
@@ -78,7 +74,6 @@ export function VoicePanel({
   }, [voice.muted]);
 
   const status = live ? voiceStatus(voice) : "off";
-  const muted = live && voice.muted;
   const line = voice.line?.text ?? latest;
   // Speech is rarely louder than 0.125, so this fills the ring at a normal voice.
   const ring = { "--level": Math.min(1, voice.level * 8) } as CSSProperties;
@@ -86,7 +81,7 @@ export function VoicePanel({
     <section className="voice" aria-label="Voice">
       <div className={`voice-mic voice-${status}`} style={ring} aria-hidden="true" />
       <p className={`voice-status voice-${status}`} role="status">
-        {muted ? "Muted" : LABELS[status]}
+        {live ? voiceLabel(voice) : "Off"}
       </p>
       {live && voice.reason && <p className="voice-reason">{voice.reason}</p>}
       {line && (
@@ -94,6 +89,7 @@ export function VoicePanel({
           {line}
         </p>
       )}
+      {notice && <p className="voice-reason">{notice}</p>}
       {(voice.finals.length > 0 || voice.interim) && (
         <ol className="captions" aria-label="Captions">
           {voice.finals.map((text, i) => (

@@ -68,7 +68,7 @@ export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState
         level: action.muted ? 0 : state.level,
       };
     case "level":
-      return state.muted || state.level === action.level
+      return state.muted || state.reason !== null || state.level === action.level
         ? state
         : { ...state, level: action.level };
   }
@@ -78,4 +78,16 @@ export function voiceStatus(state: VoiceState): VoiceStatus {
   if (state.reason !== null || state.muted) return "off";
   if (state.line !== null) return "speaking";
   return state.ready ? "listening" : "connecting";
+}
+
+const LABELS: Record<VoiceStatus, string> = {
+  connecting: "Connecting",
+  listening: "Listening",
+  speaking: "Speaking",
+  off: "Off",
+};
+
+/** The status in words. A failure reads as off, even if the microphone was muted first. */
+export function voiceLabel(state: VoiceState): string {
+  return state.muted && state.reason === null ? "Muted" : LABELS[voiceStatus(state)];
 }

@@ -8,7 +8,7 @@ import { Board } from "../board/Board";
 import type { DiagramSaver } from "../board/saver";
 import { latestScene } from "../board/scene";
 import { ChatPanel } from "../chat/ChatPanel";
-import { latestFromInterviewer } from "../chat/latest";
+import { latestFromInterviewer, trailingNotice } from "../chat/latest";
 import { chatMessages } from "../chat/transcript";
 import { CodeEditor } from "../editor/CodeEditor";
 import { type IntegritySignal, watchFocus } from "../editor/integrity";
@@ -165,6 +165,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
               onEvent={session.addLive}
               onState={session.keepState}
               latest={latest && (latest.role === "hint" ? `Hint: ${latest.text}` : latest.text)}
+              notice={transcriptShown ? null : trailingNotice(messages)}
               onFailed={showTranscript}
             >
               {!ended && (
