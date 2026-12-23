@@ -16,6 +16,12 @@ The command runs the named model only. It never falls back to another model, so 
 interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/spoken --yes-spend
 ```
 
+`--fixtures fixtures/product-manager` runs the six checks on the 18 product manager sessions, each against the rubric of its own job level (`docs/planted-sessions.md`). The ranking is judged for each of the six rubrics on its own. The full run is 138 units, which is 414 calls and up to twice that with retries, so the command prints its worst-case cost first and needs `--yes-spend` for a paid model. Give the run its own `--run-id`.
+
+```bash
+interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/product-manager --run-id pm-1 --yes-spend
+```
+
 ## The checks
 
 One unit is one evaluation of one version of one session: three scoring runs, so three calls, or up to six when a bad quote forces a retry.

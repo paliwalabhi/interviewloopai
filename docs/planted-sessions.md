@@ -52,6 +52,28 @@ The label file has the same shape as a model's findings, so the scoring command 
 python -m interviewloop.evaluator.score fixtures/sessions/coding-mid.json fixtures/labels/coding-mid.json content/problems/token-budget
 ```
 
+## Product manager sessions
+
+`fixtures/product-manager/` is a fixture set of its own, for the product manager role (`docs/plans/roles.md`, R6). It has the same layout as `fixtures/` (`sessions/`, `labels/`, `deletable.json`) and 18 sessions: a weak, a mid and a strong one for each of the six rubrics, the mid-level and the senior rubric of each of the three problems. A session is named `<problem>-<job level>-<tier>`, such as `pm-sharing-drop-senior-mid`, and its `meta` holds `job_level`, so it is checked against that level's rubric. The Phase 1 sessions have no `job_level`, so they are senior.
+
+`fixtures/product-manager/make_sessions.py` holds the 18 stories and writes the sessions, the labels and the deletable list from them (`uv run python fixtures/product-manager/make_sessions.py`). A story tags the one signal each candidate turn shows and the words that show it, so each label comes from the planted behaviour. Every other signal is listed as absent with a reason, or is not assessed because the session never reached its stage. The script stops if a story leaves a signal out, names one its rubric does not have, or tags two signals on one turn.
+
+| Tier | Planted behaviour, at both levels |
+|---|---|
+| weak | Jumps to a solution or speaks in general terms, asks for few or no facts, needs two or three hints, and the interview ends before the last stage, so the signals of the stages never reached are not assessed |
+| mid | Reaches every stage with no hint, shows most core signals and misses some, such as the team's limits, a guardrail metric, a number for the target or what they would do differently. The senior mid sessions miss more, because the senior rubric makes more signals core |
+| strong | Shows every signal of its rubric, including the senior-only ones (a counter-metric, a guardrail, the evidence used to decide), with no hint |
+
+A case or behavioural round has no code, test or diagram events, so these sessions have 20 to 80 events. Each label still names one verbatim quote in one candidate turn, and a turn proves one signal. 18 signals are deletable, one in each mid session and two in each strong one.
+
+`tests/fixtures/test_pm_planted.py` calls no model. It checks that the committed files are what the script writes, that each session loads for its problem and job level, that each label file names exactly the signals of that level's rubric, that every quote passes the quote rules, that each present signal is shown in a turn of its own, that not assessed is exactly the signals of the stages never reached, the hints and stages of each tier, that the labels rank weak below mid below strong for all six rubrics, and the deletable list.
+
+```text
+python -m interviewloop.evaluator.score fixtures/product-manager/sessions/pm-saying-no-mid-mid.json fixtures/product-manager/labels/pm-saying-no-mid-mid.json content/problems/pm-saying-no
+```
+
+The owner signed off the questions and rubrics on 2026-12-23, before these sessions were written. The labels still need the owner's review before any model is run against them.
+
 ## What this does not show
 
 Passing here means the sessions can be told apart and the labels agree with the rubric. It does not show that the evaluator is right. That is the next step. It also does not show that a human interviewer would agree, which is Phase 8.

@@ -96,4 +96,4 @@ The evaluator runs three times. The middle level wins. Two or more not-assessed 
 python -m interviewloop.evaluator.score SESSION FINDINGS [FINDINGS FINDINGS] PROBLEM_FOLDER
 ```
 
-It prints each dimension's level, the checked quotes result and the facts. It exits 1 if a quote fails or a signal is missing. A session file is JSON with `meta` and `events` (the store numbers events from 1 in order). A sample is in `tests/evaluator/fixtures/`.
+It scores with the rubric of the session's job level (`meta.job_level`, senior when the file has none), and exits 1 if the problem has no rubric for that level. It prints each dimension's level, the checked quotes result and the facts. It exits 1 if a quote fails or a signal is missing. A session file is JSON with `meta` and `events` (the store numbers events from 1 in order). A sample is in `tests/evaluator/fixtures/`.
