@@ -210,8 +210,13 @@ R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23
 
 ## R7b: The SQL round
 
-- [ ] Depends on: R7
-- [ ] Builds: the `sql` round type, with an SQL editor, a problem's tables and a few rows shown beside it, and Run, which runs the query on DuckDB in the worker on an in-memory database built from the problem's data. The problem tests get the candidate's query and a helper that runs SQL, so the visible and hidden tests stay Python files that run the same in CPython and Pyodide. A sample SQL problem under `tests/`, no problem in `content/`. Its boxes are written in full once R7 has merged
+- [ ] Depends on: R7 (#179)
+- [ ] Edits: `src/interviewloop/content_format/`, `src/interviewloop/api/`, `tools/problem_runner/run_suite.py`, `tools/pyodide/run.mjs`, `web/src/app/`, `web/src/editor/`, `web/src/runner/`, `web/src/api/`, `web/src/styles.css`, `web/e2e/`, `tests/content_format/`, `tests/content/`, `tests/content_helpers.py`, `tests/api/`, `docs/content-format.md`, `docs/web.md`, `docs/api.md`, `CHANGELOG.md`, this plan
+- [ ] Builds: the `sql` round type: an editor in SQL mode, no board, and `packages = ["duckdb"]` required. Its problem folder has `starter.sql`, `data.sql` (the tables and their rows), `tests_visible.py` and optionally `tests_hidden.py` and `solution.sql`. `GET /api/problems` returns `data_sql`, and the page shows it as the tables beside the editor. `run_suite.py` takes a language: for SQL the tests get `query`, the candidate's SQL, and `run_sql(sql)`, which runs SQL on a new in-memory DuckDB built from `data.sql` and returns the rows, so the test files stay Python and run the same in CPython and Pyodide. A visible run also returns the first 20 rows of the query, or its error, and the page shows them under the test result. Code snapshots of an SQL round say `sql`
+- [ ] Result: a sample SQL problem under `tests/` runs in the browser: the starter query fails a visible test and shows its rows, and the reference query passes (a browser test on the fake server). The same sample gives the same results in CPython and Pyodide. No SQL problem ships in `content/` yet; R9, R10 and R12 add them
+- [ ] Unit: content format tests for the round type and its files, the API test for `data_sql`, `run_suite` in SQL mode, the Pyodide parity test, and the runner, editor and page tests in `web/src/`
+- [ ] Live: none
+- [ ] Perf: the first SQL run loads DuckDB, which counts as loading time; the browser test logs it
 
 ## R8 to R13
 
