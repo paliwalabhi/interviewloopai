@@ -72,7 +72,7 @@ Checks the whole session file first, then creates the session and prints its id.
 
 ## evaluate
 
-Runs the evaluator three times on the stored session, checks every answer, and prints a report. It exits 0 on a result and 1 on a failed evaluation or any error. `--model` is the first choice. If it is out of quota, the fallback model from settings takes over, as in [models.md](models.md).
+Runs the evaluator three times on the stored session, with the problem's rubric for the session's job level, checks every answer, and prints a report. It exits 0 on a result and 1 on a failed evaluation or any error. `--model` is the first choice. If it is out of quota, the fallback model from settings takes over, as in [models.md](models.md).
 
 For each of the three runs:
 
