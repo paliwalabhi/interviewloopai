@@ -1,16 +1,16 @@
 # InterviewLoop AI: version 1 scope
 
-Date: 2026-12-17. Status: final, agreed by the owner on 2026-12-17. This closes Phase 0 of the [roadmap](roadmap.md). Changed on 2026-12-21 by the voice, install and spending decisions in [plans/phase-3.md](plans/phase-3.md#decisions).
+Date: 2026-12-17. Status: final, agreed by the owner on 2026-12-17. This closes Phase 0 of the [roadmap](roadmap.md). Changed on 2026-12-21 by the voice, install and spending decisions in [plans/phase-3.md](plans/phase-3.md#decisions), and on 2026-12-23 by the roles decisions in [plans/roles.md](plans/roles.md#decisions).
 
 ## Goal
 
-A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence that a reader can check. Real hiring comes later.
+A practice system for job interviews, scored with quoted evidence that a reader can check. It starts with tech roles: senior AI engineering, with one coding and one system design interview, and six more roles, each at mid-level and senior, listed under "More roles". Real hiring comes later.
 
 Every score is labelled "not yet validated against human interviewers" until Phase 8.
 
 ## Role
 
-**Senior Software Engineer (AI engineering).** Both interviews draw from these three areas and no others in version 1.
+**Senior Software Engineer (AI engineering).** Both of its interviews draw from these three areas and no others in version 1. The other roles are under "More roles".
 
 | Area | What a senior candidate should show | Coding example | System design example |
 |---|---|---|---|
@@ -20,15 +20,28 @@ Every score is labelled "not yet validated against human interviewers" until Pha
 
 The examples show the intent. They are not the problem set.
 
+## More roles
+
+Decided by the owner on 2026-12-23 ([plans/roles.md](plans/roles.md)). Each role is offered at mid-level and senior, and each question has one rubric per job level. For now each role has one question per round. The AI engineering role above stays senior only.
+
+| Role | Rounds |
+|---|---|
+| Product manager | Product sense (case), metrics (case), behavioural |
+| Data scientist | SQL, experiment (case), coding with pandas |
+| Data analyst | SQL, metrics (case) |
+| Software engineer, backend and full stack | Coding, backend system design |
+| Data engineer | SQL, coding, pipeline design |
+| DevOps or SRE | Infrastructure design, incident |
+
 ## Decisions
 
 | Topic | Decision |
 |---|---|
-| Role | Senior Software Engineer (AI engineering): multi-agent systems, RAG, AI evaluation |
-| Interview types | Coding (Python only) and system design |
+| Roles | Senior Software Engineer (AI engineering): multi-agent systems, RAG, AI evaluation. Six more roles at mid-level and senior, under "More roles" |
+| Interview types | Coding (Python only) and system design. For the new roles also case, SQL, behavioural and incident rounds |
 | Model providers | Claude, Gemini, OpenAI, and any OpenAI-compatible endpoint |
 | Running it | A local install with your own keys. A server the owner hosts, with invite links, moves to Phase 7.5 of the [roadmap](roadmap.md) |
-| Code execution | In the browser (Pyodide). A locked server container arrives in Phase 8 |
+| Code execution | In the browser (Pyodide). SQL runs on DuckDB and data science code may use pandas, both as packages of the same Pyodide, served by the local install. A locked server container arrives in Phase 8 |
 | Problems | Original, drafted with AI agents and reviewed by the owner before use |
 | Rubric review | The owner |
 | Spending | Free tiers first. Paid Haiku 5.5 is used only once Gemini is out of quota, and is capped at 30 US dollars a month, enforced by the server. Speech and models share that cap |
@@ -41,7 +54,7 @@ The examples show the intent. They are not the problem set.
 
 **In:** text interviews, then voice at the practice launch. Code editor with test runs. Diagram board. A scorecard with evidence, replay and rescoring. A "this score is wrong" button that records why.
 
-**Out until later:** other roles and topics (including model training and general backend design), employer accounts and hiring, behavioural and debugging rounds, other languages and levels, video and face, emotion or tone analysis, consent and deletion features, legal review, human rater studies, bias testing, proctoring, a progress dashboard.
+**Out until later:** roles and topics not listed in this file (including model training), employer accounts and hiring, behavioural and debugging rounds for roles that do not list them, other languages, levels other than mid-level and senior, video and face, emotion or tone analysis, consent and deletion features, legal review, human rater studies, bias testing, proctoring, a progress dashboard.
 
 ## How an interview runs
 

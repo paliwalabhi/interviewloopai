@@ -1,6 +1,6 @@
 # Plan: more roles
 
-Status: proposed on 2026-12-23. Not approved, not started. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). This plan changes parts of scope.md and the roadmap, listed under "Sign off before the build starts". R0 writes those changes into the docs once they are ticked.
+Status: decisions D1 to D8 answered by the owner on 2026-12-23. Not started. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). This plan changes parts of scope.md, the roadmap and AGENTS.md, listed under "Decisions". R0 writes those changes into the docs.
 
 Today the product has one role, Senior Software Engineer (AI engineering), and two round types, coding and system design. The goal is a product that can take any job later, tech or not. This plan makes the role a data file and adds the tech roles that cover the most job seekers for the fewest roles built.
 
@@ -10,73 +10,80 @@ The shares below are of 18,752 live tech job postings on LinkedIn and Naukri in 
 
 | Role | Share of postings | Why it is in, and in this order |
 |---|---|---|
-| Product manager | Not in the report's list. "Program manager" is 5.6%, a different job | The owner can find testers for it. It needs no code, so it tests the new talk-only round on its own |
-| Data scientist | 4.4% | The owner can find testers for it. It reuses Python coding and adds the SQL and case rounds |
-| Data analyst | 13.5% | The second largest group. SQL and case rounds, both built for the two roles above |
-| Software engineer, backend and full stack | 20.3% and 5.0% | The largest group. Content only: it reuses the coding and design rounds with new problems |
+| Product manager | Not in the report's list. "Program manager" is 5.6%, a different job | The owner can find testers for it. It needs no code |
+| Data scientist | 4.4% | The owner can find testers for it |
+| Data analyst | 13.5% | The second largest group. Uses the SQL and case rounds built for the two above |
+| Software engineer, backend and full stack | 20.3% and 5.0% | The largest group. Reuses the coding and design rounds with new questions |
 | Data engineer | 7.7%, up from 4.3% in July 2026 | SQL, Python coding and design, all built by then |
 | DevOps or SRE | 9.0% | Design reused for infrastructure. Adds an incident round |
-| Later: QA or SDET | 6.7% | Python coding on writing tests. Cheap once the above exist |
-| Later: roles outside tech | | Need the behavioural round of Phase 5 |
+| Later: QA or SDET | 6.7% | Python coding on writing tests |
+| Later: roles outside tech | | A new role folder, and new round types where needed. The behavioural round built here serves them |
 
 Software engineer, data analyst, DevOps and data engineer together are 55.5% of the postings in the report. With data scientist and QA they are 66.6%. Product manager and data scientist come first by the owner's choice (2026-12-23), because testers are easier to find for them, not because they are the largest.
 
 ## What each role gets
 
-Each role gets new questions written for it. A round type is reused, never another role's question. For now each role has **one question per round**. A set of questions per role and round is future scope (see the end of this plan and the [roadmap](../roadmap.md#future-scope)).
+Each role gets new questions written for it. A round type is reused, never another role's question. For now each role has **one question per round**, and each question has **two rubrics, one for mid-level and one for senior** (D1). A set of questions per role and round is future scope (see the end of this plan and the [roadmap](../roadmap.md#future-scope)).
 
-| Role | Rounds | Round type | New or reused machinery |
+"Job level" below means mid-level or senior. It is not the 1 to 4 level a rubric gives a dimension.
+
+| Role | Round | Round type | New or reused machinery |
 |---|---|---|---|
 | Product manager | Product sense: shape a product for a user need | case | New: the case round |
 | | Metrics: pick a goal metric, diagnose a drop | case | Reuses facts and reference ranges from design |
-| Data scientist | SQL: answer a question from tables | sql | New: the SQL round |
-| | Experiment: design and read an A/B test | case | Reuses the case round |
-| | Coding: a statistic in plain Python | coding | Reused. No pandas (D5) |
+| | Behavioural: a past project, a conflict, a hard call | behavioural | New: the behavioural round (D6) |
+| Data scientist | SQL: answer a question from tables | sql | New: the SQL round, on DuckDB (D4) |
+| | Experiment: design and read an A/B test | case | Reused |
+| | Coding: a statistic with pandas | coding | Reused, with pandas (D5) |
 | Data analyst | SQL | sql | Reused |
 | | Metrics case | case | Reused |
 | Software engineer | Coding | coding | Reused |
-| | Backend system design | design | Reused. scope.md now keeps general backend design out (D1) |
+| | Backend system design | design | Reused |
 | Data engineer | SQL | sql | Reused |
 | | Coding: a data transform in Python | coding | Reused |
 | | Pipeline design | design | Reused |
 | DevOps or SRE | Infrastructure design | design | Reused |
 | | Incident: find the cause from logs and metrics | incident | New: the incident round, the debugging type of roadmap Phase 5 |
 
-Every new question needs what a question needs today: an original problem, its rubric, planted weak, mid and strong sessions with hand labels, and the owner's review of the problem and the rubric. A new round type also needs the six checks of scope.md's "Checking the evaluator" on its own planted sessions. The bars do not move.
+That is 15 questions and 30 rubrics. Every question needs what a question needs today: an original problem, the owner's review of the problem and of each rubric, and for each rubric planted weak, mid and strong sessions with hand labels, so 90 planted sessions in all. Each new round type also needs the six checks of scope.md's "Checking the evaluator". The bars do not move. The AI engineering role stays senior only.
 
-## Sign off before the build starts
+## Decisions
 
-The builder does not start until the owner has ticked or changed every row.
-
-| # | Question | Answer or default | What it costs |
+| # | Question | Answer | What it costs |
 |---|---|---|---|
-| D1 | Roles beyond AI engineering in version 1 | **Default:** yes, the six above, at senior level only. scope.md's "Out until later" loses "other roles and topics (including ... general backend design)" | Version 1 grows. Every new rubric is unvalidated, labelled as such |
-| D2 | When it starts. Phase 2 and Phase 3 are not closed | **Default:** after Phase 3's exit check passes. R1 and R2 change no behaviour, so they may start earlier if the owner says so | Waiting delays the roles. Starting early stacks on unclosed phases, as A1 of phase-3.md did |
-| D3 | Three new round types: case, sql, incident | **Default:** yes | Three more interview types to check |
-| D4 | How SQL runs | **Default:** in the browser on the `sqlite3` module built into the Pyodide that `web/package.json` pins (314.0.8). No new dependency, and the server runs no candidate SQL | SQLite's dialect, not PostgreSQL's. Say so in each SQL question |
-| D5 | pandas for the data scientist's coding round | **Default:** no. Plain Python. pandas is a Pyodide package that would load in the browser, so it is asked again when wanted | Less like a real data science screen |
-| D6 | A behavioural round for product manager | **Default:** later, with Phase 5 | Product manager practice is partial until then |
-| D7 | Paid checks for new questions | **Default:** as A3 of phase-3.md: built with fakes, the paid runs on Haiku handed back with a budget the owner sets | Faults in the evaluator on new rubrics show up late |
-| D8 | Exit check | **Default:** for each new role, one tester finishes one interview of each of its rounds on their own install | Needs a tester per role |
+| D1 | Roles beyond AI engineering in version 1 | **Decided:** the six above, each at mid-level and senior. scope.md's "Out until later" loses "other roles and topics (including ... general backend design)" and "other ... levels" for these roles | Two rubrics per question, so twice the rubric writing, review, planted sessions and paid checks. Every new rubric is unvalidated, labelled as such |
+| D2 | When it starts. Phase 2 and Phase 3 are not closed | **Decided:** now, beside them, as A1 of phase-3.md did for Phase 3. Their open items are still built | R0 edits `docs/roadmap.md` and `AGENTS.md`, which F7 of phase-2-conversation-flow.md also edits, so whichever merges second takes a merge. New roles may merge on unclosed phases |
+| D3 | New round types | **Decided:** case, sql and incident, plus behavioural from D6 | Four more interview types to check |
+| D4 | How SQL runs | **Decided:** DuckDB, in the browser. The Pyodide 314.0.8 that `web/package.json` pins lists `duckdb` 1.5.1 in its `pyodide-lock.json`, so it runs in the existing Pyodide worker and adds no npm package. The server runs no candidate SQL | The wheel is not in the npm package: `scripts/task.sh install` must fetch it and its hash must match the lock, and the browser loads it the first time a SQL round opens. DuckDB joins the Stack table |
+| D5 | pandas for the data scientist's coding round | **Decided:** yes, loaded only for a problem that asks for it. pandas 3.0.2 is in the same lock and needs numpy, python-dateutil, pytz and six | Five more wheels fetched and served the same way, and a longer first load for that round. Problem tests that use pandas must still give the same result in CPython and Pyodide |
+| D6 | A behavioural round for product manager | **Decided:** now, built as its own round type, before product manager | Pulls part of Phase 5 forward. Behavioural answers are about the candidate's own past, so transcripts hold more personal detail: the existing rules hold (no audio stored, no tester transcripts committed, no tone analysis) |
+| D7 | Paid checks for new rubrics | **Decided:** as A3 of phase-3.md. Built and tested with fakes and no keys. The owner runs the paid checks on Haiku on their own machine, with a budget they set | Faults in the evaluator on new rubrics show up late |
+| D8 | When a role is done | **Decided:** each role closes on its own, once one tester has finished one interview of each of its rounds, at one job level, on their own install | A role with no tester stays open |
 
-- [ ] D1
-- [ ] D2
-- [ ] D3
-- [ ] D4
-- [ ] D5
-- [ ] D6
-- [ ] D7
-- [ ] D8
+- [x] D1 (owner, 2026-12-23)
+- [x] D2 (owner, 2026-12-23)
+- [x] D3 (owner, 2026-12-23)
+- [x] D4 (owner, 2026-12-23)
+- [x] D5 (owner, 2026-12-23)
+- [x] D6 (owner, 2026-12-23)
+- [x] D7 (owner, 2026-12-23)
+- [x] D8 (owner, 2026-12-23)
 
 ## Design
 
-**A role is data.** A role is a folder in `content/roles/<id>/` with a `role.toml`: its id, title, level, the areas it covers, and its rounds, each naming a round type and one problem id. The interviewer prompt takes the role's title and areas from that file, in place of the AI engineering role written into `SYSTEM_PROMPT` in `interviewer/prompt.py` today. A problem stays in `content/problems/` and names its round type in `interview_type` as now. A non-tech role later is a new folder, plus new round types where it needs them.
+**A role is data.** A role is a folder in `content/roles/<id>/` with a `role.toml`: its id, title, the job levels it offers, the areas it covers, and its rounds, each naming a round type and one problem id. The interviewer prompt takes the role's title and areas from that file, in place of the AI engineering role written into `SYSTEM_PROMPT` in `interviewer/prompt.py` today. A problem stays in `content/problems/` and names its round type in `interview_type` as now. A non-tech role later is a new folder, plus new round types where it needs them.
+
+**A job level picks a rubric.** A problem folder holds one rubric per job level it offers, such as `rubric-mid.toml` and `rubric-senior.toml`, with a `job_level` field. Today's `rubric.toml` is read as the senior rubric, so saved sessions still load. A session records the job level at its start, the evaluator scores with that rubric, and the scorecard and history show the level. The interviewer never sees a rubric, at either level.
 
 **A round type is one entry in a list.** `InterviewType` is `Literal["coding", "design"]` in `content_format/models.py`, and code branches on it in `settings.py` (hint timing), `content_format/load.py` (which files a problem needs), `interviewer/numbers.py` (estimate checks), the CLI, the simulator, the API and `web/src/app/SessionPage.tsx` and `ProblemPicker.tsx`. R2 replaces those branches with one table of round types. Each entry says which workspace the page shows (code editor and its language, board, none), which files a problem folder must have, whether numbers are checked against reference ranges, and its hint timing. The setting names `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `..._DESIGN` and the `HINT_OFFER` pair keep working.
 
 **The case round** is a conversation with the board open and no editor, like design without the architecture stages. A problem holds facts the candidate has to ask for and may hold reference ranges, as design does.
 
-**The SQL round** shows the tables and a few rows, an SQL editor, and a Run button that runs the query in the Pyodide worker on an in-memory SQLite database built from the problem's data. Hidden checks compare the final query's result with the reference result. Results from the browser keep their `provenance`, as test results do.
+**The behavioural round** is a conversation with no board and no editor. The interviewer asks for one past situation at a time and follows up on what the candidate did and what came of it. Signals ask about what the candidate said they did, never about tone, confidence or how they sound.
+
+**Pyodide packages.** The web worker loads Pyodide from the server's own `/pyodide/`. R7 adds a pinned list of extra packages (DuckDB first, then pandas and what it needs) that `scripts/task.sh install` fetches from the Pyodide release for 314.0.8, checks against the hashes in `pyodide-lock.json` and serves beside Pyodide, so nothing loads from a third-party site during an interview. A problem names the packages it needs, and the worker loads only those.
+
+**The SQL round** shows the tables and a few rows, an SQL editor, and a Run button that runs the query on DuckDB in the Pyodide worker, on an in-memory database built from the problem's data. Hidden checks compare the final query's result with the reference result. Results from the browser keep their `provenance`, as test results do.
 
 **The incident round** gives a symptom, holds logs, metrics and recent changes as facts, and has the candidate find the cause, the fix and what stops it coming back.
 
@@ -84,42 +91,45 @@ The builder does not start until the owner has ticked or changed every row.
 
 | PR | Change | Depends on | Owner review |
 |---|---|---|---|
-| R0 | Docs: decisions D1 to D8 into scope.md, the roadmap and AGENTS.md | D1 to D8 | Yes |
+| R0 | Docs: the decisions into scope.md, the roadmap and AGENTS.md | D1 to D8 | Yes |
 | R1 | Role files, with AI engineering moved into one and no change in behaviour | R0 | Yes |
 | R2 | Round types as one list in place of the coding and design branches | R1 | Yes |
-| R3 | The case round | R2 | Yes |
-| R4 | Product manager: product sense and metrics questions | R3 | Yes |
-| R5 | The SQL round | R2 | Yes |
-| R6 | Data scientist: SQL, experiment and coding questions | R3, R5 | Yes |
-| R7 | Data analyst: SQL and metrics questions | R3, R5 | Yes |
-| R8 | Software engineer: coding and backend design questions | R2 | Yes |
-| R9 | Data engineer: SQL, coding and pipeline design questions | R5 | Yes |
-| R10 | The incident round, and DevOps or SRE | R2 | Yes |
-| G | Exit check | all | Yes |
+| R3 | Job levels: a rubric per level, chosen at the start and shown on the scorecard | R2 | Yes |
+| R4 | The case round | R3 | Yes |
+| R5 | The behavioural round | R3 | Yes |
+| R6 | Product manager: product sense, metrics and behavioural questions | R4, R5 | Yes |
+| R7 | Pyodide packages, and the SQL round on DuckDB | R3 | Yes |
+| R8 | pandas for coding problems that ask for it | R7 | Yes |
+| R9 | Data scientist: SQL, experiment and pandas coding questions | R4, R8 | Yes |
+| R10 | Data analyst: SQL and metrics questions | R4, R7 | Yes |
+| R11 | Software engineer: coding and backend design questions | R3 | Yes |
+| R12 | Data engineer: SQL, coding and pipeline design questions | R7 | Yes |
+| R13 | The incident round, and DevOps or SRE | R3 | Yes |
+| G | Exit check, one role at a time (D8) | the role's PRs | Yes |
 
-**One series**, as in phase-3.md: one stack of PRs, bottom to top R0 to R10, each branched from the one below. A fix to a lower PR is committed on its branch and merged forward. A pushed branch is never rebased or force-pushed.
+**One series**, as in phase-3.md: one stack of PRs, bottom to top R0 to R13, each branched from the one below. A fix to a lower PR is committed on its branch and merged forward. A pushed branch is never rebased or force-pushed.
 
 ```mermaid
 graph LR
-  R0 --> R1 --> R2
-  R2 --> R3 & R5 & R8 & R10
-  R3 --> R4
-  R3 & R5 --> R6 & R7
-  R5 --> R9
-  R4 & R6 & R7 & R8 & R9 & R10 --> G
+  R0 --> R1 --> R2 --> R3
+  R3 --> R4 & R5 & R7 & R11 & R13
+  R4 & R5 --> R6
+  R7 --> R8 & R12
+  R4 & R8 --> R9
+  R4 & R7 --> R10
 ```
 
 Every PR writes its failing test first as its own commit, adds a changelog line, updates the docs it changes and passes `scripts/task.sh check`. Tests never call a real service.
 
 ## R0: Write the decisions into the docs
 
-- [ ] Depends on: D1 to D8
-- [ ] Edits: `docs/scope.md`, `docs/roadmap.md`, `AGENTS.md`, `docs/plans/roles.md`, `CHANGELOG.md`
-- [ ] Builds: scope.md's goal, role and "Out until later" follow D1. AGENTS.md's project line and layout gain `content/roles/`
-- [ ] Result: `grep -rn "AI engineering" docs/scope.md AGENTS.md` finds it only as one of the roles
-- [ ] Unit: none, docs only
-- [ ] Live: none
-- [ ] Perf: none
+- [x] Depends on: D1 to D8, ticked by the owner on 2026-12-23
+- [x] Edits: `docs/scope.md`, `docs/roadmap.md`, `AGENTS.md`, `docs/plans/roles.md`, `CHANGELOG.md`. `git diff --stat docs/plan-roles` lists only these five
+- [x] Builds: scope.md's goal, a "More roles" table, the Roles, Interview types and Code execution rows, and "Out until later" follow D1, D3, D4, D5 and D6. The roadmap's Phase 5 row notes the incident and behavioural rounds pulled forward (D2, D6). AGENTS.md's project line, status, layout line for `content/` and Candidate code row follow D1, D2, D4 and D5
+- [x] Result: `grep -n "AI engineering" docs/scope.md AGENTS.md` on 2026-12-23 finds five lines, each naming it as one role among the others or as the role of its own section
+- [x] Unit: none, docs only
+- [x] Live: none
+- [x] Perf: none
 
 ## R1: Role files
 
@@ -141,24 +151,24 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [ ] Live: none
 - [ ] Perf: none
 
-## R3: The case round
+## R3: Job levels
 
 - [ ] Depends on: R2
-- [ ] Edits: the round type table, `web/src/app/SessionPage.tsx`, `docs/content-format.md`, `docs/scoring.md`, `docs/rubric-guide.md`, the tests of those, `CHANGELOG.md`
-- [ ] Builds: the case entry: board, no editor, facts and optional reference ranges
-- [ ] Result: a case problem in `tests/content_format/sample/` loads and runs end to end with the scripted model
-- [ ] Unit: loading, views and leak checks for a case problem
+- [ ] Edits: `src/interviewloop/content_format/`, `events/`, `session/`, `evaluator/`, `api/`, `web/src/app/`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/event-log.md`, `docs/scoring.md`, `docs/api.md`, `docs/web.md`, the tests of those, `CHANGELOG.md`
+- [ ] Builds: rubric files per job level, the job level in the session's first event, the level picker beside Start, and the level on the scorecard and in history
+- [ ] Result: a session saved on `main` loads and rescores to the same scorecard, shown as senior
+- [ ] Unit: loading both rubric names; an old session read as senior; the evaluator picks the rubric of the session's level
 - [ ] Live: none
 - [ ] Perf: none
 
-## R4 to R10
+## R4 to R13
 
-Each role PR adds its questions under `content/problems/`, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/`, the row in `docs/content-format.md`'s problem table and a changelog line. R5 and R10 add their round type as R3 does. Their boxes are written in full when R3 has merged and the shape of a round type is known.
+Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R4, R5, R7 and R13 add their round type as R2's table describes. Their boxes are written in full once R3 has merged.
 
-## G: Exit check
+## G: Exit check, per role
 
-- [ ] The six checks of scope.md pass on Haiku for each new round type, on its planted sessions (hand-back, paid)
-- [ ] D8 as ticked
+- [ ] The six checks of scope.md pass on Haiku for each new round type, on its planted sessions (hand-back, paid, D7)
+- [ ] For each role, D8: one tester finishes one interview of each of its rounds
 
 ## Future scope: a set of questions per role and round
 
