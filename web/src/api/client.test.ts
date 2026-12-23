@@ -44,6 +44,19 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("lists the roles with their rounds", async () => {
+    const roles = [
+      {
+        id: "ai-engineering",
+        title: "Senior Software Engineer (AI engineering)",
+        rounds: [{ name: "Coding", problem_id: "token-budget" }],
+      },
+    ];
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, { roles }));
+    expect(await new ApiClient(fetch).roles()).toEqual(roles);
+    expect(calls).toEqual([{ url: "/api/roles", method: "GET", body: undefined }]);
+  });
+
   it("starts a spoken interview", async () => {
     const session = { session_id: "s1", problem: designProblem, state: makeState(), mode: "voice" };
     const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));

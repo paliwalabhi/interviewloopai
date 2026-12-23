@@ -37,6 +37,23 @@ def test_problems_show_what_a_candidate_may_see_and_nothing_else(rig: Rig) -> No
     assert shared["stages"][0] == {"id": "requirements", "name": "Requirements", "minutes": 7}
 
 
+def test_roles_list_each_role_with_its_rounds(rig: Rig) -> None:
+    response = rig.client.get("/api/roles")
+    assert response.status_code == 200
+    assert response.json() == {
+        "roles": [
+            {
+                "id": "ai-engineering",
+                "title": "Senior Software Engineer (AI engineering)",
+                "rounds": [
+                    {"name": "Coding", "problem_id": "token-budget"},
+                    {"name": "System design", "problem_id": "shared-case"},
+                ],
+            }
+        ]
+    }
+
+
 def test_starting_a_session_returns_the_first_stage_and_the_problem(rig: Rig) -> None:
     response = rig.client.post("/api/sessions", json={"problem_id": "token-budget"})
     assert response.status_code == 201

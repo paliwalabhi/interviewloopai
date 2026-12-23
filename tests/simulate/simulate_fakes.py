@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from interviewloop.content_format import Problem, load_pair
+from interviewloop.content_format import Problem, Role, load_pair, load_roles, roles_by_problem
 from interviewloop.events import Event, EventStore
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.leak import LeakGuard
@@ -102,8 +102,20 @@ def guard_of(problem_id: str) -> LeakGuard:
     return LeakGuard.from_folder(PROBLEMS_DIR / problem_id)
 
 
+def role_of(problem_id: str) -> Role:
+    problems = {
+        p.name: load_pair(p)[0] for p in PROBLEMS_DIR.iterdir() if (p / "problem.toml").is_file()
+    }
+    return roles_by_problem(load_roles(ROOT / "content" / "roles", problems))[problem_id]
+
+
 def real_interviewer(provider: ClearProvider, problem_id: str) -> ModelInterviewer:
-    return ModelInterviewer(provider, {problem_id: guard_of(problem_id)}, TIMINGS)  # type: ignore[arg-type]
+    return ModelInterviewer(
+        provider,  # type: ignore[arg-type]
+        {problem_id: guard_of(problem_id)},
+        TIMINGS,
+        {problem_id: role_of(problem_id)},
+    )
 
 
 def all_scripts() -> list[Script]:
