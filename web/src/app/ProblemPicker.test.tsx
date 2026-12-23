@@ -63,7 +63,11 @@ describe("RoleHeading", () => {
 describe("LevelChoice", () => {
   const html = (levels: Role["levels"]): string =>
     renderToStaticMarkup(
-      <LevelChoice role={{ ...role, levels }} chosen={levels[0] ?? "senior"} onChoose={() => {}} />,
+      <LevelChoice
+        role={{ ...role, levels }}
+        chosen={levels[0] ?? "senior"}
+        onChoose={() => undefined}
+      />,
     );
 
   it("offers each level of a role with more than one", () => {
