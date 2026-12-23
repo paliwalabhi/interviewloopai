@@ -1,0 +1,156 @@
+{
+ "meta": {
+  "problem_id": "pm-saying-no",
+  "interview_type": "behavioural",
+  "started_at": "2026-12-23T11:45:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: Tell me about a time you said no, or not now, to a request from someone senior or important to your work. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "situation",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "In March our head of marketing asked me to move a referral feature ahead of everything, two weeks before a launch.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why was it so important to her?",
+   "at_ms": 46400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It mattered to her because her quarterly target was new sign-ups, and the campaign she had booked depended on it.",
+   "at_ms": 53850
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "actions",
+   "at_ms": 69850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do when the request came in?",
+   "at_ms": 74850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I sat down with the engineers and costed the referral feature at three weeks.",
+   "at_ms": 83000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And then?",
+   "at_ms": 96600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "First I wrote down what would slip, then I met her with that list, and then I took the choice to our director with both of us in the room.",
+   "at_ms": 102300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why not just move it up?",
+   "at_ms": 122300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The launch was a checkout change worth about two percent more orders, so moving it risked more than the referral would bring.",
+   "at_ms": 129400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Did you consider anything in between?",
+   "at_ms": 146200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I weighed doing a smaller referral link without rewards, which was two days of work, against doing the whole thing after the launch.",
+   "at_ms": 153300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "So what did you tell her?",
+   "at_ms": 170500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What I offered her was that small link in time for her campaign, and the full feature the sprint after the launch.",
+   "at_ms": 177600
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "outcome",
+   "at_ms": 194400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What happened in the end?",
+   "at_ms": 199400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The checkout launch went out on the date and orders rose by about two percent; the small link brought in a few hundred sign-ups.",
+   "at_ms": 206150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How are things with her now?",
+   "at_ms": 223750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "She told me later that seeing the trade-off written down made it easy to agree, and we now plan her campaigns together each quarter.",
+   "at_ms": 230850
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "reflection",
+   "at_ms": 248450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Looking back, what would you change?",
+   "at_ms": 253450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Next time I would bring her into planning before the quarter starts, so the request does not arrive two weeks before a launch.",
+   "at_ms": 260550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 277750
+  }
+ ]
+}

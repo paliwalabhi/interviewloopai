@@ -1,0 +1,95 @@
+{
+ "signals": {
+  "si_specific": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "our head of marketing asked me to move a referral feature ahead of everything"
+    }
+   ]
+  },
+  "si_stakes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "her quarterly target was new sign-ups"
+    }
+   ]
+  },
+  "ow_own_actions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "I sat down with the engineers and costed"
+    }
+   ]
+  },
+  "ow_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "First I wrote down what would slip, then I met her with that list"
+    }
+   ]
+  },
+  "ju_reason": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "so moving it risked more than the referral would bring"
+    }
+   ]
+  },
+  "ju_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "a smaller referral link without rewards"
+    }
+   ]
+  },
+  "st_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "What I offered her was that small link in time for her campaign"
+    }
+   ]
+  },
+  "st_relationship": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "we now plan her campaigns together each quarter"
+    }
+   ]
+  },
+  "re_result": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "orders rose by about two percent"
+    }
+   ]
+  },
+  "re_different": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "Next time I would bring her into planning before the quarter starts"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

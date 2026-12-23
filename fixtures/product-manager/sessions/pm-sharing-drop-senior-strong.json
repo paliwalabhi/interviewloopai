@@ -1,0 +1,161 @@
+{
+ "meta": {
+  "problem_id": "pm-sharing-drop",
+  "interview_type": "case",
+  "started_at": "2026-12-23T14:30:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A neighbourhood app lets people give away things they no longer need. The number of people who post a listing each week has dropped. Find out why, and say what the team should aim for next quarter. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I will check the metric is what we think, decompose it, form hypotheses with a test for each, and then propose a quarterly goal with a guardrail.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would count a weekly poster as a person with at least one published listing in the week. Is that how the number is built?",
+   "at_ms": 48800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes.",
+   "at_ms": 66800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Did it drop in one week, or slide, and by how much?",
+   "at_ms": 72150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "It fell 18% over six weeks.",
+   "at_ms": 84950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 92050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would cut by platform, and by browsing against posting, to see whether demand fell too.",
+   "at_ms": 97050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The drop is the same on both platforms. Browsing stayed about the same, and posted listings are taken as often as before.",
+   "at_ms": 111450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then returning posters against first-time posters, because they behave very differently.",
+   "at_ms": 124150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The fall is largest among people who had posted before.",
+   "at_ms": 136550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The posting flow is start a listing, add a title, add details, publish. I would want the drop-off at each step.",
+   "at_ms": 145050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Did any of those steps change around six weeks ago?",
+   "at_ms": 161450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Seven weeks ago the app made a photo required for every new listing.",
+   "at_ms": 173450
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "causes",
+   "at_ms": 183000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So in-product, the photo rule; out of product, seasonality or a rival marketplace.",
+   "at_ms": 188000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The photo rule fits best: it came a week before the slide began, and it hurts returning posters most because they are used to posting in seconds.",
+   "at_ms": 201200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "To test the photo I would look at abandonment at the photo step; for seasonality, last year's same weeks; for a rival, whether our browsers dropped, which they did not.",
+   "at_ms": 220000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "goal",
+   "at_ms": 240000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Next quarter's goal is weekly posters among returning posters.",
+   "at_ms": 245000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would target recovering 12 of the 18 points we lost.",
+   "at_ms": 256600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The guardrail is the share of listings that are never taken, so that easier posting does not fill the app with junk.",
+   "at_ms": 269000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 285800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Summing up: the required photo most likely drove returning posters away, and first I would test making it optional with a nudge to add one.",
+   "at_ms": 290800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 308800
+  }
+ ]
+}

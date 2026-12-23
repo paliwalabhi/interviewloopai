@@ -1,0 +1,149 @@
+{
+ "meta": {
+  "problem_id": "pm-sharing-drop",
+  "interview_type": "case",
+  "started_at": "2026-12-23T11:30:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A neighbourhood app lets people give away things they no longer need. The number of people who post a listing each week has dropped. Find out why, and say what the team should aim for next quarter. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My approach: confirm the metric, cut the drop a few ways, then causes with a check for each, then the goal.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How is a poster counted: one listing in seven days, and are deleted listings included?",
+   "at_ms": 46400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "One listing or more in the week. Deleted listings still count.",
+   "at_ms": 60400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "When did it start falling, and by how much?",
+   "at_ms": 69250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "People posting a listing each week fell 18% over six weeks.",
+   "at_ms": 80850
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 89700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two cuts first: by platform, and by posters against browsers.",
+   "at_ms": 94700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Same drop on Android and iOS. Browsing stayed about the same.",
+   "at_ms": 106700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Next, people who had posted before against new users.",
+   "at_ms": 115550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The fall is largest among people who had posted before.",
+   "at_ms": 127150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And the posting steps: open the form, add a title, add details, publish. Where do people drop out?",
+   "at_ms": 135650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Seven weeks ago the app made a photo required for every new listing.",
+   "at_ms": 150850
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "causes",
+   "at_ms": 160400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So a cause inside the app is that new photo step, and one outside is the time of year.",
+   "at_ms": 165400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The photo would explain why it hits regular posters most, because they were used to posting in a few seconds.",
+   "at_ms": 181000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "To check the photo I would compare how many people abandon the form at the photo step, before and after; to check the season, the same weeks last year.",
+   "at_ms": 197000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "goal",
+   "at_ms": 216600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The goal for next quarter is weekly posters among people who have posted before.",
+   "at_ms": 221600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would aim to win back two thirds of the drop, so about 12% up from today.",
+   "at_ms": 235200
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 250000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "In sum, the required photo is the most likely cause, and the first thing I would do is test letting people post without a photo.",
+   "at_ms": 255000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 273000
+  }
+ ]
+}

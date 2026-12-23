@@ -1,0 +1,149 @@
+{
+ "meta": {
+  "problem_id": "pm-lapsed-members",
+  "interview_type": "case",
+  "started_at": "2026-12-23T13:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom? Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Let me first agree what we are aiming for, then decide who we serve, then compare ideas, and finish with a first version and a measure.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What result would the library call a success here?",
+   "at_ms": 48400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "More members who come back and borrow again.",
+   "at_ms": 60000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "users",
+   "at_ms": 67800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would go after members in their late twenties and thirties who borrowed every month and then stopped.",
+   "at_ms": 72800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My guess is that they are short of time, and coming in to find a book takes an evening they do not have.",
+   "at_ms": 88000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is that guess based on anything?",
+   "at_ms": 105200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It is what I see with my friends. I have not looked at any data yet.",
+   "at_ms": 112300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "ideas",
+   "at_ms": 126700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The first idea is a reading list in the app that suggests books and lets them reserve in two taps.",
+   "at_ms": 131700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Another idea is an app feature that tells them when a reserved book is waiting, with a countdown so they come in time.",
+   "at_ms": 147700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "choose",
+   "at_ms": 164900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would build the reading list first, because the reminder only helps people who already reserve, and the list brings in people who do not.",
+   "at_ms": 169900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Version one is suggestions on the home screen and two-tap reserve. I would leave out reviews and sharing with friends.",
+   "at_ms": 187900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you cut if the team were half the size?",
+   "at_ms": 203900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Probably the suggestions, and keep the faster reserve.",
+   "at_ms": 212750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "measure",
+   "at_ms": 223950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you know it worked?",
+   "at_ms": 228950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The number of lapsed members who borrow at least one book a month again.",
+   "at_ms": 236050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What could go wrong?",
+   "at_ms": 249650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I think it is low risk. It is a small change to an app people already have.",
+   "at_ms": 256050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 270850
+  }
+ ]
+}

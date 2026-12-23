@@ -1,0 +1,140 @@
+{
+ "signals": {
+  "go_asks_success": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "Is the library judged on visits through the door"
+    }
+   ]
+  },
+  "go_asks_constraints": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "What do we have to work with: people, money and time"
+    }
+   ]
+  },
+  "us_picks_group": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "working members aged 25 to 40 who used to borrow monthly"
+    }
+   ]
+  },
+  "us_states_need": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "the branches are shut when they are free"
+    }
+   ]
+  },
+  "us_uses_fact": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "from your survey answer and the age split"
+    }
+   ]
+  },
+  "id_two_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "Bet two is self-service pickup lockers"
+    }
+   ]
+  },
+  "id_beyond_app": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "evening and Sunday hours at the two busiest branches"
+    }
+   ]
+  },
+  "pr_picks_one": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "I would pick the lockers over new hours"
+    }
+   ]
+  },
+  "pr_first_version": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "I would hold back returns to the lockers and delivery for later"
+    }
+   ]
+  },
+  "pr_fits_team": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "That fits two engineers and a designer in six months"
+    }
+   ]
+  },
+  "me_success_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "the share of lapsed members aged 25 to 40 who borrow again"
+    }
+   ]
+  },
+  "me_counter_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "I would watch loans by members who still visit"
+    }
+   ]
+  },
+  "me_names_risk": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "lockers full of books nobody collects"
+    }
+   ]
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "choose a segment from the data, compare a few bets"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "In short: working members aged 25 to 40"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

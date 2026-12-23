@@ -1,0 +1,58 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "absent",
+   "reason": "The candidate never asked or said how a weekly poster is counted."
+  },
+  "cl_size_timing": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "How big is the drop"
+    }
+   ]
+  },
+  "bd_two_cuts": {
+   "answer": "absent",
+   "reason": "The candidate refused to break the drop down."
+  },
+  "bd_new_vs_returning": {
+   "answer": "absent",
+   "reason": "The candidate called it the whole user base and never compared people who posted before with new users."
+  },
+  "bd_funnel": {
+   "answer": "absent",
+   "reason": "The candidate said posting is easy and never listed the steps."
+  },
+  "hy_internal_external": {
+   "answer": "absent",
+   "reason": "The candidate named only one cause, the economy, which is outside the app."
+  },
+  "hy_data_per_cause": {
+   "answer": "absent",
+   "reason": "Reading news is not data that would confirm or rule out a cause, and there was only one cause."
+  },
+  "hy_links_change": {
+   "answer": "absent",
+   "reason": "The candidate never learned of the required photo."
+  },
+  "go_names_goal": {
+   "answer": "not_assessed"
+  },
+  "go_guardrail": {
+   "answer": "not_assessed"
+  },
+  "go_target": {
+   "answer": "not_assessed"
+  },
+  "cm_plan_first": {
+   "answer": "absent",
+   "reason": "The candidate jumped to a fix and never said how they would work through the problem."
+  },
+  "cm_summary": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

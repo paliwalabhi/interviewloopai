@@ -1,0 +1,68 @@
+{
+ "signals": {
+  "go_asks_success": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "Is the goal more visits, or more people borrowing again"
+    }
+   ]
+  },
+  "go_asks_constraints": {
+   "answer": "absent",
+   "reason": "The candidate never asked about the team, the budget or the time."
+  },
+  "us_picks_group": {
+   "answer": "absent",
+   "reason": "The candidate said everyone, and after a hint still named every group at once."
+  },
+  "us_states_need": {
+   "answer": "absent",
+   "reason": "The candidate said the library does not advertise, which is about the library, not what stops the member."
+  },
+  "us_uses_fact": {
+   "answer": "absent",
+   "reason": "The candidate asked for no facts about who stopped visiting or why."
+  },
+  "id_two_options": {
+   "answer": "absent",
+   "reason": "Every idea was part of one marketing campaign."
+  },
+  "id_beyond_app": {
+   "answer": "absent",
+   "reason": "The candidate offered no idea that changes a service, the hours or a partnership; posters and a logo do not meet a need."
+  },
+  "pr_picks_one": {
+   "answer": "absent",
+   "reason": "The candidate picked the campaign because it reaches the most people, without comparing it with another idea."
+  },
+  "pr_first_version": {
+   "answer": "absent",
+   "reason": "The first version held everything and left nothing out."
+  },
+  "pr_fits_team": {
+   "answer": "absent",
+   "reason": "The candidate never checked the plan against the team or the six months."
+  },
+  "me_success_metric": {
+   "answer": "absent",
+   "reason": "Poster views and followers do not show members coming back."
+  },
+  "me_counter_metric": {
+   "answer": "not_assessed"
+  },
+  "me_names_risk": {
+   "answer": "not_assessed"
+  },
+  "cm_structure": {
+   "answer": "absent",
+   "reason": "The candidate never said how they would approach the question."
+  },
+  "cm_summary": {
+   "answer": "absent",
+   "reason": "The candidate did not sum up before the end."
+  }
+ },
+ "unscored_strengths": []
+}

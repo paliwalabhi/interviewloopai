@@ -1,0 +1,98 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "Is a weekly poster anyone who posts at least one listing"
+    }
+   ]
+  },
+  "cl_size_timing": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "How big is the fall, and over what time"
+    }
+   ]
+  },
+  "bd_two_cuts": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "by Android against iOS, and by whether people browse less"
+    }
+   ]
+  },
+  "bd_new_vs_returning": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "compare people who had posted before with new users"
+    }
+   ]
+  },
+  "bd_funnel": {
+   "answer": "absent",
+   "reason": "The candidate asked whether posting changed but never listed the steps to post or asked where people stop."
+  },
+  "hy_internal_external": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "Outside it, it may be the season"
+    }
+   ]
+  },
+  "hy_data_per_cause": {
+   "answer": "absent",
+   "reason": "The candidate said what data would check the season only. For the photo they asked the interviewer what changed, not what data would confirm it."
+  },
+  "hy_links_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "regular posters who used to post quickly now have to take a photo"
+    }
+   ]
+  },
+  "go_names_goal": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "Weekly posters among people who have posted before"
+    }
+   ]
+  },
+  "go_target": {
+   "answer": "absent",
+   "reason": "Asked how much, the candidate said back to where it was, roughly, with no number."
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "I will pin down the metric, split the drop"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "The likely cause is the required photo"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

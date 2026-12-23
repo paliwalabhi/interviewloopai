@@ -1,0 +1,47 @@
+{
+ "signals": {
+  "si_specific": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "the head of sales asked us to build a custom report for one big client"
+    }
+   ]
+  },
+  "si_stakes": {
+   "answer": "absent",
+   "reason": "Asked why it mattered to the head of sales, the candidate said they did not know."
+  },
+  "ow_own_actions": {
+   "answer": "absent",
+   "reason": "The candidate spoke only of we and a team decision, never of what they did."
+  },
+  "ow_steps": {
+   "answer": "absent",
+   "reason": "The candidate described one step, a team talk, and no order of steps."
+  },
+  "ju_reason": {
+   "answer": "absent",
+   "reason": "The candidate said only that they could not do it, with no goal, cost or risk."
+  },
+  "ju_options": {
+   "answer": "absent",
+   "reason": "The candidate weighed no other option."
+  },
+  "st_alternative": {
+   "answer": "absent",
+   "reason": "The candidate offered nothing instead of the no."
+  },
+  "st_relationship": {
+   "answer": "not_assessed"
+  },
+  "re_result": {
+   "answer": "not_assessed"
+  },
+  "re_different": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

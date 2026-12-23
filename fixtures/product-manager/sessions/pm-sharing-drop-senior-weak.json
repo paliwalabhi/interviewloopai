@@ -1,0 +1,127 @@
+{
+ "meta": {
+  "problem_id": "pm-sharing-drop",
+  "interview_type": "case",
+  "started_at": "2026-12-23T12:30:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A neighbourhood app lets people give away things they no longer need. The number of people who post a listing each week has dropped. Find out why, and say what the team should aim for next quarter. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How big is the drop?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "People posting a listing each week fell 18% over six weeks.",
+   "at_ms": 40000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "That is a lot. I would launch a referral reward straight away.",
+   "at_ms": 48850
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 61650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Before a fix, how would you break the drop down?",
+   "at_ms": 66650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would rather move fast. Breaking it down takes weeks.",
+   "at_ms": 75150
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Is everyone posting less, or only some people?",
+   "at_ms": 87150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It feels like the whole user base to me.",
+   "at_ms": 102150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything about the posting itself?",
+   "at_ms": 113750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Posting is easy, so I do not think it is that.",
+   "at_ms": 120500
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Think about the steps a person goes through to post a listing, and whether any of them changed.",
+   "at_ms": 132900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Maybe the economy. People keep their things when money is tight.",
+   "at_ms": 147900
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "causes",
+   "at_ms": 160300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you check that?",
+   "at_ms": 165300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would read some news about the economy.",
+   "at_ms": 172050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Any other cause?",
+   "at_ms": 183250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, I am fairly sure it is the economy.",
+   "at_ms": 189300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We have to stop there. Thank you.",
+   "at_ms": 200900
+  }
+ ]
+}

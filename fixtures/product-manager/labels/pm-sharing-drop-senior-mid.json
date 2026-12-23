@@ -1,0 +1,92 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "What makes someone a weekly poster in this number"
+    }
+   ]
+  },
+  "cl_size_timing": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "Was it a sudden fall, and how large"
+    }
+   ]
+  },
+  "bd_two_cuts": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "cut it by device and by region"
+    }
+   ]
+  },
+  "bd_new_vs_returning": {
+   "answer": "absent",
+   "reason": "The candidate never compared people who had posted before with new users."
+  },
+  "bd_funnel": {
+   "answer": "absent",
+   "reason": "The candidate never listed the posting steps or asked where people stop."
+  },
+  "hy_internal_external": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "another could be a rival app that pays people to post"
+    }
+   ]
+  },
+  "hy_data_per_cause": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "look at the release notes against the date it began"
+    }
+   ]
+  },
+  "hy_links_change": {
+   "answer": "absent",
+   "reason": "Told about the required photo, the candidate dismissed it as the cause."
+  },
+  "go_names_goal": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "The goal next quarter would be total weekly posters"
+    }
+   ]
+  },
+  "go_guardrail": {
+   "answer": "absent",
+   "reason": "The candidate said one metric is enough and named no metric to catch harm."
+  },
+  "go_target": {
+   "answer": "absent",
+   "reason": "The candidate would not put a number on the goal."
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "I would go step by step: the definition, the size"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "absent",
+   "reason": "Asked to sum up, the candidate named no cause and no first step."
+  }
+ },
+ "unscored_strengths": []
+}

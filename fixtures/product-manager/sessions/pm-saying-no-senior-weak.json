@@ -1,0 +1,134 @@
+{
+ "meta": {
+  "problem_id": "pm-saying-no",
+  "interview_type": "behavioural",
+  "started_at": "2026-12-23T12:45:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: Tell me about a time you said no, or not now, to a request from someone senior or important to your work. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "situation",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "As a senior person I say no every day. It is about protecting the team.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you give me one time in particular?",
+   "at_ms": 44000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "There are too many to choose from, honestly.",
+   "at_ms": 51800
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Think of one request you turned down or put off. Who asked for it?",
+   "at_ms": 63000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Probably when leadership wanted something for a big customer.",
+   "at_ms": 78000
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Start with what was asked and why you could not do it then.",
+   "at_ms": 89600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "They wanted a feature, and we could not do it in that quarter.",
+   "at_ms": 104600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Who asked, and what was the feature?",
+   "at_ms": 117800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Someone in leadership, I do not remember who. Some kind of integration.",
+   "at_ms": 125250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why did it matter to them?",
+   "at_ms": 138050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I never asked. Leadership asks for things all the time.",
+   "at_ms": 145150
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "actions",
+   "at_ms": 157150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do?",
+   "at_ms": 162150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We pushed back as a team. It did not feel right to us.",
+   "at_ms": 168550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How did you decide?",
+   "at_ms": 181750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It was obvious. Nobody wanted to do it.",
+   "at_ms": 188150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Did you consider any other way?",
+   "at_ms": 199350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Not really, a no is a no.",
+   "at_ms": 206450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We have to stop there. Thank you.",
+   "at_ms": 217250
+  }
+ ]
+}

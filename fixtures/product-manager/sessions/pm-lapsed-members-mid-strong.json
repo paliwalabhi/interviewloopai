@@ -1,0 +1,179 @@
+{
+ "meta": {
+  "problem_id": "pm-lapsed-members",
+  "interview_type": "case",
+  "started_at": "2026-12-23T11:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom? Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My plan is to agree the goal, choose who to serve, list a few ideas, pick one and shape it, and then say how we would measure it.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "First, what would count as success: members coming back to borrow, or more visits to the buildings?",
+   "at_ms": 49200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Members who come back and borrow again. Visits fell by about a third over the last five years.",
+   "at_ms": 64000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How big is the team, and how long do we have to ship something?",
+   "at_ms": 75300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Two engineers and one designer for the next six months.",
+   "at_ms": 88900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Which members stopped coming, and what do they say about why?",
+   "at_ms": 97400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Most are aged 25 to 40. In a survey they most often said they had no time to visit during opening hours.",
+   "at_ms": 109800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "users",
+   "at_ms": 122500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would serve lapsed members aged 25 to 40 first.",
+   "at_ms": 127500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "They cannot reach a branch while it is open, because the branches close before they finish work.",
+   "at_ms": 139500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The survey you gave me is why: opening hours were the reason they named most, and this age group is most of the drop.",
+   "at_ms": 154300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "ideas",
+   "at_ms": 171900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Option one is a partnership with cafes or stations, where members pick up reserved books on their way home.",
+   "at_ms": 176900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Option two is a better ebook offer in the app, and option three is later opening at the busiest branches.",
+   "at_ms": 192500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Which would you choose?",
+   "at_ms": 208500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "choose",
+   "at_ms": 214900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would choose pickup points over ebooks, because the ebook catalogue is small and the waiting lists are long, and over later opening, which costs staff every week.",
+   "at_ms": 219900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The first version is reserving in the app and collecting from three pickup points. It does not include returns at the pickup points or any new reading features.",
+   "at_ms": 239100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "With two engineers for six months, reservation already exists in the app, so the work is the pickup choice and the partner hand-off, which fits.",
+   "at_ms": 258300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you cut if the team were half the size?",
+   "at_ms": 276300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would start with one pickup point and a printed list for the partner instead of a screen.",
+   "at_ms": 285150
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "measure",
+   "at_ms": 300350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The main measure is loans per lapsed member in the three months after launch, against members of the same age near branches without a pickup point.",
+   "at_ms": 305350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A risk is that partners lose books, so I would start with one partner, count missing books each week and agree who pays before we grow.",
+   "at_ms": 323750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything to add before we finish?",
+   "at_ms": 342150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "To sum up: lapsed members aged 25 to 40, who cannot visit during opening hours, get pickup points near where they travel, and we judge it by their loans in the first three months.",
+   "at_ms": 349250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 370850
+  }
+ ]
+}

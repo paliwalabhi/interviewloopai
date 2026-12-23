@@ -1,0 +1,151 @@
+{
+ "meta": {
+  "problem_id": "pm-sharing-drop",
+  "interview_type": "case",
+  "started_at": "2026-12-23T09:30:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A neighbourhood app lets people give away things they no longer need. The number of people who post a listing each week has dropped. Find out why, and say what the team should aim for next quarter. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "People are probably just busy. It happens to every app.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is there anything you want to know about the metric?",
+   "at_ms": 42000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, I think it is clear. Fewer people post, so we need more posts.",
+   "at_ms": 50500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 64100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you break the drop down?",
+   "at_ms": 69100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would not split it yet. I would first try to get people excited about posting again.",
+   "at_ms": 76550
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Is everyone posting less, or only some people?",
+   "at_ms": 91350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I think everyone is posting less, it is the whole app.",
+   "at_ms": 106350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything else you would look at?",
+   "at_ms": 118750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Maybe how many people open the app, I am not sure.",
+   "at_ms": 125850
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "causes",
+   "at_ms": 138250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What could be causing it?",
+   "at_ms": 143250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It could be the summer holidays, when people are away, or the app got slower after an update.",
+   "at_ms": 150000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you check those?",
+   "at_ms": 165200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would ask the team what they think.",
+   "at_ms": 171950
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Think about the steps a person goes through to post a listing, and whether any of them changed.",
+   "at_ms": 183150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The steps are simple: open the app and post. I do not think they changed.",
+   "at_ms": 198150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What about competitors?",
+   "at_ms": 212150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Yes, maybe a competitor launched. That could be it too.",
+   "at_ms": 218200
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Compare people who posted before with new users, and check what changed in the posting flow around when the drop began.",
+   "at_ms": 230200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would look at that later. For now I would send everyone a push notification.",
+   "at_ms": 245200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We need to stop here. Thank you.",
+   "at_ms": 259200
+  }
+ ]
+}

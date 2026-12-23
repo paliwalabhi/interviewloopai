@@ -1,0 +1,85 @@
+{
+ "signals": {
+  "si_specific": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "our chief operating officer asked me to add a bulk export to the admin tool"
+    }
+   ]
+  },
+  "si_stakes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "She needed it to show the board how many orders each region handled"
+    }
+   ]
+  },
+  "ow_own_actions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "I looked at what the export would take"
+    }
+   ]
+  },
+  "ow_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "Then I wrote a short note with the cost, and after that I took it to her"
+    }
+   ]
+  },
+  "ju_reason": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "fixing a payment bug that was losing about one order in a hundred"
+    }
+   ]
+  },
+  "ju_options": {
+   "answer": "absent",
+   "reason": "The candidate did not say they weighed doing part of the export or doing it later."
+  },
+  "st_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "I offered to pull the numbers for the board myself"
+    }
+   ]
+  },
+  "st_relationship": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "after the board meeting she asked me to join her monthly review"
+    }
+   ]
+  },
+  "re_result": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "lost orders went to almost zero"
+    }
+   ]
+  },
+  "re_different": {
+   "answer": "absent",
+   "reason": "Asked what they would do differently, the candidate said they would do the same again."
+  }
+ },
+ "unscored_strengths": []
+}

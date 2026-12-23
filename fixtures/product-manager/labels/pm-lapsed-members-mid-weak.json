@@ -1,0 +1,65 @@
+{
+ "signals": {
+  "go_asks_success": {
+   "answer": "absent",
+   "reason": "The candidate proposed an app before asking or saying what success means for the library."
+  },
+  "go_asks_constraints": {
+   "answer": "absent",
+   "reason": "The candidate never asked about the team, the budget or the time."
+  },
+  "us_picks_group": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "start with people who used to borrow a lot and stopped"
+    }
+   ]
+  },
+  "us_states_need": {
+   "answer": "absent",
+   "reason": "Asked what stops the group, the candidate named the library's books and events, not what stops the member."
+  },
+  "us_uses_fact": {
+   "answer": "absent",
+   "reason": "The candidate asked for no facts and based the group on a guess."
+  },
+  "id_two_options": {
+   "answer": "absent",
+   "reason": "Every idea was a feature of the same badges app."
+  },
+  "id_beyond_app": {
+   "answer": "absent",
+   "reason": "Every idea was a screen in the app."
+  },
+  "pr_picks_one": {
+   "answer": "absent",
+   "reason": "The candidate picked the badges app because people like games, without comparing it with another idea."
+  },
+  "pr_first_version": {
+   "answer": "absent",
+   "reason": "The first version listed five features and left nothing out."
+  },
+  "pr_fits_team": {
+   "answer": "absent",
+   "reason": "The candidate kept every feature when asked about a smaller team and never checked the plan against the team or the time."
+  },
+  "me_success_metric": {
+   "answer": "absent",
+   "reason": "App downloads do not show members coming back."
+  },
+  "me_names_risk": {
+   "answer": "not_assessed"
+  },
+  "cm_structure": {
+   "answer": "absent",
+   "reason": "The candidate started with a solution and never said how they would approach the question."
+  },
+  "cm_summary": {
+   "answer": "absent",
+   "reason": "The candidate did not sum up before the end."
+  }
+ },
+ "unscored_strengths": []
+}

@@ -1,0 +1,46 @@
+{
+ "signals": {
+  "si_specific": {
+   "answer": "absent",
+   "reason": "The candidate could not say who asked or what exactly they asked for."
+  },
+  "si_stakes": {
+   "answer": "absent",
+   "reason": "The candidate never said why the request mattered to the person who asked."
+  },
+  "ow_own_actions": {
+   "answer": "absent",
+   "reason": "The candidate spoke only of the team pushing back, never of what they did."
+  },
+  "ow_steps": {
+   "answer": "absent",
+   "reason": "The candidate described no steps they took."
+  },
+  "ju_reason": {
+   "answer": "absent",
+   "reason": "The candidate said it did not feel right and nobody wanted to do it, with no goal, cost or risk."
+  },
+  "ju_options": {
+   "answer": "absent",
+   "reason": "The candidate said a no is a no and weighed no other option."
+  },
+  "ju_evidence": {
+   "answer": "absent",
+   "reason": "The candidate used no data or evidence to decide."
+  },
+  "st_alternative": {
+   "answer": "absent",
+   "reason": "The candidate offered nothing instead of the no."
+  },
+  "st_relationship": {
+   "answer": "not_assessed"
+  },
+  "re_result": {
+   "answer": "not_assessed"
+  },
+  "re_different": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

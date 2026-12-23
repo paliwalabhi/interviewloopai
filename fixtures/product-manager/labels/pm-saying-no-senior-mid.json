@@ -1,0 +1,89 @@
+{
+ "signals": {
+  "si_specific": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "our CEO asked me to build a dashboard of live sales for the leadership offsite"
+    }
+   ]
+  },
+  "si_stakes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "He wanted to show investors at the offsite"
+    }
+   ]
+  },
+  "ow_own_actions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "I made the call myself not to build it"
+    }
+   ]
+  },
+  "ow_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "Then I went to him the same day, and after that"
+    }
+   ]
+  },
+  "ju_reason": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "which could mislead investors"
+    }
+   ]
+  },
+  "ju_options": {
+   "answer": "absent",
+   "reason": "The candidate did not say they weighed doing part of the dashboard or doing it later."
+  },
+  "ju_evidence": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "they said a week late"
+    }
+   ]
+  },
+  "st_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "a one-page summary of the last full month"
+    }
+   ]
+  },
+  "st_relationship": {
+   "answer": "absent",
+   "reason": "Asked how it went with the CEO, the candidate said they did not know."
+  },
+  "re_result": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "the summary was used again for the next two board packs"
+    }
+   ]
+  },
+  "re_different": {
+   "answer": "absent",
+   "reason": "Asked what they would do differently, the candidate said nothing."
+  }
+ },
+ "unscored_strengths": []
+}

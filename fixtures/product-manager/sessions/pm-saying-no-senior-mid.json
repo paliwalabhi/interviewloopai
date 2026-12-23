@@ -1,0 +1,156 @@
+{
+ "meta": {
+  "problem_id": "pm-saying-no",
+  "interview_type": "behavioural",
+  "started_at": "2026-12-23T13:45:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: Tell me about a time you said no, or not now, to a request from someone senior or important to your work. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "situation",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two years ago our CEO asked me to build a dashboard of live sales for the leadership offsite, three weeks out.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why did he want it?",
+   "at_ms": 46400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "He wanted to show investors at the offsite that the new markets were growing.",
+   "at_ms": 53150
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "actions",
+   "at_ms": 66750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do first?",
+   "at_ms": 71750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I asked the data team when sales from the new markets arrive, and they said a week late.",
+   "at_ms": 78500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And then?",
+   "at_ms": 93700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then I went to him the same day, and after that I put together something smaller for the offsite.",
+   "at_ms": 99400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Whose decision was it?",
+   "at_ms": 115000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I made the call myself not to build it. He could have overruled me, but he did not.",
+   "at_ms": 121400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why was that a problem?",
+   "at_ms": 136600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A live dashboard would have shown numbers that were a week old as if they were live, which could mislead investors.",
+   "at_ms": 143350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you give him?",
+   "at_ms": 159750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Instead of the dashboard I gave him a one-page summary of the last full month, with the delay explained.",
+   "at_ms": 166500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "outcome",
+   "at_ms": 182100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How did it turn out?",
+   "at_ms": 187100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The offsite went fine and the summary was used again for the next two board packs.",
+   "at_ms": 193850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How did it go with him afterwards?",
+   "at_ms": 208250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I am not sure, we did not talk about it again.",
+   "at_ms": 215700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "reflection",
+   "at_ms": 228100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you do differently?",
+   "at_ms": 233100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Nothing really. I think it went as well as it could.",
+   "at_ms": 239850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 252250
+  }
+ ]
+}

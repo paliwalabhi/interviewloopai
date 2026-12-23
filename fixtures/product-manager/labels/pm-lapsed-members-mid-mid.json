@@ -1,0 +1,116 @@
+{
+ "signals": {
+  "go_asks_success": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "What does success look like for the library"
+    }
+   ]
+  },
+  "go_asks_constraints": {
+   "answer": "absent",
+   "reason": "The candidate never asked about the team, the budget or the time."
+  },
+  "us_picks_group": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "focus on members aged 25 to 40 who used to borrow and stopped"
+    }
+   ]
+  },
+  "us_states_need": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "they work during the hours the branches are open"
+    }
+   ]
+  },
+  "us_uses_fact": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "because the survey points at opening hours"
+    }
+   ]
+  },
+  "id_two_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "A second idea is a bigger ebook catalogue"
+    }
+   ]
+  },
+  "id_beyond_app": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "lockers outside each branch"
+    }
+   ]
+  },
+  "pr_picks_one": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "because ebooks need licences the library does not control"
+    }
+   ]
+  },
+  "pr_first_version": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "It leaves out home delivery and any new catalogue features"
+    }
+   ]
+  },
+  "pr_fits_team": {
+   "answer": "absent",
+   "reason": "Asked what they would cut with half the team, the candidate did not check the plan against the team or the six months."
+  },
+  "me_success_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "how many lapsed members borrow again within three months"
+    }
+   ]
+  },
+  "me_names_risk": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 29,
+     "quote": "Lockers could break or fill up"
+    }
+   ]
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "then pick the members to focus on, then look at ideas"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "absent",
+   "reason": "The candidate did not sum up the user, the idea and the metric before the end."
+  }
+ },
+ "unscored_strengths": []
+}

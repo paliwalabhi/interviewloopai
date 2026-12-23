@@ -1,0 +1,144 @@
+{
+ "meta": {
+  "problem_id": "pm-saying-no",
+  "interview_type": "behavioural",
+  "started_at": "2026-12-23T10:45:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: Tell me about a time you said no, or not now, to a request from someone senior or important to your work. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "situation",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Last year our chief operating officer asked me to add a bulk export to the admin tool before a board meeting.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why did it matter so much to her?",
+   "at_ms": 46400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "She needed it to show the board how many orders each region handled, and she was being asked for that every month.",
+   "at_ms": 54200
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "actions",
+   "at_ms": 71000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do?",
+   "at_ms": 76000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I looked at what the export would take and found it needed a change to how orders are stored.",
+   "at_ms": 82400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Then what?",
+   "at_ms": 98000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then I wrote a short note with the cost, and after that I took it to her in our weekly meeting.",
+   "at_ms": 103700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "So why not do it?",
+   "at_ms": 120100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We were in the middle of fixing a payment bug that was losing about one order in a hundred, so I said no.",
+   "at_ms": 126850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How did you tell her?",
+   "at_ms": 144050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Instead I offered to pull the numbers for the board myself, by hand, from the database.",
+   "at_ms": 150800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "outcome",
+   "at_ms": 165200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What happened?",
+   "at_ms": 170200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The payment fix shipped two weeks later and lost orders went to almost zero.",
+   "at_ms": 175900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And with her?",
+   "at_ms": 189500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "She was not happy at first, but after the board meeting she asked me to join her monthly review.",
+   "at_ms": 195550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "reflection",
+   "at_ms": 211150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you do differently?",
+   "at_ms": 216150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Honestly, I think I would do the same again. It worked out.",
+   "at_ms": 222900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 235700
+  }
+ ]
+}

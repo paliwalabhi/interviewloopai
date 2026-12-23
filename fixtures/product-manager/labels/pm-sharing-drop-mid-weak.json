@@ -1,0 +1,55 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "absent",
+   "reason": "The candidate said the metric was clear and never asked or said how a weekly poster is counted."
+  },
+  "cl_size_timing": {
+   "answer": "absent",
+   "reason": "The candidate never asked how big the drop is or when it began."
+  },
+  "bd_two_cuts": {
+   "answer": "absent",
+   "reason": "The candidate said they would not split the drop and then said it was the whole app."
+  },
+  "bd_new_vs_returning": {
+   "answer": "absent",
+   "reason": "The candidate said everyone is posting less and never compared people who posted before with new users."
+  },
+  "bd_funnel": {
+   "answer": "absent",
+   "reason": "The candidate called the steps simple and never listed them or asked where people stop."
+  },
+  "hy_internal_external": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "It could be the summer holidays, when people are away, or the app got slower"
+    }
+   ]
+  },
+  "hy_data_per_cause": {
+   "answer": "absent",
+   "reason": "The candidate said they would ask the team, not what data would confirm or rule out a cause."
+  },
+  "hy_links_change": {
+   "answer": "absent",
+   "reason": "The candidate never learned of the required photo, because they never asked what changed."
+  },
+  "go_names_goal": {
+   "answer": "not_assessed"
+  },
+  "go_target": {
+   "answer": "not_assessed"
+  },
+  "cm_plan_first": {
+   "answer": "absent",
+   "reason": "The candidate started with a guess and never said how they would work through the problem."
+  },
+  "cm_summary": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

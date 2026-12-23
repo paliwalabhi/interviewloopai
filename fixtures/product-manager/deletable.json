@@ -1,0 +1,50 @@
+{
+ "pm-lapsed-members-mid-weak": [],
+ "pm-lapsed-members-mid-mid": [
+  "me_names_risk"
+ ],
+ "pm-lapsed-members-mid-strong": [
+  "go_asks_constraints",
+  "me_names_risk"
+ ],
+ "pm-lapsed-members-senior-weak": [],
+ "pm-lapsed-members-senior-mid": [
+  "pr_first_version"
+ ],
+ "pm-lapsed-members-senior-strong": [
+  "go_asks_constraints",
+  "me_counter_metric"
+ ],
+ "pm-sharing-drop-mid-weak": [],
+ "pm-sharing-drop-mid-mid": [
+  "cl_size_timing"
+ ],
+ "pm-sharing-drop-mid-strong": [
+  "bd_funnel",
+  "go_target"
+ ],
+ "pm-sharing-drop-senior-weak": [],
+ "pm-sharing-drop-senior-mid": [
+  "hy_data_per_cause"
+ ],
+ "pm-sharing-drop-senior-strong": [
+  "go_guardrail",
+  "bd_funnel"
+ ],
+ "pm-saying-no-mid-weak": [],
+ "pm-saying-no-mid-mid": [
+  "st_relationship"
+ ],
+ "pm-saying-no-mid-strong": [
+  "ju_options",
+  "re_different"
+ ],
+ "pm-saying-no-senior-weak": [],
+ "pm-saying-no-senior-mid": [
+  "re_result"
+ ],
+ "pm-saying-no-senior-strong": [
+  "ju_evidence",
+  "st_relationship"
+ ]
+}
