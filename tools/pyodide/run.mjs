@@ -2,7 +2,8 @@
 //
 //   node tools/pyodide/run.mjs MANIFEST.json [--repeat N]
 //
-// MANIFEST.json is a list of {name, solution, tests, packages?} with file paths. Prints one JSON
+// MANIFEST.json is a list of {name, solution, tests, packages?, language?, data?} with file
+// paths. An SQL case has language "sql" and data, the path of its data.sql. Prints one JSON
 // object: {pythonVersion, packages, loadMs, runMs: [ms per repeat], results: {name: result}}.
 // Packages load from web/pyodide-packages/, the files scripts/task.sh install fetched and
 // checked against Pyodide's lock, as the browser loads them. Nothing is fetched from the network.
@@ -63,9 +64,16 @@ const runMs = [];
 for (let i = 0; i < repeat; i++) {
   const start = performance.now();
   for (const item of manifest) {
-    const proxy = runSuite(readFileSync(item.solution, "utf8"), readFileSync(item.tests, "utf8"));
+    const proxy = runSuite(
+      readFileSync(item.solution, "utf8"),
+      readFileSync(item.tests, "utf8"),
+      item.language ?? "python",
+      item.data ? readFileSync(item.data, "utf8") : "",
+    );
     const result = proxy.toJs({ dict_converter: Object.fromEntries });
     result.error ??= null;
+    // Python's None reaches JavaScript as undefined, which JSON would drop.
+    if (result.preview) result.preview.error ??= null;
     results[item.name] = result;
     proxy.destroy();
   }
