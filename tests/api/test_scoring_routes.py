@@ -366,3 +366,30 @@ def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path
     _new_code(rig)
     rig.end()
     assert rig.wait()["status"] == "evaluated" and len(fake.requests) == 3
+
+
+def test_a_job_that_ends_while_its_status_is_read_never_reads_as_not_started() -> None:
+    from types import SimpleNamespace
+
+    from interviewloop.api.routes import _evaluation_out
+
+    class EndsWhenRead:
+        """The job stores its result and stops just after the store is read, as can happen
+        between two reads in a thread."""
+
+        def __init__(self) -> None:
+            self.running = True
+            self.store = self
+
+        def is_running(self, session_id: str) -> bool:
+            return self.running
+
+        def latest(self, session_id: str) -> None:
+            self.running = False
+            return None
+
+        def count(self, session_id: str) -> int:
+            return 0
+
+    parts = SimpleNamespace(scoring=EndsWhenRead(), service=SimpleNamespace(meta=lambda sid: None))
+    assert _evaluation_out(parts, SessionId("s1")).status == "running"  # type: ignore[arg-type]
