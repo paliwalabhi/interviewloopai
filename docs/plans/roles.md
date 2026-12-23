@@ -77,7 +77,7 @@ That is 15 questions and 30 rubrics. Every question needs what a question needs 
 
 **A round type is one entry in a list.** `InterviewType` is `Literal["coding", "design"]` in `content_format/models.py`, and code branches on it in `settings.py` (hint timing), `content_format/load.py` (which files a problem needs), `interviewer/numbers.py` (estimate checks), the CLI, the simulator, the API and `web/src/app/SessionPage.tsx` and `ProblemPicker.tsx`. R2 replaces those branches with one table of round types. Each entry says which workspace the page shows (code editor and its language, board, none), which files a problem folder must have, whether numbers are checked against reference ranges, and its hint timing. The setting names `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `..._DESIGN` and the `HINT_OFFER` pair keep working.
 
-**The case round** is a conversation with the board open and no editor, like design without the architecture stages. A problem holds facts the candidate has to ask for and may hold reference ranges, as design does.
+**The case round** is a conversation with the board open and no editor, like design without the architecture stages. A problem holds facts the candidate has to ask for, as design does. It has no reference ranges for now (R4).
 
 **The behavioural round** is a conversation with no board and no editor. The interviewer asks for one past situation at a time and follows up on what the candidate did and what came of it. Signals ask about what the candidate said they did, never about tone, confidence or how they sound.
 
@@ -161,9 +161,19 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [x] Live: none
 - [x] Perf: none
 
-## R4 to R13
+## R4: The case round
 
-Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R4, R5, R7 and R13 add their round type as R2's table describes. Their boxes are written in full once R3 has merged.
+- [x] Depends on: R3 (#172)
+- [x] Edits: the round type tables (`content_format/round_types.py`, `web/src/app/roundTypes.ts`), `content_format/models.py` and `load.py`, `settings.py`, `.env.example`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/api.md`, the tests of those, `CHANGELOG.md`, this plan. `SessionPage.tsx` needed no change: it reads the table
+- [x] Builds: the case entry, board and no editor, with facts. Changed from the design above: a case problem has no reference ranges for now, because the stated number check's prompt is written for system design turns. A metrics question that needs estimates checked waits for that prompt to cover cases
+- [x] Result: `tests/content_format/sample_case/` loads and runs end to end with a scripted interviewer (`test_a_case_interview_runs_end_to_end_with_a_scripted_interviewer`)
+- [x] Unit: `tests/content_format/test_case_round.py` (4 cases), the case test in `test_round_types.py`, and the case test in `web/src/app/roundTypes.test.ts`. Red at ae3fd41
+- [x] Live: none
+- [x] Perf: none
+
+## R5 to R13
+
+Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R5, R7 and R13 add their round type as R2's table describes and R4 did. Their boxes are written in full once R3 has merged.
 
 ## G: Exit check, per role
 

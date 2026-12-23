@@ -201,7 +201,7 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 |---|---|
 | `id` | string |
 | `title` | string |
-| `interview_type` | `coding` or `design` |
+| `interview_type` | `coding`, `design` or `case` (`docs/content-format.md`, "Round types") |
 | `statement` | string |
 | `stages` | list of `StageOut`, in order |
 | `starter_code` | string, or `null` for a design problem. The text of the problem's `starter.py` with `\n` line ends. The editor opens on it, so a candidate who changes nothing matches it exactly |
@@ -709,8 +709,8 @@ Set in the server's environment, listed in `.env.example`.
 | Variable | Default | Effect |
 |---|---|---|
 | `INTERVIEWLOOP_REPLY_MODE` | `checked` | `checked` or `streamed`, see "Reply stream" |
-| `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` | 3 | Time without new code or a candidate turn before the interviewer may offer a hint |
-| `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` | 6 | Time stuck before the interviewer offers a hint itself. 0 turns it off |
+| `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN`, `_CASE` | 3 | Time without new code or a candidate turn before the interviewer may offer a hint |
+| `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN`, `_CASE` | 6 | Time stuck before the interviewer offers a hint itself. 0 turns it off |
 
 ## Changing the contract
 
