@@ -48,6 +48,12 @@ test("the candidate reads a scorecard whose quotes link to the events that hold 
   const log = await readLog(request, page);
   const links = card.locator("a.quote");
   await expect(links).toHaveCount(2);
+  // The areas start closed, and the report sits above the work.
+  await expect(links.first()).toBeHidden();
+  const report = await card.boundingBox();
+  const work = await page.getByTestId("work").boundingBox();
+  expect(report?.y ?? Infinity).toBeLessThan(work?.y ?? 0);
+  await card.getByRole("button", { name: "Open all" }).click();
   for (const link of await links.all()) {
     const href = (await link.getAttribute("href")) ?? "";
     const seq = Number(new URLSearchParams(href).get("seq"));
@@ -63,6 +69,9 @@ test("the candidate reads a scorecard whose quotes link to the events that hold 
   // The replay marks the event the quote came from.
   await expect(page.locator(`#event-${seq ?? ""}`)).toHaveAttribute("aria-current", "true");
   await expect(page.locator(`#event-${seq ?? ""}`)).toContainText("What peak load");
+  // Back from the replay, the areas are as they were left.
+  await page.goBack();
+  await expect(links.first()).toBeVisible();
 });
 
 test("a failed evaluation shows as failed, with the label and no level", async ({
