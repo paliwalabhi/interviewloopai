@@ -4,9 +4,9 @@ These rules apply to every AI agent and every pull request (PR) in this repo.
 
 ## Project
 
-A practice system for senior software engineers in AI engineering: one coding interview and one system design interview, scored with quoted evidence. Real hiring comes later.
+A practice system for job interviews, scored with quoted evidence. It starts with senior AI engineering (one coding and one system design interview) and six more tech roles at mid-level and senior, listed in [docs/scope.md](docs/scope.md#more-roles). Real hiring comes later.
 
-**Status:** Phase 1, the evaluation core, passes its gate on Claude Haiku 5.5. Phase 2, the interview loop, is built and not yet closed. Phase 3, spoken practice interviews ([docs/plans/phase-3.md](docs/plans/phase-3.md)), runs beside it by the owner's decision.
+**Status:** Phase 1, the evaluation core, passes its gate on Claude Haiku 5.5. Phase 2, the interview loop, is built and not yet closed. Phase 3, spoken practice interviews ([docs/plans/phase-3.md](docs/plans/phase-3.md)), runs beside it by the owner's decision, and so does the roles work ([docs/plans/roles.md](docs/plans/roles.md)).
 
 Read these before you design or build anything. They win over this file on product and architecture.
 
@@ -22,7 +22,7 @@ Read these before you design or build anything. They win over this file on produ
 | Storage | SQLite |
 | Web | TypeScript, React, Vite, npm, Node 26. Static build served by the server |
 | Editor and board | Monaco, Excalidraw |
-| Candidate code | Pyodide in a Web Worker |
+| Candidate code | Pyodide in a Web Worker, with its `duckdb` package for SQL and `pandas` for problems that ask for it |
 | Models | Own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters |
 | Speech | Own interfaces (`SpeechToText`, `Voice`) with Gemini adapters, over `websockets` |
 | Tests | pytest, Vitest, Playwright |
@@ -55,7 +55,7 @@ src/interviewloop/
   speech/        speech to text and voice adapters
   voice/         who has the floor, and the voice conductor
 tests/           pytest, mirrors src/interviewloop/
-content/         problems and rubrics, as versioned data files
+content/         problems, rubrics and roles, as versioned data files
 fixtures/        planted test sessions and their hand labels
 tools/           trusted helpers for problem tests: problem_runner/ and pyodide/
 web/             package.json, src/, e2e/

@@ -84,6 +84,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The scope now covers six more roles at mid-level and senior, product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE, with case, SQL, behavioural and incident rounds, SQL on DuckDB and pandas in the browser (`docs/scope.md`, `AGENTS.md`, `docs/roadmap.md`). Nothing is built yet.
+
 - The scorecard opens with an overall level, in which an area never reached counts as 1, so ending early lowers it. A dimension with a core signal that was never judged now stops at 2. Scoring uses `anthropic:claude-haiku-5-5` by default, which is paid and needs `ANTHROPIC_API_KEY`; set `INTERVIEWLOOP_EVALUATOR_MODEL` to keep the free model (`docs/scoring.md`, `docs/install.md`). (#165)
 - The system design problem now shows a short brief with no numbers. The interviewer holds the figures and gives one only when the candidate asks (problem version 2, `docs/content-format.md`). An estimate built on the candidate's own assumptions may show outside the reference range on the scorecard. Refs #22 (#164)
 - The long stream check says whether a missed line was late, had no final or was lost, and reports a dropped connection instead of crashing, and the reply speed check is `INVALID` after a failed model call (`docs/speech.md`, `docs/interviewer.md`). Refs #24 (#160)

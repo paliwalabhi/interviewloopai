@@ -11,7 +11,7 @@ Each phase ends with a check. Do not start the next phase until it passes.
 | **2. Interview loop** | Code editor with browser execution; diagram board; interviewer agent with hint ladder; evidence report; replay | A full interview runs end to end; solution-leak and injection tests pass |
 | **3. Practice launch** | Spoken interviews with continuous listening and a transcript the candidate can correct; session history; feedback and retry; a local install with your own keys | The owner and one tester each finish one spoken design interview on their own install |
 | **4. Practice growth** | Jobseeker dashboard; progress trends; drills and practice plan; more questions and levels | Users come back, and later unseen questions show improvement |
-| **5. More interview types** | Debugging; behavioural | Each type passes its own evaluator check before release |
+| **5. More interview types** | Debugging; behavioural. The incident round for DevOps and the behavioural round for product manager are pulled forward into the roles work (see below) | Each type passes its own evaluator check before release |
 | **6. Hiring copilot** | Employer dashboard; rubric builder; interviewer notes and probes; audit trail; access control | Company pilot completes |
 | **7. Assisted hiring** | AI-run interviews with human decision; appeals; adverse-impact reports | AI-run interviews work end to end, with a human making each decision |
 | **7.5. Hosting** (#140) | One server the owner hosts; invite links | A tester finishes on the hosted server with only an invite link |

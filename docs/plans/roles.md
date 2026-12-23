@@ -123,13 +123,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## R0: Write the decisions into the docs
 
-- [ ] Depends on: D1 to D8
-- [ ] Edits: `docs/scope.md`, `docs/roadmap.md`, `AGENTS.md`, `docs/plans/roles.md`, `CHANGELOG.md`
-- [ ] Builds: scope.md's goal, role, levels and "Out until later" follow D1, D3 and D6. The roadmap notes the roles work beside Phases 2 and 3 (D2) and the behavioural round pulled forward (D6). AGENTS.md's project line, layout (`content/roles/`) and Stack table (DuckDB and pandas as Pyodide packages) follow D1, D4 and D5
-- [ ] Result: `grep -rn "AI engineering" docs/scope.md AGENTS.md` finds it only as one of the roles
-- [ ] Unit: none, docs only
-- [ ] Live: none
-- [ ] Perf: none
+- [x] Depends on: D1 to D8, ticked by the owner on 2026-12-23
+- [x] Edits: `docs/scope.md`, `docs/roadmap.md`, `AGENTS.md`, `docs/plans/roles.md`, `CHANGELOG.md`. `git diff --stat docs/plan-roles` lists only these five
+- [x] Builds: scope.md's goal, a "More roles" table, the Roles, Interview types and Code execution rows, and "Out until later" follow D1, D3, D4, D5 and D6. The roadmap's Phase 5 row notes the incident and behavioural rounds pulled forward (D2, D6). AGENTS.md's project line, status, layout line for `content/` and Candidate code row follow D1, D2, D4 and D5
+- [x] Result: `grep -n "AI engineering" docs/scope.md AGENTS.md` on 2026-12-23 finds five lines, each naming it as one role among the others or as the role of its own section
+- [x] Unit: none, docs only
+- [x] Live: none
+- [x] Perf: none
 
 ## R1: Role files
 
