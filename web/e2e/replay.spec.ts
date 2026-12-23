@@ -38,6 +38,7 @@ async function everyQuoteOpensItsEvent(page: Page): Promise<number> {
     })),
   );
   expect(quotes.length).toBeGreaterThan(0);
+  await card.getByRole("button", { name: "Open all" }).click();
   for (const [i, quote] of quotes.entries()) {
     await page.getByTestId("scorecard").locator("a.quote").nth(i).click();
     const marked = page.locator(`#event-${quote.seq}`);

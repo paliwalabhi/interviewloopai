@@ -29,6 +29,7 @@ async function readScorecardAndOpenQuotes(page: Page): Promise<number> {
     .locator("a.quote")
     .evaluateAll((links) => links.map((a) => a.getAttribute("data-seq") ?? ""));
   expect(seqs.length).toBeGreaterThan(0);
+  await card.getByRole("button", { name: "Open all" }).click();
   for (const [i, seq] of seqs.entries()) {
     // The server's own tests check that each quote is in the event it names.
     await page.getByTestId("scorecard").locator("a.quote").nth(i).click();
