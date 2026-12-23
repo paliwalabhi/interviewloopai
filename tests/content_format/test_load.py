@@ -4,6 +4,7 @@ import pytest
 
 from interviewloop.content_format import (
     ContentError,
+    InterviewType,
     load_pair,
     load_problem,
     load_rubric,
@@ -266,7 +267,7 @@ def test_a_folder_that_breaks_a_rule_fails_loudly(
     tmp_path: Path,
     starter: bytes | None,
     tests: bytes | None,
-    interview_type: str,
+    interview_type: InterviewType,
     message: str,
 ) -> None:
     from interviewloop.content_format import load_candidate_files

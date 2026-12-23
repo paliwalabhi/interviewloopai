@@ -7,6 +7,7 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from interviewloop.content_format.models import InterviewType
+from interviewloop.content_format.round_types import ROUND_TYPES
 from interviewloop.models.base import MissingKeyError, parse_spec
 from interviewloop.session.hints import HintTiming
 
@@ -138,8 +139,10 @@ class InterviewSettings(BaseSettings):
     )
 
     def hint_timing(self, interview_type: InterviewType) -> HintTiming:
-        if interview_type == "coding":
-            stuck, offer = self.stuck_minutes_coding, self.hint_offer_minutes_coding
-        else:
-            stuck, offer = self.stuck_minutes_design, self.hint_offer_minutes_design
+        """Each round type has a `stuck_minutes_<id>` and a `hint_offer_minutes_<id>` setting."""
+        stuck: int = getattr(self, f"stuck_minutes_{interview_type}")
+        offer: int = getattr(self, f"hint_offer_minutes_{interview_type}")
         return HintTiming(stuck_after_ms=stuck * 60_000, offer_after_ms=offer * 60_000)
+
+    def hint_timings(self) -> dict[InterviewType, HintTiming]:
+        return {type_id: self.hint_timing(type_id) for type_id in ROUND_TYPES}

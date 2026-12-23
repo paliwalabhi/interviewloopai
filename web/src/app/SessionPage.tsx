@@ -23,6 +23,7 @@ import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
 import { elapsedNow, timerView } from "./clock";
 import { EndButton } from "./EndButton";
+import { roundTypeOf } from "./roundTypes";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
 import { VoicePanel } from "../voice/VoicePanel";
@@ -134,7 +135,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             <summary>The problem</summary>
             <p>{problem.statement}</p>
           </details>
-          {problem.interview_type === "coding" && (
+          {roundTypeOf(problem).editor && (
             <div className="code-pane">
               <CodeEditor
                 client={client}
@@ -147,7 +148,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
               <TestResult status={hidden} suite="hidden" />
             </div>
           )}
-          {problem.interview_type === "design" && (
+          {roundTypeOf(problem).board && (
             <Board
               client={client}
               sessionId={sessionId}

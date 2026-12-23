@@ -59,10 +59,7 @@ async def run_simulation(
             roles[problem_id] = find_role(roles_dir_for(problems_dir), problem_id)
     except (ScriptError, ContentError, OSError) as exc:
         raise SimulationSetupError(str(exc)) from exc
-    timings: dict[InterviewType, HintTiming] = {
-        "coding": settings.hint_timing("coding"),
-        "design": settings.hint_timing("design"),
-    }
+    timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     interviewers = {
         pid: ModelInterviewer(provider, {pid: guards[pid]}, timings, {pid: roles[pid]})
         for pid in problems

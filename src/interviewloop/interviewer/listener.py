@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from interviewloop.content_format import Problem
+from interviewloop.content_format import ROUND_TYPES, Problem, round_type
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.models.base import ChatMessage, ModelRequest, Provider, ProviderError
 
@@ -26,8 +26,6 @@ logger = logging.getLogger(__name__)
 Assessment = Literal["on_track", "detour", "misread", "question_to_you", "wants_time"]
 LISTENER_TOKENS = 1000
 REDIRECT_KINDS = ("detour", "misread")
-
-_KIND = {"coding": "coding interview", "design": "system design interview"}
 
 LISTENER_SYSTEM_TEMPLATE = """You silently watch a spoken {kind}. You never talk to the candidate.
 Another part of the program decides whether and when to speak.
@@ -85,11 +83,11 @@ ON_TRACK = Judgement(assessment="on_track", finished=False, reason="no verdict",
 
 
 def listener_system(problem: Problem) -> str:
-    return LISTENER_SYSTEM_TEMPLATE.format(kind=_KIND[problem.interview_type])
+    return LISTENER_SYSTEM_TEMPLATE.format(kind=round_type(problem.interview_type).spoken_name)
 
 
 # For the common case in tests and docs: the design wording.
-LISTENER_SYSTEM = LISTENER_SYSTEM_TEMPLATE.format(kind=_KIND["design"])
+LISTENER_SYSTEM = LISTENER_SYSTEM_TEMPLATE.format(kind=ROUND_TYPES["design"].spoken_name)
 
 
 def _escape(text: str) -> str:

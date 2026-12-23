@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
 import type { Problem, Role } from "../api/schemas";
+import { roundTypeOf } from "./roundTypes";
 
 /** The problems of one role, in the role's order. `role` is null for problems no role names. */
 export interface RoleGroup {
@@ -92,8 +93,7 @@ export function ProblemPicker({
                 {name !== null && <p className="round-name">{name}</p>}
                 <h3>{p.title}</h3>
                 <p className="problem-meta">
-                  {p.interview_type === "coding" ? "Coding interview" : "System design interview"},{" "}
-                  {p.stages.reduce((sum, s) => sum + s.minutes, 0)} minutes
+                  {roundTypeOf(p).label}, {p.stages.reduce((sum, s) => sum + s.minutes, 0)} minutes
                 </p>
                 <button type="button" disabled={starting !== null} onClick={() => void start(p.id)}>
                   {starting === p.id ? "Starting" : "Start"}
