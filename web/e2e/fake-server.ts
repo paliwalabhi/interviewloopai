@@ -112,6 +112,19 @@ const PROBLEMS: Problem[] = [
   },
 ];
 
+// The one role the content folder has, with a round for each problem above.
+const ROLES = [
+  {
+    id: "ai-engineering",
+    title: "Senior Software Engineer (AI engineering)",
+    levels: ["senior"],
+    rounds: [
+      { name: "Coding", problem_id: "token-budget" },
+      { name: "System design", problem_id: "shared-case" },
+    ],
+  },
+];
+
 const HINTS = [
   "Think about who may write to a case at the same time.",
   "Consider a version number on the case.",
@@ -460,6 +473,11 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (path.length === 1 && path[0] === "problems") {
     allow("GET");
     send(res, 200, { problems: PROBLEMS });
+    return;
+  }
+  if (path.length === 1 && path[0] === "roles") {
+    allow("GET");
+    send(res, 200, { roles: ROLES });
     return;
   }
   if (path.length === 1 && path[0] === "export") {
