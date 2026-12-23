@@ -1,0 +1,42 @@
+id = "pm-saying-no"
+title = "Saying no to someone important"
+interview_type = "behavioural"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+vocabulary = ["stakeholder", "roadmap", "prioritisation", "trade-off"]
+statement = """
+Tell me about a time you said no, or not now, to a request from someone senior or important to your work.
+"""
+
+[[stages]]
+id = "situation"
+name = "The situation"
+minutes = 7
+goal = "Ask for one real situation: who asked, what they asked for and why it mattered to them. If the candidate speaks in general terms, ask for one specific time."
+
+[[stages]]
+id = "actions"
+name = "What they did"
+minutes = 10
+goal = "Ask what the candidate did themselves, step by step: how they decided, who they talked to and what they offered instead."
+
+[[stages]]
+id = "outcome"
+name = "The outcome"
+minutes = 7
+goal = "Ask what happened afterwards, for the work and for the relationship."
+
+[[stages]]
+id = "reflection"
+name = "Looking back"
+minutes = 6
+goal = "Ask what they would do differently and what they learned."
+
+[[hints]]
+level = 1
+text = "Think of one request you turned down or put off. Who asked for it?"
+
+[[hints]]
+level = 2
+text = "Start with what was asked and why you could not do it then."

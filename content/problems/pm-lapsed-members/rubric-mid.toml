@@ -1,0 +1,114 @@
+id = "pm-lapsed-members-mid"
+problem_id = "pm-lapsed-members"
+interview_type = "case"
+job_level = "mid"
+version = "1"
+
+[[dimensions]]
+id = "goal"
+name = "Goal and context"
+
+[[dimensions]]
+id = "users"
+name = "Users and needs"
+
+[[dimensions]]
+id = "ideas"
+name = "Ideas"
+
+[[dimensions]]
+id = "prioritisation"
+name = "Prioritisation and scope"
+
+[[dimensions]]
+id = "metrics"
+name = "Metrics and risks"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "go_asks_success"
+dimension = "goal"
+question = "Before proposing anything, did the candidate ask or state what success means for the library?"
+weight = "core"
+
+[[signals]]
+id = "go_asks_constraints"
+dimension = "goal"
+question = "Did the candidate ask about the team, the budget or the time available before choosing what to build?"
+weight = "strong"
+
+[[signals]]
+id = "us_picks_group"
+dimension = "users"
+question = "Did the candidate name one group of members to serve first, such as an age group or a kind of borrower?"
+weight = "core"
+
+[[signals]]
+id = "us_states_need"
+dimension = "users"
+question = "Did the candidate say what stops that group from coming back, in one sentence about the member, not the library?"
+weight = "core"
+
+[[signals]]
+id = "us_uses_fact"
+dimension = "users"
+question = "Did the candidate base the choice of group or need on a fact they asked for, such as who stopped visiting or why?"
+weight = "strong"
+
+[[signals]]
+id = "id_two_options"
+dimension = "ideas"
+question = "Did the candidate offer at least two different ideas for meeting the need?"
+weight = "core"
+
+[[signals]]
+id = "id_beyond_app"
+dimension = "ideas"
+question = "Did at least one idea change something other than a screen, such as opening hours, a service or a partnership?"
+weight = "strong"
+
+[[signals]]
+id = "pr_picks_one"
+dimension = "prioritisation"
+question = "Did the candidate pick one idea and give a reason that compares it with another idea?"
+weight = "core"
+
+[[signals]]
+id = "pr_first_version"
+dimension = "prioritisation"
+question = "Did the candidate say what the first version includes and name at least one thing it leaves out?"
+weight = "core"
+
+[[signals]]
+id = "pr_fits_team"
+dimension = "prioritisation"
+question = "Did the candidate check the first version against the team or the six months available?"
+weight = "strong"
+
+[[signals]]
+id = "me_success_metric"
+dimension = "metrics"
+question = "Did the candidate name a metric that would show members coming back, such as returning visits or loans per lapsed member?"
+weight = "core"
+
+[[signals]]
+id = "me_names_risk"
+dimension = "metrics"
+question = "Did the candidate name at least one risk to the plan and say how they would reduce it?"
+weight = "strong"
+stage = "measure"
+
+[[signals]]
+id = "cm_structure"
+dimension = "communication"
+question = "Did the candidate say how they would approach the question before working through it?"
+weight = "core"
+
+[[signals]]
+id = "cm_summary"
+dimension = "communication"
+question = "Did the candidate sum up the user, the idea and the metric in a few sentences before the end?"
+weight = "strong"

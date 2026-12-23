@@ -1,0 +1,107 @@
+id = "pm-sharing-drop-senior"
+problem_id = "pm-sharing-drop"
+interview_type = "case"
+job_level = "senior"
+version = "1"
+
+[[dimensions]]
+id = "clarify"
+name = "Clarifying the metric"
+
+[[dimensions]]
+id = "breakdown"
+name = "Breaking down the drop"
+
+[[dimensions]]
+id = "hypotheses"
+name = "Causes and checks"
+
+[[dimensions]]
+id = "goal"
+name = "Goal setting"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "cl_definition"
+dimension = "clarify"
+question = "Did the candidate ask how a weekly poster is counted, or state how they would count one?"
+weight = "core"
+
+[[signals]]
+id = "cl_size_timing"
+dimension = "clarify"
+question = "Did the candidate ask how large the drop is or when it started?"
+weight = "core"
+
+[[signals]]
+id = "bd_two_cuts"
+dimension = "breakdown"
+question = "Did the candidate split the drop in at least two ways, such as by platform, user group or step?"
+weight = "core"
+
+[[signals]]
+id = "bd_new_vs_returning"
+dimension = "breakdown"
+question = "Did the candidate compare people who had posted before with new users?"
+weight = "core"
+
+[[signals]]
+id = "bd_funnel"
+dimension = "breakdown"
+question = "Did the candidate list the steps a person takes to post a listing and ask where people stop?"
+weight = "core"
+
+[[signals]]
+id = "hy_internal_external"
+dimension = "hypotheses"
+question = "Did the candidate name at least one cause inside the app, such as a product change, and one outside it, such as the season?"
+weight = "core"
+
+[[signals]]
+id = "hy_data_per_cause"
+dimension = "hypotheses"
+question = "For at least two causes, did the candidate say what data would confirm or rule it out?"
+weight = "core"
+
+[[signals]]
+id = "hy_links_change"
+dimension = "hypotheses"
+question = "Did the candidate connect the drop to the required photo, once they knew of that change?"
+weight = "core"
+
+[[signals]]
+id = "go_names_goal"
+dimension = "goal"
+question = "Did the candidate name one metric for the team to move next quarter?"
+weight = "core"
+stage = "goal"
+
+[[signals]]
+id = "go_guardrail"
+dimension = "goal"
+question = "Did the candidate name a second metric that would show if moving the goal did harm, such as listings that are never taken?"
+weight = "strong"
+stage = "goal"
+
+[[signals]]
+id = "go_target"
+dimension = "goal"
+question = "Did the candidate say how much they expect the goal metric to move, with a number?"
+weight = "strong"
+stage = "goal"
+
+[[signals]]
+id = "cm_plan_first"
+dimension = "communication"
+question = "Did the candidate say how they would work through the problem before starting?"
+weight = "core"
+
+[[signals]]
+id = "cm_summary"
+dimension = "communication"
+question = "Did the candidate sum up the likely cause and the first thing they would do?"
+weight = "core"
+stage = "wrap_up"

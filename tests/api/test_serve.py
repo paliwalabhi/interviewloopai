@@ -195,7 +195,8 @@ def test_a_problem_folder_that_fails_to_load_stops_startup(tmp_path: Path) -> No
 
 
 def test_a_problem_that_no_role_names_stops_startup(tmp_path: Path) -> None:
-    shutil.copytree(PROBLEMS_DIR, tmp_path / "problems")
+    for name in ("token-budget", "shared-case"):
+        shutil.copytree(PROBLEMS_DIR / name, tmp_path / "problems" / name)
     (tmp_path / "roles" / "only-coding").mkdir(parents=True)
     (tmp_path / "roles" / "only-coding" / "role.toml").write_text(
         'id = "only-coding"\ntitle = "Coding only"\nversion = "1"\n'
@@ -218,7 +219,7 @@ def test_a_problem_that_no_role_names_stops_startup(tmp_path: Path) -> None:
 def test_the_served_app_lists_the_roles_from_content(tmp_path: Path) -> None:
     served = Served(tmp_path)
     roles = served.client.get("/api/roles").json()["roles"]
-    assert [r["id"] for r in roles] == ["ai-engineering"]
+    assert [r["id"] for r in roles] == ["ai-engineering", "product-manager"]
 
 
 def connect_with(provider: ScriptedProvider):  # type: ignore[no-untyped-def]
