@@ -121,3 +121,14 @@ def test_a_finding_never_holds_the_text() -> None:
     leaks = GUARDS["token-budget"].findings(lines(CODING / "solution.py", 12, 22))
     assert all(set(vars(leak)) == {"kind"} for leak in leaks)
     assert json.dumps([leak.reason for leak in leaks])
+
+
+SQL = Path(__file__).parents[1] / "content_format" / "sample_sql"
+
+
+def test_an_sql_problems_reference_query_is_a_leak_and_its_tables_are_not() -> None:
+    guard = LeakGuard.from_folder(SQL)
+    reference = (SQL / "solution.sql").read_text()
+    assert [leak.kind for leak in guard.findings(f"Try this: {reference}")] == ["solution"]
+    tables = (SQL / "data.sql").read_text()
+    assert guard.findings(f"The tables are: {tables}") == []
