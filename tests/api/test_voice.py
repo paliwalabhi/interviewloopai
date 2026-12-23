@@ -9,13 +9,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import FOLDERS, PROBLEMS, START_MS
+from api_helpers import FOLDERS, PROBLEMS, ROLES, START_MS
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
 from interviewloop.api.parts import AppParts
-from interviewloop.content_format import load_candidate_files
+from interviewloop.content_format import load_candidate_files, roles_by_problem
 from interviewloop.events import EventStore, Hint, PhaseEntered, Probe, SessionId, Turn
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.listener import Listener
@@ -115,7 +115,12 @@ class VoiceRig:
         self.voice = voice or ScriptedVoice(seconds_per_line=0.1)
         if interviewer is None:
             interviewer = (
-                ModelInterviewer(Leaky(), GUARDS, {"coding": TIMING, "design": TIMING})
+                ModelInterviewer(
+                    Leaky(),
+                    GUARDS,
+                    {"coding": TIMING, "design": TIMING},
+                    roles_by_problem(ROLES),
+                )
                 if leaky
                 else ScriptedInterviewer(script)
             )

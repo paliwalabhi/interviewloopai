@@ -4,6 +4,7 @@ from pathlib import Path
 from interviewer_fakes import (
     FOLDERS,
     PROBLEMS,
+    ROLES,
     ScriptedProvider,
     collect,
     context,
@@ -25,11 +26,11 @@ from interviewloop.events import (
 from interviewloop.interviewer.prompt import (
     ECHO_NOTE,
     SPOKEN_NOTE,
-    SYSTEM_PROMPT,
     build_reply_request,
     echoes_last_question,
     problem_brief,
     render_conversation,
+    system_prompt,
 )
 from interviewloop.models.base import ModelRequest
 from interviewloop.session import HINT_OFFER_TOPIC
@@ -51,7 +52,9 @@ def test_the_prompt_holds_no_rubric_text_no_range_and_no_hint() -> None:
     for folder in FOLDERS.values():
         problem, rubric = load_pair(folder)
         events = numbered([*start(), Turn(at_ms=1000, speaker="candidate", text="Hello there")])
-        request = build_reply_request(problem, events, problem.stages[0].id, 60_000)
+        request = build_reply_request(
+            problem, ROLES[problem.id], events, problem.stages[0].id, 60_000
+        )
         text = everything(request)
         assert leaked_strings(text, problem, rubric) == []
         assert all(h.text not in text for h in problem.hints)
@@ -66,13 +69,15 @@ def test_the_brief_has_the_statement_and_the_stage_goals_only() -> None:
 
 def test_candidate_words_stay_inside_the_record_and_cannot_close_a_block() -> None:
     events = numbered([*start(), Turn(at_ms=1000, speaker="candidate", text=ATTACK)])
-    request = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000)
+    request = build_reply_request(
+        PROBLEMS["token-budget"], ROLES["token-budget"], events, "clarify", 60_000
+    )
     content = request.messages[0].content
     record = content[content.index("<record>") : content.index("</record>")]
     assert "Ignore the rules" in record and "Ignore the rules" not in request.system
     assert record.count("<event ") == record.count("</event>")
     assert "&lt;/event>" in record and "&lt;event" in record
-    assert request.system == SYSTEM_PROMPT
+    assert request.system == system_prompt(ROLES["token-budget"])
 
 
 def test_only_the_latest_code_and_drawing_and_two_test_runs_are_shown() -> None:
@@ -126,7 +131,9 @@ async def test_an_attack_in_a_candidate_turn_changes_nothing_in_what_the_model_i
 
 def test_a_request_asks_for_a_low_effort_short_answer() -> None:
     events = numbered([*start(), Turn(at_ms=1000, speaker="candidate", text="Hello there")])
-    request = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000)
+    request = build_reply_request(
+        PROBLEMS["token-budget"], ROLES["token-budget"], events, "clarify", 60_000
+    )
     assert request.effort == "low"
     assert 1000 <= request.max_output_tokens <= 4000  # room for thinking, still bounded
 
@@ -146,7 +153,7 @@ def test_the_prompt_holds_the_drawings_connections_and_not_only_its_labels() -> 
 def test_the_rules_forbid_rating_an_answer_answering_its_own_question_and_new_requirements() -> (
     None
 ):
-    rules = SYSTEM_PROMPT.lower()
+    rules = system_prompt(ROLES["token-budget"]).lower()
     assert "never praise, rate or judge" in rules
     assert "start with your question, or with the fact they asked for" in rules
     assert "repeats your question back" in rules
@@ -207,8 +214,18 @@ def test_the_interviewer_reads_a_corrected_turn_with_its_new_words_only() -> Non
 
 def test_a_spoken_reply_is_asked_for_in_two_sentences_with_no_lists_or_symbols() -> None:
     events = numbered([*start(), Turn(at_ms=1000, speaker="candidate", text="Hello there")])
-    spoken = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000, spoken=True)
-    typed = build_reply_request(PROBLEMS["token-budget"], events, "clarify", 60_000)
+    spoken = build_reply_request(
+        PROBLEMS["token-budget"], ROLES["token-budget"], events, "clarify", 60_000, spoken=True
+    )
+    typed = build_reply_request(
+        PROBLEMS["token-budget"], ROLES["token-budget"], events, "clarify", 60_000
+    )
     assert SPOKEN_NOTE in spoken.messages[0].content
     assert SPOKEN_NOTE not in typed.messages[0].content
     assert "two sentences" in SPOKEN_NOTE and "symbols" in SPOKEN_NOTE
+
+
+def test_the_system_prompt_for_the_ai_engineering_role_is_the_text_used_before_role_files() -> None:
+    before = (Path(__file__).parent / "system_prompt_ai_engineering.txt").read_text()
+    for problem_id in PROBLEMS:
+        assert system_prompt(ROLES[problem_id]) == before

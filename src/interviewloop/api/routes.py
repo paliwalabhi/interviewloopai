@@ -47,6 +47,8 @@ from interviewloop.api.models import (
     ProblemList,
     ProblemOut,
     RescoreIn,
+    RoleList,
+    RoleOut,
     Scorecard,
     ScorecardFailed,
     SessionList,
@@ -133,6 +135,11 @@ def list_problems(request: Request) -> ProblemList:
     return ProblemList(
         problems=[ProblemOut.of(p, parts.files.get(p.id)) for p in parts.problems.values()]
     )
+
+
+@router.get("/roles")
+def list_roles(request: Request) -> RoleList:
+    return RoleList(roles=[RoleOut.of(r) for r in _parts(request).roles.values()])
 
 
 @router.post("/sessions", status_code=201)

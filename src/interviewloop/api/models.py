@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from interviewloop.content_format import CandidateFiles, Problem
+from interviewloop.content_format import CandidateFiles, Problem, Role
 from interviewloop.content_format.models import InterviewType
 from interviewloop.events import Event, SessionMode
 from interviewloop.session import SessionState
@@ -236,6 +236,31 @@ class NudgeOut(_Model):
 
 class ProblemList(_Model):
     problems: list[ProblemOut]
+
+
+class RoundOut(_Model):
+    name: str
+    problem_id: str
+
+
+class RoleOut(_Model):
+    """A role and its rounds, each naming the problem it uses."""
+
+    id: str
+    title: str
+    rounds: list[RoundOut]
+
+    @classmethod
+    def of(cls, role: Role) -> "RoleOut":
+        return cls(
+            id=role.id,
+            title=role.title,
+            rounds=[RoundOut(name=r.name, problem_id=r.problem) for r in role.rounds],
+        )
+
+
+class RoleList(_Model):
+    roles: list[RoleOut]
 
 
 class SessionOut(_Model):

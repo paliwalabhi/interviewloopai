@@ -1,0 +1,13 @@
+id = "ai-engineering"
+title = "Senior Software Engineer (AI engineering)"
+version = "1"
+interviewer = "a senior engineer"
+position = "a senior AI engineering role"
+
+[[rounds]]
+name = "Coding"
+problem = "token-budget"
+
+[[rounds]]
+name = "System design"
+problem = "shared-case"

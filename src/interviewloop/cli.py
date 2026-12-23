@@ -28,7 +28,7 @@ from interviewloop.checks.runner import plan_units, run_checks, select
 from interviewloop.checks.store import DayLedger, RunStore
 from interviewloop.checks.suite import NAMES
 from interviewloop.checks.types import CheckSetupError
-from interviewloop.content_format import ContentError, Rubric, load_pair
+from interviewloop.content_format import ContentError, Rubric, find_role, load_pair, roles_dir_for
 from interviewloop.content_format.models import InterviewType
 from interviewloop.doctor import DoctorSettings, HttpClient, diagnose, new_doctor_client
 from interviewloop.doctor import render as render_doctor
@@ -412,6 +412,7 @@ async def _mock(
     try:
         problem, rubric = load_pair(problem_dir)
         guard = LeakGuard.from_folder(problem_dir)
+        role = find_role(roles_dir_for(args.problems_dir), problem.id)
         parse_spec(args.model)
     except (ContentError, ValueError, OSError) as exc:
         _complain(str(exc))
@@ -424,7 +425,9 @@ async def _mock(
         "design": settings.hint_timing("design"),
     }
     async with connect_exact(args.model) as connection:
-        interviewer = ModelInterviewer(connection.provider, {problem.id: guard}, timings)
+        interviewer = ModelInterviewer(
+            connection.provider, {problem.id: guard}, timings, {problem.id: role}
+        )
         extractor = StatedNumberExtractor(connection.provider)
         session_id = service.start(problem.id)
         _say(f"Session {session_id}. Answers are written to {_db_path(args.db)}.")

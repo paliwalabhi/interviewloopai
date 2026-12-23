@@ -115,6 +115,15 @@ export type Nudge = Decoded<typeof nudgeDecoder>;
 
 export const problemListDecoder = object({ problems: array(problemDecoder) });
 
+export const roundDecoder = object({ name: str, problem_id: str });
+export type Round = Decoded<typeof roundDecoder>;
+
+/** A role and its rounds, each naming the problem it uses. */
+export const roleDecoder = object({ id: str, title: str, rounds: array(roundDecoder) });
+export type Role = Decoded<typeof roleDecoder>;
+
+export const roleListDecoder = object({ roles: array(roleDecoder) });
+
 export const sessionDecoder = object({
   session_id: str,
   problem: problemDecoder,

@@ -9,7 +9,7 @@ import logging
 import re
 from collections.abc import AsyncIterator, Mapping
 
-from interviewloop.content_format.models import InterviewType
+from interviewloop.content_format.models import InterviewType, Role
 from interviewloop.events import CodeSnapshot, Diagram, Event, Turn, apply_corrections
 from interviewloop.interviewer.hints import (
     given_levels,
@@ -81,10 +81,16 @@ class ModelInterviewer:
         provider: Provider,
         guards: Mapping[str, LeakGuard],
         timings: Mapping[InterviewType, HintTiming],
+        roles: Mapping[str, Role],
     ) -> None:
+        """`guards` and `roles` are by problem id, and every guarded problem needs a role."""
+        missing = sorted(set(guards) - set(roles))
+        if missing:
+            raise ValueError(f"no role for problem {', '.join(missing)}")
         self._provider = provider
         self._guards = guards
         self._timings = timings
+        self._roles = roles
 
     async def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
         turn = ctx.events[-1]
@@ -175,6 +181,7 @@ class ModelInterviewer:
         def request(retry: bool = False) -> ModelRequest:
             return build_reply_request(
                 ctx.problem,
+                self._roles[ctx.problem.id],
                 ctx.events,
                 ctx.state.stage,
                 ctx.elapsed_ms,

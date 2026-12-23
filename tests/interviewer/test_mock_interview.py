@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
-from interviewer_fakes import FOLDERS, GUARDS, MIN, PROBLEMS, TIMINGS, ScriptedProvider
+from interviewer_fakes import FOLDERS, GUARDS, MIN, PROBLEMS, ROLES, TIMINGS, ScriptedProvider
 
 from interviewloop.cli import Connection, main
 from interviewloop.events import Event, EventStore, Hint, Probe, StatedNumber, Turn
@@ -40,7 +40,7 @@ class Rig:
         self.number_model = ScriptedProvider(json_answers=[{"numbers": n} for n in numbers])
         self.sid = self.service.start(problem_id)
         self.out: list[str] = []
-        bot = interviewer or ModelInterviewer(self.model, GUARDS, TIMINGS)  # type: ignore[arg-type]
+        bot = interviewer or ModelInterviewer(self.model, GUARDS, TIMINGS, ROLES)  # type: ignore[arg-type]
         self.mock = MockInterview(
             self.service,
             bot,

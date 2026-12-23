@@ -2,13 +2,14 @@
 
 import logging
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from interviewloop.content_format.models import Problem, Rubric
+from interviewloop.content_format.models import Problem, Role, Rubric
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +17,7 @@ T = TypeVar("T", bound=BaseModel)
 
 PROBLEM_FILE = "problem.toml"
 RUBRIC_FILE = "rubric.toml"
+ROLE_FILE = "role.toml"
 
 
 class ContentError(ValueError):
@@ -70,6 +72,69 @@ def load_pair(directory: Path) -> tuple[Problem, Rubric]:
             )
     logger.info("loaded content problem=%s rubric_version=%s", problem.id, rubric.version)
     return problem, rubric
+
+
+def load_role(path: Path) -> Role:
+    return _read(path, Role)
+
+
+def roles_dir_for(problems_dir: Path) -> Path:
+    """Roles live in `roles/` beside the problems folder, as in `content/roles`."""
+    return problems_dir.parent / "roles"
+
+
+def load_roles(directory: Path, problems: Mapping[str, Problem]) -> dict[str, Role]:
+    """Load every `<id>/role.toml` in the folder, by id. Each round must name a loaded problem,
+    and each loaded problem must be in exactly one role."""
+    folders = (
+        sorted(p for p in directory.iterdir() if (p / ROLE_FILE).is_file())
+        if directory.is_dir()
+        else []
+    )
+    if not folders:
+        raise ContentError(f"{ROLE_FILE}: no roles found in {directory}")
+    roles: dict[str, Role] = {}
+    owner: dict[str, str] = {}
+    for folder in folders:
+        role = load_role(folder / ROLE_FILE)
+        if role.id != folder.name:
+            raise ContentError(
+                f"{ROLE_FILE}: folder '{folder.name}' does not match the role id '{role.id}'"
+            )
+        for round_ in role.rounds:
+            if round_.problem not in problems:
+                raise ContentError(
+                    f"{folder.name}/{ROLE_FILE}: round '{round_.name}': '{round_.problem}' is "
+                    "not a problem"
+                )
+            if round_.problem in owner:
+                raise ContentError(
+                    f"{ROLE_FILE}: problem '{round_.problem}' is in more than one role: "
+                    f"'{owner[round_.problem]}' and '{role.id}'"
+                )
+            owner[round_.problem] = role.id
+        roles[role.id] = role
+    for pid in problems:
+        if pid not in owner:
+            raise ContentError(f"{ROLE_FILE}: problem '{pid}' is in no role")
+    logger.info("loaded roles count=%s", len(roles))
+    return roles
+
+
+def find_role(directory: Path, problem_id: str) -> Role:
+    """The role whose rounds name this problem, for a command that loads one problem. The full
+    checks of `load_roles` need every problem, so they run when the server starts."""
+    paths = sorted(directory.glob(f"*/{ROLE_FILE}")) if directory.is_dir() else []
+    roles = [load_role(path) for path in paths]
+    found = [role for role in roles if any(r.problem == problem_id for r in role.rounds)]
+    if len(found) != 1:
+        where = "no role" if not found else "more than one role"
+        raise ContentError(f"{ROLE_FILE}: problem '{problem_id}' is in {where} in {directory}")
+    return found[0]
+
+
+def roles_by_problem(roles: Mapping[str, Role]) -> dict[str, Role]:
+    return {r.problem: role for role in roles.values() for r in role.rounds}
 
 
 MAX_STARTER_CHARS = 100_000  # the candidate's first snapshot must fit the code limit of the API
