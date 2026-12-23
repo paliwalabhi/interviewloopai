@@ -420,10 +420,7 @@ async def _mock(
     settings = InterviewSettings()
     store = EventStore(_db_path(args.db))
     service = SessionService(store, clock, {problem.id: problem})
-    timings: dict[InterviewType, HintTiming] = {
-        "coding": settings.hint_timing("coding"),
-        "design": settings.hint_timing("design"),
-    }
+    timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     async with connect_exact(args.model) as connection:
         interviewer = ModelInterviewer(
             connection.provider, {problem.id: guard}, timings, {problem.id: role}

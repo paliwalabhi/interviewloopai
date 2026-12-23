@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pydantic import BaseModel, ConfigDict, Field
 
 from interviewloop.content_format.models import Problem
+from interviewloop.content_format.round_types import round_type
 from interviewloop.events import SessionId
 from interviewloop.models.base import ChatMessage, ModelRequest, Provider, ProviderError
 from interviewloop.session import SessionService
@@ -107,9 +108,10 @@ async def record_stated_numbers(
     problem: Problem,
     turn_text: str,
 ) -> int:
-    """Write a `stated_number` event for each verified number. Design interviews only. Never
-    raises for a model failure, so the interview goes on. Returns how many were written."""
-    if problem.interview_type != "design":
+    """Write a `stated_number` event for each verified number, for a round type that checks
+    numbers. Never raises for a model failure, so the interview goes on. Returns how many were
+    written."""
+    if not round_type(problem.interview_type).checks_numbers:
         return 0
     labels = [r.label for r in problem.reference_ranges]
     proposals = await extractor.extract(

@@ -99,10 +99,7 @@ def build_parts(
     except (ContentError, OSError) as exc:
         raise ServerSetupError(str(exc)) from exc
     by_problem = roles_by_problem(roles)
-    timings: dict[InterviewType, HintTiming] = {
-        "coding": settings.hint_timing("coding"),
-        "design": settings.hint_timing("design"),
-    }
+    timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     voice = None
     if voice_provider is not None and speech is not None:
         voice = VoiceParts(

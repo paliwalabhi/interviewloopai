@@ -28,6 +28,17 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, `weight` (`core` or `strong`), and an optional `stage` (a stage id of the problem). If the interview never reaches that stage, code sets the signal to `not_assessed` and ignores the model's answer. An optional `computed` (`visible_tests_run`) names a fact that code uses to answer the signal. The model is not asked about it |
 | `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
 
+## Round types
+
+`interview_type` names a round type. `content_format/round_types.py` holds one entry for each, and code asks the entry what a round needs, never the type's name. `web/src/app/roundTypes.ts` holds the page's side. A test fails on any comparison with a type's name outside these two files.
+
+| Type | Code files and editor | Board | Stated numbers checked | Listener calls it |
+|---|---|---|---|---|
+| `coding` | Yes | No | No | a coding interview |
+| `design` | No | Yes | Yes | a system design interview |
+
+Each type also has two settings, `INTERVIEWLOOP_STUCK_MINUTES_<TYPE>` and `INTERVIEWLOOP_HINT_OFFER_MINUTES_<TYPE>`, for when a hint may be offered. A new type is a new entry in both tables and two new settings.
+
 ## role.toml
 
 A role is a folder `content/roles/<id>/` holding `role.toml`, read by the same loader. The roles folder sits beside the problems folder.

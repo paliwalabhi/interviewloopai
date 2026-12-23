@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+
+import { codingProblem, designProblem } from "../test/fixtures";
+import { ROUND_TYPES, roundTypeOf } from "./roundTypes";
+
+describe("round types", () => {
+  it("has an entry for each interview type the server sends", () => {
+    expect(Object.keys(ROUND_TYPES).sort()).toEqual(["coding", "design"]);
+  });
+
+  it("gives coding the editor and design the board", () => {
+    expect(roundTypeOf(codingProblem)).toMatchObject({ editor: true, board: false });
+    expect(roundTypeOf(designProblem)).toMatchObject({ editor: false, board: true });
+  });
+
+  it("names each type as the problem list shows it", () => {
+    expect(roundTypeOf(codingProblem).label).toBe("Coding interview");
+    expect(roundTypeOf(designProblem).label).toBe("System design interview");
+  });
+});

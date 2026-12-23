@@ -10,6 +10,8 @@ from typing import Annotated, ClassVar, Literal, NewType
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from interviewloop.content_format.models import InterviewType
+
 SessionId = NewType("SessionId", str)
 
 Speaker = Literal["candidate", "interviewer"]
@@ -135,7 +137,7 @@ class SessionMeta(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     problem_id: str
-    interview_type: Literal["coding", "design"]
+    interview_type: InterviewType
     started_at: datetime
     # Sessions saved before spoken interviews are text.
     mode: SessionMode = "text"

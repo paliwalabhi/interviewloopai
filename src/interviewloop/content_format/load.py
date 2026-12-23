@@ -9,7 +9,8 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from interviewloop.content_format.models import Problem, Role, Rubric
+from interviewloop.content_format.models import InterviewType, Problem, Role, Rubric
+from interviewloop.content_format.round_types import round_type
 
 logger = logging.getLogger(__name__)
 
@@ -167,11 +168,12 @@ def _candidate_text(directory: Path, name: str, limit: int) -> str | None:
 
 
 def load_candidate_files(
-    directory: Path, interview_type: str, *, needs_hidden_tests: bool = False
+    directory: Path, interview_type: InterviewType, *, needs_hidden_tests: bool = False
 ) -> CandidateFiles:
     """Read `starter.py`, `tests_visible.py` and `tests_hidden.py` as text, with `\\n` line
-    ends. They are never imported or run here. A coding problem must have the first two and a
-    design problem none. A problem with a `hidden_tests_stage` passes `needs_hidden_tests`."""
+    ends. They are never imported or run here. A round type with code files (`round_types.py`)
+    must have the first two, and any other none. A problem with a `hidden_tests_stage` passes
+    `needs_hidden_tests`."""
     files = CandidateFiles(
         starter_code=_candidate_text(directory, "starter.py", MAX_STARTER_CHARS),
         visible_tests=_candidate_text(directory, "tests_visible.py", MAX_VISIBLE_TESTS_CHARS),
@@ -182,18 +184,18 @@ def load_candidate_files(
             f"tests_hidden.py: a problem with hidden_tests_stage needs this file, "
             f"not found in {directory}"
         )
-    if interview_type == "coding":
+    if round_type(interview_type).code_files:
         for name, text in (
             ("starter.py", files.starter_code),
             ("tests_visible.py", files.visible_tests),
         ):
             if text is None:
                 raise ContentError(
-                    f"{name}: a coding problem needs this file, not found in {directory}"
+                    f"{name}: a {interview_type} problem needs this file, not found in {directory}"
                 )
     elif any(t is not None for t in (files.starter_code, files.visible_tests, files.hidden_tests)):
         raise ContentError(
-            f"{directory.name}: a design problem must not have starter.py, tests_visible.py "
-            "or tests_hidden.py"
+            f"{directory.name}: a {interview_type} problem must not have starter.py, "
+            "tests_visible.py or tests_hidden.py"
         )
     return files

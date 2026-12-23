@@ -143,13 +143,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## R2: Round types as one list
 
-- [ ] Depends on: R1
-- [ ] Edits: `src/interviewloop/content_format/`, `settings.py`, `cli.py`, `server.py`, `interviewer/`, `simulate/`, `api/models.py`, `web/src/app/SessionPage.tsx`, `web/src/app/ProblemPicker.tsx`, `web/src/api/schemas.ts`, `docs/content-format.md`, the tests of those, `CHANGELOG.md`
-- [ ] Builds: the table of round types under "Design", with coding and design as its only entries
-- [ ] Result: `grep -rnE '== "(coding|design)"' src web/src` outside the table finds nothing, and every existing test passes unchanged
-- [ ] Unit: each entry's rules; the hint settings read as before
-- [ ] Live: none
-- [ ] Perf: none
+- [x] Depends on: R1 (#170)
+- [x] Edits: `src/interviewloop/content_format/`, `settings.py`, `cli.py`, `server.py`, `interviewer/`, `simulate/`, `api/models.py`, `web/src/app/SessionPage.tsx`, `web/src/app/ProblemPicker.tsx`, `web/src/api/schemas.ts`, `docs/content-format.md`, the tests of those, `CHANGELOG.md`. Amended: `events/types.py`, whose session metadata named the two types itself, and `web/src/app/roundTypes.ts`, the page's half of the table. `api/models.py`, `schemas.ts` and `CHANGELOG.md` were not needed: nothing a user or caller sees changes
+- [x] Builds: `content_format/round_types.py` and `web/src/app/roundTypes.ts`, with coding and design as their only entries, and `settings.hint_timings()`. The replay check keeps its own two hint timings, so that it still runs a checkout from before this change
+- [x] Result: `test_no_code_outside_the_tables_compares_with_a_round_type_name` scans `src/` and `web/src/` and finds no comparison with "coding" or "design" outside the two tables. Every existing test passes, with one change of a parameter's type in `tests/content_format/test_load.py`
+- [x] Unit: `tests/content_format/test_round_types.py` (4 cases) and `web/src/app/roundTypes.test.ts` (3). Red at fb06ba9: collection fails with no `ROUND_TYPES`
+- [x] Live: none
+- [x] Perf: none
 
 ## R3: Job levels
 
