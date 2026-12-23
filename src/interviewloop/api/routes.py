@@ -376,9 +376,12 @@ def _evaluation_out(parts: AppParts, sid: SessionId) -> EvaluationOut:
     if scoring is None:
         raise ScoringUnavailableError
     parts.service.meta(sid)  # an unknown session is a 404
+    # Whether a job runs is read first. A job stores its result before it stops, so one that
+    # ends after this read is found by the store reads below, and never reads as not started.
+    running = scoring.is_running(sid)
     latest = scoring.store.latest(sid)
     attempts = scoring.store.count(sid)
-    if scoring.is_running(sid):
+    if running:
         status: Literal["not_started", "running", "evaluated", "failed"] = "running"
     elif latest is None:
         status = "not_started"
