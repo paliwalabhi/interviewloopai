@@ -99,6 +99,8 @@ test("a spoken interview runs with no button pressed between Start and End", asy
   // Two answers heard and two replies spoken and written, with nothing pressed.
   await expect(turns(page, "interviewer")).toHaveCount(2, { timeout: 45_000 });
   await expect(turns(page, "candidate").first()).toContainText("Several agents share one case");
+  // The words being heard stay on screen with the transcript open.
+  await expect(page.getByRole("list", { name: "Captions" })).toBeVisible();
   const said = await turns(page, "interviewer").last().locator(".message-text").innerText();
   await page.getByRole("button", { name: "Transcript" }).click();
   await expect(page.getByRole("region", { name: "Voice" })).toContainText(said);

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { endInterview, start } from "./helpers.ts";
+import { endInterview, say, start } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const CODING = "Fit messages into a token budget";
@@ -59,4 +59,34 @@ test("the screen and the editor follow the system's dark setting", async ({ page
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(editor).toHaveClass(/vs-dark/);
   expect(await background()).not.toBe(light);
+});
+
+test("test results never cover the editor, however short the window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 650 });
+  await start(page, CODING);
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(page.getByTestId("test-result")).toBeVisible({ timeout: 60_000 });
+  const editor = await page.getByTestId("code-editor").boundingBox();
+  const run = await page.getByRole("button", { name: "Run tests" }).boundingBox();
+  expect(run?.y ?? 0).toBeGreaterThanOrEqual((editor?.y ?? 0) + (editor?.height ?? Infinity));
+});
+
+test("someone reading back in the transcript is not pulled to the end", async ({ page }) => {
+  await start(page, DESIGN);
+  const log = page.getByRole("log", { name: "Conversation" });
+  for (let i = 1; i <= 6; i += 1) {
+    await say(page, `Point number ${String(i)} about the case store.`);
+    await expect(log.locator('[data-role="interviewer"]')).toHaveCount(i);
+  }
+  const top = () => log.evaluate((el) => el.scrollTop);
+  expect(await top()).toBeGreaterThan(0);
+  await log.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(0);
+  // Their own next message is followed to the end.
+  await say(page, "One more.");
+  await expect.poll(top).toBeGreaterThan(0);
 });
