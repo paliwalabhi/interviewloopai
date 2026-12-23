@@ -16,13 +16,22 @@ export interface CodeEditorProps {
   readOnly: boolean;
   /** Filled with the scheduler, so the page can save before a test run or the end. */
   snapshots: RefObject<SnapshotScheduler | null>;
+  /** The language the candidate writes, for highlighting and for each saved snapshot. */
+  language: "python" | "sql";
 }
 
 function describe(err: unknown): string {
   return err instanceof ApiError ? err.message : "Something went wrong.";
 }
 
-export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: CodeEditorProps) {
+export function CodeEditor({
+  client,
+  sessionId,
+  initial,
+  readOnly,
+  snapshots,
+  language,
+}: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [problem, setProblem] = useState<string | null>(null);
@@ -46,7 +55,7 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
     const run = { cancelled: false };
     const disposers: (() => void)[] = [];
     const scheduler = new SnapshotScheduler({
-      save: async (code) => (await client.sendCode(sessionId, code)).seq,
+      save: async (code) => (await client.sendCode(sessionId, code, language)).seq,
       onTooLong: (chars) => {
         setProblem(
           `Your code has ${chars.toLocaleString()} characters, over the ${MAX_CODE_CHARS.toLocaleString()} that can be saved. Shorten it to keep saving.`,
@@ -64,7 +73,7 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
         if (run.cancelled || !host.current) return;
         const editor = monaco.editor.create(host.current, {
           value: initialRef.current.code,
-          language: "python",
+          language,
           theme: themeRef.current,
           automaticLayout: true,
           minimap: { enabled: false },
@@ -136,7 +145,8 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
       setThemeRef.current = null;
       for (const dispose of disposers.reverse()) dispose();
     };
-  }, [client, sessionId, snapshots]);
+    // A session's language never changes, so the editor is still made once.
+  }, [client, sessionId, snapshots, language]);
 
   useEffect(() => {
     editorRef.current?.updateOptions({ readOnly });

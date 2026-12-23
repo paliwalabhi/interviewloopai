@@ -1,8 +1,9 @@
 // One test runner for a session, shared by the visible and the hidden tests. Each suite is read
 // once, runs are taken one at a time, and each result is recorded against the snapshot it ran on.
 
-import type { TestSuite } from "../api/schemas";
-import type { RunOutcome } from "./runner";
+import type { Problem, TestSuite } from "../api/schemas";
+import { roundTypeOf } from "../app/roundTypes";
+import type { RunOptions, RunOutcome } from "./runner";
 import { type BrowserTestRun, toTestRun } from "./testRun";
 
 export type Suite = BrowserTestRun["suite"];
@@ -16,7 +17,7 @@ export interface SuiteSource {
 
 /** The part of a TestRunner this needs. */
 export interface RunnerLike {
-  run(code: string, tests: string, packages: readonly string[]): Promise<RunOutcome>;
+  run(code: string, tests: string, options: RunOptions): Promise<RunOutcome>;
   dispose(): void;
 }
 
@@ -35,7 +36,7 @@ export class SessionTests {
   private started: RunnerLike | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private disposed = false;
-  private packages: readonly string[] = [];
+  private options: Required<RunOptions> = { packages: [], language: "python", dataSql: "" };
 
   private readonly api: SuiteSource;
   private readonly sessionId: string;
@@ -51,9 +52,14 @@ export class SessionTests {
     this.start = start;
   }
 
-  /** The Pyodide packages the problem needs, known once the session has loaded. */
-  setPackages(packages: readonly string[]): void {
-    this.packages = packages;
+  /** What runs need from the problem: its packages, language and tables. Known once the
+   * session has loaded. */
+  setProblem(problem: Pick<Problem, "interview_type" | "packages" | "data_sql">): void {
+    this.options = {
+      packages: problem.packages,
+      language: roundTypeOf(problem).language ?? "python",
+      dataSql: problem.data_sql ?? "",
+    };
   }
 
   /** True until Python has been asked to load. */
@@ -82,7 +88,7 @@ export class SessionTests {
       if (this.disposed) runner.dispose();
     }
     if (this.disposed) return { kind: "error", message: "The runner was closed." };
-    const outcome = await runner.run(snapshot.code, tests, this.packages);
+    const outcome = await runner.run(snapshot.code, tests, this.options);
     if (outcome.kind === "result")
       await this.api.sendTestRun(this.sessionId, toTestRun(outcome, snapshot.seq, suite));
     return outcome;
