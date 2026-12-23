@@ -98,6 +98,14 @@ def test_quotes_alone_runs_everything_it_needs() -> None:
     assert [c.name for c in select(["padding"])] == ["padding"]
 
 
+def test_each_product_manager_session_is_checked_against_its_job_levels_rubric() -> None:
+    ctx = load_context(ROOT / "fixtures" / "product-manager", ROOT / "content" / "problems")
+    assert len(ctx.cases) == 18
+    for case in ctx.cases.values():
+        assert case.rubric.job_level == case.meta.job_level, case.name
+    assert {case.meta.job_level for case in ctx.cases.values()} == {"mid", "senior"}
+
+
 def test_a_missing_label_file_stops_before_any_call(tmp_path: Path) -> None:
     fixtures = tmp_path / "fixtures"
     (fixtures / "sessions").mkdir(parents=True)
