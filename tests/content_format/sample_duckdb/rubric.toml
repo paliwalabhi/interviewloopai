@@ -1,0 +1,36 @@
+id = "sample-duckdb-rubric"
+problem_id = "sample-duckdb"
+interview_type = "coding"
+version = "1"
+
+[[dimensions]]
+id = "problem_solving"
+name = "Problem solving"
+
+[[dimensions]]
+id = "correctness"
+name = "Correctness"
+
+[[signals]]
+id = "ps_clarifies_inputs"
+dimension = "problem_solving"
+question = "Did the candidate ask what the inputs can be before coding?"
+weight = "core"
+
+[[signals]]
+id = "ps_names_edge_cases"
+dimension = "problem_solving"
+question = "Did the candidate name an edge case unprompted?"
+weight = "strong"
+
+[[signals]]
+id = "co_handles_empty"
+dimension = "correctness"
+question = "Does the final code return a correct result for an empty list?"
+weight = "core"
+
+[[caps]]
+id = "hint3_limits_problem_solving"
+hint_level_at_least = 3
+dimension = "problem_solving"
+max_level = 2

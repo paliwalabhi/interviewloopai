@@ -19,7 +19,15 @@ dependencies = [
 interviewloop = "interviewloop.cli:main"
 
 [dependency-groups]
-dev = ["mypy", "pytest", "ruff"]
+dev = [
+    # Problem tests that use DuckDB run in CPython as in Pyodide. 1.5.1 is the version in the
+    # pinned Pyodide; 2.0.1 is the first with a wheel for Python 3.15.
+    "duckdb==1.5.1; python_version < '3.15'",
+    "duckdb==2.0.1; python_version >= '3.15'",
+    "mypy",
+    "pytest",
+    "ruff",
+]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
@@ -38,6 +46,7 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "T20"]
 "tests/**" = ["S101"]
 # Problem tests are plain Python run in the solution's namespace, so names come from the solution
 "content/**" = ["S101", "F821"]
+"tests/**/sample_*/tests_*.py" = ["S101", "F821"]
 
 [tool.mypy]
 strict = true
@@ -46,6 +55,8 @@ files = ["src", "tests", "tools"]
 plugins = ["pydantic.mypy"]
 # Shared test helpers live directly in tests/
 mypy_path = "tests"
+# Sample problem folders hold problem tests, which use names from the solution
+exclude = ["tests/.*/sample_[a-z]+/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -16,7 +16,7 @@ export interface SuiteSource {
 
 /** The part of a TestRunner this needs. */
 export interface RunnerLike {
-  run(code: string, tests: string): Promise<RunOutcome>;
+  run(code: string, tests: string, packages: readonly string[]): Promise<RunOutcome>;
   dispose(): void;
 }
 
@@ -35,6 +35,7 @@ export class SessionTests {
   private started: RunnerLike | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private disposed = false;
+  private packages: readonly string[] = [];
 
   private readonly api: SuiteSource;
   private readonly sessionId: string;
@@ -48,6 +49,11 @@ export class SessionTests {
     this.api = api;
     this.sessionId = sessionId;
     this.start = start;
+  }
+
+  /** The Pyodide packages the problem needs, known once the session has loaded. */
+  setPackages(packages: readonly string[]): void {
+    this.packages = packages;
   }
 
   /** True until Python has been asked to load. */
@@ -76,7 +82,7 @@ export class SessionTests {
       if (this.disposed) runner.dispose();
     }
     if (this.disposed) return { kind: "error", message: "The runner was closed." };
-    const outcome = await runner.run(snapshot.code, tests);
+    const outcome = await runner.run(snapshot.code, tests, this.packages);
     if (outcome.kind === "result")
       await this.api.sendTestRun(this.sessionId, toTestRun(outcome, snapshot.seq, suite));
     return outcome;

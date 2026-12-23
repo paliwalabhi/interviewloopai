@@ -19,6 +19,8 @@ export interface RunRequest {
   code: string;
   /** The test file, run next in the same namespace. */
   tests: string;
+  /** Pyodide packages to load first, such as duckdb. Loading counts as load time. */
+  packages: readonly string[];
 }
 
 export const workerReplyDecoder = tagged("kind", {

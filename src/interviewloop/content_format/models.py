@@ -7,6 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 InterviewType = Literal["coding", "design", "case", "behavioural"]
 # The job level a session practises for. It picks the rubric, and is not a rubric level.
 JobLevel = Literal["mid", "senior"]
+# Pyodide packages a problem's code may load. scripts/task.sh install fetches exactly these
+# (tools/pyodide/packages.json) and the app serves them beside Pyodide.
+PyodidePackage = Literal["duckdb"]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
 NonEmpty = Annotated[str, Field(min_length=1)]
 SpeechTerm = Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
@@ -61,6 +64,8 @@ class Problem(_Strict):
     hidden_tests_stage: Identifier | None = None
     # Terms passed to speech to text as hints, such as names in the statement. Never shown.
     vocabulary: tuple[SpeechTerm, ...] = Field((), max_length=100)
+    # The Pyodide packages the candidate's code and the problem tests import. Most need none.
+    packages: tuple[PyodidePackage, ...] = ()
 
     @model_validator(mode="after")
     def _hidden_tests_stage_exists(self) -> Self:
@@ -78,6 +83,14 @@ class Problem(_Strict):
             if ids.count(sid) > 1:
                 raise ValueError(f"duplicate stage id '{sid}'")
         return stages
+
+    @field_validator("packages")
+    @classmethod
+    def _unique_packages(cls, packages: tuple[str, ...]) -> tuple[str, ...]:
+        for name in packages:
+            if packages.count(name) > 1:
+                raise ValueError(f"package '{name}' is named twice")
+        return packages
 
     @field_validator("hints")
     @classmethod

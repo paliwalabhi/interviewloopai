@@ -14,13 +14,13 @@ const pass: RunOutcome = {
 };
 
 class FakeRunner {
-  runs: { code: string; tests: string }[] = [];
+  runs: { code: string; tests: string; packages: readonly string[] }[] = [];
   disposed = false;
   private readonly waiting: ((o: RunOutcome) => void)[] = [];
 
-  run(code: string, tests: string): Promise<RunOutcome> {
+  run(code: string, tests: string, packages: readonly string[]): Promise<RunOutcome> {
     if (this.waiting.length > 0) throw new Error("A run is already going.");
-    this.runs.push({ code, tests });
+    this.runs.push({ code, tests, packages });
     return new Promise((resolve) => this.waiting.push(resolve));
   }
 
@@ -66,12 +66,24 @@ describe("SessionTests", () => {
     const { tests, runner, recorded } = rig();
     const done = tests.run("hidden", { code: "x = 1", seq: 7 });
     await settle();
-    expect(runner.runs).toEqual([{ code: "x = 1", tests: "HIDDEN" }]);
+    expect(runner.runs).toEqual([{ code: "x = 1", tests: "HIDDEN", packages: [] }]);
     runner.finish();
     expect(await done).toEqual(pass);
     expect(recorded).toEqual([
       { suite: "hidden", code_seq: 7, passed: 2, failed: 0, failures: [] },
     ]);
+  });
+
+  it("runs with the packages the problem needs, once they are known", async () => {
+    const { tests, runner } = rig();
+    tests.setPackages(["duckdb"]);
+    const done = tests.run("visible", { code: "import duckdb", seq: 3 });
+    await settle();
+    expect(runner.runs).toEqual([
+      { code: "import duckdb", tests: "VISIBLE", packages: ["duckdb"] },
+    ]);
+    runner.finish();
+    await done;
   });
 
   it("reads each suite once and starts one runner for both", async () => {

@@ -1,0 +1,14 @@
+id = "sample-duckdb"
+title = "Sample problem that uses DuckDB"
+interview_type = "coding"
+version = "1"
+source = "Written for this repository as a format sample"
+licence = "MIT"
+statement = "Write top_borrowers(loans, n): the n members with the most loans, most first, ties by name. Use DuckDB."
+packages = ["duckdb"]
+
+[[stages]]
+id = "code"
+name = "Code"
+minutes = 25
+goal = "Write and test a solution"

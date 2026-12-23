@@ -57,6 +57,21 @@ describe("decoders", () => {
     expect(decode(sessionDecoder, session(null)).problem.hidden_tests_stage).toBeNull();
   });
 
+  it("reads the packages a problem loads, none when the server sends none", () => {
+    const session = (problem: Record<string, unknown>) => ({
+      session_id: "s",
+      problem,
+      state: makeState(),
+    });
+    expect(
+      decode(sessionDecoder, session({ ...designProblem, packages: ["duckdb"] })).problem.packages,
+    ).toEqual(["duckdb"]);
+    expect(decode(sessionDecoder, session({ ...designProblem })).problem.packages).toEqual([]);
+    expect(() => decode(sessionDecoder, session({ ...designProblem, packages: [1] }))).toThrow(
+      "problem.packages[0]",
+    );
+  });
+
   it("refuses an event kind the log does not have", () => {
     expect(() => decode(eventDecoder, { seq: 1, event: { kind: "score", at_ms: 0 } })).toThrow(
       "event.kind",

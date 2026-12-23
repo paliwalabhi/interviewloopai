@@ -60,7 +60,7 @@ export class TestRunner {
     return this.pending !== null;
   }
 
-  run(code: string, tests: string): Promise<RunOutcome> {
+  run(code: string, tests: string, packages: readonly string[] = []): Promise<RunOutcome> {
     if (this.pending) throw new Error("A run is already going.");
     const id = this.nextId++;
     return new Promise<RunOutcome>((resolve) => {
@@ -69,7 +69,7 @@ export class TestRunner {
         this.finish(id, { kind: "error", message: "Python took too long to load." });
       }, this.loadTimeoutMs);
       this.pending = { id, resolve, timer };
-      this.worker.postMessage({ id, code, tests });
+      this.worker.postMessage({ id, code, tests, packages });
     });
   }
 

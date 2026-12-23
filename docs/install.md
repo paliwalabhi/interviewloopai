@@ -21,6 +21,8 @@ npm --prefix web run build
 cp .env.example .env
 ```
 
+`npm --prefix web ci` also fetches the Pyodide packages some problems use, such as DuckDB, from Pyodide's release files, and checks each against the hash in Pyodide's own list. It stops with the file's name if one does not match.
+
 Open `.env` in a text editor and fill in `GEMINI_API_KEY` and `ANTHROPIC_API_KEY`. Leave the other lines as they are. Never commit `.env` or send it to anyone.
 
 Then check the setup:

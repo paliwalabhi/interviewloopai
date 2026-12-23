@@ -98,12 +98,13 @@ That is 15 questions and 30 rubrics. Every question needs what a question needs 
 | R4 | The case round | R3 | Yes |
 | R5 | The behavioural round | R3 | Yes |
 | R6 | Product manager: product sense, metrics and behavioural questions | R4, R5 | Yes |
-| R7 | Pyodide packages, and the SQL round on DuckDB | R3 | Yes |
+| R7 | Pyodide packages, DuckDB first | R3 | Yes |
+| R7b | The SQL round on DuckDB | R7 | Yes |
 | R8 | pandas for coding problems that ask for it | R7 | Yes |
-| R9 | Data scientist: SQL, experiment and pandas coding questions | R4, R8 | Yes |
-| R10 | Data analyst: SQL and metrics questions | R4, R7 | Yes |
+| R9 | Data scientist: SQL, experiment and pandas coding questions | R4, R7b, R8 | Yes |
+| R10 | Data analyst: SQL and metrics questions | R4, R7b | Yes |
 | R11 | Software engineer: coding and backend design questions | R3 | Yes |
-| R12 | Data engineer: SQL, coding and pipeline design questions | R7 | Yes |
+| R12 | Data engineer: SQL, coding and pipeline design questions | R7b | Yes |
 | R13 | The incident round, and DevOps or SRE | R3 | Yes |
 | G | Exit check, one role at a time (D8) | the role's PRs | Yes |
 
@@ -114,9 +115,10 @@ graph LR
   R0 --> R1 --> R2 --> R3
   R3 --> R4 & R5 & R7 & R11 & R13
   R4 & R5 --> R6
-  R7 --> R8 & R12
-  R4 & R8 --> R9
-  R4 & R7 --> R10
+  R7 --> R7b & R8
+  R7b --> R12
+  R4 & R7b & R8 --> R9
+  R4 & R7b --> R10
 ```
 
 Every PR writes its failing test first as its own commit, adds a changelog line, updates the docs it changes and passes `scripts/task.sh check`. Tests never call a real service.
@@ -194,9 +196,26 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back: `interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/product-manager --yes-spend` (`docs/checking.md`)
 - [ ] Live (tester, D8): one tester finishes each round at one level
 
-## R7 to R13
+## R7: Pyodide packages
 
-Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R7 and R13 add their round type as R4 and R5 did. Their boxes are written in full once R3 has merged.
+R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23), so that each can be read in one sitting: R7 serves the packages, and R7b builds the SQL round on them.
+
+- [x] Depends on: R3 (#172)
+- [x] Edits: `scripts/fetch_pyodide_packages.mjs`, `web/package.json` (its `postinstall` runs the script, so `npm --prefix web ci` in `docs/install.md` fetches the packages too), `.gitignore`, `web/vite.config.ts`, `web/src/app/SessionPage.tsx`, `web/src/runner/`, `web/src/api/schemas.ts`, `web/e2e/`, `src/interviewloop/content_format/`, `src/interviewloop/api/models.py`, `tools/pyodide/run.mjs`, `pyproject.toml`, `uv.lock`, `tests/content_format/`, `tests/content/`, `tests/api/`, `docs/content-format.md`, `docs/web.md`, `docs/install.md`, `docs/api.md`, `AGENTS.md`, `CHANGELOG.md`, this plan
+- [x] Builds: `problem.toml` takes `packages`, from a fixed list that holds only `duckdb` for now, and an unknown name fails to load. `scripts/task.sh install` fetches each listed package from Pyodide's release files for 314.0.8 (`https://cdn.jsdelivr.net/pyodide/v314.0.8/full/`, the address Pyodide gives for its release files), checks it against the sha256 in `pyodide-lock.json` and keeps it in `web/pyodide-packages/`, which git ignores. The dev server and the build serve those files under `/pyodide/` beside Pyodide, and the build fails with a message if one is missing. `GET /api/problems` returns each problem's `packages`, and the worker loads them before the 5 second limit starts, as loading Pyodide is. The problem tests' Pyodide runner loads them from the same folder. CPython gets `duckdb` as a dev dependency, so that problem tests that use it run in both: 1.5.1, the version in Pyodide, on Python 3.11 to 3.14, and 2.0.1 on 3.15, the first release with a wheel for it
+- [x] Result: `scripts/task.sh install` prints one line per package with its hash checked, and a file whose hash does not match stops it with exit 1 and the file's name. The built app serves the DuckDB wheel under `/pyodide/` with the hash in Pyodide's lock (a browser test), and a sample problem that queries DuckDB gives the same test results in Pyodide and in CPython. No problem in `content/` names a package yet, so no browser test runs one: R7b's SQL problem is the first. CI on #179: the install printed `pyodide package duckdb: duckdb-1.5.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl: sha256 matches pyodide-lock.json`, `e2e/pyodide-packages.spec.ts` passed, and `tests/content/test_pyodide_packages.py` passed in Pyodide. `test_a_file_whose_hash_does_not_match_stops_the_install` checks the exit 1
+- [x] Unit: `tests/content_format/test_packages.py` (7), `tests/test_fetch_pyodide_packages.py` (4), `tests/content/test_pyodide_packages.py`, the runner, suite and decoder tests in `web/src/`, and `e2e/pyodide-packages.spec.ts`. Red at 69743fe
+- [x] Live: none
+- [x] Perf: none. Loading a package counts as loading time, never as the candidate's 5 seconds
+
+## R7b: The SQL round
+
+- [ ] Depends on: R7
+- [ ] Builds: the `sql` round type, with an SQL editor, a problem's tables and a few rows shown beside it, and Run, which runs the query on DuckDB in the worker on an in-memory database built from the problem's data. The problem tests get the candidate's query and a helper that runs SQL, so the visible and hidden tests stay Python files that run the same in CPython and Pyodide. A sample SQL problem under `tests/`, no problem in `content/`. Its boxes are written in full once R7 has merged
+
+## R8 to R13
+
+Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R7b and R13 add their round type as R4 and R5 did. Their boxes are written in full when the work starts.
 
 ## G: Exit check, per role
 

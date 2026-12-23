@@ -14,6 +14,7 @@ export const designProblem: Problem = {
   ],
   starter_code: null,
   hidden_tests_stage: null,
+  packages: [],
 };
 
 export const codingProblem: Problem = {
@@ -28,6 +29,7 @@ export const codingProblem: Problem = {
   ],
   starter_code: "def fit_messages(messages, budget, count_tokens):\n    ...\n",
   hidden_tests_stage: "test",
+  packages: [],
 };
 
 export function makeState(over: Partial<SessionState> = {}): SessionState {
