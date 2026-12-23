@@ -1,0 +1,105 @@
+{
+ "signals": {
+  "go_asks_success": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "What result would the library call a success here"
+    }
+   ]
+  },
+  "go_asks_constraints": {
+   "answer": "absent",
+   "reason": "The candidate never asked about the team, the budget or the time."
+  },
+  "us_picks_group": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "members in their late twenties and thirties who borrowed every month"
+    }
+   ]
+  },
+  "us_states_need": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "coming in to find a book takes an evening they do not have"
+    }
+   ]
+  },
+  "us_uses_fact": {
+   "answer": "absent",
+   "reason": "The candidate said the need was a guess from friends and asked for no facts."
+  },
+  "id_two_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "Another idea is an app feature that tells them when a reserved book is waiting"
+    }
+   ]
+  },
+  "id_beyond_app": {
+   "answer": "absent",
+   "reason": "Both ideas were screens in the app."
+  },
+  "pr_picks_one": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "because the reminder only helps people who already reserve"
+    }
+   ]
+  },
+  "pr_first_version": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "I would leave out reviews and sharing with friends"
+    }
+   ]
+  },
+  "pr_fits_team": {
+   "answer": "absent",
+   "reason": "The candidate never checked the first version against the two engineers or the six months."
+  },
+  "me_success_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "lapsed members who borrow at least one book a month again"
+    }
+   ]
+  },
+  "me_counter_metric": {
+   "answer": "absent",
+   "reason": "The candidate named one metric and nothing to catch harm."
+  },
+  "me_names_risk": {
+   "answer": "absent",
+   "reason": "Asked what could go wrong, the candidate said it was low risk and named no risk."
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "Let me first agree what we are aiming for"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "absent",
+   "reason": "The candidate did not sum up before the end."
+  }
+ },
+ "unscored_strengths": []
+}

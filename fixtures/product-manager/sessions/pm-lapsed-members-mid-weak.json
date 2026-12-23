@@ -1,0 +1,180 @@
+{
+ "meta": {
+  "problem_id": "pm-lapsed-members",
+  "interview_type": "case",
+  "started_at": "2026-12-23T09:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom? Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would build a new app for the library with badges and streaks, so people want to come back.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Before we get to the app, is there anything you would like to know?",
+   "at_ms": 45600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Not really. Everyone is on their phone now, so the app is the main thing.",
+   "at_ms": 55500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Who would the app be for?",
+   "at_ms": 69500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For all the members, young and old. Anyone with a library card.",
+   "at_ms": 76600
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "users",
+   "at_ms": 89400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What stops those members from coming back today?",
+   "at_ms": 94400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I think the library feels a bit old fashioned and the books are not new enough.",
+   "at_ms": 102200
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Which members would you start with, and what stops them coming today?",
+   "at_ms": 116600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, I would start with people who used to borrow a lot and stopped, since they already know the library.",
+   "at_ms": 131600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And what stops them?",
+   "at_ms": 147600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Probably the library does not run the right events for them any more.",
+   "at_ms": 154000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "ideas",
+   "at_ms": 167200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What could you build to bring them back?",
+   "at_ms": 172200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The app with badges, points for every loan and a leaderboard for each branch.",
+   "at_ms": 180000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is there any other way to meet their need?",
+   "at_ms": 193600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Push notifications in the same app, to remind them that the library exists.",
+   "at_ms": 201750
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Think about what a member could do without visiting during opening hours.",
+   "at_ms": 214950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "They can already renew their loans in the app, so the badges would sit next to that.",
+   "at_ms": 229950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "choose",
+   "at_ms": 244750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Which of these would you build first, and what goes in the first version?",
+   "at_ms": 249750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The badges app, because people like games. It has badges, points, the leaderboard, notifications and a new catalogue search.",
+   "at_ms": 259650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you cut if the team were half the size?",
+   "at_ms": 275250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would keep all of it. Every part matters for the experience.",
+   "at_ms": 284100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you know it worked?",
+   "at_ms": 296900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We would count how many people download the new app in the first month.",
+   "at_ms": 304000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We are out of time there. Thank you.",
+   "at_ms": 317600
+  }
+ ]
+}

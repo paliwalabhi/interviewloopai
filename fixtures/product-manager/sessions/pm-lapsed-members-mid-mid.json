@@ -1,0 +1,185 @@
+{
+ "meta": {
+  "problem_id": "pm-lapsed-members",
+  "interview_type": "case",
+  "started_at": "2026-12-23T10:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom? Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I will start with what the library wants, then pick the members to focus on, then look at ideas, then a first version and how to measure it.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What does success look like for the library: more visits, more loans, or more members renewing?",
+   "at_ms": 49200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "More members who come back and borrow again. Visits fell by about a third over the last five years.",
+   "at_ms": 63600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Who are the members who stopped coming?",
+   "at_ms": 75250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Most members who stopped visiting are aged 25 to 40.",
+   "at_ms": 86050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And do we know why they stopped?",
+   "at_ms": 94550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "In a survey, lapsed members most often said they had no time to visit during opening hours.",
+   "at_ms": 105350
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "users",
+   "at_ms": 116300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then I would focus on members aged 25 to 40 who used to borrow and stopped.",
+   "at_ms": 121300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What stops them is that they work during the hours the branches are open, so they cannot get there.",
+   "at_ms": 135700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I chose them because the survey points at opening hours, and they are most of the people the library lost.",
+   "at_ms": 151300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Fine. Go on.",
+   "at_ms": 167300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "ideas",
+   "at_ms": 173350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "One idea is lockers outside each branch, so a member reserves a book in the app and collects it at any hour.",
+   "at_ms": 178350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A second idea is a bigger ebook catalogue, so they can borrow without coming in at all.",
+   "at_ms": 195150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything else?",
+   "at_ms": 209950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Maybe a reading challenge in the app, but I think that helps them less.",
+   "at_ms": 215650
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "choose",
+   "at_ms": 229250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would build the lockers first, because ebooks need licences the library does not control and the waiting lists are already long.",
+   "at_ms": 234250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The first version is reserve in the app and collect from a locker at two branches. It leaves out home delivery and any new catalogue features.",
+   "at_ms": 251050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you cut if the team were half the size?",
+   "at_ms": 269450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I am not sure. The lockers are the core of it, so I would try to keep them.",
+   "at_ms": 278300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "measure",
+   "at_ms": 293500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you know it worked?",
+   "at_ms": 298500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would track how many lapsed members borrow again within three months of the lockers opening.",
+   "at_ms": 305600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What could go wrong?",
+   "at_ms": 320000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Lockers could break or fill up, so I would open them at two branches and check them every week before adding more.",
+   "at_ms": 326400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 343200
+  }
+ ]
+}

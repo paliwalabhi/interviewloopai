@@ -1,0 +1,134 @@
+{
+ "meta": {
+  "problem_id": "pm-saying-no",
+  "interview_type": "behavioural",
+  "started_at": "2026-12-23T09:45:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: Tell me about a time you said no, or not now, to a request from someone senior or important to your work. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "situation",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "In general I always prioritise, so saying no is part of the job for me.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you tell me about one specific time?",
+   "at_ms": 44000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It happens all the time, with everyone. Usually we just explain the roadmap.",
+   "at_ms": 51800
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Think of one request you turned down or put off. Who asked for it?",
+   "at_ms": 65000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "There were many, I find it hard to pick one.",
+   "at_ms": 80000
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Start with what was asked and why you could not do it then.",
+   "at_ms": 92000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK. Last spring the head of sales asked us to build a custom report for one big client.",
+   "at_ms": 107000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why did it matter to them?",
+   "at_ms": 122200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I do not really know. Sales always want things.",
+   "at_ms": 129300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "actions",
+   "at_ms": 140900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do?",
+   "at_ms": 145900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We talked about it as a team and we said no.",
+   "at_ms": 152300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do yourself?",
+   "at_ms": 164700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We all agreed, so it was a team decision really.",
+   "at_ms": 171450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why did you say no?",
+   "at_ms": 183450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We just could not do it then.",
+   "at_ms": 190200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Did you offer anything instead?",
+   "at_ms": 201000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, we told them it was not on the roadmap.",
+   "at_ms": 207750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We are out of time. Thank you.",
+   "at_ms": 219750
+  }
+ ]
+}

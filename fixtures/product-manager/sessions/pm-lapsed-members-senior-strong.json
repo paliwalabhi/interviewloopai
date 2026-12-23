@@ -1,0 +1,167 @@
+{
+ "meta": {
+  "problem_id": "pm-lapsed-members",
+  "interview_type": "case",
+  "started_at": "2026-12-23T14:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom? Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I will clarify the goal and the limits, choose a segment from the data, compare a few bets, cut one down to a first release, and end with metrics and risks.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Is the library judged on visits through the door, or on members borrowing again, wherever they borrow?",
+   "at_ms": 50400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "On members who come back and borrow again.",
+   "at_ms": 65200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What do we have to work with: people, money and time?",
+   "at_ms": 73000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Two engineers and one designer for the next six months.",
+   "at_ms": 85400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Who stopped coming, and what did they say?",
+   "at_ms": 93900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Visits fell by about a third in five years. Most who stopped are aged 25 to 40, and they most often said they had no time to visit during opening hours.",
+   "at_ms": 105100
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "users",
+   "at_ms": 120950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The segment I would take is working members aged 25 to 40 who used to borrow monthly.",
+   "at_ms": 125950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Their barrier is time: the branches are shut when they are free, in the evenings and on Sunday.",
+   "at_ms": 140750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I am choosing them from your survey answer and the age split, not from a hunch, since that is where most of the third went.",
+   "at_ms": 155950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "ideas",
+   "at_ms": 173950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Bet one is evening and Sunday hours at the two busiest branches, paid for by closing on a quiet weekday morning.",
+   "at_ms": 178950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Bet two is self-service pickup lockers, and bet three is pushing ebooks harder in the app.",
+   "at_ms": 195350
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "choose",
+   "at_ms": 209750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would pick the lockers over new hours, because hours need staff agreements that take longer than six months, and over ebooks, which have long waiting lists.",
+   "at_ms": 214750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The first release is reserve in the app and collect from lockers at two branches; I would hold back returns to the lockers and delivery for later.",
+   "at_ms": 233550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "That fits two engineers and a designer in six months, because reserving already exists and the new work is the locker codes and the staff screen.",
+   "at_ms": 252350
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "measure",
+   "at_ms": 270750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Success is the share of lapsed members aged 25 to 40 who borrow again within three months, compared with branches that have no lockers yet.",
+   "at_ms": 275750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "As a guard, I would watch loans by members who still visit, in case staff time moves to the lockers and the desk gets worse.",
+   "at_ms": 293750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The biggest risk is lockers full of books nobody collects, so the first version frees a locker after two days and we check the rate every week.",
+   "at_ms": 311750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please wrap up.",
+   "at_ms": 330550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "In short: working members aged 25 to 40 who cannot come during opening hours, lockers at two branches in six months, and we judge it by how many borrow again, with desk loans as the guard.",
+   "at_ms": 336600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 359000
+  }
+ ]
+}

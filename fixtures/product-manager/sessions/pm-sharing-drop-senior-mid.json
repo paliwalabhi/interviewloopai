@@ -1,0 +1,149 @@
+{
+ "meta": {
+  "problem_id": "pm-sharing-drop",
+  "interview_type": "case",
+  "started_at": "2026-12-23T13:30:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A neighbourhood app lets people give away things they no longer need. The number of people who post a listing each week has dropped. Find out why, and say what the team should aim for next quarter. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would go step by step: the definition, the size, a breakdown, possible causes, and last a goal.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What makes someone a weekly poster in this number?",
+   "at_ms": 45200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Posting one listing or more in a week.",
+   "at_ms": 56800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Was it a sudden fall, and how large?",
+   "at_ms": 64600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "It fell 18% over six weeks.",
+   "at_ms": 75800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 82900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Let me cut it by device and by region.",
+   "at_ms": 87900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The drop is the same on Android and iOS, and in every region.",
+   "at_ms": 99500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then it is not technical. It is something about the people.",
+   "at_ms": 109050
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "causes",
+   "at_ms": 121450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "One cause could be a change we made in the product; another could be a rival app that pays people to post.",
+   "at_ms": 126450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For a product change I would look at the release notes against the date it began, and for a rival I would look at app store rankings in our cities.",
+   "at_ms": 143250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Seven weeks ago the app made a photo required for every new listing.",
+   "at_ms": 163250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Photos make listings better, so I doubt that is the reason. I would look at the rival first.",
+   "at_ms": 172800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "goal",
+   "at_ms": 188000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The goal next quarter would be total weekly posters.",
+   "at_ms": 193000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How much would you expect it to move, and what else would you watch?",
+   "at_ms": 204600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would not put a number on it yet, and I think one metric is enough.",
+   "at_ms": 214500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 228900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please sum up.",
+   "at_ms": 233900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We looked at a lot of things, and I would keep watching the numbers.",
+   "at_ms": 239950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you.",
+   "at_ms": 253550
+  }
+ ]
+}

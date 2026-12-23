@@ -1,0 +1,104 @@
+{
+ "signals": {
+  "si_specific": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "our chief revenue officer asked me to commit a single sign-on feature"
+    }
+   ]
+  },
+  "si_stakes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "his team's bonus depended on closing it that quarter"
+    }
+   ]
+  },
+  "ow_own_actions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "I asked the security engineers for an honest estimate"
+    }
+   ]
+  },
+  "ow_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "then I wrote a one-page trade-off, and after that I met him"
+    }
+   ]
+  },
+  "ju_reason": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "put more revenue at risk than it brought in"
+    }
+   ]
+  },
+  "ju_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "sign-in through one provider only"
+    }
+   ]
+  },
+  "ju_evidence": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "only two other prospects had asked for single sign-on"
+    }
+   ]
+  },
+  "st_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "a written date for the next quarter plus a call with me"
+    }
+   ]
+  },
+  "st_relationship": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "we review the pipeline together every two weeks"
+    }
+   ]
+  },
+  "re_result": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "the speed work cut churn by a fifth that quarter"
+    }
+   ]
+  },
+  "re_different": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "What I would change is sharing the estimate the same day"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

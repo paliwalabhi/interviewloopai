@@ -1,0 +1,168 @@
+{
+ "meta": {
+  "problem_id": "pm-lapsed-members",
+  "interview_type": "case",
+  "started_at": "2026-12-23T12:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom? Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Is the goal more visits, or more people borrowing again?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "More members who come back and borrow again.",
+   "at_ms": 42000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Right. Then the answer is marketing. I would run a big campaign across the city.",
+   "at_ms": 49800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Who is the campaign for?",
+   "at_ms": 63800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Everyone in the city, members and people who have never joined.",
+   "at_ms": 70550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "users",
+   "at_ms": 82950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Which members would you start with?",
+   "at_ms": 87950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "All of them. A good campaign speaks to everybody.",
+   "at_ms": 95050
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Which members would you start with, and what stops them coming today?",
+   "at_ms": 106650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I would still go for everyone, with something for families, students and older people too.",
+   "at_ms": 121650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What stops them coming back today?",
+   "at_ms": 135650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The library does not advertise enough, so people forget it is there.",
+   "at_ms": 142750
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Think about what a member could do without visiting during opening hours.",
+   "at_ms": 155550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A website where you can book a study room would be nice too.",
+   "at_ms": 170550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "ideas",
+   "at_ms": 183750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What other ways are there to bring people back?",
+   "at_ms": 188750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Posters on buses, a social media account and a new logo for the library.",
+   "at_ms": 196900
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Pick one group and one reason they stopped coming. Then shape the smallest thing the team could ship in six months that removes that reason.",
+   "at_ms": 210500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I see. Then the campaign could also say that the app can renew loans.",
+   "at_ms": 225500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "choose",
+   "at_ms": 239100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Which of these would you do first, and what is in it?",
+   "at_ms": 244100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The campaign, because it reaches the most people. Posters, social media and the new logo all together.",
+   "at_ms": 253300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you measure success?",
+   "at_ms": 268100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "By how many people see the posters and follow the account.",
+   "at_ms": 274850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We have run out of time. Thank you.",
+   "at_ms": 287250
+  }
+ ]
+}

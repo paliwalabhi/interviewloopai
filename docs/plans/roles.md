@@ -184,13 +184,14 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 ## R6: Product manager
 
 - [x] Depends on: R4 (#173), R5 (#174)
-- [x] Edits: `content/problems/pm-lapsed-members/`, `content/problems/pm-sharing-drop/`, `content/problems/pm-saying-no/`, `content/roles/product-manager/`, `docs/content-format.md`, `tests/content/`, `CHANGELOG.md`, this plan. Amended: test helpers and four tests that assumed content held only the two AI engineering problems
+- [x] Edits: `content/problems/pm-lapsed-members/`, `content/problems/pm-sharing-drop/`, `content/problems/pm-saying-no/`, `content/roles/product-manager/`, `docs/content-format.md`, `tests/content/`, `CHANGELOG.md`, this plan. Amended: test helpers and four tests that assumed content held only the two AI engineering problems. Amended for the planted sessions: `fixtures/product-manager/`, `checks/context.py` and `evaluator/score.py`, which took the senior rubric for every session, `docs/planted-sessions.md`, `docs/checking.md`, `docs/scoring.md` and their tests
 - [x] Builds: three original problems, each with facts, stages, a hint ladder and a mid-level and a senior rubric, and the role file offering both levels
-- [ ] Owner review: each problem and each of the six rubrics, before use
-- [ ] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 18 in all, written after the owner's review so they test the reviewed text
+- [x] Owner review: each problem and each of the six rubrics, before use. Signed off by the owner in the project chat on 2026-12-23, after #175 merged
+- [x] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 18 in all, written after the owner's review so they test the reviewed text. `fixtures/product-manager/`, written by its `make_sessions.py`; `tests/fixtures/test_pm_planted.py` (123 cases) passes, and the labels rank weak below mid below strong for all six rubrics. Red at 23dbc29: no session files
+- [ ] Owner review of the 18 sets of labels, before any model is run against them
 - [ ] Result: the problem list shows Product Manager with a choice of Mid-level or Senior and its three rounds, and each round runs and scores with the chosen level's rubric
-- [x] Unit: `tests/content/test_product_manager.py` (3 cases). Red at 6aa1014
-- [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
+- [x] Unit: `tests/content/test_product_manager.py` (3 cases). Red at 6aa1014. For the planted sessions: `tests/fixtures/test_pm_planted.py`, `test_each_product_manager_session_is_checked_against_its_job_levels_rubric`, `test_a_session_at_a_level_its_problem_has_no_rubric_for_stops_the_run` and `test_the_command_scores_a_mid_level_session_with_the_mid_level_rubric`
+- [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back: `interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/product-manager --yes-spend` (`docs/checking.md`)
 - [ ] Live (tester, D8): one tester finishes each round at one level
 
 ## R7 to R13

@@ -1,0 +1,113 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "How is a poster counted"
+    }
+   ]
+  },
+  "cl_size_timing": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "When did it start falling, and by how much"
+    }
+   ]
+  },
+  "bd_two_cuts": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "Two cuts first: by platform, and by posters against browsers"
+    }
+   ]
+  },
+  "bd_new_vs_returning": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "people who had posted before against new users"
+    }
+   ]
+  },
+  "bd_funnel": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "open the form, add a title, add details, publish"
+    }
+   ]
+  },
+  "hy_internal_external": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "one outside is the time of year"
+    }
+   ]
+  },
+  "hy_data_per_cause": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "compare how many people abandon the form at the photo step"
+    }
+   ]
+  },
+  "hy_links_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "because they were used to posting in a few seconds"
+    }
+   ]
+  },
+  "go_names_goal": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "weekly posters among people who have posted before"
+    }
+   ]
+  },
+  "go_target": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "win back two thirds of the drop"
+    }
+   ]
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "My approach: confirm the metric, cut the drop a few ways"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "the required photo is the most likely cause"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

@@ -1,4 +1,5 @@
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -96,6 +97,41 @@ def test_stability_repeats_do_not_reuse_one_response(tmp_path: Path) -> None:
 def test_quotes_alone_runs_everything_it_needs() -> None:
     assert {c.name for c in select(["quotes"])} == set(NAMES)
     assert [c.name for c in select(["padding"])] == ["padding"]
+
+
+def test_each_product_manager_session_is_checked_against_its_job_levels_rubric() -> None:
+    ctx = load_context(ROOT / "fixtures" / "product-manager", ROOT / "content" / "problems")
+    assert len(ctx.cases) == 18
+    for case in ctx.cases.values():
+        assert case.rubric.job_level == case.meta.job_level, case.name
+    assert {case.meta.job_level for case in ctx.cases.values()} == {"mid", "senior"}
+
+
+def test_a_product_manager_run_plans_every_session_once_per_check() -> None:
+    ctx = load_context(ROOT / "fixtures" / "product-manager", ROOT / "content" / "problems")
+    deletable = sum(len(c.deletable) for c in ctx.cases.values())
+    weak = sum(1 for c in ctx.cases.values() if c.tier == "weak")
+    units = plan_units(ctx, CHECKS)
+    assert (deletable, weak) == (18, 6)
+    assert len(units) == 18 + deletable + weak + weak + 18 * 5 == 138
+
+
+def test_a_session_at_a_level_its_problem_has_no_rubric_for_stops_the_run(
+    tmp_path: Path,
+) -> None:
+    fixtures = tmp_path / "fixtures"
+    for folder in ("sessions", "labels"):
+        (fixtures / folder).mkdir(parents=True)
+    (fixtures / "deletable.json").write_text("{}")
+    name = "design-mid"
+    session = json.loads((ROOT / "fixtures" / "sessions" / f"{name}.json").read_text())
+    session["meta"]["job_level"] = "mid"
+    (fixtures / "sessions" / f"{name}.json").write_text(json.dumps(session))
+    (fixtures / "labels" / f"{name}.json").write_text(
+        (ROOT / "fixtures" / "labels" / f"{name}.json").read_text()
+    )
+    with pytest.raises(CheckSetupError, match="shared-case has no mid rubric"):
+        load_context(fixtures, ROOT / "content" / "problems")
 
 
 def test_a_missing_label_file_stops_before_any_call(tmp_path: Path) -> None:

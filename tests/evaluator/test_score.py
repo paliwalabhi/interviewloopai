@@ -35,6 +35,18 @@ def test_the_command_prints_the_levels_worked_out_by_hand(
     assert capsys.readouterr().out == (FIXTURES / "expected.txt").read_text()
 
 
+def test_the_command_scores_a_mid_level_session_with_the_mid_level_rubric(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = Path(__file__).parents[2]
+    name = "pm-saying-no-mid-mid"
+    session = root / "fixtures" / "product-manager" / "sessions" / f"{name}.json"
+    labels = root / "fixtures" / "product-manager" / "labels" / f"{name}.json"
+    problem = root / "content" / "problems" / "pm-saying-no"
+    assert main([str(session), str(labels), str(problem)]) == 0
+    assert "quotes: ok" in capsys.readouterr().out
+
+
 def test_a_false_quote_stops_the_command(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

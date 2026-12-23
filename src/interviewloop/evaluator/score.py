@@ -10,7 +10,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from interviewloop.content_format import ContentError, load_pair
+from interviewloop.content_format import ContentError, load_problem_rubrics
 from interviewloop.evaluator.combine import combine
 from interviewloop.evaluator.facts import Facts, compute_facts
 from interviewloop.evaluator.findings import RunFindings, rubric_mismatches
@@ -62,8 +62,11 @@ def main(argv: list[str]) -> int:
         return 2
     session_path, *findings_paths, problem_dir = (Path(a) for a in argv)
     try:
-        _, events = load_session_file(session_path)
-        problem, rubric = load_pair(problem_dir)
+        meta, events = load_session_file(session_path)
+        problem, rubrics = load_problem_rubrics(problem_dir)
+        if meta.job_level not in rubrics:
+            raise ContentError(f"{problem_dir.name}: no {meta.job_level} rubric")
+        rubric = rubrics[meta.job_level]
         runs_findings = [
             RunFindings.model_validate_json(p.read_text(encoding="utf-8")) for p in findings_paths
         ]

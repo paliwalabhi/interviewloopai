@@ -1,0 +1,122 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "I would count a weekly poster as a person with at least one published listing"
+    }
+   ]
+  },
+  "cl_size_timing": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "Did it drop in one week, or slide"
+    }
+   ]
+  },
+  "bd_two_cuts": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "I would cut by platform, and by browsing against posting"
+    }
+   ]
+  },
+  "bd_new_vs_returning": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "returning posters against first-time posters"
+    }
+   ]
+  },
+  "bd_funnel": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "I would want the drop-off at each step"
+    }
+   ]
+  },
+  "hy_internal_external": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "out of product, seasonality or a rival marketplace"
+    }
+   ]
+  },
+  "hy_data_per_cause": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "for seasonality, last year's same weeks"
+    }
+   ]
+  },
+  "hy_links_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "it came a week before the slide began"
+    }
+   ]
+  },
+  "go_names_goal": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "Next quarter's goal is weekly posters among returning posters"
+    }
+   ]
+  },
+  "go_guardrail": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "the share of listings that are never taken"
+    }
+   ]
+  },
+  "go_target": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "recovering 12 of the 18 points we lost"
+    }
+   ]
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "decompose it, form hypotheses with a test for each"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "Summing up: the required photo most likely drove"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

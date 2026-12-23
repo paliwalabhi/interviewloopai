@@ -1,0 +1,131 @@
+{
+ "signals": {
+  "go_asks_success": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "what would count as success"
+    }
+   ]
+  },
+  "go_asks_constraints": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "How big is the team, and how long do we have"
+    }
+   ]
+  },
+  "us_picks_group": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "serve lapsed members aged 25 to 40 first"
+    }
+   ]
+  },
+  "us_states_need": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "the branches close before they finish work"
+    }
+   ]
+  },
+  "us_uses_fact": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "opening hours were the reason they named most"
+    }
+   ]
+  },
+  "id_two_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "Option two is a better ebook offer in the app"
+    }
+   ]
+  },
+  "id_beyond_app": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "a partnership with cafes or stations"
+    }
+   ]
+  },
+  "pr_picks_one": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "I would choose pickup points over ebooks"
+    }
+   ]
+  },
+  "pr_first_version": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "It does not include returns at the pickup points"
+    }
+   ]
+  },
+  "pr_fits_team": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "With two engineers for six months"
+    }
+   ]
+  },
+  "me_success_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "loans per lapsed member in the three months after launch"
+    }
+   ]
+  },
+  "me_names_risk": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "A risk is that partners lose books"
+    }
+   ]
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "My plan is to agree the goal, choose who to serve"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 28,
+     "quote": "To sum up: lapsed members aged 25 to 40"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

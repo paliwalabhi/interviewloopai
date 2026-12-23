@@ -1,0 +1,168 @@
+{
+ "meta": {
+  "problem_id": "pm-saying-no",
+  "interview_type": "behavioural",
+  "started_at": "2026-12-23T14:45:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: Tell me about a time you said no, or not now, to a request from someone senior or important to your work. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "situation",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Last autumn our chief revenue officer asked me to commit a single sign-on feature to close one large enterprise deal by the end of the quarter.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Why did it matter to him?",
+   "at_ms": 48400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The deal was the biggest of his year and his team's bonus depended on closing it that quarter.",
+   "at_ms": 55500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "actions",
+   "at_ms": 70700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you do?",
+   "at_ms": 75700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I asked the security engineers for an honest estimate and got eight weeks, not the four he hoped for.",
+   "at_ms": 82100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What happened next?",
+   "at_ms": 97700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then I pulled our deal data, then I wrote a one-page trade-off, and after that I met him before taking it to the leadership meeting.",
+   "at_ms": 103750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you find?",
+   "at_ms": 121750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The data showed only two other prospects had asked for single sign-on, while churn from slow page loads was costing us more each month than the deal was worth.",
+   "at_ms": 128150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "So what did you decide?",
+   "at_ms": 147750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So committing to eight weeks of single sign-on would have pushed back the speed work and put more revenue at risk than it brought in.",
+   "at_ms": 154500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Was there a middle way?",
+   "at_ms": 172500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I weighed a partial option, sign-in through one provider only, which took three weeks, against a firm date in the next quarter.",
+   "at_ms": 179250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you offer him?",
+   "at_ms": 196050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What I offered him was a written date for the next quarter plus a call with me and the customer's security lead to agree the scope.",
+   "at_ms": 202800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "outcome",
+   "at_ms": 221200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How did it end?",
+   "at_ms": 226200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The customer signed with the date in the contract, and the speed work cut churn by a fifth that quarter.",
+   "at_ms": 232600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And how did he take it?",
+   "at_ms": 248600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "He now brings big deal requests to me early, and we review the pipeline together every two weeks.",
+   "at_ms": 255700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "reflection",
+   "at_ms": 270900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would you do differently?",
+   "at_ms": 275900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What I would change is sharing the estimate the same day, because I waited a week to have the full trade-off and he felt left out.",
+   "at_ms": 282650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that is time.",
+   "at_ms": 301050
+  }
+ ]
+}
