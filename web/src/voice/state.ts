@@ -16,6 +16,8 @@ export interface VoiceState {
   line: { utterance_id: number; text: string; kind: SayFrame["kind"] } | null;
   interim: string;
   finals: string[];
+  /** The microphone's loudness, 0 to 1, so the candidate can see they are heard. */
+  level: number;
 }
 
 export const initialVoice: VoiceState = {
@@ -25,6 +27,7 @@ export const initialVoice: VoiceState = {
   line: null,
   interim: "",
   finals: [],
+  level: 0,
 };
 
 export type VoiceAction =
@@ -35,7 +38,8 @@ export type VoiceAction =
   | { type: "line_ended"; utterance_id: number }
   | { type: "fallback"; reason: string }
   | { type: "closed"; reason: string }
-  | { type: "mute"; muted: boolean };
+  | { type: "mute"; muted: boolean }
+  | { type: "level"; level: number };
 
 export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState {
   switch (action.type) {
@@ -55,9 +59,18 @@ export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState
       return state.line?.utterance_id === action.utterance_id ? { ...state, line: null } : state;
     case "fallback":
     case "closed":
-      return { ...state, ready: false, line: null, interim: "", reason: action.reason };
+      return { ...state, ready: false, line: null, interim: "", level: 0, reason: action.reason };
     case "mute":
-      return { ...state, muted: action.muted, interim: action.muted ? "" : state.interim };
+      return {
+        ...state,
+        muted: action.muted,
+        interim: action.muted ? "" : state.interim,
+        level: action.muted ? 0 : state.level,
+      };
+    case "level":
+      return state.muted || state.level === action.level
+        ? state
+        : { ...state, level: action.level };
   }
 }
 

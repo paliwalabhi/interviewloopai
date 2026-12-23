@@ -160,7 +160,10 @@ export class VoiceConnection {
       this.send(talkedOverFrame(playing.id, played, this.talkOver.level));
       this.handlers.action({ type: "line_ended", utterance_id: playing.id });
     }
-    if (!this.muted) this.send(frame.pcm);
+    if (!this.muted) {
+      this.send(frame.pcm);
+      this.handlers.action({ type: "level", level: frame.level });
+    }
   }
 
   private send(data: string | ArrayBuffer): void {

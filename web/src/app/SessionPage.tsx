@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { ApiError } from "../api/client";
 
@@ -7,6 +8,7 @@ import { Board } from "../board/Board";
 import type { DiagramSaver } from "../board/saver";
 import { latestScene } from "../board/scene";
 import { ChatPanel } from "../chat/ChatPanel";
+import { latestFromInterviewer } from "../chat/latest";
 import { chatMessages } from "../chat/transcript";
 import { CodeEditor } from "../editor/CodeEditor";
 import { type IntegritySignal, watchFocus } from "../editor/integrity";
@@ -20,6 +22,7 @@ import { quoteHref } from "../scorecard/view";
 import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
 import { elapsedNow, timerView } from "./clock";
+import { EndButton } from "./EndButton";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
 import { VoicePanel } from "../voice/VoicePanel";
@@ -35,6 +38,11 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
 
   const initialDrawing = useMemo(() => (problem ? latestScene(chat.events) : null), [problem]);
   const messages = useMemo(() => chatMessages(chat), [chat]);
+  // In a spoken interview the transcript stays closed until asked for, so the work leads.
+  const [transcript, setTranscript] = useState(false);
+  const showTranscript = useCallback(() => {
+    setTranscript(true);
+  }, []);
   const snapshots = useRef<SnapshotScheduler | null>(null);
   const board = useRef<DiagramSaver | null>(null);
   const [tests] = useState(() => new SessionTests(client, sessionId));
@@ -100,114 +108,133 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   const { state } = server;
   const now = elapsedNow(state, tick - server.readAt);
   const firstListed = timeline(chat.events)[0];
+  const spoken = session.mode === "voice";
+  const transcriptShown = !spoken || transcript || ended;
+  const latest = transcriptShown ? null : latestFromInterviewer(messages);
+  const type = (): void => {
+    flushSync(showTranscript);
+    document.getElementById("turn")?.focus();
+  };
 
   return (
-    <main className="session">
+    <main className={`session ${ended ? "session-ended" : "session-live"}`}>
       <header className="session-header">
         <h1>{problem.title}</h1>
         <Timer view={timerView(state, now)} ended={ended} />
+        {!ended && <EndButton busy={session.busy} onEnd={() => void session.end(beforeEnd)} />}
       </header>
       {session.connectionError && (
         <p className="connection" role="status">
           {session.connectionError} Trying again.
         </p>
       )}
-      <details className="statement" open>
-        <summary>The problem</summary>
-        <p>{problem.statement}</p>
-      </details>
-      <div className={`workspace workspace-${problem.interview_type}`}>
-        {problem.interview_type === "coding" && (
-          <div className="code-pane">
-            <CodeEditor
+      <div className={`session-body session-${spoken ? "spoken" : "typed"}`}>
+        <div className="work" data-testid="work">
+          <details className="statement" open>
+            <summary>The problem</summary>
+            <p>{problem.statement}</p>
+          </details>
+          {problem.interview_type === "coding" && (
+            <div className="code-pane">
+              <CodeEditor
+                client={client}
+                sessionId={sessionId}
+                initial={initial}
+                readOnly={ended}
+                snapshots={snapshots}
+              />
+              <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
+              <TestResult status={hidden} suite="hidden" />
+            </div>
+          )}
+          {problem.interview_type === "design" && (
+            <Board
               client={client}
               sessionId={sessionId}
-              initial={initial}
+              initialScene={initialDrawing}
               readOnly={ended}
-              snapshots={snapshots}
+              saver={board}
             />
-            <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
-            <TestResult status={hidden} suite="hidden" />
-          </div>
-        )}
-        {problem.interview_type === "design" && (
-          <Board
-            client={client}
-            sessionId={sessionId}
-            initialScene={initialDrawing}
-            readOnly={ended}
-            saver={board}
-          />
-        )}
-        <div className="talk-pane">
-          {session.mode === "voice" && (
+          )}
+        </div>
+        <div className="talk-pane" data-testid="talk">
+          {spoken && (
             <VoicePanel
               sessionId={sessionId}
               live={!ended}
               onEvent={session.addLive}
               onState={session.keepState}
-            />
+              latest={latest && (latest.role === "hint" ? `Hint: ${latest.text}` : latest.text)}
+              onFailed={showTranscript}
+            >
+              {!ended && (
+                <>
+                  <button type="button" onClick={type}>
+                    Type
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={transcript}
+                    onClick={() => {
+                      setTranscript(!transcript);
+                    }}
+                  >
+                    Transcript
+                  </button>
+                </>
+              )}
+            </VoicePanel>
           )}
-          <ChatPanel
-            messages={messages}
-            disabled={ended}
-            sending={session.sending}
-            onSend={session.send}
-            onPaste={sendPaste}
-            onCorrect={ended ? undefined : session.correct}
-          />
+          <div className="transcript" hidden={!transcriptShown}>
+            <ChatPanel
+              messages={messages}
+              disabled={ended}
+              sending={session.sending}
+              onSend={session.send}
+              onPaste={sendPaste}
+              onCorrect={ended ? undefined : session.correct}
+            />
+          </div>
         </div>
       </div>
-      {!ended && (
-        <div className="controls">
-          <button
-            type="button"
-            className="end"
-            disabled={session.busy}
-            onClick={() => void session.end(beforeEnd)}
-          >
-            End the interview
-          </button>
-        </div>
-      )}
-      {ended && <ScorecardPanel client={client} sessionId={sessionId} />}
       {ended && (
-        <FeedbackForm
-          onSend={async (rating, text) => {
-            await client.sendFeedback(sessionId, rating, text);
-          }}
-        />
-      )}
-      {ended && (
-        <p>
-          <button
-            type="button"
-            onClick={() => {
-              client.retry(sessionId).then(
-                (again) => {
-                  window.location.assign(`?session=${encodeURIComponent(again.session_id)}`);
-                },
-                (err: unknown) => {
-                  notice(
-                    err instanceof ApiError ? err.message : "The interview could not start again.",
-                  );
-                },
-              );
+        <div className="after">
+          <ScorecardPanel client={client} sessionId={sessionId} />
+          <FeedbackForm
+            onSend={async (rating, text) => {
+              await client.sendFeedback(sessionId, rating, text);
             }}
-          >
-            Try again
-          </button>
-        </p>
-      )}
-      {ended && firstListed && (
-        <p>
-          <a href={quoteHref(sessionId, firstListed.seq)}>Replay the interview</a>
-        </p>
-      )}
-      {ended && (
-        <p>
-          <a href="/">Start another interview</a> <a href="?view=history">Your interviews</a>
-        </p>
+          />
+          <p>
+            <button
+              type="button"
+              onClick={() => {
+                client.retry(sessionId).then(
+                  (again) => {
+                    window.location.assign(`?session=${encodeURIComponent(again.session_id)}`);
+                  },
+                  (err: unknown) => {
+                    notice(
+                      err instanceof ApiError
+                        ? err.message
+                        : "The interview could not start again.",
+                    );
+                  },
+                );
+              }}
+            >
+              Try again
+            </button>
+          </p>
+          {firstListed && (
+            <p>
+              <a href={quoteHref(sessionId, firstListed.seq)}>Replay the interview</a>
+            </p>
+          )}
+          <p>
+            <a href="/">Start another interview</a> <a href="?view=history">Your interviews</a>
+          </p>
+        </div>
       )}
     </main>
   );

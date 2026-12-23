@@ -42,6 +42,12 @@ Node 26, as `.nvmrc` says. In development, `/api` goes to `http://127.0.0.1:8000
 - Errors keep the server's `code` and `message`. The browser adds three codes of its own: `network` (no answer), `bad_response` (an answer out of contract) and `stream_ended` (a reply stream that stopped before `done`).
 - The session id is in the page address (`/?session=<id>`), so a reload or a shared link opens the same interview.
 
+## The interview screen
+
+While an interview is open the page fills the window and does not scroll on a laptop. The top bar holds the title, the time left and "End the interview". The work (the problem, then the editor or the board) takes most of the width, and the interviewer has a column at the right. A problem shows only the work area it needs. Under 900 px wide, the interviewer column moves above the work and the page scrolls. After the end, the page scrolls and the scorecard follows.
+
+The colours follow the system's light or dark setting, in the page, the editor and the board. They are the variables at the top of `styles.css`.
+
 ## Time
 
 The server owns time. The page reads `GET /api/sessions/{id}/state` every second, which also ends the interview once its planned time is over. Between reads, the timer adds the time since the last read to the server's `elapsed_ms`, so it moves smoothly without a clock of its own. When a read shows a new stage or the end, the page loads the new events.
@@ -50,7 +56,7 @@ Stages are the interviewer's own (docs/interviewer.md). No page names one: not t
 
 - One clock shows the time left in the interview.
 - With 5 minutes or less left, the clock turns red and a banner says so until the end. The banner is a polite live region, so a screen reader reads it once. There is no pop-up, so typing is not interrupted.
-- "End the interview" sends `end`.
+- "End the interview" asks once ("Keep going" or "End now"), because an interview cannot be reopened. "End now" sends `end`.
 
 ## The conversation
 
@@ -80,7 +86,8 @@ Each problem has a "Spoken interview" button beside Start. It opens a notice to 
 - **Microphone**: `getUserMedia` with echo cancellation, noise suppression and automatic gain. An AudioWorklet (`voice/capture.worklet.ts`) brings it down to 16 kHz and hands the page 100 ms frames with their loudness, which go to the voice socket as binary frames (`docs/api.md`, "Voice").
 - **Speaker**: each `say` frame starts a line, and the binary frames after it are scheduled back to back at 24 kHz. A line is over 250 ms after its last audio has played, and the page then sends `played` with `done`.
 - **Talked over**: 300 ms of the microphone above the speech level while a line plays stops it, and the page sends `talked_over` with how much played and how loud the sound was. Not in a cut-in's first 3 s.
-- **The voice panel** shows "Listening", "Speaking", "Off" or "Connecting", the line being spoken, the words being heard (the newest final captions and the interim one) and a Mute button. Mute stops sending audio and tells the server, which closes its speech connection. When speech fails or the socket closes, the panel says so and the candidate types.
+- **The voice panel** shows "Listening", "Speaking", "Muted", "Off" or "Connecting", a ring that grows with the microphone's level, the line being spoken or else the interviewer's last one, the words being heard (the newest final captions and the interim one) and the buttons Mute, Type and Transcript. Mute stops sending audio and tells the server, which closes its speech connection.
+- **Transcript**: closed when a spoken interview starts, so the work leads. "Transcript" opens and closes it, and "Type" opens it at the message box. It opens by itself when speech fails or the socket closes, so the candidate can type, and when the interview ends. A typed interview always shows it.
 - **Corrections**: a spoken turn of the candidate's in the chat is a button. Clicking it opens its words to edit, and Save sends `POST .../corrections`. The chat shows the newest words in place of the old ones, once. Typed turns cannot be corrected.
 - Events and the state the socket sends go into the chat and the clock as the HTTP routes' do. Typing, code and the drawing work as in a typed interview.
 

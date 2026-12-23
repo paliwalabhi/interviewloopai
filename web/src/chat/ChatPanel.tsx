@@ -1,4 +1,12 @@
-import { type ClipboardEvent, type KeyboardEvent, type SubmitEvent, useState } from "react";
+import {
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type SubmitEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { chatPasteSignal, type IntegritySignal } from "../editor/integrity";
 import type { ChatMessage } from "./transcript";
@@ -78,8 +86,24 @@ export function MessageList({
   /** Given, spoken turns of the candidate's can be corrected by clicking them. */
   onCorrect?: ((seq: number, text: string) => Promise<void>) | undefined;
 }) {
+  // The newest message stays in view, also when the list is first shown or changes size.
+  const list = useRef<HTMLOListElement>(null);
+  const toEnd = (): void => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  };
+  const last = messages.at(-1);
+  useLayoutEffect(toEnd, [last?.key, last?.text]);
+  useEffect(() => {
+    if (!list.current) return;
+    const observer = new ResizeObserver(toEnd);
+    observer.observe(list.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <ol className="messages" role="log" aria-live="polite" aria-label="Conversation">
+    <ol ref={list} className="messages" role="log" aria-live="polite" aria-label="Conversation">
       {messages.map((m) => (
         <li key={m.key} className={`message message-${m.role}`} data-role={m.role}>
           {who[m.role] && (
@@ -165,7 +189,7 @@ export function ChatPanel({
           onKeyDown={onKeyDown}
           onPaste={onPasteText}
         />
-        <button type="submit" disabled={disabled || sending || blank}>
+        <button type="submit" className="primary" disabled={disabled || sending || blank}>
           {sending ? "Sending" : "Send"}
         </button>
       </form>
