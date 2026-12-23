@@ -117,6 +117,7 @@ const ROLES = [
   {
     id: "ai-engineering",
     title: "Senior Software Engineer (AI engineering)",
+    levels: ["senior"],
     rounds: [
       { name: "Coding", problem_id: "token-budget" },
       { name: "System design", problem_id: "shared-case" },
