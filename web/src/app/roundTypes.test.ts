@@ -5,12 +5,20 @@ import { ROUND_TYPES, roundTypeOf } from "./roundTypes";
 
 describe("round types", () => {
   it("has an entry for each interview type the server sends", () => {
-    expect(Object.keys(ROUND_TYPES).sort()).toEqual(["coding", "design"]);
+    expect(Object.keys(ROUND_TYPES).sort()).toEqual(["case", "coding", "design"]);
   });
 
   it("gives coding the editor and design the board", () => {
     expect(roundTypeOf(codingProblem)).toMatchObject({ editor: true, board: false });
     expect(roundTypeOf(designProblem)).toMatchObject({ editor: false, board: true });
+  });
+
+  it("gives a case round the board and no editor", () => {
+    expect(roundTypeOf({ interview_type: "case" })).toEqual({
+      label: "Case interview",
+      editor: false,
+      board: true,
+    });
   });
 
   it("names each type as the problem list shows it", () => {

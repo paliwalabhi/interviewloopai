@@ -1,0 +1,14 @@
+id = "sample-case-rubric"
+problem_id = "sample-case"
+interview_type = "case"
+version = "1"
+
+[[dimensions]]
+id = "structure"
+name = "Structure"
+
+[[signals]]
+id = "st_splits_the_drop"
+dimension = "structure"
+question = "Did the candidate split the drop by place, time or kind of customer before guessing a cause?"
+weight = "core"

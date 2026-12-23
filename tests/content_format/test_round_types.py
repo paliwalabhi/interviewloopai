@@ -31,16 +31,24 @@ def test_coding_has_the_editor_and_design_has_the_board_and_the_number_checks() 
     assert design.spoken_name == "system design interview"
 
 
+def test_a_case_round_is_talk_and_the_board_with_no_code_and_no_number_checks() -> None:
+    case = round_type("case")
+    assert (case.code_files, case.board, case.checks_numbers) == (False, True, False)
+    assert case.spoken_name == "case interview"
+
+
 def test_the_hint_times_cover_every_round_type_and_keep_their_settings() -> None:
     settings = InterviewSettings(
         _env_file=None,
         INTERVIEWLOOP_STUCK_MINUTES_CODING=2,
         INTERVIEWLOOP_HINT_OFFER_MINUTES_DESIGN=9,
+        INTERVIEWLOOP_STUCK_MINUTES_CASE=4,
     )
     timings = settings.hint_timings()
     assert set(timings) == set(ROUND_TYPES)
     assert timings["coding"].stuck_after_ms == 2 * 60_000
     assert timings["design"].offer_after_ms == 9 * 60_000
+    assert timings["case"].stuck_after_ms == 4 * 60_000
     assert all(isinstance(t, HintTiming) for t in timings.values())
 
 
