@@ -68,19 +68,27 @@ export class VoiceConnection {
       this.stopStream();
       return;
     }
-    const ctx = new AudioContext();
-    this.ctx = ctx;
-    this.player = new Player(ctx, (id, playedMs) => {
-      this.send(playedFrame(id, playedMs, true));
-      this.handlers.action({ type: "line_ended", utterance_id: id });
-    });
-    await ctx.audioWorklet.addModule(captureUrl);
-    const capture = new AudioWorkletNode(ctx, "interviewloop-capture");
-    capture.port.onmessage = (message: MessageEvent<unknown>) => {
-      if (isCaptured(message.data)) this.heard(message.data);
-    };
-    ctx.createMediaStreamSource(this.stream).connect(capture);
-    this.open();
+    try {
+      const ctx = new AudioContext();
+      this.ctx = ctx;
+      this.player = new Player(ctx, (id, playedMs) => {
+        this.send(playedFrame(id, playedMs, true));
+        this.handlers.action({ type: "line_ended", utterance_id: id });
+      });
+      await ctx.audioWorklet.addModule(captureUrl);
+      const capture = new AudioWorkletNode(ctx, "interviewloop-capture");
+      capture.port.onmessage = (message: MessageEvent<unknown>) => {
+        if (isCaptured(message.data)) this.heard(message.data);
+      };
+      ctx.createMediaStreamSource(this.stream).connect(capture);
+      this.open();
+    } catch {
+      this.close();
+      this.handlers.action({
+        type: "closed",
+        reason: "Voice could not start, so type your answers instead.",
+      });
+    }
   }
 
   setMuted(muted: boolean): void {
@@ -160,7 +168,10 @@ export class VoiceConnection {
       this.send(talkedOverFrame(playing.id, played, this.talkOver.level));
       this.handlers.action({ type: "line_ended", utterance_id: playing.id });
     }
-    if (!this.muted) this.send(frame.pcm);
+    if (!this.muted) {
+      this.send(frame.pcm);
+      this.handlers.action({ type: "level", level: frame.level });
+    }
   }
 
   private send(data: string | ArrayBuffer): void {

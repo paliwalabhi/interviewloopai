@@ -5,6 +5,7 @@ import "@excalidraw/excalidraw/index.css";
 
 import { Excalidraw } from "@excalidraw/excalidraw";
 
+import { useDarkScheme } from "../app/theme";
 import type { ElementLike, Scene } from "./scene";
 
 window.EXCALIDRAW_ASSET_PATH = "/excalidraw/";
@@ -31,8 +32,10 @@ export default function ExcalidrawBoard({
   readOnly,
   onChange,
 }: ExcalidrawBoardProps) {
+  const dark = useDarkScheme();
   return (
     <Excalidraw
+      theme={dark ? "dark" : "light"}
       initialData={initialData(initialScene)}
       viewModeEnabled={readOnly}
       onChange={(elements, appState) => {

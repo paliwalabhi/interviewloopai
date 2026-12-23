@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { say, sessionId, start } from "./helpers.ts";
+import { endInterview, say, sessionId, start } from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 const DESIGN = "Support agents sharing one customer case";
@@ -9,7 +9,7 @@ test("every past interview is listed after a reload, and each one opens", async 
   await start(page, CODING);
   const coding = sessionId(page);
   await say(page, "Can a pinned message be dropped?");
-  await page.getByRole("button", { name: "End the interview" }).click();
+  await endInterview(page);
   await expect(page.getByText("The interview is over.").first()).toBeVisible();
 
   await start(page, DESIGN);

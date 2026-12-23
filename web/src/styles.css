@@ -1,8 +1,56 @@
+/* Colours are named once, so the dark setting changes them in one place. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --surface: #fff;
+  --text: #111827;
+  --muted: #4b5563;
+  --border: #e5e7eb;
+  --control-border: #8a8f98;
+  --accent: #2563eb;
+  --accent-text: #1d4ed8;
+  --on-accent: #fff;
+  --tint: #e8effd;
+  --danger: #a3261b;
+  --danger-fill: #a3261b;
+  --good: #3f7a4c;
+  --warn: #8a5a00;
+  --mark: #fff4cc;
+  --mark-border: #c99a00;
+  --code-bg: #f4f5f7;
+  --note-bg: #fff8e6;
+  --note-border: #e8d49a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #181b21;
+    --text: #e5e7eb;
+    --muted: #a2a9b6;
+    --border: #2b303a;
+    --control-border: #6b7280;
+    --accent-text: #8ab0ff;
+    --tint: #1e3356;
+    --danger: #ff8a7a;
+    --good: #7fc08e;
+    --warn: #e0b050;
+    --mark: #3d3514;
+    --mark-border: #c99a00;
+    --code-bg: #20242c;
+    --note-bg: #2a2614;
+    --note-border: #6b5a1c;
+  }
+}
+
+html {
+  background: var(--bg);
+}
+
 :root {
   font-family: system-ui, sans-serif;
   line-height: 1.5;
-  color: #1d1f23;
-  background: #f7f7f8;
+  color: var(--text);
 }
 
 body {
@@ -17,10 +65,11 @@ main {
 
 button {
   font: inherit;
+  color: inherit;
   padding: 0.4rem 0.9rem;
   border-radius: 6px;
-  border: 1px solid #8a8f98;
-  background: #fff;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -37,8 +86,8 @@ button:disabled {
 }
 
 .problem {
-  background: #fff;
-  border: 1px solid #d9dbe0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1rem;
 }
@@ -49,7 +98,7 @@ button:disabled {
 }
 
 .problem-meta {
-  color: #5b616b;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -75,7 +124,7 @@ button:disabled {
 }
 
 .timer-ending {
-  color: #a3261b;
+  color: var(--danger);
 }
 
 .ending-banner {
@@ -83,19 +132,19 @@ button:disabled {
   margin: 0;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
-  background: #a3261b;
+  background: var(--danger-fill);
   color: #fff;
   font-weight: 600;
 }
 
 .connection {
-  color: #a3261b;
+  color: var(--danger);
 }
 
 .statement {
   margin: 1rem 0;
-  background: #fff;
-  border: 1px solid #d9dbe0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.5rem 1rem;
   white-space: pre-wrap;
@@ -116,8 +165,8 @@ button:disabled {
 }
 
 .message {
-  background: #fff;
-  border: 1px solid #d9dbe0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
   white-space: pre-wrap;
@@ -127,12 +176,12 @@ button:disabled {
 
 .message-candidate {
   align-self: flex-end;
-  background: #eaf0fd;
+  background: var(--tint);
 }
 
 .message-hint,
 .message-hint_offer {
-  border-color: #6b8f71;
+  border-color: var(--good);
 }
 
 .message-end,
@@ -140,18 +189,18 @@ button:disabled {
   align-self: center;
   background: transparent;
   border: none;
-  color: #5b616b;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
 .message-notice {
-  color: #a3261b;
+  color: var(--danger);
 }
 
 .message-who {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #5b616b;
+  color: var(--muted);
 }
 
 .composer {
@@ -166,13 +215,7 @@ button:disabled {
   font: inherit;
   padding: 0.5rem;
   border-radius: 6px;
-  border: 1px solid #8a8f98;
-}
-
-.controls {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 1rem;
+  border: 1px solid var(--control-border);
 }
 
 .visually-hidden {
@@ -183,19 +226,6 @@ button:disabled {
   clip: rect(0 0 0 0);
 }
 
-.workspace-coding {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .workspace-coding {
-    grid-template-columns: 1fr;
-  }
-}
-
 .editor {
   margin-top: 1rem;
 }
@@ -203,19 +233,19 @@ button:disabled {
 .editor-host {
   height: 60vh;
   min-height: 20rem;
-  border: 1px solid #d9dbe0;
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 
 .editor-note {
-  color: #5b616b;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
 .editor-problem {
-  color: #a3261b;
+  color: var(--danger);
 }
 
 .run-tests {
@@ -226,8 +256,8 @@ button:disabled {
   margin-top: 0.5rem;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
-  border: 1px solid #d9dbe0;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .test-result p {
@@ -235,11 +265,11 @@ button:disabled {
 }
 
 .test-result-good {
-  border-color: #6b8f71;
+  border-color: var(--good);
 }
 
 .test-result-bad {
-  border-color: #a3261b;
+  border-color: var(--danger);
 }
 
 .test-result pre {
@@ -254,48 +284,35 @@ button:disabled {
   font-size: 0.9rem;
 }
 
-.workspace-design {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .workspace-design {
-    grid-template-columns: 1fr;
-  }
-}
-
 .board-host {
   height: 65vh;
   min-height: 24rem;
-  border: 1px solid #d9dbe0;
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 
 .board-loading {
   padding: 1rem;
-  color: #5b6070;
+  color: var(--muted);
 }
 
 .board-problem {
   margin: 0.5rem 0 0;
-  color: #a3271f;
+  color: var(--danger);
 }
 
 .scorecard {
   margin-top: 1.5rem;
   padding: 1rem 1.25rem;
-  border: 1px solid #d9dbe0;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .scorecard-label {
-  color: #5b6070;
+  color: var(--muted);
   font-style: italic;
 }
 
@@ -305,16 +322,16 @@ button:disabled {
 
 .confidence {
   font-weight: normal;
-  color: #8a5a00;
+  color: var(--warn);
 }
 
 .quote {
-  color: #24408e;
+  color: var(--accent-text);
 }
 
 .scorecard-failed,
 .scorecard-problem {
-  color: #a3271f;
+  color: var(--danger);
 }
 
 .dispute {
@@ -349,9 +366,9 @@ button:disabled {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #d9dbe0;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .timeline-event a {
@@ -362,21 +379,21 @@ button:disabled {
 }
 
 .timeline-event.marked {
-  background: #fff4cc;
-  outline: 2px solid #c99a00;
+  background: var(--mark);
+  outline: 2px solid var(--mark-border);
 }
 
 .event-seq {
   display: inline-block;
   min-width: 2.5rem;
-  color: #5b6070;
+  color: var(--muted);
 }
 
 .replay-code {
   max-height: 40vh;
   overflow: auto;
   padding: 0.75rem;
-  background: #f4f5f7;
+  background: var(--code-bg);
   border-radius: 6px;
 }
 
@@ -389,65 +406,350 @@ button:disabled {
 .voice-notice {
   margin-top: 0.75rem;
   padding: 0.75rem 1rem;
-  background: #fff8e6;
-  border: 1px solid #e8d49a;
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
   border-radius: 8px;
-}
-
-.voice {
-  margin-top: 1rem;
-  padding: 0.5rem 0.75rem;
-  background: #fff;
-  border: 1px solid #d9dbe0;
-  border-radius: 8px;
-}
-
-.voice-status {
-  margin: 0;
-  font-weight: 600;
 }
 
 .voice-listening {
-  color: #1d6b3a;
+  color: var(--good);
 }
 
 .voice-speaking {
-  color: #1f4fbf;
+  color: var(--accent-text);
 }
 
 .voice-off,
 .voice-connecting {
-  color: #6b6f78;
-}
-
-.voice-line {
-  margin: 0.5rem 0;
-  font-style: italic;
-}
-
-.captions {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0;
-  color: #3c4048;
+  color: var(--muted);
 }
 
 .caption-interim {
-  color: #6b6f78;
+  color: var(--muted);
 }
 
 .correctable {
   all: unset;
   cursor: text;
   white-space: pre-wrap;
-  border-bottom: 1px dashed #9aa3b5;
+  border-bottom: 1px dashed var(--control-border);
 }
 
 .correctable:focus-visible {
-  outline: 2px solid #1f4fbf;
+  outline: 2px solid var(--accent-text);
 }
 
 .correction textarea {
   width: 100%;
   min-height: 3rem;
+}
+
+/* -- the interview screen ------------------------------------------------------------------ */
+
+[hidden] {
+  display: none !important;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+main.session {
+  max-width: none;
+  padding: 0;
+}
+
+.session-live {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.session .session-header {
+  align-items: center;
+  padding: 0.6rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.session-header h1 {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.session-header .timer {
+  font-size: 1.35rem;
+}
+
+.ending-banner {
+  order: 1;
+}
+
+.end-ask {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.session > .connection {
+  margin: 0;
+  padding: 0.25rem 1.25rem;
+}
+
+.session-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.session-body.session-typed {
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+
+.session-live .session-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.work,
+.talk-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  min-height: 0;
+  min-width: 0;
+}
+
+.session-live .work {
+  overflow-y: auto;
+}
+
+.work .statement {
+  margin: 0;
+  flex: none;
+  max-height: 22vh;
+  overflow-y: auto;
+}
+
+.statement p {
+  max-width: 75ch;
+}
+
+.talk-pane {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+
+.session-live .talk-pane {
+  overflow-y: auto;
+}
+
+.transcript,
+.chat {
+  display: flex;
+  flex-direction: column;
+}
+
+.session-live .transcript {
+  flex: 1;
+  min-height: 14rem;
+}
+
+.session-live .chat {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}
+
+.session-live .messages {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+}
+
+.session .composer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.session .composer textarea {
+  flex-basis: 100%;
+}
+
+.session-live .code-pane,
+.session-live .board-pane,
+.session-live .editor {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.session-live .editor-host {
+  flex: 1;
+  height: auto;
+  min-height: 18rem;
+}
+
+/* A long list of failed tests scrolls, so it does not take the editor's height. */
+.session-live .test-result {
+  flex: none;
+  max-height: 7rem;
+  overflow-y: auto;
+}
+
+.session-live .board-host {
+  flex: 1;
+  height: auto;
+  min-height: 20rem;
+}
+
+.voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.voice p {
+  margin: 0;
+}
+
+/* The ring around the dot grows with the microphone, so the candidate sees they are heard. */
+.voice-mic {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 1rem;
+  border-radius: 50%;
+  background: var(--accent);
+  outline: calc(4px + var(--level, 0) * 14px) solid var(--tint);
+  transition: outline-width 120ms ease-out;
+}
+
+.voice-mic.voice-off,
+.voice-mic.voice-connecting {
+  background: var(--control-border);
+  outline-width: 4px;
+}
+
+.voice-mic.voice-speaking {
+  border-radius: 30%;
+}
+
+.voice-status {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.voice-reason {
+  color: var(--danger);
+}
+
+.voice-line {
+  align-self: stretch;
+  text-align: left;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.captions {
+  align-self: stretch;
+  text-align: left;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--tint);
+}
+
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* With the transcript open, the panel above it gives up the room. */
+.talk-pane:has(.transcript:not([hidden])) .voice {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.talk-pane:has(.transcript:not([hidden])) .voice-mic {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.5rem;
+}
+
+.talk-pane:has(.transcript:not([hidden])) .voice-line {
+  display: none;
+}
+
+.talk-pane:has(.transcript:not([hidden])) .captions {
+  flex-basis: 100%;
+  max-height: 4.5rem;
+  overflow-y: auto;
+}
+
+/* Earlier captions are turns in the transcript by now. */
+.talk-pane:has(.transcript:not([hidden])) .captions li:not(:last-child) {
+  display: none;
+}
+
+.after {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 2rem;
+}
+
+@media (max-width: 900px) {
+  .session-live {
+    height: auto;
+  }
+
+  .session-body,
+  .session-body.session-typed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .talk-pane {
+    order: -1;
+    border-left: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .session-live .messages {
+    max-height: 30vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-mic {
+    transition: none;
+  }
 }
