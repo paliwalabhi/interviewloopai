@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from interviewer_fakes import FOLDERS, GUARDS, PROBLEMS
 
 from interviewloop.evaluator.session_file import load_session_file
 from interviewloop.events import Turn
+from interviewloop.interviewer.leak import LeakGuard
 
 CODING = FOLDERS["token-budget"]
 DESIGN = FOLDERS["shared-case"]
@@ -55,6 +57,23 @@ def test_the_candidates_own_code_may_be_quoted_back() -> None:
 def test_rubric_text_is_a_leak() -> None:
     rubric_text = next(iter(GUARDS["token-budget"]._rubric.signals)).question
     assert "rubric" in kinds("token-budget", f"I will check: {rubric_text}")
+
+
+def test_the_text_of_a_rubric_for_another_job_level_is_a_leak_too(tmp_path: Path) -> None:
+    folder = tmp_path / "token-budget"
+    shutil.copytree(CODING, folder)
+    senior = (folder / "rubric.toml").read_text()
+    (folder / "rubric.toml").unlink()
+    (folder / "rubric-senior.toml").write_text(senior)
+    mid_question = "Did the candidate name the cheapest message to drop first?"
+    mid = senior.replace(
+        'interview_type = "coding"', 'interview_type = "coding"\njob_level = "mid"', 1
+    ).replace('question = "', f'question = "{mid_question}" # ', 1)
+    (folder / "rubric-mid.toml").write_text(mid)
+    guard = LeakGuard.from_folder(folder)
+    assert [leak.kind for leak in guard.findings(f"I will check: {mid_question}", [], set())] == [
+        "rubric"
+    ]
 
 
 def test_a_reference_range_number_is_a_leak_unless_the_candidate_said_it() -> None:

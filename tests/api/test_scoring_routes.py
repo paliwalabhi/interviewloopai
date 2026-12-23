@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from fake_model import PROBLEM_DIR, SESSION_FILE, FakeModel, load_fixture, with_quote  # noqa: E402
 
 from interviewloop.api.parts import AppParts  # noqa: E402
+from interviewloop.content_format import JobLevel, Rubric  # noqa: E402
 from interviewloop.evaluator.evaluate import Evaluated  # noqa: E402
 from interviewloop.evaluator.job import Scoring  # noqa: E402
 from interviewloop.evaluator.report import NOT_VALIDATED  # noqa: E402
@@ -69,7 +70,7 @@ class Rig:
             interviewer=ScriptedInterviewer([]),
             scoring=Scoring(
                 self.results,
-                {problem.id: FIX.rubric},
+                {problem.id: {"senior": FIX.rubric}},
                 source,
                 "fake:a",
                 self.clock,
@@ -393,3 +394,28 @@ def test_a_job_that_ends_while_its_status_is_read_never_reads_as_not_started() -
 
     parts = SimpleNamespace(scoring=EndsWhenRead(), service=SimpleNamespace(meta=lambda sid: None))
     assert _evaluation_out(parts, SessionId("s1")).status == "running"  # type: ignore[arg-type]
+
+
+def test_a_session_is_scored_with_the_rubric_of_its_job_level(tmp_path: Path) -> None:
+    mid = FIX.rubric.model_copy(update={"version": "mid-1", "job_level": "mid"})
+    fake = model(GOOD, GOOD, GOOD)
+
+    @asynccontextmanager
+    async def source(spec: str) -> AsyncIterator[FakeModel]:
+        yield fake
+
+    rubrics: dict[str, dict[JobLevel, Rubric]] = {
+        FIX.problem.id: {"senior": FIX.rubric, "mid": mid}
+    }
+    scoring = Scoring(EvaluationStore(tmp_path / "e.db"), rubrics, source, "fake:a", FakeClock(0))
+    assert scoring.rubric(FIX.problem.id, "mid") is mid
+
+    async def run() -> None:
+        assert scoring.start("s1", "fake:a", FIX.events, FIX.problem, job_level="mid")
+        while scoring.is_running("s1"):
+            await asyncio.sleep(0.01)
+
+    asyncio.run(run())
+    stored = scoring.store.latest("s1")
+    assert stored is not None and isinstance(stored.evaluation, Evaluated)
+    assert stored.evaluation.rubric_version == "mid-1"

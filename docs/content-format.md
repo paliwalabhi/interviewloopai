@@ -1,6 +1,6 @@
 # Content format
 
-Each problem is a folder with two TOML files, read by `interviewloop.content_format` with the standard library. A wrong or incomplete file fails to load, and the error names the file and the field.
+Each problem is a folder with two TOML files, and each role a folder with one, read by `interviewloop.content_format` with the standard library. A wrong or incomplete file fails to load, and the error names the file and the field.
 
 The interviewer loads `problem.toml` only, so it never sees rubric levels.
 
@@ -10,7 +10,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 |---|---|
 | `id`, `title`, `version`, `statement` | Required, not empty. `id` is lower case letters, digits, `-` or `_` |
 | `facts` | Optional. Facts the candidate has to ask for. The interviewer holds them and gives one only when asked. Never shown to the candidate |
-| `interview_type` | `coding` or `design` |
+| `interview_type` | `coding`, `design`, `case` or `behavioural`, a round type below |
 | `source`, `licence` | Required. Every problem records where it came from and under what licence |
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
 | `[[hints]]` | Optional. `level` 1 to 3, unique and rising, with `text` |
@@ -24,9 +24,48 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 |---|---|
 | `id`, `version` | Required. Version every rubric |
 | `problem_id`, `interview_type` | Must match the problem in the same folder |
+| `job_level` | Optional, `senior` (default) or `mid`. It must match the file's name, below |
 | `[[dimensions]]` | At least one. `id` (unique) and `name`. Each needs at least one core signal |
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, `weight` (`core` or `strong`), and an optional `stage` (a stage id of the problem). If the interview never reaches that stage, code sets the signal to `not_assessed` and ignores the model's answer. An optional `computed` (`visible_tests_run`) names a fact that code uses to answer the signal. The model is not asked about it |
 | `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
+
+**One rubric per job level.** A problem folder holds `rubric-mid.toml` and `rubric-senior.toml`, or a plain `rubric.toml`, which is the senior rubric, as every rubric was before job levels. A folder with both `rubric.toml` and `rubric-senior.toml` fails to load. A job level is the level a session practises for, and picks the rubric. It is not the 1 to 4 level a rubric gives a dimension. The interviewer's leak guard checks the text of every rubric in the folder.
+
+## Round types
+
+`interview_type` names a round type. `content_format/round_types.py` holds one entry for each, and code asks the entry what a round needs, never the type's name. `web/src/app/roundTypes.ts` holds the page's side. A test fails on any comparison with a type's name outside these two files.
+
+| Type | Code files and editor | Board | Stated numbers checked | Listener calls it |
+|---|---|---|---|---|
+| `coding` | Yes | No | No | a coding interview |
+| `design` | No | Yes | Yes | a system design interview |
+| `case` | No | Yes | No | a case interview |
+| `behavioural` | No | No | No | a behavioural interview |
+
+A case round is a conversation with the board open, for product, metrics and analytics questions. Its problem holds facts the candidate has to ask for, as a design problem does, and has no reference ranges: the stated number check reads system design turns, so a case problem with `[[reference_ranges]]` fails to load. A sample is in `tests/content_format/sample_case/`.
+
+A behavioural round is talk only: the interviewer asks for one past situation at a time and follows up on what the candidate did and what came of it. A sample is in `tests/content_format/sample_behavioural/`.
+
+No rubric of any round type may ask how a candidate sounds: a signal whose question names tone, confidence, enthusiasm, emotion, accent or charisma fails to load, because version 1 scores what a candidate said and did, never how they sound.
+
+Each type also has two settings, `INTERVIEWLOOP_STUCK_MINUTES_<TYPE>` and `INTERVIEWLOOP_HINT_OFFER_MINUTES_<TYPE>`, for when a hint may be offered. A new type is a new entry in both tables and two new settings.
+
+## role.toml
+
+A role is a folder `content/roles/<id>/` holding `role.toml`, read by the same loader. The roles folder sits beside the problems folder.
+
+| Field | Rule |
+|---|---|
+| `id`, `title`, `version` | Required, not empty. `id` is lower case letters, digits, `-` or `_`, and matches the folder's name |
+| `levels` | Optional, `["senior"]` by default. The job levels a session of this role may choose, each once. The server does not start if a problem of the role has no rubric for one of them |
+| `interviewer`, `position` | Required. The interviewer's system prompt opens "You are {interviewer} interviewing a candidate for {position}." (`docs/interviewer.md`) |
+| `[[rounds]]` | At least one. Each has a `name` and one `problem`, the id of a problem folder. A role names a problem once |
+
+When the server starts, every round must name a loaded problem, and every problem must be in exactly one role, or the server does not start. A command that loads one problem, such as `mock`, reads only the role that names it.
+
+| Role | Rounds |
+|---|---|
+| `ai-engineering` | Coding: `token-budget`. System design: `shared-case` |
 
 ## Views
 

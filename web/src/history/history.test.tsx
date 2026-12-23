@@ -17,6 +17,7 @@ function summary(over: Partial<SessionSummary> = {}): SessionSummary {
     evaluation: "evaluated",
     replay_seq: 2,
     retry_of: null,
+    job_level: "senior",
     ...over,
   };
 }
@@ -68,6 +69,14 @@ describe("HistoryList", () => {
         words,
       );
     }
+  });
+
+  it("says which job level each interview was at", () => {
+    const html = renderToStaticMarkup(
+      <HistoryList sessions={[summary({ job_level: "mid" }), summary({ session_id: "s2" })]} />,
+    );
+    expect(html).toContain("Typed, Mid-level, Ended");
+    expect(html).toContain("Typed, Senior, Ended");
   });
 
   it("says when there is nothing yet", () => {

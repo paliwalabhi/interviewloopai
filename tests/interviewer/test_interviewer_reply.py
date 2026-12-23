@@ -354,12 +354,12 @@ async def test_no_offer_when_there_is_no_hint_left() -> None:
 async def test_an_offer_time_of_zero_turns_the_offer_off() -> None:
     from dataclasses import replace
 
-    from interviewer_fakes import GUARDS, TIMINGS
+    from interviewer_fakes import GUARDS, ROLES, TIMINGS
 
     from interviewloop.interviewer.reply import ModelInterviewer
 
     off = {**TIMINGS, "coding": replace(TIMINGS["coding"], offer_after_ms=0)}
-    bot = ModelInterviewer(ScriptedProvider(), GUARDS, off)  # type: ignore[arg-type]
+    bot = ModelInterviewer(ScriptedProvider(), GUARDS, off, ROLES)  # type: ignore[arg-type]
     parts = await collect(bot.nudge(context("token-budget", talk("Okay."), now_ms=30 * MIN)))
     assert parts == []
 
@@ -367,12 +367,12 @@ async def test_an_offer_time_of_zero_turns_the_offer_off() -> None:
 async def test_the_two_interview_types_use_their_own_times() -> None:
     from dataclasses import replace
 
-    from interviewer_fakes import GUARDS, TIMINGS
+    from interviewer_fakes import GUARDS, ROLES, TIMINGS
 
     from interviewloop.interviewer.reply import ModelInterviewer
 
     times = {**TIMINGS, "design": replace(TIMINGS["design"], offer_after_ms=10 * MIN)}
-    bot = ModelInterviewer(ScriptedProvider(), GUARDS, times)  # type: ignore[arg-type]
+    bot = ModelInterviewer(ScriptedProvider(), GUARDS, times, ROLES)  # type: ignore[arg-type]
     design = [PhaseEntered(at_ms=0, phase="requirements", reason="start")]
     assert await collect(bot.nudge(context("shared-case", design, now_ms=7 * MIN))) == []
     assert await collect(bot.nudge(context("shared-case", design, now_ms=11 * MIN))) == [

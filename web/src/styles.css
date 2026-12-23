@@ -108,9 +108,36 @@ button:disabled {
   padding: 1rem;
 }
 
-.problem h2 {
+.role > h2 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.problem h3 {
   margin: 0 0 0.25rem;
   font-size: 1.1rem;
+}
+
+.session-level,
+.level-choice {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.level-choice {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  display: flex;
+  gap: 1rem;
+}
+
+.round-name {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .problem-meta {

@@ -23,6 +23,8 @@ import { SessionTests } from "../runner/suites";
 import { useHiddenRun } from "../runner/useHiddenRun";
 import { elapsedNow, timerView } from "./clock";
 import { EndButton } from "./EndButton";
+import { LEVEL_NAMES } from "./levels";
+import { roundTypeOf } from "./roundTypes";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
 import { VoicePanel } from "../voice/VoicePanel";
@@ -125,6 +127,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     <main className={`session ${ended ? "session-ended" : "session-live"}`}>
       <header className="session-header">
         <h1>{problem.title}</h1>
+        <span className="session-level">{LEVEL_NAMES[session.jobLevel]}</span>
         <Timer view={timerView(state, now)} ended={ended} />
         {!ended && <EndButton busy={session.busy} onEnd={() => void session.end(beforeEnd)} />}
       </header>
@@ -177,7 +180,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             <summary>The problem</summary>
             <p>{problem.statement}</p>
           </details>
-          {problem.interview_type === "coding" && (
+          {roundTypeOf(problem).editor && (
             <div className="code-pane">
               <CodeEditor
                 client={client}
@@ -190,7 +193,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
               <TestResult status={hidden} suite="hidden" />
             </div>
           )}
-          {problem.interview_type === "design" && (
+          {roundTypeOf(problem).board && (
             <Board
               client={client}
               sessionId={sessionId}

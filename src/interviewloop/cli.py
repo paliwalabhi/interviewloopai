@@ -28,7 +28,14 @@ from interviewloop.checks.runner import plan_units, run_checks, select
 from interviewloop.checks.store import DayLedger, RunStore
 from interviewloop.checks.suite import NAMES
 from interviewloop.checks.types import CheckSetupError
-from interviewloop.content_format import ContentError, Rubric, load_pair
+from interviewloop.content_format import (
+    ContentError,
+    Rubric,
+    find_role,
+    load_pair,
+    load_problem_rubrics,
+    roles_dir_for,
+)
 from interviewloop.content_format.models import InterviewType
 from interviewloop.doctor import DoctorSettings, HttpClient, diagnose, new_doctor_client
 from interviewloop.doctor import render as render_doctor
@@ -412,6 +419,7 @@ async def _mock(
     try:
         problem, rubric = load_pair(problem_dir)
         guard = LeakGuard.from_folder(problem_dir)
+        role = find_role(roles_dir_for(args.problems_dir), problem.id)
         parse_spec(args.model)
     except (ContentError, ValueError, OSError) as exc:
         _complain(str(exc))
@@ -419,12 +427,11 @@ async def _mock(
     settings = InterviewSettings()
     store = EventStore(_db_path(args.db))
     service = SessionService(store, clock, {problem.id: problem})
-    timings: dict[InterviewType, HintTiming] = {
-        "coding": settings.hint_timing("coding"),
-        "design": settings.hint_timing("design"),
-    }
+    timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     async with connect_exact(args.model) as connection:
-        interviewer = ModelInterviewer(connection.provider, {problem.id: guard}, timings)
+        interviewer = ModelInterviewer(
+            connection.provider, {problem.id: guard}, timings, {problem.id: role}
+        )
         extractor = StatedNumberExtractor(connection.provider)
         session_id = service.start(problem.id)
         _say(f"Session {session_id}. Answers are written to {_db_path(args.db)}.")
@@ -460,9 +467,13 @@ async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
         return 1
     problem_dir = args.problem_dir or PROBLEMS_DIR / meta.problem_id
     try:
-        problem, rubric = load_pair(problem_dir)
+        problem, rubrics = load_problem_rubrics(problem_dir)
     except ContentError as exc:
         _complain(str(exc))
+        return 1
+    rubric = rubrics.get(meta.job_level)
+    if rubric is None:
+        _complain(f"{problem.id} has no {meta.job_level} rubric, the session's job level")
         return 1
     facts = compute_facts(events, problem)
     try:

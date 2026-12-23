@@ -1,6 +1,7 @@
 """The real interviewer behind the routes, the nudge route, the web mount and `serve`."""
 
 import logging
+import shutil
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -191,6 +192,33 @@ def test_a_problem_folder_that_fails_to_load_stops_startup(tmp_path: Path) -> No
             scoring_source=source_of(ScriptedProvider()),
             scoring_model="fake:m",
         )
+
+
+def test_a_problem_that_no_role_names_stops_startup(tmp_path: Path) -> None:
+    shutil.copytree(PROBLEMS_DIR, tmp_path / "problems")
+    (tmp_path / "roles" / "only-coding").mkdir(parents=True)
+    (tmp_path / "roles" / "only-coding" / "role.toml").write_text(
+        'id = "only-coding"\ntitle = "Coding only"\nversion = "1"\n'
+        'interviewer = "an engineer"\nposition = "a coding role"\n\n'
+        '[[rounds]]\nname = "Coding"\nproblem = "token-budget"\n'
+    )
+    with pytest.raises(ServerSetupError, match="shared-case.*no role"):
+        build_parts(
+            ScriptedProvider(),
+            problems_dir=tmp_path / "problems",
+            store=EventStore(tmp_path / "e.db"),
+            clock=FakeClock(0),
+            settings=InterviewSettings(_env_file=None),
+            db_path=tmp_path / "e.db",
+            scoring_source=source_of(ScriptedProvider()),
+            scoring_model="fake:m",
+        )
+
+
+def test_the_served_app_lists_the_roles_from_content(tmp_path: Path) -> None:
+    served = Served(tmp_path)
+    roles = served.client.get("/api/roles").json()["roles"]
+    assert [r["id"] for r in roles] == ["ai-engineering"]
 
 
 def connect_with(provider: ScriptedProvider):  # type: ignore[no-untyped-def]

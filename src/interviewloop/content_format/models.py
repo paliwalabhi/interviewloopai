@@ -4,7 +4,9 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-InterviewType = Literal["coding", "design"]
+InterviewType = Literal["coding", "design", "case", "behavioural"]
+# The job level a session practises for. It picks the rubric, and is not a rubric level.
+JobLevel = Literal["mid", "senior"]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
 NonEmpty = Annotated[str, Field(min_length=1)]
 SpeechTerm = Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
@@ -126,6 +128,8 @@ class Rubric(_Strict):
     id: Identifier
     problem_id: Identifier
     interview_type: InterviewType
+    # A plain rubric.toml is the senior rubric, as every rubric was before job levels.
+    job_level: JobLevel = "senior"
     version: NonEmpty
     dimensions: tuple[Dimension, ...] = Field(min_length=1)
     signals: tuple[Signal, ...] = Field(min_length=1)
@@ -151,3 +155,40 @@ class Rubric(_Strict):
             if not any(s.dimension == did and s.weight == "core" for s in self.signals):
                 raise ValueError(f"dimensions: '{did}' has no core signal")
         return self
+
+
+class Round(_Strict):
+    """One interview of a role, with the one problem it uses for now."""
+
+    name: NonEmpty
+    problem: Identifier
+
+
+class Role(_Strict):
+    """A job a candidate practises for. The interviewer prompt is written from it."""
+
+    id: Identifier
+    title: NonEmpty
+    version: NonEmpty
+    # Who asks and what for, as in "You are {interviewer} interviewing a candidate for {position}."
+    interviewer: NonEmpty
+    position: NonEmpty
+    # Each problem of the role has a rubric for every level offered.
+    levels: tuple[JobLevel, ...] = Field(("senior",), min_length=1)
+    rounds: tuple[Round, ...] = Field(min_length=1)
+
+    @field_validator("levels")
+    @classmethod
+    def _levels_once(cls, levels: tuple[JobLevel, ...]) -> tuple[JobLevel, ...]:
+        if len(set(levels)) != len(levels):
+            raise ValueError("a level is named more than once")
+        return levels
+
+    @field_validator("rounds")
+    @classmethod
+    def _one_round_per_problem(cls, rounds: tuple[Round, ...]) -> tuple[Round, ...]:
+        problems = [r.problem for r in rounds]
+        for pid in problems:
+            if problems.count(pid) > 1:
+                raise ValueError(f"problem '{pid}' is named more than once")
+        return rounds

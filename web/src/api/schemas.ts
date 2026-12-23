@@ -87,7 +87,7 @@ export type Stage = Decoded<typeof stageDecoder>;
 export const problemDecoder = object({
   id: str,
   title: str,
-  interview_type: literal("coding", "design"),
+  interview_type: literal("coding", "design", "case", "behavioural"),
   statement: str,
   stages: array(stageDecoder),
   /** The problem's starter.py with \n line ends, or null for a design problem. */
@@ -115,11 +115,30 @@ export type Nudge = Decoded<typeof nudgeDecoder>;
 
 export const problemListDecoder = object({ problems: array(problemDecoder) });
 
+export const roundDecoder = object({ name: str, problem_id: str });
+export type Round = Decoded<typeof roundDecoder>;
+
+/** A role and its rounds, each naming the problem it uses. */
+/** The job level a session practises for. It picks the rubric. */
+export const jobLevelDecoder = literal("mid", "senior");
+export type JobLevel = Decoded<typeof jobLevelDecoder>;
+
+export const roleDecoder = object({
+  id: str,
+  title: str,
+  levels: array(jobLevelDecoder),
+  rounds: array(roundDecoder),
+});
+export type Role = Decoded<typeof roleDecoder>;
+
+export const roleListDecoder = object({ roles: array(roleDecoder) });
+
 export const sessionDecoder = object({
   session_id: str,
   problem: problemDecoder,
   state: stateDecoder,
   mode: withDefault(literal("text", "voice"), "text"),
+  job_level: withDefault(jobLevelDecoder, "senior"),
 });
 export type Session = Decoded<typeof sessionDecoder>;
 
@@ -133,6 +152,7 @@ export const sessionSummaryDecoder = object({
   evaluation: nullable(literal("not_started", "running", "evaluated", "failed")),
   replay_seq: nullable(int),
   retry_of: withDefault(nullable(str), null),
+  job_level: withDefault(jobLevelDecoder, "senior"),
 });
 export type SessionSummary = Decoded<typeof sessionSummaryDecoder>;
 

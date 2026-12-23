@@ -79,6 +79,10 @@ Code snapshots, test runs, diagrams, stated numbers and integrity signals are in
 
 In a spoken interview the voice server makes hint offers itself, so the page does not nudge. Otherwise, while the interview is open, the page calls `POST /api/sessions/{id}/nudge` every 10 seconds, except while a turn is sending or an offer already waits. The server decides whether the candidate has been quiet long enough (the offer time is a setting for each interview type) and writes at most one offer. When a nudge returns an offer, the page reads the new events, so "Would you like a hint?" appears in the chat as an offer from the reply stream does. The candidate's next turn answers it. A failed nudge shows nothing and is tried again at the next one.
 
+## Problem list
+
+The first page lists the interviews under their roles, from `GET /api/problems` and `GET /api/roles`: the role's title, then each round's name above its problem, in the role's order. A role that offers more than one job level shows a choice of "Mid-level" or "Senior" under its title, on senior until changed, and Start uses it. The session page shows the level beside the title, and history beside typed or spoken. A problem that no role names is listed last with no heading, which the server does not allow, so only a test sees it.
+
 ## Spoken interviews
 
 Each problem has a "Spoken interview" button beside Start. It opens a notice to read first: with a free Gemini key, Google uses the audio to improve its products and people may listen; headphones keep the interviewer from hearing itself; this app does not store audio. "Begin speaking" starts a session with `mode` `voice`. The turn-taking is the server's (`docs/voice.md`); the page only captures, plays and shows.

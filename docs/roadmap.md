@@ -11,7 +11,7 @@ Each phase ends with a check. Do not start the next phase until it passes.
 | **2. Interview loop** | Code editor with browser execution; diagram board; interviewer agent with hint ladder; evidence report; replay | A full interview runs end to end; solution-leak and injection tests pass |
 | **3. Practice launch** | Spoken interviews with continuous listening and a transcript the candidate can correct; session history; feedback and retry; a local install with your own keys | The owner and one tester each finish one spoken design interview on their own install |
 | **4. Practice growth** | Jobseeker dashboard; progress trends; drills and practice plan; more questions and levels | Users come back, and later unseen questions show improvement |
-| **5. More interview types** | Debugging; behavioural | Each type passes its own evaluator check before release |
+| **5. More interview types** | Debugging; behavioural. The incident round for DevOps and the behavioural round for product manager are pulled forward into the roles work (see below) | Each type passes its own evaluator check before release |
 | **6. Hiring copilot** | Employer dashboard; rubric builder; interviewer notes and probes; audit trail; access control | Company pilot completes |
 | **7. Assisted hiring** | AI-run interviews with human decision; appeals; adverse-impact reports | AI-run interviews work end to end, with a human making each decision |
 | **7.5. Hosting** (#140) | One server the owner hosts; invite links | A tester finishes on the hosted server with only an invite link |
@@ -21,7 +21,7 @@ Phase 1 status (2026-12-19): the check passes on `claude-haiku-5-5`, see [phase-
 
 Phase 2 and 3 status (2026-12-21): Phase 2 is not closed. F5, F6 and F7 of [phase-2-conversation-flow.md](plans/phase-2-conversation-flow.md) and issue #22 remain. By the owner's decision A1 in [phase-3.md](plans/phase-3.md), Phase 3 runs beside it, which sets aside "do not start the next phase" for these two. Hosting moved out of Phase 3 into Phase 7.5, numbered so that references to Phase 8 stay true.
 
-More roles: a plan to make the role a data file and add product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE is proposed in [roles.md](plans/roles.md) (2026-12-23). It is not approved, and its decisions D1 to D8 are open.
+More roles: a plan to make the role a data file and add product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE is in [roles.md](plans/roles.md). The owner answered its decisions D1 to D8 on 2026-12-23: each role at mid-level and senior, SQL on DuckDB and pandas in the browser, a behavioural round for product manager now, and the work runs beside the unclosed Phases 2 and 3, as Phase 3 does.
 
 ## Future scope
 

@@ -47,6 +47,8 @@ from interviewloop.api.models import (
     ProblemList,
     ProblemOut,
     RescoreIn,
+    RoleList,
+    RoleOut,
     Scorecard,
     ScorecardFailed,
     SessionList,
@@ -59,7 +61,7 @@ from interviewloop.api.models import (
 )
 from interviewloop.api.parts import AppParts
 from interviewloop.api.scorecard import build_scorecard
-from interviewloop.content_format import Problem
+from interviewloop.content_format import JobLevel, Problem
 from interviewloop.events import Event, SessionId
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
@@ -104,6 +106,7 @@ async def _start_scoring(
         spec or scoring.default_model,
         events,
         problem,
+        job_level=parts.service.meta(sid).job_level,
         only_if_none_stored=first_only,
         # The first evaluation may start before the browser has run the hidden tests.
         reload=(lambda: parts.service.events(sid)) if first_only else None,
@@ -135,16 +138,36 @@ def list_problems(request: Request) -> ProblemList:
     )
 
 
+@router.get("/roles")
+def list_roles(request: Request) -> RoleList:
+    return RoleList(roles=[RoleOut.of(r) for r in _parts(request).roles.values()])
+
+
 @router.post("/sessions", status_code=201)
 def create_session(body: CreateSession, request: Request) -> SessionOut:
     parts = _parts(request)
-    sid = parts.service.start(body.problem_id, mode=body.mode)
+    if body.problem_id in parts.problems:
+        offered = _levels_offered(parts, body.problem_id)
+        if body.job_level not in offered:
+            raise ActionRefused(
+                f"The role of this problem offers {', '.join(offered)}, not {body.job_level}."
+            )
+    sid = parts.service.start(body.problem_id, mode=body.mode, job_level=body.job_level)
     return SessionOut(
         session_id=sid,
         problem=ProblemOut.of(parts.problems[body.problem_id], parts.files.get(body.problem_id)),
         state=_state(parts, sid),
         mode=body.mode,
+        job_level=body.job_level,
     )
+
+
+def _levels_offered(parts: AppParts, problem_id: str) -> tuple[JobLevel, ...]:
+    """The levels of the problem's role. A server with no roles, as in some tests, has senior."""
+    for role in parts.roles.values():
+        if any(r.problem == problem_id for r in role.rounds):
+            return role.levels
+    return ("senior",)
 
 
 HISTORY_PAGE = 50
@@ -179,6 +202,7 @@ def _history(parts: AppParts, offset: int, limit: int) -> SessionList:
                 evaluation=_evaluation_status(parts, r.session_id),
                 replay_seq=r.replay_seq,
                 retry_of=r.meta.retry_of,
+                job_level=r.meta.job_level,
             )
             for r in page
         ],
@@ -208,6 +232,7 @@ def get_session(session_id: str, request: Request) -> SessionOut:
         problem=ProblemOut.of(problem, parts.files.get(problem.id)),
         state=state,
         mode=meta.mode,
+        job_level=meta.job_level,
     )
 
 
@@ -222,6 +247,7 @@ def post_retry(session_id: str, request: Request) -> SessionOut:
         problem=ProblemOut.of(problem, parts.files.get(problem.id)),
         state=_state(parts, sid),
         mode=parts.service.meta(sid).mode,
+        job_level=parts.service.meta(sid).job_level,
     )
 
 
@@ -384,7 +410,7 @@ def _scorecard(
     scoring = parts.scoring
     if scoring is None:
         raise ScoringUnavailableError
-    problem_id = parts.service.meta(sid).problem_id
+    meta = parts.service.meta(sid)
     stored = (
         scoring.store.latest(sid)
         if evaluation_id is None
@@ -392,7 +418,8 @@ def _scorecard(
     )
     if stored is None:
         raise EvaluationNotReadyError
-    return build_scorecard(stored, scoring.rubric(problem_id), parts.service.events(sid))
+    rubric = scoring.rubric(meta.problem_id, meta.job_level)
+    return build_scorecard(stored, rubric, parts.service.events(sid))
 
 
 @router.get("/sessions/{session_id}/scorecard")
@@ -429,7 +456,8 @@ def _dispute(parts: AppParts, sid: SessionId, body: DisputeIn) -> DisputeOut:
     scoring = parts.scoring
     if scoring is None:
         raise ScoringUnavailableError
-    rubric = scoring.rubric(parts.service.meta(sid).problem_id)
+    meta = parts.service.meta(sid)
+    rubric = scoring.rubric(meta.problem_id, meta.job_level)
     latest = scoring.store.latest(sid)
     if latest is None:
         raise EvaluationNotReadyError

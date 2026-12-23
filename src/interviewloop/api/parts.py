@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from interviewloop.content_format import CandidateFiles, Problem
+from interviewloop.content_format import CandidateFiles, Problem, Role
 from interviewloop.evaluator.job import Scoring
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.types import Interviewer
@@ -26,3 +26,5 @@ class AppParts:
     scoring: Scoring | None = None
     # Spoken interviews. None means the voice socket refuses every connection.
     voice: VoiceParts | None = None
+    # The roles by id, in the order the picker shows them. Empty in tests that need none.
+    roles: Mapping[str, Role] = field(default_factory=dict)

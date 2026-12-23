@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from interviewloop.content_format import CandidateFiles, Problem
+from interviewloop.content_format import CandidateFiles, JobLevel, Problem, Role
 from interviewloop.content_format.models import InterviewType
 from interviewloop.events import Event, SessionMode
 from interviewloop.session import SessionState
@@ -24,6 +24,7 @@ class _Model(BaseModel):
 class CreateSession(_Model):
     problem_id: str
     mode: SessionMode = "text"
+    job_level: JobLevel = "senior"
 
 
 class CorrectionIn(_Model):
@@ -238,11 +239,39 @@ class ProblemList(_Model):
     problems: list[ProblemOut]
 
 
+class RoundOut(_Model):
+    name: str
+    problem_id: str
+
+
+class RoleOut(_Model):
+    """A role and its rounds, each naming the problem it uses."""
+
+    id: str
+    title: str
+    levels: list[JobLevel]
+    rounds: list[RoundOut]
+
+    @classmethod
+    def of(cls, role: Role) -> "RoleOut":
+        return cls(
+            id=role.id,
+            title=role.title,
+            levels=list(role.levels),
+            rounds=[RoundOut(name=r.name, problem_id=r.problem) for r in role.rounds],
+        )
+
+
+class RoleList(_Model):
+    roles: list[RoleOut]
+
+
 class SessionOut(_Model):
     session_id: str
     problem: ProblemOut
     state: StateOut
     mode: SessionMode = "text"
+    job_level: JobLevel = "senior"
 
 
 class SessionSummary(_Model):
@@ -260,6 +289,7 @@ class SessionSummary(_Model):
     replay_seq: int | None
     # The session this one tries again, or None for a first attempt.
     retry_of: str | None
+    job_level: JobLevel
 
 
 class SessionList(_Model):
@@ -467,6 +497,7 @@ class ExportSession(_Model):
     problem_id: str
     started_at: datetime
     mode: SessionMode
+    job_level: JobLevel
     retry_of: str | None
     ended: bool
     evaluation: Literal["evaluated", "failed"] | None

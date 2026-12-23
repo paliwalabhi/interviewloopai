@@ -11,10 +11,14 @@ from pathlib import Path
 from interviewloop.api.parts import AppParts
 from interviewloop.content_format import (
     ContentError,
+    JobLevel,
     Problem,
     Rubric,
     load_candidate_files,
-    load_pair,
+    load_problem_rubrics,
+    load_roles,
+    roles_by_problem,
+    roles_dir_for,
 )
 from interviewloop.content_format.models import InterviewType
 from interviewloop.evaluator.job import ProviderSource, Scoring
@@ -67,14 +71,14 @@ def build_parts(
     speech: tuple[SpeechToText, Voice] | None = None,
     voice_origins: tuple[str, ...] = (),
 ) -> AppParts:
-    """Load every problem and fail loudly if one is broken.
+    """Load every problem and role, and fail loudly if one is broken.
 
     Spoken interviews are on when both a voice provider and speech are given.
     """
     problems: dict[str, Problem] = {}
     guards: dict[str, LeakGuard] = {}
     files = {}
-    rubrics: dict[str, Rubric] = {}
+    rubrics: dict[str, dict[JobLevel, Rubric]] = {}
     folders = (
         sorted(p for p in problems_dir.iterdir() if (p / "problem.toml").is_file())
         if (problems_dir.is_dir())
@@ -84,33 +88,42 @@ def build_parts(
         raise ServerSetupError(f"no problems found in {problems_dir}")
     for folder in folders:
         try:
-            problem, rubric = load_pair(folder)
+            problem, by_level = load_problem_rubrics(folder)
             files[problem.id] = load_candidate_files(folder, problem.interview_type)
             guards[problem.id] = LeakGuard.from_folder(folder)
         except (ContentError, OSError) as exc:
             raise ServerSetupError(f"{folder.name}: {exc}") from exc
         problems[problem.id] = problem
-        rubrics[problem.id] = rubric
-    timings: dict[InterviewType, HintTiming] = {
-        "coding": settings.hint_timing("coding"),
-        "design": settings.hint_timing("design"),
-    }
+        rubrics[problem.id] = by_level
+    try:
+        roles = load_roles(roles_dir_for(problems_dir), problems)
+    except (ContentError, OSError) as exc:
+        raise ServerSetupError(str(exc)) from exc
+    by_problem = roles_by_problem(roles)
+    for pid, role in by_problem.items():
+        missing = [lvl for lvl in role.levels if lvl not in rubrics[pid]]
+        if missing:
+            raise ServerSetupError(
+                f"{pid}: role '{role.id}' offers {', '.join(missing)}, which has no rubric"
+            )
+    timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     voice = None
     if voice_provider is not None and speech is not None:
         voice = VoiceParts(
             speech=speech[0],
             voice=speech[1],
             listener=Listener(voice_provider, guards),
-            interviewer=ModelInterviewer(voice_provider, guards, timings),
+            interviewer=ModelInterviewer(voice_provider, guards, timings, by_problem),
             origins=voice_origins,
         )
     return AppParts(
         service=SessionService(store, clock, problems),
         problems=problems,
-        interviewer=ModelInterviewer(provider, guards, timings),
+        interviewer=ModelInterviewer(provider, guards, timings, by_problem),
         reply_mode=settings.reply_mode,
         files=files,
         numbers=StatedNumberExtractor(provider),
         scoring=Scoring(EvaluationStore(db_path), rubrics, scoring_source, scoring_model, clock),
         voice=voice,
+        roles=roles,
     )

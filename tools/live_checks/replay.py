@@ -19,6 +19,7 @@ from pathlib import Path
 
 import budget
 
+from interviewloop import content_format
 from interviewloop.content_format import load_pair
 from interviewloop.events import Event, EventStore, SessionId, Turn
 from interviewloop.interviewer import types as iv
@@ -28,6 +29,7 @@ from interviewloop.session import state_from_events
 from interviewloop.settings import InterviewSettings
 
 PROBLEMS = Path("content/problems")
+ROLES = Path("content/roles")
 
 
 def say(*parts: object) -> None:
@@ -92,6 +94,7 @@ async def main() -> None:
     parser.add_argument("--spoken", action="store_true")
     parser.add_argument("--model", default="anthropic:claude-haiku-5-5")
     parser.add_argument("--problems-dir", type=Path, default=PROBLEMS)
+    parser.add_argument("--roles-dir", type=Path, default=ROLES)
     args = parser.parse_args()
     guard = budget.run_guard(args.max_usd, args.spend_file)
     with tempfile.TemporaryDirectory() as tmp:
@@ -109,7 +112,13 @@ async def main() -> None:
     }
     faulted = 0
     async with budget.connect(args.model, guard) as conn:
-        interviewer = ModelInterviewer(conn.provider, guards, timings)  # type: ignore[arg-type]
+        # A checkout from before role files, put first on PYTHONPATH for "before", has no roles.
+        find_role = getattr(content_format, "find_role", None)
+        if find_role is not None:
+            roles = {problem.id: find_role(args.roles_dir, problem.id)}
+            interviewer = ModelInterviewer(conn.provider, guards, timings, roles)  # type: ignore[arg-type]
+        else:
+            interviewer = ModelInterviewer(conn.provider, guards, timings)  # type: ignore[arg-type,call-arg]
         for seq in args.seq:
             upto = events_up_to(events, seq)
             turn = upto[-1].event

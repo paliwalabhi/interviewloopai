@@ -1,0 +1,19 @@
+id = "sample-behavioural"
+title = "Sample behavioural problem"
+interview_type = "behavioural"
+version = "1"
+source = "Written for this repository as a format sample"
+licence = "MIT"
+statement = "Tell me about a time you changed a plan after new information came in."
+
+[[stages]]
+id = "story"
+name = "The story"
+minutes = 10
+goal = "Ask for one real situation and what the candidate did in it"
+
+[[stages]]
+id = "follow_up"
+name = "Follow-up"
+minutes = 10
+goal = "Ask what came of it and what they would do differently"

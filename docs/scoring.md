@@ -1,6 +1,6 @@
 # Scoring rules
 
-The code in `interviewloop.evaluator` turns a session log and a model's findings into levels. No model is called here. The model only answers yes or no per signal, with quotes. Code does the rest.
+The code in `interviewloop.evaluator` turns a session log and a model's findings into levels. A session is scored with its problem's rubric for the session's job level (`docs/content-format.md`). No model is called here. The model only answers yes or no per signal, with quotes. Code does the rest.
 
 ## Findings
 

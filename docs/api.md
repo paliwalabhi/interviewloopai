@@ -15,10 +15,11 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 |---|---|---|---|---|
 | `GET` | `/api/health` | | 200 `Health` | |
 | `GET` | `/api/problems` | | 200 `ProblemList` | What a candidate may see of each problem |
+| `GET` | `/api/roles` | | 200 `RoleList` | Each role and its rounds, in the order of the role folders |
 | `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage at time 0 |
 | `GET` | `/api/sessions` | | 200 `SessionList` | Every past interview, newest first by when it started. Query `limit` (1 to 200, default 50) and `offset` (default 0). Ends any session whose planned time is over, as reading its state does |
 | `GET` | `/api/sessions/{session_id}` | | 200 `SessionOut` | |
-| `POST` | `/api/sessions/{session_id}/retry` | | 201 `SessionOut` | "Try again": a new session of the same problem and mode, whose metadata records `retry_of` |
+| `POST` | `/api/sessions/{session_id}/retry` | | 201 `SessionOut` | "Try again": a new session of the same problem, mode and job level, whose metadata records `retry_of` |
 | `POST` | `/api/sessions/{session_id}/feedback` | `FeedbackIn` | 201 `FeedbackOut` | The tester's feedback on the interview. Stored, never scored. 503 `scoring_unavailable` on a server without scoring, where it has nowhere to go |
 | `GET` | `/api/export` | | 200 `ExportOut`, as a file | Query `transcripts` (default false). Feedback, disputes, problem ids and levels of every session, sent as `interviewloop-export.json` to download. It never holds a key or a setting, and holds what was said only when `transcripts` is true |
 | `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue stage change. Poll it for the timer |
@@ -134,6 +135,7 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 |---|---|
 | `problem_id` | string, one of `ProblemOut.id` |
 | `mode` | optional, `text` (default) or `voice`, a spoken interview |
+| `job_level` | optional, `senior` (default) or `mid`. It picks the rubric the session is scored with. 422 `refused` for a level the problem's role does not offer (`RoleOut.levels`) |
 
 #### `CorrectionIn`
 
@@ -199,7 +201,7 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 |---|---|
 | `id` | string |
 | `title` | string |
-| `interview_type` | `coding` or `design` |
+| `interview_type` | `coding`, `design`, `case` or `behavioural` (`docs/content-format.md`, "Round types") |
 | `statement` | string |
 | `stages` | list of `StageOut`, in order |
 | `starter_code` | string, or `null` for a design problem. The text of the problem's `starter.py` with `\n` line ends. The editor opens on it, so a candidate who changes nothing matches it exactly |
@@ -267,6 +269,36 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 |---|---|
 | `problems` | list of `ProblemOut` |
 
+#### `RoundOut`
+
+| Field | Type |
+|---|---|
+| `name` | string, the round's name in the role, such as `Coding` |
+| `problem_id` | string, one of `ProblemOut.id` |
+
+#### `RoleOut`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `title` | string |
+| `levels` | list of `mid` and `senior`, the job levels a session of this role may choose. Every problem of the role has a rubric for each |
+| `rounds` | list of `RoundOut`, in the role's order |
+
+#### `RoleList`
+
+| Field | Type |
+|---|---|
+| `roles` | list of `RoleOut`. Every problem is in exactly one role's rounds |
+
+Example from `GET /api/roles`:
+
+```json
+{"roles": [{"id": "ai-engineering", "title": "Senior Software Engineer (AI engineering)",
+  "levels": ["senior"], "rounds": [{"name": "Coding", "problem_id": "token-budget"},
+             {"name": "System design", "problem_id": "shared-case"}]}]}
+```
+
 #### `SessionOut`
 
 | Field | Type |
@@ -275,6 +307,7 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | `problem` | `ProblemOut` |
 | `state` | `StateOut` |
 | `mode` | `text` or `voice` |
+| `job_level` | `mid` or `senior`. A session saved before job levels is `senior` |
 
 #### `SessionSummary`
 
@@ -289,6 +322,7 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | `evaluation` | `not_started`, `running`, `evaluated`, `failed`, or `null` when the server has no scoring |
 | `replay_seq` | integer, the first event the replay lists, or `null` when there is nothing to replay yet |
 | `retry_of` | string, the session this one tries again, or `null` for a first attempt |
+| `job_level` | `mid` or `senior` |
 
 #### `SessionList`
 
@@ -331,6 +365,7 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | `problem_id` | string |
 | `started_at` | ISO 8601 time |
 | `mode` | `text` or `voice` |
+| `job_level` | `mid` or `senior` |
 | `retry_of` | string or `null` |
 | `ended` | boolean |
 | `evaluation` | `evaluated`, `failed`, or `null` when none was stored |
@@ -674,8 +709,8 @@ Set in the server's environment, listed in `.env.example`.
 | Variable | Default | Effect |
 |---|---|---|
 | `INTERVIEWLOOP_REPLY_MODE` | `checked` | `checked` or `streamed`, see "Reply stream" |
-| `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN` | 3 | Time without new code or a candidate turn before the interviewer may offer a hint |
-| `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN` | 6 | Time stuck before the interviewer offers a hint itself. 0 turns it off |
+| `INTERVIEWLOOP_STUCK_MINUTES_CODING`, `_DESIGN`, `_CASE`, `_BEHAVIOURAL` | 3 | Time without new code or a candidate turn before the interviewer may offer a hint |
+| `INTERVIEWLOOP_HINT_OFFER_MINUTES_CODING`, `_DESIGN`, `_CASE`, `_BEHAVIOURAL` | 6 | Time stuck before the interviewer offers a hint itself. 0 turns it off |
 
 ## Changing the contract
 
