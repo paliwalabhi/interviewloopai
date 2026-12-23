@@ -18,6 +18,7 @@ import {
   type LogEvent,
   type Nudge,
   nudgeDecoder,
+  type JobLevel,
   type Problem,
   type Role,
   problemListDecoder,
@@ -77,8 +78,16 @@ export class ApiClient {
     return (await this.json("GET", "/api/roles", roleListDecoder)).roles;
   }
 
-  createSession(problemId: string, mode: "text" | "voice" = "text"): Promise<Session> {
-    return this.json("POST", "/api/sessions", sessionDecoder, { problem_id: problemId, mode });
+  createSession(
+    problemId: string,
+    mode: "text" | "voice" = "text",
+    jobLevel: JobLevel = "senior",
+  ): Promise<Session> {
+    return this.json("POST", "/api/sessions", sessionDecoder, {
+      problem_id: problemId,
+      mode,
+      job_level: jobLevel,
+    });
   }
 
   /** New words for an earlier candidate turn. Both stay in the log. */

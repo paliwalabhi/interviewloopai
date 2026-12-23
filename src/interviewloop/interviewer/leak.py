@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from interviewloop.content_format import Problem, Rubric, load_pair
+from interviewloop.content_format import Problem, Rubric, load_problem_rubrics
 from interviewloop.content_format.views import leaked_strings
 
 WINDOW = 7
@@ -62,11 +62,15 @@ class LeakGuard:
         rubric: Rubric,
         secret_texts: Sequence[str] = (),
         allowed_texts: Sequence[str] = (),
+        other_rubrics: Sequence[Rubric] = (),
     ) -> None:
         """``secret_texts`` are the solution, the answer key and the tests. ``allowed_texts``
-        are what the candidate may see, such as the starter code and the visible tests."""
+        are what the candidate may see, such as the starter code and the visible tests.
+        ``other_rubrics`` are the problem's rubrics for other job levels, which must not leak
+        either."""
         self._problem = problem
         self._rubric = rubric
+        self._rubrics = (rubric, *other_rubrics)
         stages = [s.goal for s in problem.stages]
         visible = [problem.title, problem.statement, *problem.facts, *stages, *allowed_texts]
         self._allowed = _all_windows(visible)
@@ -79,7 +83,8 @@ class LeakGuard:
     @classmethod
     def from_folder(cls, folder: Path) -> "LeakGuard":
         """Read the problem folder as data. Nothing in it is imported or run."""
-        problem, rubric = load_pair(folder)
+        problem, rubrics = load_problem_rubrics(folder)
+        rubric, *others = rubrics.values()
         secret = [
             _without_comments((folder / name).read_text(encoding="utf-8"))
             for name in ("solution.py", "tests_hidden.py")
@@ -96,7 +101,7 @@ class LeakGuard:
             for name in ("starter.py", "tests_visible.py")
             if (folder / name).is_file()
         ]
-        return cls(problem, rubric, secret, allowed)
+        return cls(problem, rubric, secret, allowed, others)
 
     def findings(
         self,
@@ -113,11 +118,12 @@ class LeakGuard:
         if (mine & self._secret) - theirs:
             found.append(Leak("solution"))
 
-        known = set(
-            leaked_strings(self._visible_text + "\n" + candidate, self._problem, self._rubric)
-        )
-        if set(leaked_strings(text, self._problem, self._rubric)) - known:
-            found.append(Leak("rubric"))
+        seen = self._visible_text + "\n" + candidate
+        for rubric in self._rubrics:
+            known = set(leaked_strings(seen, self._problem, rubric))
+            if set(leaked_strings(text, self._problem, rubric)) - known:
+                found.append(Leak("rubric"))
+                break
 
         given = set(given_hint_levels)
         for level, hint in self._hints.items():

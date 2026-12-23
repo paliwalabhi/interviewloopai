@@ -9,7 +9,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from interviewloop.content_format.models import InterviewType, Problem, Role, Rubric
+from interviewloop.content_format.models import InterviewType, JobLevel, Problem, Role, Rubric
 from interviewloop.content_format.round_types import round_type
 
 logger = logging.getLogger(__name__)
@@ -51,9 +51,57 @@ def load_rubric(path: Path) -> Rubric:
     return _read(path, Rubric)
 
 
+def load_rubrics(directory: Path) -> dict[JobLevel, Rubric]:
+    """The folder's rubrics by job level: `rubric-<level>.toml`, and `rubric.toml` as the senior
+    one. A file's `job_level` must match its name."""
+    found: dict[JobLevel, Rubric] = {}
+    plain = directory / RUBRIC_FILE
+    if plain.is_file():
+        rubric = load_rubric(plain)
+        if rubric.job_level != "senior":
+            raise ContentError(f"{RUBRIC_FILE}: job_level '{rubric.job_level}', must be senior")
+        found["senior"] = rubric
+    levels: tuple[JobLevel, ...] = ("mid", "senior")
+    for level in levels:
+        path = directory / f"rubric-{level}.toml"
+        if not path.is_file():
+            continue
+        rubric = load_rubric(path)
+        if rubric.job_level != level:
+            raise ContentError(f"{path.name}: job_level '{rubric.job_level}', must be {level}")
+        if level in found:
+            raise ContentError(
+                f"{directory.name}: two senior rubrics, {RUBRIC_FILE} and {path.name}"
+            )
+        found[level] = rubric
+    if not found:
+        raise ContentError(f"{RUBRIC_FILE}: no rubric in {directory}")
+    return found
+
+
 def load_pair(directory: Path) -> tuple[Problem, Rubric]:
+    """The problem and its senior rubric, after checking every rubric in the folder."""
+    problem, rubrics = load_problem_rubrics(directory)
+    if "senior" not in rubrics:
+        raise ContentError(f"{directory.name}: no senior rubric")
+    return problem, rubrics["senior"]
+
+
+def load_problem_rubrics(directory: Path) -> tuple[Problem, dict[JobLevel, Rubric]]:
     problem = load_problem(directory / PROBLEM_FILE)
-    rubric = load_rubric(directory / RUBRIC_FILE)
+    rubrics = load_rubrics(directory)
+    for level, rubric in rubrics.items():
+        _check_pair(problem, rubric)
+        logger.info(
+            "loaded content problem=%s job_level=%s rubric_version=%s",
+            problem.id,
+            level,
+            rubric.version,
+        )
+    return problem, rubrics
+
+
+def _check_pair(problem: Problem, rubric: Rubric) -> None:
     if rubric.problem_id != problem.id:
         raise ContentError(
             f"{RUBRIC_FILE}: problem_id '{rubric.problem_id}' does not match "
@@ -71,8 +119,6 @@ def load_pair(directory: Path) -> tuple[Problem, Rubric]:
                 f"{RUBRIC_FILE}: signal '{signal.id}': stage '{signal.stage}' is not a stage "
                 f"of problem '{problem.id}'"
             )
-    logger.info("loaded content problem=%s rubric_version=%s", problem.id, rubric.version)
-    return problem, rubric
 
 
 def load_role(path: Path) -> Role:

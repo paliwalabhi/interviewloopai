@@ -10,7 +10,7 @@ from typing import Annotated, ClassVar, Literal, NewType
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from interviewloop.content_format.models import InterviewType
+from interviewloop.content_format.models import InterviewType, JobLevel
 
 SessionId = NewType("SessionId", str)
 
@@ -143,6 +143,8 @@ class SessionMeta(BaseModel):
     mode: SessionMode = "text"
     # The session this one tries again, by "Try again". Older sessions have none.
     retry_of: str | None = None
+    # The job level it practises for, which picks the rubric. Older sessions are senior.
+    job_level: JobLevel = "senior"
     # Sessions from before the planned end was the only clock rule recorded these. Nothing reads
     # them now; they stay so that those sessions still load.
     deadline_mode: DeadlineMode = "auto"

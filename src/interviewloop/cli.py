@@ -28,7 +28,14 @@ from interviewloop.checks.runner import plan_units, run_checks, select
 from interviewloop.checks.store import DayLedger, RunStore
 from interviewloop.checks.suite import NAMES
 from interviewloop.checks.types import CheckSetupError
-from interviewloop.content_format import ContentError, Rubric, find_role, load_pair, roles_dir_for
+from interviewloop.content_format import (
+    ContentError,
+    Rubric,
+    find_role,
+    load_pair,
+    load_problem_rubrics,
+    roles_dir_for,
+)
 from interviewloop.content_format.models import InterviewType
 from interviewloop.doctor import DoctorSettings, HttpClient, diagnose, new_doctor_client
 from interviewloop.doctor import render as render_doctor
@@ -460,9 +467,13 @@ async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
         return 1
     problem_dir = args.problem_dir or PROBLEMS_DIR / meta.problem_id
     try:
-        problem, rubric = load_pair(problem_dir)
+        problem, rubrics = load_problem_rubrics(problem_dir)
     except ContentError as exc:
         _complain(str(exc))
+        return 1
+    rubric = rubrics.get(meta.job_level)
+    if rubric is None:
+        _complain(f"{problem.id} has no {meta.job_level} rubric, the session's job level")
         return 1
     facts = compute_facts(events, problem)
     try:

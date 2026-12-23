@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from interviewloop.content_format import Problem
+from interviewloop.content_format import JobLevel, Problem
 from interviewloop.events import (
     CodeSnapshot,
     Diagram,
@@ -157,7 +157,11 @@ class SessionService:
     # -- starting and ending ---------------------------------------------------------------
 
     def start(
-        self, problem_id: str, mode: SessionMode = "text", retry_of: SessionId | None = None
+        self,
+        problem_id: str,
+        mode: SessionMode = "text",
+        retry_of: SessionId | None = None,
+        job_level: JobLevel = "senior",
     ) -> SessionId:
         problem = self._problems.get(problem_id)
         if problem is None:
@@ -169,16 +173,23 @@ class SessionService:
             started_at=datetime.fromtimestamp(now / 1000, tz=UTC),
             mode=mode,
             retry_of=retry_of,
+            job_level=job_level,
         )
         sid = self._store.create_session(meta)
         self._store.append(sid, PhaseEntered(at_ms=0, phase=problem.stages[0].id, reason="start"))
-        logger.info("started session session_id=%s problem=%s mode=%s", sid, problem.id, mode)
+        logger.info(
+            "started session session_id=%s problem=%s mode=%s job_level=%s",
+            sid,
+            problem.id,
+            mode,
+            job_level,
+        )
         return sid
 
     def retry(self, sid: SessionId) -> SessionId:
-        """A new session of the same problem and mode, as another attempt at ``sid``."""
+        """A new session of the same problem, mode and job level, as another attempt at ``sid``."""
         meta = self._meta(sid)
-        return self.start(meta.problem_id, meta.mode, retry_of=sid)
+        return self.start(meta.problem_id, meta.mode, retry_of=sid, job_level=meta.job_level)
 
     def logged(self) -> list[tuple[SessionId, SessionMeta, list[Event]]]:
         """Every session with its log, newest first. For the export."""

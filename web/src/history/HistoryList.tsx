@@ -2,6 +2,7 @@
 // Attempts made with "Try again" show together, with no claim about how the scores moved.
 
 import type { SessionSummary } from "../api/schemas";
+import { LEVEL_NAMES } from "../app/levels";
 import { groupAttempts } from "./attempts";
 
 const EVALUATION: Record<NonNullable<SessionSummary["evaluation"]>, string> = {
@@ -25,7 +26,8 @@ function Attempt({ s, label }: { s: SessionSummary; label: string | null }) {
       <p className="history-meta">
         {label && <strong>{label}: </strong>}
         <time dateTime={s.started_at}>{when(s.started_at)}</time>,{" "}
-        {s.mode === "voice" ? "Spoken" : "Typed"}, {s.ended ? "Ended" : "In progress"}
+        {s.mode === "voice" ? "Spoken" : "Typed"}, {LEVEL_NAMES[s.job_level]},{" "}
+        {s.ended ? "Ended" : "In progress"}
         {s.evaluation !== null && `, ${EVALUATION[s.evaluation]}`}
       </p>
       <p className="history-links">

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
-import type { LogEvent, Problem, SessionState } from "../api/schemas";
+import type { JobLevel, LogEvent, Problem, SessionState } from "../api/schemas";
 import { NUDGE_MS, nudgeDue } from "./nudge";
 import {
   addEvents,
@@ -28,6 +28,7 @@ export interface SessionView {
   problem: Problem | null;
   /** How the interview is held. A spoken one gets its hint offers from the voice server. */
   mode: "text" | "voice";
+  jobLevel: JobLevel;
   server: ServerState | null;
   chat: ChatState;
   sending: boolean;
@@ -54,6 +55,7 @@ function message(err: unknown): string {
 export function useSession(client: ApiClient, sessionId: string): SessionView {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [mode, setMode] = useState<"text" | "voice">("text");
+  const [jobLevel, setJobLevel] = useState<JobLevel>("senior");
   const [server, setServer] = useState<ServerState | null>(null);
   const [chat, setChat] = useState<ChatState>(emptyChat);
   const [sending, setSending] = useState(false);
@@ -87,6 +89,7 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
         if (run.cancelled) return;
         setProblem(session.problem);
         setMode(session.mode);
+        setJobLevel(session.job_level);
         keepState(session.state);
         setChat((c) => addEvents(c, events));
       } catch (err) {
@@ -225,6 +228,7 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     end,
     notice,
     mode,
+    jobLevel,
     addLive,
     keepState,
     correct,

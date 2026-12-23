@@ -119,7 +119,16 @@ export const roundDecoder = object({ name: str, problem_id: str });
 export type Round = Decoded<typeof roundDecoder>;
 
 /** A role and its rounds, each naming the problem it uses. */
-export const roleDecoder = object({ id: str, title: str, rounds: array(roundDecoder) });
+/** The job level a session practises for. It picks the rubric. */
+export const jobLevelDecoder = literal("mid", "senior");
+export type JobLevel = Decoded<typeof jobLevelDecoder>;
+
+export const roleDecoder = object({
+  id: str,
+  title: str,
+  levels: array(jobLevelDecoder),
+  rounds: array(roundDecoder),
+});
 export type Role = Decoded<typeof roleDecoder>;
 
 export const roleListDecoder = object({ roles: array(roleDecoder) });
@@ -129,6 +138,7 @@ export const sessionDecoder = object({
   problem: problemDecoder,
   state: stateDecoder,
   mode: withDefault(literal("text", "voice"), "text"),
+  job_level: withDefault(jobLevelDecoder, "senior"),
 });
 export type Session = Decoded<typeof sessionDecoder>;
 
@@ -142,6 +152,7 @@ export const sessionSummaryDecoder = object({
   evaluation: nullable(literal("not_started", "running", "evaluated", "failed")),
   replay_seq: nullable(int),
   retry_of: withDefault(nullable(str), null),
+  job_level: withDefault(jobLevelDecoder, "senior"),
 });
 export type SessionSummary = Decoded<typeof sessionSummaryDecoder>;
 
