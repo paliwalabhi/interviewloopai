@@ -90,6 +90,11 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     [client, sessionId, notice],
   );
 
+  // The report is at the top, so the end of an interview shows it.
+  useEffect(() => {
+    if (ended) window.scrollTo(0, 0);
+  }, [ended]);
+
   // Read once, when the session has loaded; later snapshots come from the editor itself.
   const initial = useMemo(
     () => (problem ? initialCode(problem, chat.events) : { code: "", seq: null }),
@@ -128,6 +133,44 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
         <p className="connection" role="status">
           {session.connectionError} Trying again.
         </p>
+      )}
+      {ended && (
+        <div className="after">
+          <nav className="after-actions" aria-label="What next">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                client.retry(sessionId).then(
+                  (again) => {
+                    window.location.assign(`?session=${encodeURIComponent(again.session_id)}`);
+                  },
+                  (err: unknown) => {
+                    notice(
+                      err instanceof ApiError
+                        ? err.message
+                        : "The interview could not start again.",
+                    );
+                  },
+                );
+              }}
+            >
+              Try again
+            </button>
+            {firstListed && (
+              <a href={quoteHref(sessionId, firstListed.seq)}>Replay the interview</a>
+            )}
+            <a href="?view=history">Your interviews</a>
+            <a href="/">Start another interview</a>
+          </nav>
+          <ScorecardPanel client={client} sessionId={sessionId} />
+          <FeedbackForm
+            onSend={async (rating, text) => {
+              await client.sendFeedback(sessionId, rating, text);
+            }}
+          />
+          <h2 className="work-title">Your work</h2>
+        </div>
       )}
       <div className={`session-body session-${spoken ? "spoken" : "typed"}`}>
         <div className="work" data-testid="work">
@@ -199,45 +242,6 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
           </div>
         </div>
       </div>
-      {ended && (
-        <div className="after">
-          <ScorecardPanel client={client} sessionId={sessionId} />
-          <FeedbackForm
-            onSend={async (rating, text) => {
-              await client.sendFeedback(sessionId, rating, text);
-            }}
-          />
-          <p>
-            <button
-              type="button"
-              onClick={() => {
-                client.retry(sessionId).then(
-                  (again) => {
-                    window.location.assign(`?session=${encodeURIComponent(again.session_id)}`);
-                  },
-                  (err: unknown) => {
-                    notice(
-                      err instanceof ApiError
-                        ? err.message
-                        : "The interview could not start again.",
-                    );
-                  },
-                );
-              }}
-            >
-              Try again
-            </button>
-          </p>
-          {firstListed && (
-            <p>
-              <a href={quoteHref(sessionId, firstListed.seq)}>Replay the interview</a>
-            </p>
-          )}
-          <p>
-            <a href="/">Start another interview</a> <a href="?view=history">Your interviews</a>
-          </p>
-        </div>
-      )}
     </main>
   );
 }

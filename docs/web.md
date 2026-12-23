@@ -142,8 +142,9 @@ A design interview shows a drawing board, Excalidraw (`@excalidraw/excalidraw`),
 
 ## The scorecard
 
-Once the interview ends, the page shows the scorecard under it. The server starts one evaluation when a session ends, and the page polls `GET /api/sessions/{id}/evaluation` every 2 seconds until the latest evaluation is `evaluated` or `failed`, then reads that evaluation's `GET .../scorecard`.
+Once the interview ends, the page shows the scorecard above the work, with "Try again", the replay and history links over it and the feedback form under it. The server starts one evaluation when a session ends, and the page polls `GET /api/sessions/{id}/evaluation` every 2 seconds until the latest evaluation is `evaluated` or `failed`, then reads that evaluation's `GET .../scorecard`.
 
+- **Look:** each level has a colour (red for 1, amber for 2, green for 3 and 4, grey for not assessed), a four-step bar and its words, so colour is never the only cue. Each dimension is closed to one line and opens to its evidence, or all at once with "Open all". The browser tab remembers which are open.
 - **What it shows:** first the overall level and how many areas were reached, then each dimension's level out of 4, or "Not assessed", what held the level down, the signals the candidate showed with their quotes, and "For a higher level" with the signals behind the next level. A level the three scoring runs disagreed on is marked as low confidence. Unscored strengths and the paste and focus loss counts come after, and the counts move no level.
 - **The label:** "Scores are not yet validated against human interviewers." is always shown, on a failed evaluation too, as the server sends it.
 - **Quotes:** each quote links to `?session=<id>&seq=<N>`, the event it came from, which opens the replay with that event marked. A quote from a turn whose words the candidate corrected during the interview is marked "(words corrected during the interview)".
