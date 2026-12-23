@@ -6,6 +6,7 @@ import pytest
 
 from interviewloop.content_format import (
     ContentError,
+    find_role,
     load_pair,
     load_role,
     load_roles,
@@ -104,3 +105,14 @@ def test_a_folder_that_does_not_match_its_role_id_fails(tmp_path: Path) -> None:
 def test_no_roles_folder_fails(tmp_path: Path) -> None:
     with pytest.raises(ContentError, match="no roles found"):
         load_roles(tmp_path / "missing", PROBLEMS)
+
+
+def test_find_role_returns_the_one_role_of_a_problem_without_loading_the_others() -> None:
+    role = find_role(roles_dir_for(PROBLEMS_DIR), "shared-case")
+    assert role.id == "ai-engineering"
+
+
+def test_find_role_fails_for_a_problem_in_no_role(tmp_path: Path) -> None:
+    write_role(tmp_path, ROLE)
+    with pytest.raises(ContentError, match="'no-such' is in no role"):
+        find_role(tmp_path, "no-such")

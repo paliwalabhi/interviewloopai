@@ -111,9 +111,9 @@ def role_of(problem_id: str) -> Role:
 
 def real_interviewer(provider: ClearProvider, problem_id: str) -> ModelInterviewer:
     return ModelInterviewer(
-        provider,  # type: ignore[arg-type]
+        provider,
         {problem_id: guard_of(problem_id)},
-        TIMINGS,
+        TIMINGS,  # type: ignore[arg-type]
         {problem_id: role_of(problem_id)},
     )
 
