@@ -107,6 +107,15 @@ def test_each_product_manager_session_is_checked_against_its_job_levels_rubric()
     assert {case.meta.job_level for case in ctx.cases.values()} == {"mid", "senior"}
 
 
+def test_a_product_manager_run_plans_every_session_once_per_check() -> None:
+    ctx = load_context(ROOT / "fixtures" / "product-manager", ROOT / "content" / "problems")
+    deletable = sum(len(c.deletable) for c in ctx.cases.values())
+    weak = sum(1 for c in ctx.cases.values() if c.tier == "weak")
+    units = plan_units(ctx, CHECKS)
+    assert (deletable, weak) == (18, 6)
+    assert len(units) == 18 + deletable + weak + weak + 18 * 5 == 138
+
+
 def test_a_session_at_a_level_its_problem_has_no_rubric_for_stops_the_run(
     tmp_path: Path,
 ) -> None:
