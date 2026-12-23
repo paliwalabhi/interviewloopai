@@ -1,0 +1,18 @@
+id = "product-manager"
+title = "Product Manager"
+version = "1"
+interviewer = "an experienced product manager"
+position = "a product manager role"
+levels = ["mid", "senior"]
+
+[[rounds]]
+name = "Product sense"
+problem = "pm-lapsed-members"
+
+[[rounds]]
+name = "Metrics"
+problem = "pm-sharing-drop"
+
+[[rounds]]
+name = "Behavioural"
+problem = "pm-saying-no"

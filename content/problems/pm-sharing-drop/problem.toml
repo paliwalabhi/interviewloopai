@@ -1,0 +1,60 @@
+id = "pm-sharing-drop"
+title = "Fewer people are sharing on a neighbourhood app"
+interview_type = "case"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+vocabulary = ["neighbourhood", "listings", "weekly active", "posters", "funnel", "cohort", "notifications"]
+statement = """
+A neighbourhood app lets people give away things they no longer need. The number of people who post a listing each week has dropped. Find out why, and say what the team should aim for next quarter.
+"""
+facts = [
+    "People posting a listing each week fell 18% over six weeks.",
+    "People browsing listings each week stayed about the same.",
+    "The drop is the same on Android and iOS.",
+    "Seven weeks ago the app made a photo required for every new listing.",
+    "Listings that are posted get taken as often as before.",
+    "The fall is largest among people who had posted before, not among new users.",
+]
+
+[[stages]]
+id = "clarify"
+name = "Clarify the metric"
+minutes = 5
+goal = "Let the candidate ask how the metric is counted and how big and how sudden the drop is. Give a fact you hold only when they ask about it."
+
+[[stages]]
+id = "split"
+name = "Split the drop"
+minutes = 10
+goal = "The candidate breaks the drop down, for example by platform, user group or step, before naming causes."
+
+[[stages]]
+id = "causes"
+name = "Causes and checks"
+minutes = 10
+goal = "The candidate lists possible causes, internal and external, and says what data would confirm or rule out each."
+
+[[stages]]
+id = "goal"
+name = "Goal for next quarter"
+minutes = 8
+goal = "Ask what metric the team should aim to move next quarter and what would keep that metric honest."
+
+[[stages]]
+id = "wrap_up"
+name = "Wrap-up"
+minutes = 4
+goal = "Ask the candidate to sum up what they found and what they would do first."
+
+[[hints]]
+level = 1
+text = "Is everyone posting less, or only some people?"
+
+[[hints]]
+level = 2
+text = "Think about the steps a person goes through to post a listing, and whether any of them changed."
+
+[[hints]]
+level = 3
+text = "Compare people who posted before with new users, and check what changed in the posting flow around when the drop began."

@@ -1,0 +1,60 @@
+id = "pm-lapsed-members"
+title = "Bring back the members who stopped coming"
+interview_type = "case"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+vocabulary = ["library", "lapsed members", "renewals", "mobile app", "MVP", "retention", "onboarding"]
+statement = """
+A city library network wants more of its members to come back. Many people who once borrowed often have stopped visiting. You are its first product manager. What would you build, and for whom?
+"""
+facts = [
+    "Visits fell by about a third over the last five years.",
+    "Most members who stopped visiting are aged 25 to 40.",
+    "The library's mobile app is used mainly to renew loans.",
+    "In a survey, lapsed members most often said they had no time to visit during opening hours.",
+    "The team is two engineers and one designer for the next six months.",
+    "Ebooks can be lent, but the catalogue is small and the waiting lists are long.",
+]
+
+[[stages]]
+id = "clarify"
+name = "Clarify the goal"
+minutes = 5
+goal = "Let the candidate ask what success means for the library and who the members are. Give a fact you hold only when they ask about it."
+
+[[stages]]
+id = "users"
+name = "Users and their needs"
+minutes = 8
+goal = "The candidate picks the users to serve and says what those users need. Ask why that group if they do not say."
+
+[[stages]]
+id = "ideas"
+name = "Ideas"
+minutes = 10
+goal = "The candidate offers more than one way to meet the need. Do not suggest ideas yourself."
+
+[[stages]]
+id = "choose"
+name = "Choose and shape the first version"
+minutes = 10
+goal = "The candidate picks one idea, says why, and says what the first version holds and leaves out. Ask what they would cut if the team were half the size."
+
+[[stages]]
+id = "measure"
+name = "Measure and risks"
+minutes = 7
+goal = "Ask how they would know it worked and what could go wrong."
+
+[[hints]]
+level = 1
+text = "Which members would you start with, and what stops them coming today?"
+
+[[hints]]
+level = 2
+text = "Think about what a member could do without visiting during opening hours."
+
+[[hints]]
+level = 3
+text = "Pick one group and one reason they stopped coming. Then shape the smallest thing the team could ship in six months that removes that reason."

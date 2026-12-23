@@ -1,0 +1,88 @@
+id = "pm-saying-no-mid"
+problem_id = "pm-saying-no"
+interview_type = "behavioural"
+job_level = "mid"
+version = "1"
+
+[[dimensions]]
+id = "situation"
+name = "Situation"
+
+[[dimensions]]
+id = "ownership"
+name = "Ownership"
+
+[[dimensions]]
+id = "judgement"
+name = "Judgement"
+
+[[dimensions]]
+id = "stakeholders"
+name = "Working with stakeholders"
+
+[[dimensions]]
+id = "reflection"
+name = "Reflection"
+
+[[signals]]
+id = "si_specific"
+dimension = "situation"
+question = "Did the candidate describe one specific time, with who asked and what they asked for?"
+weight = "core"
+
+[[signals]]
+id = "si_stakes"
+dimension = "situation"
+question = "Did the candidate say why the request mattered to the person who made it?"
+weight = "core"
+
+[[signals]]
+id = "ow_own_actions"
+dimension = "ownership"
+question = "Did the candidate say what they themselves did, using I rather than only we?"
+weight = "core"
+
+[[signals]]
+id = "ow_steps"
+dimension = "ownership"
+question = "Did the candidate describe at least two steps they took, in order?"
+weight = "strong"
+
+[[signals]]
+id = "ju_reason"
+dimension = "judgement"
+question = "Did the candidate give the reason for saying no in terms of a goal, a cost or a risk?"
+weight = "core"
+
+[[signals]]
+id = "ju_options"
+dimension = "judgement"
+question = "Did the candidate say they weighed another option, such as doing part of the request or doing it later?"
+weight = "strong"
+
+[[signals]]
+id = "st_alternative"
+dimension = "stakeholders"
+question = "Did the candidate say what they offered the person instead of a plain no?"
+weight = "core"
+
+[[signals]]
+id = "st_relationship"
+dimension = "stakeholders"
+question = "Did the candidate say how the working relationship with that person went afterwards?"
+weight = "strong"
+stage = "outcome"
+
+[[signals]]
+id = "re_result"
+dimension = "reflection"
+question = "Did the candidate say what the result was for the work, with a concrete outcome?"
+weight = "core"
+stage = "outcome"
+
+[[signals]]
+id = "re_different"
+dimension = "reflection"
+question = "Did the candidate name one thing they would do differently?"
+weight = "core"
+stage = "reflection"
