@@ -124,6 +124,7 @@ describe("ApiClient", () => {
           evaluation: "evaluated",
           replay_seq: 2,
           retry_of: null,
+          job_level: "mid",
         },
       ],
       next_offset: 50,
