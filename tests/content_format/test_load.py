@@ -284,12 +284,12 @@ def test_the_limits_themselves_are_allowed(tmp_path: Path) -> None:
 
 
 def test_every_problem_in_the_repository_has_the_files_its_type_needs() -> None:
-    from interviewloop.content_format import load_candidate_files, load_pair
+    from interviewloop.content_format import load_candidate_files, load_pair, round_type
 
     for folder in sorted((Path(__file__).parents[2] / "content" / "problems").iterdir()):
         problem, _ = load_pair(folder)
         files = load_candidate_files(folder, problem.interview_type)
-        assert (files.starter_code is None) == (problem.interview_type == "design")
+        assert (files.starter_code is None) == (not round_type(problem.interview_type).code_files)
 
 
 def test_a_coding_problem_also_gives_its_hidden_tests_when_it_has_them(tmp_path: Path) -> None:

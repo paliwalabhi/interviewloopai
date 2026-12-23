@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Any
 
-from interviewloop.content_format import load_pair, load_roles, roles_by_problem
+from interviewloop.content_format import find_role, load_pair
 from interviewloop.events import Event, NewEvent
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.reply import ModelInterviewer
@@ -17,7 +17,7 @@ ROOT = Path(__file__).parents[2]
 FOLDERS = {p: ROOT / "content" / "problems" / p for p in ("token-budget", "shared-case")}
 PROBLEMS = {p: load_pair(f)[0] for p, f in FOLDERS.items()}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
-ROLES = roles_by_problem(load_roles(ROOT / "content" / "roles", PROBLEMS))
+ROLES = {p: find_role(ROOT / "content" / "roles", p) for p in PROBLEMS}
 TIMINGS = {
     "coding": HintTiming(stuck_after_ms=180_000, offer_after_ms=360_000),
     "design": HintTiming(stuck_after_ms=180_000, offer_after_ms=360_000),

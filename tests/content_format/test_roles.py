@@ -17,6 +17,7 @@ from interviewloop.content_format import (
 ROOT = Path(__file__).parents[2]
 PROBLEMS_DIR = ROOT / "content" / "problems"
 PROBLEMS = {p: load_pair(PROBLEMS_DIR / p)[0] for p in ("token-budget", "shared-case")}
+ALL = {p.name: load_pair(p)[0] for p in sorted(PROBLEMS_DIR.iterdir())}
 
 ROLE = """
 id = "ai-engineering"
@@ -46,8 +47,8 @@ def test_the_roles_folder_sits_beside_the_problems_folder() -> None:
 
 
 def test_the_ai_engineering_role_holds_both_problems() -> None:
-    roles = load_roles(roles_dir_for(PROBLEMS_DIR), PROBLEMS)
-    assert list(roles) == ["ai-engineering"]
+    roles = load_roles(roles_dir_for(PROBLEMS_DIR), ALL)
+    assert "ai-engineering" in roles
     role = roles["ai-engineering"]
     assert role.title == "Senior Software Engineer (AI engineering)"
     assert [(r.name, r.problem) for r in role.rounds] == [

@@ -8,7 +8,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from interviewloop.api.parts import AppParts
-from interviewloop.content_format import load_candidate_files, load_pair, load_roles
+from interviewloop.content_format import find_role, load_candidate_files, load_pair
 from interviewloop.events import EventStore
 from interviewloop.interviewer.scripted import ScriptedInterviewer
 from interviewloop.interviewer.types import Interviewer, ReplyPart
@@ -22,7 +22,8 @@ FOLDERS = {p: ROOT / "content" / "problems" / p for p in ("token-budget", "share
 PROBLEMS = {
     p: load_pair(ROOT / "content" / "problems" / p)[0] for p in ("token-budget", "shared-case")
 }
-ROLES = load_roles(ROOT / "content" / "roles", PROBLEMS)
+# The roles of these two problems only, by role id.
+ROLES = {r.id: r for r in (find_role(ROOT / "content" / "roles", p) for p in PROBLEMS)}
 
 
 class Rig:
