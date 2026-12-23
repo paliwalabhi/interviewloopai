@@ -1,6 +1,6 @@
 # Content format
 
-Each problem is a folder with two TOML files, read by `interviewloop.content_format` with the standard library. A wrong or incomplete file fails to load, and the error names the file and the field.
+Each problem is a folder with two TOML files, and each role a folder with one, read by `interviewloop.content_format` with the standard library. A wrong or incomplete file fails to load, and the error names the file and the field.
 
 The interviewer loads `problem.toml` only, so it never sees rubric levels.
 
@@ -27,6 +27,22 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `[[dimensions]]` | At least one. `id` (unique) and `name`. Each needs at least one core signal |
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, `weight` (`core` or `strong`), and an optional `stage` (a stage id of the problem). If the interview never reaches that stage, code sets the signal to `not_assessed` and ignores the model's answer. An optional `computed` (`visible_tests_run`) names a fact that code uses to answer the signal. The model is not asked about it |
 | `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
+
+## role.toml
+
+A role is a folder `content/roles/<id>/` holding `role.toml`, read by the same loader. The roles folder sits beside the problems folder.
+
+| Field | Rule |
+|---|---|
+| `id`, `title`, `version` | Required, not empty. `id` is lower case letters, digits, `-` or `_`, and matches the folder's name |
+| `interviewer`, `position` | Required. The interviewer's system prompt opens "You are {interviewer} interviewing a candidate for {position}." (`docs/interviewer.md`) |
+| `[[rounds]]` | At least one. Each has a `name` and one `problem`, the id of a problem folder. A role names a problem once |
+
+When the server starts, every round must name a loaded problem, and every problem must be in exactly one role, or the server does not start. A command that loads one problem, such as `mock`, reads only the role that names it.
+
+| Role | Rounds |
+|---|---|
+| `ai-engineering` | Coding: `token-budget`. System design: `shared-case` |
 
 ## Views
 

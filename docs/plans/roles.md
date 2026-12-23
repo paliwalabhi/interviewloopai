@@ -133,13 +133,13 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 
 ## R1: Role files
 
-- [ ] Depends on: R0
-- [ ] Edits: `content/roles/`, `src/interviewloop/content_format/`, `src/interviewloop/interviewer/prompt.py`, `src/interviewloop/api/`, `web/src/app/ProblemPicker.tsx`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/api.md`, `docs/web.md`, the tests of those, `CHANGELOG.md`
-- [ ] Builds: `role.toml` and its loader, which fails on an unknown round type or problem id. `content/roles/ai-engineering/role.toml` holds today's role and its two problems. The prompt reads the role. The picker groups problems under their role
-- [ ] Result: the system prompt for the two current problems is the same text as on `main`, and the picker shows one role with its two interviews
-- [ ] Unit: the loader's errors; the prompt text equal to the old one
-- [ ] Live: none
-- [ ] Perf: none
+- [x] Depends on: R0 (#169)
+- [x] Edits: `content/roles/`, `src/interviewloop/content_format/`, `src/interviewloop/interviewer/prompt.py`, `src/interviewloop/api/`, `web/src/app/ProblemPicker.tsx`, `web/src/api/schemas.ts`, `docs/content-format.md`, `docs/api.md`, `docs/web.md`, the tests of those, `CHANGELOG.md`. Amended: `interviewer/reply.py`, `server.py`, `cli.py` and `simulate/command.py`, which build the interviewer and now pass it the roles; `tools/live_checks/replay.py`, which does too and still runs a checkout from before role files; `web/src/api/client.ts` and `web/src/styles.css` for the list; `docs/cli.md` and `docs/interviewer.md`, which describe the startup check and the prompt; and this plan
+- [x] Builds: `role.toml` and its loader, which fails on an unknown problem, a problem in no role or in two, and a folder that does not match its id. `content/roles/ai-engineering/role.toml` holds today's role and its two problems. The prompt reads the role. `GET /api/roles` lists the roles, a new route, so `GET /api/problems` is unchanged. The picker groups problems under their role
+- [x] Result: the system prompt for the two current problems is the same text as on `main`: `test_the_system_prompt_for_the_ai_engineering_role_is_the_text_used_before_role_files` compares it with the text saved from `main` at d3e3fa0. The picker shows one role with its two interviews: `ProblemPicker.test.tsx` checks the grouping and the heading. It was not seen in a browser here, where Playwright's browser could not be installed
+- [x] Unit: `tests/content_format/test_roles.py` (11 cases), the prompt test above, `test_roles_list_each_role_with_its_rounds`, `test_a_problem_that_no_role_names_stops_startup`, `test_the_served_app_lists_the_roles_from_content`, and the client and picker tests in `web/`. Red at 01e0235: collection fails with no `load_roles`
+- [x] Live: none
+- [x] Perf: none
 
 ## R2: Round types as one list
 

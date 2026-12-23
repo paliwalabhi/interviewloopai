@@ -15,6 +15,7 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 |---|---|---|---|---|
 | `GET` | `/api/health` | | 200 `Health` | |
 | `GET` | `/api/problems` | | 200 `ProblemList` | What a candidate may see of each problem |
+| `GET` | `/api/roles` | | 200 `RoleList` | Each role and its rounds, in the order of the role folders |
 | `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage at time 0 |
 | `GET` | `/api/sessions` | | 200 `SessionList` | Every past interview, newest first by when it started. Query `limit` (1 to 200, default 50) and `offset` (default 0). Ends any session whose planned time is over, as reading its state does |
 | `GET` | `/api/sessions/{session_id}` | | 200 `SessionOut` | |
@@ -266,6 +267,35 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 | Field | Type |
 |---|---|
 | `problems` | list of `ProblemOut` |
+
+#### `RoundOut`
+
+| Field | Type |
+|---|---|
+| `name` | string, the round's name in the role, such as `Coding` |
+| `problem_id` | string, one of `ProblemOut.id` |
+
+#### `RoleOut`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `title` | string |
+| `rounds` | list of `RoundOut`, in the role's order |
+
+#### `RoleList`
+
+| Field | Type |
+|---|---|
+| `roles` | list of `RoleOut`. Every problem is in exactly one role's rounds |
+
+Example from `GET /api/roles`:
+
+```json
+{"roles": [{"id": "ai-engineering", "title": "Senior Software Engineer (AI engineering)",
+  "rounds": [{"name": "Coding", "problem_id": "token-budget"},
+             {"name": "System design", "problem_id": "shared-case"}]}]}
+```
 
 #### `SessionOut`
 
