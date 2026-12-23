@@ -66,6 +66,7 @@ When the server starts, every round must name a loaded problem, and every proble
 | Role | Rounds |
 |---|---|
 | `ai-engineering` | Coding: `token-budget`. System design: `shared-case` |
+| `product-manager` | Product sense: `pm-lapsed-members`. Metrics: `pm-sharing-drop`. Behavioural: `pm-saying-no`. Mid-level and senior |
 
 ## Views
 
@@ -121,3 +122,6 @@ scripts/task.sh test-content   runs tests/content, and fails if Pyodide is missi
 |---|---|---|
 | `token-budget` | coding | Fit chat messages into a token budget, keeping pinned messages, the last user message and tool call pairs |
 | `shared-case` | design | Support agents sharing one customer case: load, tokens and how agents avoid overwriting each other. The numbers behind its reference ranges are in its `notes.md` |
+| `pm-lapsed-members` | case | A library network wants lapsed members back: pick the users, shape a first version for a small team, and say how to measure it. Mid-level and senior rubrics |
+| `pm-sharing-drop` | case | Fewer people post on a neighbourhood giveaway app: split the drop, find the cause and set next quarter's goal. Mid-level and senior rubrics |
+| `pm-saying-no` | behavioural | A time the candidate said no, or not now, to someone important. Mid-level and senior rubrics |

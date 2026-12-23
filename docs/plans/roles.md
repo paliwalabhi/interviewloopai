@@ -181,7 +181,19 @@ Every PR writes its failing test first as its own commit, adds a changelog line,
 - [x] Live: none
 - [x] Perf: none
 
-## R6 to R13
+## R6: Product manager
+
+- [x] Depends on: R4 (#173), R5 (#174)
+- [x] Edits: `content/problems/pm-lapsed-members/`, `content/problems/pm-sharing-drop/`, `content/problems/pm-saying-no/`, `content/roles/product-manager/`, `docs/content-format.md`, `tests/content/`, `CHANGELOG.md`, this plan. Amended: test helpers and four tests that assumed content held only the two AI engineering problems
+- [x] Builds: three original problems, each with facts, stages, a hint ladder and a mid-level and a senior rubric, and the role file offering both levels
+- [ ] Owner review: each problem and each of the six rubrics, before use
+- [ ] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 18 in all, written after the owner's review so they test the reviewed text
+- [ ] Result: the problem list shows Product Manager with a choice of Mid-level or Senior and its three rounds, and each round runs and scores with the chosen level's rubric
+- [x] Unit: `tests/content/test_product_manager.py` (3 cases). Red at 6aa1014
+- [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
+- [ ] Live (tester, D8): one tester finishes each round at one level
+
+## R7 to R13
 
 Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R7 and R13 add their round type as R4 and R5 did. Their boxes are written in full once R3 has merged.
 
