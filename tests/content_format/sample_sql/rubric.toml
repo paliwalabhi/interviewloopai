@@ -1,0 +1,14 @@
+id = "sample-sql-rubric"
+problem_id = "sample-sql"
+interview_type = "sql"
+version = "1"
+
+[[dimensions]]
+id = "correctness"
+name = "Correctness"
+
+[[signals]]
+id = "co_keeps_members_without_loans"
+dimension = "correctness"
+question = "Does the final query list members who have no loans, with 0?"
+weight = "core"

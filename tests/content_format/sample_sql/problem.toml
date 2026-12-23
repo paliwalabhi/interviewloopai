@@ -1,0 +1,31 @@
+id = "sample-sql"
+title = "Count each member's loans"
+interview_type = "sql"
+version = "1"
+source = "Written for this repository as a format sample"
+licence = "MIT"
+statement = "List each member's name and how many books they have borrowed, most loans first, then by name. A member with no loans shows 0."
+packages = ["duckdb"]
+hidden_tests_stage = "query"
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Agree on what counts as a loan and how ties are ordered"
+
+[[stages]]
+id = "query"
+name = "Write the query"
+minutes = 15
+goal = "Write and run the query"
+
+[[stages]]
+id = "wrap_up"
+name = "Wrap-up"
+minutes = 5
+goal = "Ask how the query would change for a much larger table"
+
+[[hints]]
+level = 1
+text = "Which members would a plain join leave out?"

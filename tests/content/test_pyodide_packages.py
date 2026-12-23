@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from content_helpers import ROOT, run
+from content_helpers import ROOT, run, run_sql_problem
 
 PYODIDE = ROOT / "tools" / "pyodide"
 SAMPLE = ROOT / "tests" / "content_format" / "sample_duckdb"
@@ -52,3 +52,39 @@ def test_pyodide_loads_duckdb_and_agrees_with_cpython(tmp_path: Path) -> None:
     for name, (sol, tests) in cases.items():
         assert pyodide["results"][name] == run(sol, tests), name
     assert pyodide["results"]["starter-visible"]["failed"] == 1
+
+
+SQL = ROOT / "tests" / "content_format" / "sample_sql"
+
+
+def test_pyodide_runs_an_sql_problem_as_cpython_does(tmp_path: Path) -> None:
+    assert node is not None, "Node is required for this test"
+    cases = {
+        "sql-reference-hidden": ("solution.sql", "tests_hidden.py"),
+        "sql-reference-visible": ("solution.sql", "tests_visible.py"),
+        "sql-starter-visible": ("starter.sql", "tests_visible.py"),
+    }
+    manifest = [
+        {
+            "name": name,
+            "solution": str(SQL / query),
+            "tests": str(SQL / tests),
+            "packages": ["duckdb"],
+            "language": "sql",
+            "data": str(SQL / "data.sql"),
+        }
+        for name, (query, tests) in cases.items()
+    ]
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), "utf-8")
+    done = subprocess.run(  # noqa: S603
+        [node, str(PYODIDE / "run.mjs"), str(manifest_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=180,
+    )
+    pyodide = json.loads(done.stdout)
+    for name, (query, tests) in cases.items():
+        assert pyodide["results"][name] == run_sql_problem(SQL, query, tests), name
+    assert pyodide["results"]["sql-starter-visible"]["failed"] == 1

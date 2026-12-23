@@ -72,6 +72,20 @@ describe("decoders", () => {
     );
   });
 
+  it("reads an SQL problem with its tables, and no tables for other problems", () => {
+    const session = (problem: Record<string, unknown>) => ({
+      session_id: "s",
+      problem,
+      state: makeState(),
+    });
+    const sql = decode(
+      sessionDecoder,
+      session({ ...designProblem, interview_type: "sql", data_sql: "create table t (a int);" }),
+    ).problem;
+    expect([sql.interview_type, sql.data_sql]).toEqual(["sql", "create table t (a int);"]);
+    expect(decode(sessionDecoder, session({ ...designProblem })).problem.data_sql).toBeNull();
+  });
+
   it("refuses an event kind the log does not have", () => {
     expect(() => decode(eventDecoder, { seq: 1, event: { kind: "score", at_ms: 0 } })).toThrow(
       "event.kind",
