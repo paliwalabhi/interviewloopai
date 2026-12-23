@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from fake_model import PROBLEM_DIR, SESSION_FILE, FakeModel, load_fixture, with_quote  # noqa: E402
 
 from interviewloop.api.parts import AppParts  # noqa: E402
+from interviewloop.content_format import JobLevel, Rubric  # noqa: E402
 from interviewloop.evaluator.evaluate import Evaluated  # noqa: E402
 from interviewloop.evaluator.job import Scoring  # noqa: E402
 from interviewloop.evaluator.report import NOT_VALIDATED  # noqa: E402
@@ -368,7 +369,7 @@ def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path
     assert rig.wait()["status"] == "evaluated" and len(fake.requests) == 3
 
 
-async def test_a_session_is_scored_with_the_rubric_of_its_job_level(tmp_path: Path) -> None:
+def test_a_session_is_scored_with_the_rubric_of_its_job_level(tmp_path: Path) -> None:
     mid = FIX.rubric.model_copy(update={"version": "mid-1", "job_level": "mid"})
     fake = model(GOOD, GOOD, GOOD)
 
@@ -376,12 +377,18 @@ async def test_a_session_is_scored_with_the_rubric_of_its_job_level(tmp_path: Pa
     async def source(spec: str) -> AsyncIterator[FakeModel]:
         yield fake
 
-    rubrics = {FIX.problem.id: {"senior": FIX.rubric, "mid": mid}}
+    rubrics: dict[str, dict[JobLevel, Rubric]] = {
+        FIX.problem.id: {"senior": FIX.rubric, "mid": mid}
+    }
     scoring = Scoring(EvaluationStore(tmp_path / "e.db"), rubrics, source, "fake:a", FakeClock(0))
     assert scoring.rubric(FIX.problem.id, "mid") is mid
-    assert scoring.start("s1", "fake:a", FIX.events, FIX.problem, job_level="mid")
-    while scoring.is_running("s1"):
-        await asyncio.sleep(0.01)
+
+    async def run() -> None:
+        assert scoring.start("s1", "fake:a", FIX.events, FIX.problem, job_level="mid")
+        while scoring.is_running("s1"):
+            await asyncio.sleep(0.01)
+
+    asyncio.run(run())
     stored = scoring.store.latest("s1")
     assert stored is not None and isinstance(stored.evaluation, Evaluated)
     assert stored.evaluation.rubric_version == "mid-1"
