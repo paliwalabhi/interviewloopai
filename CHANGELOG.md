@@ -72,7 +72,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- `GET /api/sessions/{id}/evaluation` no longer answers `not_started` for a session whose evaluation finished while the request was being answered; it says `running` or the stored result (`docs/api.md`).
+- `GET /api/sessions/{id}/evaluation` no longer answers `not_started` for a session whose evaluation finished while the request was being answered; it says `running` or the stored result (`docs/api.md`). (#177)
 - A spoken interview keeps going when the speech connection drops: it reconnects, keeps the audio spoken meanwhile and marks half-heard words `[inaudible]`, and falls back to typing only after three failed tries (`docs/voice.md`). Refs #24 (#161)
 - The interviewer no longer praises or rates an answer, no longer answers its own question when the candidate repeats it back, and adds no requirement the problem does not state. It now sees the drawing's arrows as well as its labels, as the evaluator does (`docs/interviewer.md`). The drawing reader moved from `interviewloop.evaluator.diagram` to `interviewloop.diagram`. (#142)
 - A drawing quote that joins part labels in the order the evaluator is shown them now passes the quote check (`docs/scoring.md`). Before, it was rejected when the boxes had been drawn in another order, and a quote in drawing order passed instead. (#137)
