@@ -48,6 +48,9 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   const snapshots = useRef<SnapshotScheduler | null>(null);
   const board = useRef<DiagramSaver | null>(null);
   const [tests] = useState(() => new SessionTests(client, sessionId));
+  useEffect(() => {
+    if (problem) tests.setPackages(problem.packages);
+  }, [tests, problem]);
   useEffect(
     () => () => {
       tests.dispose();

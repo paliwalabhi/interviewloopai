@@ -22,7 +22,7 @@ Read these before you design or build anything. They win over this file on produ
 | Storage | SQLite |
 | Web | TypeScript, React, Vite, npm, Node 26. Static build served by the server |
 | Editor and board | Monaco, Excalidraw |
-| Candidate code | Pyodide in a Web Worker, with its `duckdb` package for SQL and `pandas` for problems that ask for it |
+| Candidate code | Pyodide in a Web Worker, with its `duckdb` package for SQL and `pandas` for problems that ask for it, served from `web/pyodide-packages/`. `duckdb` is also a dev dependency, so problem tests run the same in CPython |
 | Models | Own interface (`stream_text`, `complete_json`) with Anthropic, Google, OpenAI and OpenAI-compatible adapters |
 | Speech | Own interfaces (`SpeechToText`, `Voice`) with Gemini adapters, over `websockets` |
 | Tests | pytest, Vitest, Playwright |

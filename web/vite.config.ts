@@ -1,5 +1,5 @@
 // Vite builds the static app that the server serves. In development, /api goes to the server.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import react from "@vitejs/plugin-react";
@@ -20,6 +20,34 @@ const PYODIDE_FILES: Record<string, string> = {
   "pyodide-lock.json": "application/json",
 };
 
+// The Pyodide packages a problem may load (tools/pyodide/packages.json) and the packages they
+// depend on, as files in web/pyodide-packages/, which scripts/task.sh install fetches and checks
+// against Pyodide's lock. They are served beside Pyodide, where its loadPackage looks for them.
+const PACKAGES_DIR = join(import.meta.dirname, "pyodide-packages");
+
+interface LockEntry {
+  file_name: string;
+  depends?: string[];
+}
+
+function packageFileNames(): string[] {
+  const listed = JSON.parse(
+    readFileSync(join(import.meta.dirname, "..", "tools", "pyodide", "packages.json"), "utf8"),
+  ) as string[];
+  const lock = JSON.parse(readFileSync(join(PYODIDE_DIR, "pyodide-lock.json"), "utf8")) as {
+    packages: Record<string, LockEntry>;
+  };
+  const files = new Set<string>();
+  const visit = (name: string): void => {
+    const entry = lock.packages[name];
+    if (!entry || files.has(entry.file_name)) return;
+    files.add(entry.file_name);
+    for (const dep of entry.depends ?? []) visit(dep);
+  };
+  for (const name of listed) visit(name);
+  return [...files].sort();
+}
+
 function pyodideFiles(): Plugin {
   return {
     name: "interviewloop-pyodide",
@@ -27,12 +55,17 @@ function pyodideFiles(): Plugin {
       server.middlewares.use("/pyodide", (req, res, next) => {
         const name = (req.url ?? "").replace(/^\//, "").split("?")[0] ?? "";
         const type = PYODIDE_FILES[name];
-        if (type === undefined) {
-          next();
+        if (type !== undefined) {
+          res.setHeader("Content-Type", type);
+          res.end(readFileSync(join(PYODIDE_DIR, name)));
           return;
         }
-        res.setHeader("Content-Type", type);
-        res.end(readFileSync(join(PYODIDE_DIR, name)));
+        if (packageFileNames().includes(name) && existsSync(join(PACKAGES_DIR, name))) {
+          res.setHeader("Content-Type", "application/zip");
+          res.end(readFileSync(join(PACKAGES_DIR, name)));
+          return;
+        }
+        next();
       });
     },
     generateBundle() {
@@ -42,6 +75,13 @@ function pyodideFiles(): Plugin {
           fileName: `pyodide/${name}`,
           source: readFileSync(join(PYODIDE_DIR, name)),
         });
+      }
+      for (const name of packageFileNames()) {
+        const path = join(PACKAGES_DIR, name);
+        if (!existsSync(path)) {
+          this.error(`${relative(process.cwd(), path)} is missing. Run scripts/task.sh install.`);
+        }
+        this.emitFile({ type: "asset", fileName: `pyodide/${name}`, source: readFileSync(path) });
       }
     },
   };

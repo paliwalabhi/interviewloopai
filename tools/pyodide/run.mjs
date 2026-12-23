@@ -2,11 +2,13 @@
 //
 //   node tools/pyodide/run.mjs MANIFEST.json [--repeat N]
 //
-// MANIFEST.json is a list of {name, solution, tests} with file paths. Prints one JSON object:
-// {pythonVersion, loadMs, runMs: [ms per repeat], results: {name: result}}.
+// MANIFEST.json is a list of {name, solution, tests, packages?} with file paths. Prints one JSON
+// object: {pythonVersion, packages, loadMs, runMs: [ms per repeat], results: {name: result}}.
+// Packages load from web/pyodide-packages/, the files scripts/task.sh install fetched and
+// checked against Pyodide's lock, as the browser loads them. Nothing is fetched from the network.
 // The result of each case is the object tools/problem_runner/run_suite.py returns.
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPyodide } from "pyodide";
 
@@ -23,8 +25,32 @@ if (!manifestPath || !Number.isInteger(repeat) || repeat < 1) {
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const runnerSource = readFileSync(resolve(here, "../problem_runner/run_suite.py"), "utf8");
 
+const packages = [...new Set(manifest.flatMap((item) => item.packages ?? []))].sort();
+
+/** The wheel files for the packages, and what they depend on, from Pyodide's lock. */
+function wheelPaths(names) {
+  const lockPath = resolve(here, "node_modules", "pyodide", "pyodide-lock.json");
+  const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+  const folder = resolve(here, "..", "..", "web", "pyodide-packages");
+  const paths = new Set();
+  const visit = (name) => {
+    const entry = lock.packages[name];
+    if (!entry) throw new Error(`${name}: not in pyodide-lock.json`);
+    const path = join(folder, entry.file_name);
+    if (paths.has(path)) return;
+    for (const dep of entry.depends ?? []) visit(dep);
+    if (!existsSync(path)) throw new Error(`${path} is missing. Run scripts/task.sh install.`);
+    paths.add(path);
+  };
+  for (const name of names) visit(name);
+  return [...paths];
+}
+
 const loadStart = performance.now();
 const pyodide = await loadPyodide();
+if (packages.length > 0) {
+  await pyodide.loadPackage(wheelPaths(packages), { messageCallback: () => {} });
+}
 const loadMs = performance.now() - loadStart;
 
 // A module name other than __main__ keeps the runner's command line entry point from running.
@@ -49,6 +75,7 @@ for (let i = 0; i < repeat; i++) {
 process.stdout.write(
   JSON.stringify({
     pythonVersion: pyodide.runPython("import sys; sys.version.split()[0]"),
+    packages,
     loadMs: Math.round(loadMs),
     runMs: runMs.map(Math.round),
     results,

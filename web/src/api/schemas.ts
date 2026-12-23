@@ -94,6 +94,8 @@ export const problemDecoder = object({
   starter_code: nullable(str),
   /** The stage after which the hidden tests open, or null when the problem has none. */
   hidden_tests_stage: nullable(str),
+  /** Pyodide packages the code and the tests load, such as duckdb. Most problems have none. */
+  packages: withDefault(array(str), []),
 });
 export type Problem = Decoded<typeof problemDecoder>;
 

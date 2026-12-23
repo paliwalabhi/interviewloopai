@@ -31,6 +31,8 @@ web/dist/
 web/coverage/
 web/playwright-report/
 web/test-results/
+# Pyodide packages fetched and checked by scripts/task.sh install
+web/pyodide-packages/
 *.tsbuildinfo
 
 # Evaluation reports hold session quotes
