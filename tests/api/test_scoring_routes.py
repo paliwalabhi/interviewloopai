@@ -69,7 +69,7 @@ class Rig:
             interviewer=ScriptedInterviewer([]),
             scoring=Scoring(
                 self.results,
-                {problem.id: FIX.rubric},
+                {problem.id: {"senior": FIX.rubric}},
                 source,
                 "fake:a",
                 self.clock,
@@ -366,3 +366,22 @@ def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path
     _new_code(rig)
     rig.end()
     assert rig.wait()["status"] == "evaluated" and len(fake.requests) == 3
+
+
+async def test_a_session_is_scored_with_the_rubric_of_its_job_level(tmp_path: Path) -> None:
+    mid = FIX.rubric.model_copy(update={"version": "mid-1", "job_level": "mid"})
+    fake = model(GOOD, GOOD, GOOD)
+
+    @asynccontextmanager
+    async def source(spec: str) -> AsyncIterator[FakeModel]:
+        yield fake
+
+    rubrics = {FIX.problem.id: {"senior": FIX.rubric, "mid": mid}}
+    scoring = Scoring(EvaluationStore(tmp_path / "e.db"), rubrics, source, "fake:a", FakeClock(0))
+    assert scoring.rubric(FIX.problem.id, "mid") is mid
+    assert scoring.start("s1", "fake:a", FIX.events, FIX.problem, job_level="mid")
+    while scoring.is_running("s1"):
+        await asyncio.sleep(0.01)
+    stored = scoring.store.latest("s1")
+    assert stored is not None and isinstance(stored.evaluation, Evaluated)
+    assert stored.evaluation.rubric_version == "mid-1"

@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import type { Role } from "../api/schemas";
 import { codingProblem, designProblem } from "../test/fixtures";
-import { groupByRole, RoleHeading } from "./ProblemPicker";
+import { groupByRole, LevelChoice, RoleHeading } from "./ProblemPicker";
 
 const role: Role = {
   id: "ai-engineering",
   title: "Senior Software Engineer (AI engineering)",
+  levels: ["senior"],
   rounds: [
     { name: "Coding", problem_id: codingProblem.id },
     { name: "System design", problem_id: designProblem.id },
@@ -56,5 +57,23 @@ describe("RoleHeading", () => {
 
   it("is empty for problems with no role", () => {
     expect(renderToStaticMarkup(<RoleHeading role={null} />)).toBe("");
+  });
+});
+
+describe("LevelChoice", () => {
+  const html = (levels: Role["levels"]): string =>
+    renderToStaticMarkup(
+      <LevelChoice role={{ ...role, levels }} chosen={levels[0] ?? "senior"} onChoose={() => {}} />,
+    );
+
+  it("offers each level of a role with more than one", () => {
+    const shown = html(["mid", "senior"]);
+    expect(shown).toContain("Mid-level");
+    expect(shown).toContain("Senior");
+    expect(shown.match(/type="radio"/g)).toHaveLength(2);
+  });
+
+  it("shows nothing for a role with one level", () => {
+    expect(html(["senior"])).toBe("");
   });
 });

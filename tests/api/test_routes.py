@@ -45,6 +45,7 @@ def test_roles_list_each_role_with_its_rounds(rig: Rig) -> None:
             {
                 "id": "ai-engineering",
                 "title": "Senior Software Engineer (AI engineering)",
+                "levels": ["senior"],
                 "rounds": [
                     {"name": "Coding", "problem_id": "token-budget"},
                     {"name": "System design", "problem_id": "shared-case"},
@@ -52,6 +53,23 @@ def test_roles_list_each_role_with_its_rounds(rig: Rig) -> None:
             }
         ]
     }
+
+
+def test_a_session_starts_at_senior_unless_asked_and_says_its_level(rig: Rig) -> None:
+    response = rig.client.post("/api/sessions", json={"problem_id": "shared-case"})
+    assert response.json()["job_level"] == "senior"
+    listed = rig.client.get("/api/sessions").json()["sessions"]
+    assert listed[0]["job_level"] == "senior"
+
+
+def test_a_level_the_role_does_not_offer_is_refused_and_writes_nothing(rig: Rig) -> None:
+    response = rig.client.post(
+        "/api/sessions", json={"problem_id": "shared-case", "job_level": "mid"}
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "refused"
+    assert "mid" in response.json()["error"]["message"]
+    assert rig.client.get("/api/sessions").json()["sessions"] == []
 
 
 def test_starting_a_session_returns_the_first_stage_and_the_problem(rig: Rig) -> None:

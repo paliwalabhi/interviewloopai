@@ -110,3 +110,11 @@ def test_appending_1000_events_and_reading_them_back_is_fast(store: EventStore) 
     elapsed = time.perf_counter() - started
     assert [e.seq for e in events] == list(range(1, 1001))
     assert elapsed < 2.0
+
+
+def test_a_session_saved_before_job_levels_reads_as_senior() -> None:
+    old = (
+        '{"problem_id": "token-budget", "interview_type": "coding", '
+        '"started_at": "2026-12-18T09:00:00Z"}'
+    )
+    assert SessionMeta.model_validate_json(old).job_level == "senior"
