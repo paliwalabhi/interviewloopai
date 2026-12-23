@@ -4,6 +4,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
+import { useDarkScheme } from "../app/theme";
 import { pastedLength, pasteSignal } from "./integrity";
 import { MAX_CODE_CHARS, SnapshotScheduler } from "./snapshots";
 
@@ -28,6 +29,15 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
   const editorRef = useRef<{ updateOptions: (o: { readOnly: boolean }) => void } | null>(null);
+
+  const dark = useDarkScheme();
+  const theme = dark ? "vs-dark" : "vs";
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+  const setThemeRef = useRef<((name: string) => void) | null>(null);
+  useEffect(() => {
+    setThemeRef.current?.(theme);
+  }, [theme]);
 
   // The editor is made once per session; `initial` is read only on the first mount.
   const initialRef = useRef(initial);
@@ -55,6 +65,7 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
         const editor = monaco.editor.create(host.current, {
           value: initialRef.current.code,
           language: "python",
+          theme: themeRef.current,
           automaticLayout: true,
           minimap: { enabled: false },
           fontSize: 14,
@@ -68,6 +79,9 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
         // and run the same everywhere. Monaco may pick \r\n by default.
         editor.getModel()?.setEOL(monaco.editor.EndOfLineSequence.LF);
         editorRef.current = editor;
+        setThemeRef.current = (name) => {
+          monaco.editor.setTheme(name);
+        };
         const change = editor.onDidChangeModelContent(() => {
           setProblem(null);
           scheduler.change(editor.getValue());
@@ -119,6 +133,7 @@ export function CodeEditor({ client, sessionId, initial, readOnly, snapshots }: 
       scheduler.stop();
       if (snapshots.current === scheduler) snapshots.current = null;
       editorRef.current = null;
+      setThemeRef.current = null;
       for (const dispose of disposers.reverse()) dispose();
     };
   }, [client, sessionId, snapshots]);
