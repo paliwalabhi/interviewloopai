@@ -148,6 +148,11 @@ class InterviewSettings(BaseSettings):
         6, ge=0, validation_alias="INTERVIEWLOOP_HINT_OFFER_MINUTES_BEHAVIOURAL"
     )
 
+    stuck_minutes_sql: int = Field(3, ge=1, validation_alias="INTERVIEWLOOP_STUCK_MINUTES_SQL")
+    hint_offer_minutes_sql: int = Field(
+        6, ge=0, validation_alias="INTERVIEWLOOP_HINT_OFFER_MINUTES_SQL"
+    )
+
     def hint_timing(self, interview_type: InterviewType) -> HintTiming:
         """Each round type has a `stuck_minutes_<id>` and a `hint_offer_minutes_<id>` setting."""
         stuck: int = getattr(self, f"stuck_minutes_{interview_type}")

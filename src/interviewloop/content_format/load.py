@@ -116,6 +116,12 @@ def _check_pair(problem: Problem, rubric: Rubric) -> None:
                 f"{RUBRIC_FILE}: signal '{signal.id}': asks how the candidate sounds, which is "
                 "never scored"
             )
+    needed = [p for p in round_type(problem.interview_type).packages if p not in problem.packages]
+    if needed:
+        names = ", ".join(f'"{p}"' for p in needed)
+        raise ContentError(
+            f"{PROBLEM_FILE}: an {problem.interview_type} problem needs packages = [{names}]"
+        )
     if problem.reference_ranges and not round_type(problem.interview_type).checks_numbers:
         raise ContentError(
             f"{PROBLEM_FILE}: reference_ranges: {problem.interview_type} problems do not check "
@@ -216,6 +222,8 @@ class CandidateFiles:
     starter_code: str | None
     visible_tests: str | None
     hidden_tests: str | None = None
+    # data.sql of an SQL problem: the tables and rows its query runs on, shown to the candidate.
+    data_sql: str | None = None
 
 
 def _candidate_text(directory: Path, name: str, limit: int) -> str | None:
@@ -235,32 +243,48 @@ def _candidate_text(directory: Path, name: str, limit: int) -> str | None:
 def load_candidate_files(
     directory: Path, interview_type: InterviewType, *, needs_hidden_tests: bool = False
 ) -> CandidateFiles:
-    """Read `starter.py`, `tests_visible.py` and `tests_hidden.py` as text, with `\\n` line
-    ends. They are never imported or run here. A round type with code files (`round_types.py`)
-    must have the first two, and any other none. A problem with a `hidden_tests_stage` passes
-    `needs_hidden_tests`."""
+    """Read the starter file, `tests_visible.py`, `tests_hidden.py` and, for SQL, `data.sql`
+    as text, with `\\n` line ends. They are never imported or run here. A round type with code
+    files (`round_types.py`) must have its starter file and `tests_visible.py`, and no other
+    round's files. A problem with a `hidden_tests_stage` passes `needs_hidden_tests`."""
+    kind = round_type(interview_type)
+    every_file = ("starter.py", "starter.sql", "data.sql", "tests_visible.py", "tests_hidden.py")
+    allowed = (
+        {kind.starter_file, kind.data_file, "tests_visible.py", "tests_hidden.py"}
+        if kind.code_files
+        else set()
+    )
+    present = [name for name in every_file if (directory / name).is_file()]
+    stray = [name for name in present if name not in allowed]
+    if stray:
+        raise ContentError(
+            f"{directory.name}: a {interview_type} problem must not have {', '.join(stray)}"
+        )
+    starter = kind.starter_file
     files = CandidateFiles(
-        starter_code=_candidate_text(directory, "starter.py", MAX_STARTER_CHARS),
+        starter_code=_candidate_text(directory, starter, MAX_STARTER_CHARS) if starter else None,
         visible_tests=_candidate_text(directory, "tests_visible.py", MAX_VISIBLE_TESTS_CHARS),
         hidden_tests=_candidate_text(directory, "tests_hidden.py", MAX_HIDDEN_TESTS_CHARS),
+        data_sql=(
+            _candidate_text(directory, kind.data_file, MAX_VISIBLE_TESTS_CHARS)
+            if kind.data_file
+            else None
+        ),
     )
     if needs_hidden_tests and files.hidden_tests is None:
         raise ContentError(
             f"tests_hidden.py: a problem with hidden_tests_stage needs this file, "
             f"not found in {directory}"
         )
-    if round_type(interview_type).code_files:
-        for name, text in (
-            ("starter.py", files.starter_code),
+    if kind.code_files:
+        required = [
+            (starter, files.starter_code),
             ("tests_visible.py", files.visible_tests),
-        ):
-            if text is None:
+            (kind.data_file, files.data_sql),
+        ]
+        for name, text in required:
+            if name is not None and text is None:
                 raise ContentError(
                     f"{name}: a {interview_type} problem needs this file, not found in {directory}"
                 )
-    elif any(t is not None for t in (files.starter_code, files.visible_tests, files.hidden_tests)):
-        raise ContentError(
-            f"{directory.name}: a {interview_type} problem must not have starter.py, "
-            "tests_visible.py or tests_hidden.py"
-        )
     return files
