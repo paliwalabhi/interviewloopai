@@ -5,7 +5,7 @@ import { ROUND_TYPES, roundTypeOf } from "./roundTypes";
 
 describe("round types", () => {
   it("has an entry for each interview type the server sends", () => {
-    expect(Object.keys(ROUND_TYPES).sort()).toEqual(["case", "coding", "design"]);
+    expect(Object.keys(ROUND_TYPES).sort()).toEqual(["behavioural", "case", "coding", "design"]);
   });
 
   it("gives coding the editor and design the board", () => {
@@ -18,6 +18,14 @@ describe("round types", () => {
       label: "Case interview",
       editor: false,
       board: true,
+    });
+  });
+
+  it("gives a behavioural round neither the editor nor the board", () => {
+    expect(roundTypeOf({ interview_type: "behavioural" })).toEqual({
+      label: "Behavioural interview",
+      editor: false,
+      board: false,
     });
   });
 

@@ -43,12 +43,14 @@ def test_the_hint_times_cover_every_round_type_and_keep_their_settings() -> None
         INTERVIEWLOOP_STUCK_MINUTES_CODING=2,
         INTERVIEWLOOP_HINT_OFFER_MINUTES_DESIGN=9,
         INTERVIEWLOOP_STUCK_MINUTES_CASE=4,
+        INTERVIEWLOOP_HINT_OFFER_MINUTES_BEHAVIOURAL=0,
     )
     timings = settings.hint_timings()
     assert set(timings) == set(ROUND_TYPES)
     assert timings["coding"].stuck_after_ms == 2 * 60_000
     assert timings["design"].offer_after_ms == 9 * 60_000
     assert timings["case"].stuck_after_ms == 4 * 60_000
+    assert timings["behavioural"].offer_after_ms == 0
     assert all(isinstance(t, HintTiming) for t in timings.values())
 
 
