@@ -113,5 +113,5 @@ test("Start all rounds asks for the role's rounds in order, at the chosen level"
     mode: "text",
     job_level: "mid",
   });
-  await expect(page.getByRole("alert")).toHaveText("The interview could not start.");
+  await expect(page.getByRole("alert")).toHaveText("The server could not be reached.");
 });
