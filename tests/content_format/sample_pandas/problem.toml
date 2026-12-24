@@ -1,0 +1,14 @@
+id = "sample-pandas"
+title = "Sample problem that uses pandas"
+interview_type = "coding"
+version = "1"
+source = "Written for this repository as a format sample"
+licence = "MIT"
+statement = "Write loans_per_member(df): a dict of each member's number of loans, from a DataFrame with a member column. Use pandas."
+packages = ["pandas"]
+
+[[stages]]
+id = "code"
+name = "Code"
+minutes = 25
+goal = "Write and test a solution"

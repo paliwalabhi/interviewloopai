@@ -88,3 +88,33 @@ def test_pyodide_runs_an_sql_problem_as_cpython_does(tmp_path: Path) -> None:
     for name, (query, tests) in cases.items():
         assert pyodide["results"][name] == run_sql_problem(SQL, query, tests), name
     assert pyodide["results"]["sql-starter-visible"]["failed"] == 1
+
+
+PANDAS = ROOT / "tests" / "content_format" / "sample_pandas"
+
+
+def test_pyodide_loads_pandas_and_agrees_with_cpython(tmp_path: Path) -> None:
+    assert node is not None, "Node is required for this test"
+    cases = {
+        "pandas-reference-visible": (PANDAS / "solution.py", PANDAS / "tests_visible.py"),
+        "pandas-reference-hidden": (PANDAS / "solution.py", PANDAS / "tests_hidden.py"),
+        "pandas-starter-visible": (PANDAS / "starter.py", PANDAS / "tests_visible.py"),
+    }
+    manifest = [
+        {"name": name, "solution": str(sol), "tests": str(tests), "packages": ["pandas"]}
+        for name, (sol, tests) in cases.items()
+    ]
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), "utf-8")
+    done = subprocess.run(  # noqa: S603
+        [node, str(PYODIDE / "run.mjs"), str(manifest_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=240,
+    )
+    pyodide = json.loads(done.stdout)
+    assert pyodide["packages"] == ["pandas"]
+    for name, (sol, tests) in cases.items():
+        assert pyodide["results"][name] == run(sol, tests), name
+    assert pyodide["results"]["pandas-starter-visible"]["failed"] == 1

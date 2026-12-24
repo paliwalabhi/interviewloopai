@@ -45,6 +45,17 @@ def test_cpython_runs_the_sample_with_duckdb() -> None:
     }
 
 
+PANDAS = Path(__file__).parent / "sample_pandas"
+
+
+def test_a_problem_can_name_pandas_and_its_tests_run_in_cpython() -> None:
+    problem, _ = load_pair(PANDAS)
+    assert problem.packages == ("pandas",)
+    assert run(PANDAS / "solution.py", PANDAS / "tests_hidden.py")["failed"] == 0
+    visible = run(PANDAS / "starter.py", PANDAS / "tests_visible.py")
+    assert (visible["passed"], visible["failed"]) == (1, 1)
+
+
 def test_an_unknown_package_fails_to_load(tmp_path: Path) -> None:
     shutil.copytree(SAMPLE, tmp_path / "p")
     path = tmp_path / "p" / "problem.toml"
