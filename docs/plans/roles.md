@@ -230,14 +230,14 @@ R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23
 
 ## R9: Data scientist
 
-- [ ] Depends on: R4 (#173), R7b (#180), R8 (#181)
-- [ ] Edits: `content/problems/ds-second-week/`, `content/problems/ds-checkout-test/`, `content/problems/ds-test-conversion/`, `content/roles/data-scientist/`, `docs/content-format.md`, `tests/content/`, `tests/content_helpers.py`, `CHANGELOG.md`, this plan. The planted sessions come in their own PR after the owner's review, as for R6, and add `fixtures/data-scientist/`, `docs/planted-sessions.md` and their tests
-- [ ] Builds: three original problems, each with stages, a hint ladder and a mid-level and a senior rubric, and the role file offering both levels. SQL: second-week return rate for each signup week, on DuckDB. Experiment: design an A/B test of a checkout change and read its results, as a case. Coding: conversion by variant from raw assignments and orders, with pandas. The SQL and coding problems have a reference, visible and hidden tests, and wrong solutions, each failing the hidden tests a table lists for it, in CPython and Pyodide
+- [x] Depends on: R4 (#173), R7b (#180), R8 (#181), all merged
+- [x] Edits: `content/problems/ds-second-week/`, `content/problems/ds-checkout-test/`, `content/problems/ds-test-conversion/`, `content/roles/data-scientist/`, `docs/content-format.md`, `tests/content/`, `tests/content_helpers.py`, `CHANGELOG.md`, this plan. Amended: `tests/api/test_serve.py`, whose served role list now names three roles. The planted sessions come in their own PR after the owner's review, as for R6, and add `fixtures/data-scientist/`, `docs/planted-sessions.md` and their tests
+- [x] Builds: three original problems, each with stages, a hint ladder and a mid-level and a senior rubric, and the role file offering both levels. SQL: second-week return rate for each signup week, on DuckDB. Experiment: design an A/B test of a checkout change and read its results, as a case. Coding: conversion by variant from raw assignments and orders, with pandas. The SQL and coding problems have a reference, visible and hidden tests, and wrong solutions, each failing the hidden tests a table lists for it, in CPython and Pyodide
 - [ ] Owner review: each problem and each of the six rubrics, before use
 - [ ] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 18 in all, written after the owner's review
 - [ ] Owner review of the 18 sets of labels, before any model is run against them
 - [ ] Result: the problem list shows Data Scientist with a choice of Mid-level or Senior and its three rounds, and each round runs and scores with the chosen level's rubric
-- [ ] Unit: `tests/content/test_data_scientist.py`, and the reference, starter and wrong-solution tests of the SQL and coding problems, in CPython and Pyodide
+- [x] Unit: `tests/content/test_data_scientist.py` (20 cases), and `test_the_data_scientist_problems_give_the_same_results_in_pyodide` for the references, starters and wrong solutions of the SQL and coding problems. Red at fa199ab, green on CI for #185. `interviewloop review` reports no findings on the three problems
 - [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
 - [ ] Live (tester, D8): one tester finishes each round at one level
 
