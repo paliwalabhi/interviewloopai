@@ -111,6 +111,7 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 ## CR6: Automated gate and the new review rule
 
 - [ ] Depends on: CR2, CR3, CR4, CR5
+- Open from CR3: generated sessions list no deletable signal, so the deletion check cannot pass on them. Settle how deletable signals are found before building the gate
 - [ ] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `tests/content/`, `AGENTS.md`, `docs/scope.md`, `docs/rubric-guide.md`, `docs/test-case-guide.md`, `docs/planted-sessions.md`, `docs/content-review.md`, `docs/plans/roles.md`, `CHANGELOG.md`, this plan
 - [ ] Builds: `review --gate <problem-folder>` gathers the rule, critic, check and dry-run results, runs the auditor, and writes a result file under `content/reviews/` with the models, prompt hashes and a hash of each content file. A test fails when a problem has no passing result for its current files, so CI blocks changed content without calling a model. AGENTS.md and scope.md then say that content ships when the gate passes, in place of the owner's review. roles.md's owner review boxes become gate boxes
 - [ ] Result: the gate passes or blocks each problem and names the failing item. Editing a rubric after a pass turns CI red
