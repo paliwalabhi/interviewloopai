@@ -159,6 +159,8 @@ def test_ending_a_session_starts_no_evaluation(tmp_path: Path) -> None:
 def test_a_session_ended_by_the_clock_is_not_evaluated_by_itself(tmp_path: Path) -> None:
     fake = model(GOOD, GOOD, GOOD)
     rig = Rig(tmp_path, {"fake:a": fake})
+    # A session started on the rig's clock. The imported one carries its own times.
+    rig.sid = str(rig.service.start(FIX.problem.id))
     rig.clock.advance_minutes(600)
     assert rig.client.get(f"/api/sessions/{rig.sid}/state").json()["ended"] is True
     assert rig.status()["status"] == "not_started" and fake.requests == []
