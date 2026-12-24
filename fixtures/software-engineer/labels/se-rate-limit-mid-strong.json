@@ -1,0 +1,180 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "a rejected request doesn't count toward the limit"
+    }
+   ]
+  },
+  "ps_states_approach": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "For each client I'll keep a queue of the times I let through"
+    }
+   ]
+  },
+  "ps_names_edge_cases": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "several requests at the same second, a request exactly one window after another"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "they let a burst through across a bucket edge, so I'll use a sliding window"
+    }
+   ]
+  },
+  "co_sliding": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "recent.popleft()"
+    }
+   ]
+  },
+  "co_boundary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "recent[0] <= time - window"
+    }
+   ]
+  },
+  "co_rejected_free": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "recent.append(time)"
+    }
+   ]
+  },
+  "co_per_client": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "recent_by_client.setdefault(client, deque())"
+    }
+   ]
+  },
+  "cq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "decisions: list[bool] = []"
+    }
+   ]
+  },
+  "cq_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "recent_by_client: dict[str, deque[int]] = {}"
+    }
+   ]
+  },
+  "cq_no_input_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "The input list is only read."
+    }
+   ]
+  },
+  "cx_states_time": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "Time is linear in the number of requests"
+    }
+   ]
+  },
+  "cx_states_space": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "at most limit times per client"
+    }
+   ]
+  },
+  "cx_amortised": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "appended once and popped at most once"
+    }
+   ]
+  },
+  "te_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "The visible tests were run 1 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "te_own_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "where 5 is rejected and 10 should pass"
+    }
+   ]
+  },
+  "te_boundary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "a request at 0 and one at 10 both pass, but one at 9 is rejected"
+    }
+   ]
+  },
+  "cm_explains": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "pop old times from the front, then decide"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "not_assessed"
+  },
+  "cm_summarises": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "counting only what it let through"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

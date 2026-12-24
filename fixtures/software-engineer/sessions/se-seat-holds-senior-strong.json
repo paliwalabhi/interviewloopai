@@ -1,0 +1,268 @@
+{
+ "meta": {
+  "problem_id": "se-seat-holds",
+  "interview_type": "design",
+  "started_at": "2026-12-23T15:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A ticketing site sells reserved seats for concerts. When a big show goes on sale, far more people arrive than there are seats. A buyer picks seats on a seat map, the seats are held while they pay, and unpaid holds go back on sale. Design the backend that shows the seat map, takes holds and confirms sales, so that no seat is ever sold twice. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "requirements",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll go through requirements, numbers, the API and data, the architecture, one deep dive, then trade-offs.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How many seats does a big show have, and how many people turn up when sales open?",
+   "at_ms": 44400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "A big show has 20,000 seats, and about 300,000 people are waiting when sales open.",
+   "at_ms": 59200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How long does a hold last?",
+   "at_ms": 69450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "A hold lasts 8 minutes. Seats not paid for by then go back on sale.",
+   "at_ms": 79850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The must-have is that no seat is ever sold twice, and that holds expire. Seating friends together or a map that updates instantly are nice-to-haves.",
+   "at_ms": 90100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll assume one show at a time is the hot one, and that payment is a separate provider we call.",
+   "at_ms": 108100
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "estimation",
+   "at_ms": 124100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How often does each person load the seat map?",
+   "at_ms": 129100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Each person loads the seat map about 10 times in the first 10 minutes.",
+   "at_ms": 140700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Half of all seat map loads in those 10 minutes come in the first minute.",
+   "at_ms": 150600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "300,000 people times 10 loads is 3 million loads in 10 minutes, so about 5,000 a second on average.",
+   "at_ms": 160850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Half of that in the first minute is 1.5 million in 60 seconds, so about 25,000 a second at the peak.",
+   "at_ms": 176450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How many seats are in an order, and how fast does it sell out?",
+   "at_ms": 192850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "A typical order is 2.5 seats, and a big show sells out in about 10 minutes.",
+   "at_ms": 206450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "20,000 seats over 2.5 per order is 8,000 orders in 10 minutes, about 13 a second, which one database can take.",
+   "at_ms": 217050
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "interfaces",
+   "at_ms": 233450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Three calls: get the seat map for a show, hold a list of seats, and pay for a hold.",
+   "at_ms": 238450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A seat row has the show, the seat, its state, the holder and the hold's expiry time.",
+   "at_ms": 254050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Can the payment provider call back more than once?",
+   "at_ms": 268850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The payment provider sometimes calls back twice for the same payment.",
+   "at_ms": 280450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then we store the payment id with the order, so a second callback for the same payment does nothing.",
+   "at_ms": 289300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "architecture",
+   "at_ms": 304900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Components: a seat map service behind a cache, a hold service that writes to the database, a payment service that talks to the provider, and a job that tidies expired holds.",
+   "at_ms": 309900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The seat map comes from the cache, refreshed every second or two, so the 25,000 reads a second never touch the database that takes holds.",
+   "at_ms": 330300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What happens when two buyers click the same seat at once?",
+   "at_ms": 348300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The hold is one update: set the holder where the seat is free or its hold has expired. Only one update matches, and the second buyer gets zero rows and an error.",
+   "at_ms": 357150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For one huge show I'd keep its seats in their own partition and send its holds through a single writer per section, so a few hot rows don't become the bottleneck.",
+   "at_ms": 377950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "deep_dive",
+   "at_ms": 398350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Pick one part to go deeper on.",
+   "at_ms": 403350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Holds. The update checks state and expiry in its where clause, inside one transaction for every seat in the order, so an order holds all its seats or none.",
+   "at_ms": 410800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Expired holds don't need a job to be correct, because the hold update treats an expired hold as free. A job every minute just tidies them and refreshes the cache.",
+   "at_ms": 430400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "If a payment succeeds after the hold expired and someone else has the seat, we refund at once and tell the buyer. If the seat is still free, we confirm it.",
+   "at_ms": 450400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "tradeoffs",
+   "at_ms": 470800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What did you give up, and what breaks?",
+   "at_ms": 475800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I chose a conditional update over a distributed lock, because the database already gives me the guarantee and a lock is one more thing to fail.",
+   "at_ms": 483600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two things break: the payment provider times out, so a hold expires mid-payment, and the cache shows a seat as free that's already held, so the hold fails and we ask the buyer to pick again.",
+   "at_ms": 502000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For the first minute I'd add a waiting room that lets people in at a steady rate, so the rush doesn't hit everything at once.",
+   "at_ms": 524400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is it a problem that the cache can be out of date?",
+   "at_ms": 542400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, the map can be a second out of date, because the hold itself is checked in the database.",
+   "at_ms": 551600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "To sum up: the cache serves reads, a conditional update makes double sales impossible and payments are idempotent. The price is a map that can be a second stale and a waiting room on big nights.",
+   "at_ms": 567200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 589600
+  }
+ ]
+}
