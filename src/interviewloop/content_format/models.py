@@ -9,7 +9,7 @@ InterviewType = Literal["coding", "design", "case", "behavioural", "sql"]
 JobLevel = Literal["mid", "senior"]
 # Pyodide packages a problem's code may load. scripts/task.sh install fetches exactly these
 # (tools/pyodide/packages.json) and the app serves them beside Pyodide.
-PyodidePackage = Literal["duckdb"]
+PyodidePackage = Literal["duckdb", "pandas"]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
 NonEmpty = Annotated[str, Field(min_length=1)]
 SpeechTerm = Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
