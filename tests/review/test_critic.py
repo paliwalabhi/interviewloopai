@@ -74,7 +74,8 @@ def saved_report(tmp_path: Path) -> str:
 
 def assert_renders_as_lines(report: str) -> None:
     """Markdown joins plain lines into one paragraph, so each line is a heading or a list item."""
-    loose = [x for x in report.splitlines() if x and not x.lstrip().startswith(("# ", "## ", "### ", "- "))]
+    marks = ("#", "- ")
+    loose = [x for x in report.splitlines() if x and not x.lstrip().startswith(marks)]
     assert loose == []
 
 
