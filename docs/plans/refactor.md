@@ -137,12 +137,12 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 
 ## RF3a: Pin the parser and make `cli` a package
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/cli.py` (becomes `src/interviewloop/cli/__init__.py` and `__main__.py`), `tests/test_cli.py`, `AGENTS.md` (the layout line)
-- [ ] Builds: first commit, a test listing every command with its options, defaults, choices and help strings, read from the parser object and not from `--help` text. Then pin the exit code and stderr of each uncovered error path. Last commit, the move
-- [ ] Result: `interviewloop --help` and every command behave as before. `from interviewloop.cli import Connection, main, _providers` still works
-- [ ] Unit: the pin tests pass before and after the move, unchanged
-- [ ] Live: a script runs the commands that need no key (`--help` for each, `doctor --offline`, `review` on each content folder, `export`, `import`, `evaluate` with an unknown id) on `main` and on the branch. Pass when stdout, stderr and exit codes match, ignoring timestamps and temporary paths
+- [x] Depends on: none. Evidence: `96eba74` sits on `8f6079c`, the plan's own commit
+- [x] Edits: `src/interviewloop/cli.py` (becomes `src/interviewloop/cli/__init__.py` and `__main__.py`), `tests/test_cli.py`, `AGENTS.md` (the layout line). Evidence: `git diff --stat 8f6079c 9f4a62a` lists only these
+- [x] Builds: first commit, a test listing every command with its options, defaults, choices and help strings, read from the parser object and not from `--help` text. Then pin the exit code and stderr of each uncovered error path. Last commit, the move. Evidence: commits `96eba74`, `397abf7` and `9f4a62a`, in that order
+- [x] Result: `interviewloop --help` and every command behave as before. `from interviewloop.cli import Connection, main, _providers` still works. Evidence: the live box below, and `python -c 'from interviewloop.cli import Connection, main, _providers'` exits 0 on `9f4a62a`
+- [x] Unit: the pin tests pass before and after the move, unchanged. Evidence: `pytest tests/test_cli.py` gave 28 passed at `397abf7` and at `9f4a62a`, on Python 3.11 to 3.15, and `git diff 397abf7 9f4a62a -- tests` is empty
+- [x] Live: a script runs the commands that need no key (`--help` for each, `doctor --offline`, `review` on each content folder, `export`, `import`, `evaluate` with an unknown id) on `main` and on the branch. Pass when stdout, stderr and exit codes match, ignoring timestamps and temporary paths. Evidence: `research-notes/rf3a_live.sh` (not committed) against `origin/main` at `cd0cf46`: 44 commands a side, `PASS: stdout, stderr and exit codes match`
 - [ ] Perf: median of 10 runs of `interviewloop --help`. Trunk baseline 0.65 s on 8 cores. Fails above 0.75 s
 
 ## RF3b: Move `review`
