@@ -82,6 +82,9 @@ def test_it_reports_agreement_on_core_labels_and_changes_no_file(
     assert "(100%)" in out
     assert len(model.requests) == 1
     assert {p: p.read_bytes() for p in fixtures.rglob("*.json")} == before
+    (path,) = (tmp_path / "runs" / "review").glob("*/report.md")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert [x for x in lines if x and not x.startswith(("#", "- "))] == []
 
 
 def test_below_the_bar_names_each_difference_and_exits_nonzero(
