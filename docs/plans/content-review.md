@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: proposed, not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). Execution starts on the owner's go.
+Status: CR1 is built and not yet merged. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 
@@ -60,13 +60,13 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 
 ## CR1: Rule checker
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `docs/cli.md`, `CHANGELOG.md`, `README.md` (added while building: AGENTS.md's definition of done asks for it with a new command), this plan
-- [ ] Builds: `interviewloop review <problem-folder>`. A finding is `{rule, file, target, message, severity}`, where `severity` is `error` or `warning`. Errors: a vague word or an unobservable verb in a signal, two near-identical questions, a hint that holds rubric text. Warnings: a question that asks two things, a count of dimensions outside [rubric-guide.md](../rubric-guide.md)'s 5 to 8. It reuses `load_problem_rubrics` and `leaked_strings`
-- [ ] Result: the command on `content/problems/shared-case` prints a warning for `ar_components` and exits 0. On a copy with a vague word it exits 1 and names the signal
-- [ ] Unit: `tests/review/test_rules.py`, one case that fires and one that does not for each rule
-- [ ] Live: in its own worktree, run the command on all five problem folders. Pass when it exits 0 on each, or each error is a real fault that this PR's description lists
-- [ ] Perf: wall time over five folders, `time` around the command. No trunk baseline, as the command is new. Fails above 5 seconds
+- [x] Depends on: none. Evidence: no parent PR
+- [x] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `docs/cli.md`, `CHANGELOG.md`, `README.md` (added while building: AGENTS.md's definition of done asks for it with a new command), this plan. Evidence: `git diff --stat 40d9514` lists only these files
+- [x] Builds: `interviewloop review <problem-folder>`. A finding is `{rule, file, target, message, severity}`, where `severity` is `error` or `warning`. Errors: a vague word or an unobservable verb in a signal, two near-identical questions, a hint that holds rubric text. Warnings: a question that asks two things, a count of dimensions outside [rubric-guide.md](../rubric-guide.md)'s 5 to 8. It reuses `load_problem_rubrics` and `leaked_strings`. Evidence: `tests/review/test_rules.py`
+- [x] Result: the command on `content/problems/shared-case` prints a warning for `ar_components` and exits 0. On a copy with a vague word it exits 1 and names the signal. Evidence: `uv run interviewloop review content/problems/shared-case` prints `warning two-asks rubric.toml ar_components: asks two things: 'and what'`, and one for `tf_alternative`, and exits 0. On a copy with "clearly" added to `ar_components` it prints `error vague-word rubric.toml ar_components: vague word: 'clearly'` and exits 1
+- [x] Unit: `tests/review/test_rules.py`, one case that fires and one that does not for each rule. Evidence: `scripts/task.sh check` passed
+- [x] Live: in its own worktree, run the command on all five problem folders. Pass when it exits 0 on each, or each error is a real fault that this PR's description lists. Evidence: all five folders exit 0, with 11 `two-asks` warnings and no error
+- [x] Perf: wall time over five folders, `time` around the command. No trunk baseline, as the command is new. Fails above 5 seconds. Evidence: `time` around five `uv run interviewloop review` calls gave 2.9 s to 4.1 s on an 8-core machine
 
 ## CR2: Planted faults and the model critic
 
