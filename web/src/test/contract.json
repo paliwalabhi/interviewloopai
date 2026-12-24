@@ -1,0 +1,688 @@
+{
+  "Turn": {
+    "at_ms": 1000,
+    "kind": "turn",
+    "speaker": "candidate",
+    "text": "I would.",
+    "source": "speech",
+    "corrects": 1
+  },
+  "CodeSnapshot": {
+    "at_ms": 2000,
+    "kind": "code_snapshot",
+    "language": "python",
+    "code": "x = 1\n"
+  },
+  "TestRun": {
+    "at_ms": 3000,
+    "kind": "test_run",
+    "suite": "hidden",
+    "code_seq": 3,
+    "passed": 4,
+    "failed": 1,
+    "failures": ["test_empty"],
+    "provenance": "imported"
+  },
+  "Diagram": {
+    "at_ms": 4000,
+    "kind": "diagram",
+    "scene": {
+      "elements": [
+        {
+          "id": "a"
+        }
+      ]
+    }
+  },
+  "Hint": {
+    "at_ms": 5000,
+    "kind": "hint",
+    "level": 2,
+    "text": "Think about retries."
+  },
+  "PhaseEntered": {
+    "at_ms": 6000,
+    "kind": "phase_entered",
+    "phase": "estimation",
+    "reason": "candidate"
+  },
+  "SessionEnded": {
+    "at_ms": 7000,
+    "kind": "session_ended",
+    "reason": "candidate"
+  },
+  "Probe": {
+    "at_ms": 8000,
+    "kind": "probe",
+    "topic": "retries",
+    "text": "What if it fails?"
+  },
+  "StatedNumber": {
+    "at_ms": 9000,
+    "kind": "stated_number",
+    "label": "requests",
+    "value": 12.5,
+    "unit": "per second"
+  },
+  "IntegritySignal": {
+    "at_ms": 9500,
+    "kind": "integrity_signal",
+    "signal": "paste",
+    "chars": 40,
+    "duration_ms": 300
+  },
+  "Event": {
+    "seq": 2,
+    "event": {
+      "at_ms": 1000,
+      "kind": "turn",
+      "speaker": "candidate",
+      "text": "I would.",
+      "source": "speech",
+      "corrects": 1
+    }
+  },
+  "Health": {
+    "status": "ok"
+  },
+  "StageOut": {
+    "id": "requirements",
+    "name": "Requirements",
+    "minutes": 7
+  },
+  "ProblemOut": {
+    "id": "token-budget",
+    "title": "Fit messages into a token budget",
+    "interview_type": "sql",
+    "statement": "Write fit_messages.",
+    "stages": [
+      {
+        "id": "requirements",
+        "name": "Requirements",
+        "minutes": 7
+      }
+    ],
+    "starter_code": "def fit_messages(): ...\n",
+    "hidden_tests_stage": "test",
+    "packages": ["duckdb"],
+    "data_sql": "CREATE TABLE t (a INT);"
+  },
+  "ProblemList": {
+    "problems": [
+      {
+        "id": "token-budget",
+        "title": "Fit messages into a token budget",
+        "interview_type": "sql",
+        "statement": "Write fit_messages.",
+        "stages": [
+          {
+            "id": "requirements",
+            "name": "Requirements",
+            "minutes": 7
+          }
+        ],
+        "starter_code": "def fit_messages(): ...\n",
+        "hidden_tests_stage": "test",
+        "packages": ["duckdb"],
+        "data_sql": "CREATE TABLE t (a INT);"
+      }
+    ]
+  },
+  "TestSuiteOut": {
+    "suite": "hidden",
+    "language": "python",
+    "source": "def test(): ...\n"
+  },
+  "StateOut": {
+    "stage": "requirements",
+    "stage_ends_ms": 420000,
+    "session_ends_ms": 2700000,
+    "elapsed_ms": 1000,
+    "hints_given": 1,
+    "hint_offer_open": true,
+    "hidden_tests_released": true,
+    "ended": true
+  },
+  "EvaluationOut": {
+    "status": "evaluated",
+    "evaluation_id": 1,
+    "models": ["scripted:model"],
+    "created_at_ms": 5000,
+    "attempts": 2
+  },
+  "EvidenceOut": {
+    "seq": 2,
+    "quote": "I would.",
+    "corrected": true
+  },
+  "RedirectOut": {
+    "seq": 4,
+    "text": "Back to the statement."
+  },
+  "StrengthOut": {
+    "text": "Asked first",
+    "evidence": [
+      {
+        "seq": 2,
+        "quote": "I would.",
+        "corrected": true
+      }
+    ]
+  },
+  "MissingSignal": {
+    "id": "retries",
+    "question": "Are retries safe?"
+  },
+  "SignalOut": {
+    "id": "retries",
+    "question": "Are retries safe?",
+    "answer": "present",
+    "evidence": [
+      {
+        "seq": 2,
+        "quote": "I would.",
+        "corrected": true
+      }
+    ],
+    "reason": "not shown"
+  },
+  "DimensionScore": {
+    "id": "reliability",
+    "name": "Reliability",
+    "level": 3,
+    "confidence": "low",
+    "run_levels": [3, 3, 2],
+    "why_not_higher": [
+      {
+        "id": "retries",
+        "question": "Are retries safe?"
+      }
+    ],
+    "caps_applied": ["no estimate"],
+    "signals": [
+      {
+        "id": "retries",
+        "question": "Are retries safe?",
+        "answer": "present",
+        "evidence": [
+          {
+            "seq": 2,
+            "quote": "I would.",
+            "corrected": true
+          }
+        ],
+        "reason": "not shown"
+      }
+    ]
+  },
+  "IntegrityOut": {
+    "paste_count": 1,
+    "focus_loss_count": 2
+  },
+  "OverallScore": {
+    "level": 3,
+    "areas_reached": 1,
+    "areas": 2
+  },
+  "Scorecard": {
+    "status": "evaluated",
+    "evaluation_id": 1,
+    "created_at_ms": 5000,
+    "models": ["scripted:model"],
+    "rubric_id": "token-budget",
+    "rubric_version": "1.0",
+    "label": "not yet validated",
+    "overall": {
+      "level": 3,
+      "areas_reached": 1,
+      "areas": 2
+    },
+    "dimensions": [
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "level": 3,
+        "confidence": "low",
+        "run_levels": [3, 3, 2],
+        "why_not_higher": [
+          {
+            "id": "retries",
+            "question": "Are retries safe?"
+          }
+        ],
+        "caps_applied": ["no estimate"],
+        "signals": [
+          {
+            "id": "retries",
+            "question": "Are retries safe?",
+            "answer": "present",
+            "evidence": [
+              {
+                "seq": 2,
+                "quote": "I would.",
+                "corrected": true
+              }
+            ],
+            "reason": "not shown"
+          }
+        ]
+      }
+    ],
+    "unscored_strengths": [
+      {
+        "text": "Asked first",
+        "evidence": [
+          {
+            "seq": 2,
+            "quote": "I would.",
+            "corrected": true
+          }
+        ]
+      }
+    ],
+    "integrity": {
+      "paste_count": 1,
+      "focus_loss_count": 2
+    },
+    "redirects": [
+      {
+        "seq": 4,
+        "text": "Back to the statement."
+      }
+    ]
+  },
+  "ScorecardFailed": {
+    "status": "failed",
+    "evaluation_id": 2,
+    "created_at_ms": 6000,
+    "label": "not yet validated",
+    "reasons": ["timeout"]
+  },
+  "DisputeOut": {
+    "id": 1,
+    "evaluation_id": 1,
+    "dimension_id": "reliability",
+    "reason": "I did say it.",
+    "created_at_ms": 7000
+  },
+  "NudgeOut": {
+    "offer": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    },
+    "state": {
+      "stage": "requirements",
+      "stage_ends_ms": 420000,
+      "session_ends_ms": 2700000,
+      "elapsed_ms": 1000,
+      "hints_given": 1,
+      "hint_offer_open": true,
+      "hidden_tests_released": true,
+      "ended": true
+    }
+  },
+  "RoundOut": {
+    "name": "Coding",
+    "problem_id": "token-budget"
+  },
+  "RoleOut": {
+    "id": "ai-engineer",
+    "title": "AI engineer",
+    "levels": ["mid"],
+    "rounds": [
+      {
+        "name": "Coding",
+        "problem_id": "token-budget"
+      }
+    ]
+  },
+  "RoleList": {
+    "roles": [
+      {
+        "id": "ai-engineer",
+        "title": "AI engineer",
+        "levels": ["mid"],
+        "rounds": [
+          {
+            "name": "Coding",
+            "problem_id": "token-budget"
+          }
+        ]
+      }
+    ]
+  },
+  "SessionOut": {
+    "session_id": "s1",
+    "problem": {
+      "id": "token-budget",
+      "title": "Fit messages into a token budget",
+      "interview_type": "sql",
+      "statement": "Write fit_messages.",
+      "stages": [
+        {
+          "id": "requirements",
+          "name": "Requirements",
+          "minutes": 7
+        }
+      ],
+      "starter_code": "def fit_messages(): ...\n",
+      "hidden_tests_stage": "test",
+      "packages": ["duckdb"],
+      "data_sql": "CREATE TABLE t (a INT);"
+    },
+    "state": {
+      "stage": "requirements",
+      "stage_ends_ms": 420000,
+      "session_ends_ms": 2700000,
+      "elapsed_ms": 1000,
+      "hints_given": 1,
+      "hint_offer_open": true,
+      "hidden_tests_released": true,
+      "ended": true
+    },
+    "mode": "voice",
+    "job_level": "mid"
+  },
+  "SessionSummary": {
+    "session_id": "s2",
+    "problem_id": "token-budget",
+    "problem_title": "Fit messages into a token budget",
+    "started_at": "2026-01-02T03:04:05Z",
+    "mode": "voice",
+    "ended": true,
+    "evaluation": "evaluated",
+    "replay_seq": 1,
+    "retry_of": "s1",
+    "job_level": "mid"
+  },
+  "SessionList": {
+    "sessions": [
+      {
+        "session_id": "s2",
+        "problem_id": "token-budget",
+        "problem_title": "Fit messages into a token budget",
+        "started_at": "2026-01-02T03:04:05Z",
+        "mode": "voice",
+        "ended": true,
+        "evaluation": "evaluated",
+        "replay_seq": 1,
+        "retry_of": "s1",
+        "job_level": "mid"
+      }
+    ],
+    "next_offset": 50
+  },
+  "FeedbackOut": {
+    "id": 1,
+    "rating": 5,
+    "text": "Useful.",
+    "created_at_ms": 8000
+  },
+  "EventList": {
+    "events": [
+      {
+        "seq": 1,
+        "event": {
+          "at_ms": 1000,
+          "kind": "turn",
+          "speaker": "candidate",
+          "text": "I would.",
+          "source": "speech",
+          "corrects": 1
+        }
+      },
+      {
+        "seq": 2,
+        "event": {
+          "at_ms": 2000,
+          "kind": "code_snapshot",
+          "language": "python",
+          "code": "x = 1\n"
+        }
+      },
+      {
+        "seq": 3,
+        "event": {
+          "at_ms": 3000,
+          "kind": "test_run",
+          "suite": "hidden",
+          "code_seq": 3,
+          "passed": 4,
+          "failed": 1,
+          "failures": ["test_empty"],
+          "provenance": "imported"
+        }
+      },
+      {
+        "seq": 4,
+        "event": {
+          "at_ms": 4000,
+          "kind": "diagram",
+          "scene": {
+            "elements": [
+              {
+                "id": "a"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "event": {
+          "at_ms": 5000,
+          "kind": "hint",
+          "level": 2,
+          "text": "Think about retries."
+        }
+      },
+      {
+        "seq": 6,
+        "event": {
+          "at_ms": 6000,
+          "kind": "phase_entered",
+          "phase": "estimation",
+          "reason": "candidate"
+        }
+      },
+      {
+        "seq": 7,
+        "event": {
+          "at_ms": 7000,
+          "kind": "session_ended",
+          "reason": "candidate"
+        }
+      },
+      {
+        "seq": 8,
+        "event": {
+          "at_ms": 8000,
+          "kind": "probe",
+          "topic": "retries",
+          "text": "What if it fails?"
+        }
+      },
+      {
+        "seq": 9,
+        "event": {
+          "at_ms": 9000,
+          "kind": "stated_number",
+          "label": "requests",
+          "value": 12.5,
+          "unit": "per second"
+        }
+      },
+      {
+        "seq": 10,
+        "event": {
+          "at_ms": 9500,
+          "kind": "integrity_signal",
+          "signal": "paste",
+          "chars": 40,
+          "duration_ms": 300
+        }
+      }
+    ]
+  },
+  "ErrorDetail": {
+    "code": "refused",
+    "message": "Not now."
+  },
+  "ErrorBody": {
+    "error": {
+      "code": "refused",
+      "message": "Not now."
+    }
+  },
+  "Accepted": {
+    "type": "accepted",
+    "event": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    }
+  },
+  "Delta": {
+    "type": "delta",
+    "text": "Which "
+  },
+  "InterviewerSaid": {
+    "type": "interviewer",
+    "event": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    }
+  },
+  "HintOffered": {
+    "type": "hint_offered",
+    "event": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    }
+  },
+  "HintGiven": {
+    "type": "hint",
+    "event": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    }
+  },
+  "Withheld": {
+    "type": "withheld",
+    "event": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    },
+    "reason": "leak"
+  },
+  "ErrorFrame": {
+    "type": "error",
+    "error": {
+      "code": "refused",
+      "message": "Not now."
+    }
+  },
+  "Done": {
+    "type": "done",
+    "state": {
+      "stage": "requirements",
+      "stage_ends_ms": 420000,
+      "session_ends_ms": 2700000,
+      "elapsed_ms": 1000,
+      "hints_given": 1,
+      "hint_offer_open": true,
+      "hidden_tests_released": true,
+      "ended": true
+    }
+  },
+  "VoiceReady": {
+    "type": "ready"
+  },
+  "Caption": {
+    "type": "caption",
+    "text": "I would",
+    "final": true
+  },
+  "SayOut": {
+    "type": "say",
+    "utterance_id": 1,
+    "text": "Go on.",
+    "kind": "go_on"
+  },
+  "StopOut": {
+    "type": "stop",
+    "utterance_id": 1
+  },
+  "EventOut": {
+    "type": "event",
+    "event": {
+      "seq": 2,
+      "event": {
+        "at_ms": 1000,
+        "kind": "turn",
+        "speaker": "candidate",
+        "text": "I would.",
+        "source": "speech",
+        "corrects": 1
+      }
+    }
+  },
+  "StateFrame": {
+    "type": "state",
+    "state": {
+      "stage": "requirements",
+      "stage_ends_ms": 420000,
+      "session_ends_ms": 2700000,
+      "elapsed_ms": 1000,
+      "hints_given": 1,
+      "hint_offer_open": true,
+      "hidden_tests_released": true,
+      "ended": true
+    }
+  },
+  "FallbackOut": {
+    "type": "fallback",
+    "reason": "speech failed"
+  }
+}
