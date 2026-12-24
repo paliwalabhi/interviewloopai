@@ -3,7 +3,7 @@
 import json
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -229,7 +229,7 @@ def test_the_command_exits_1_with_an_error_and_names_the_signal(
 def test_the_command_reports_a_folder_that_does_not_load(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
-    break_folder,  # type: ignore[no-untyped-def]
+    break_folder: Callable[[Path], object],
     message: str,
 ) -> None:
     folder = write_problem(tmp_path)
