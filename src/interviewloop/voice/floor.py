@@ -150,7 +150,14 @@ class CommitSaid:
     log: bool
 
 
-Action = RecordTurn | Check | Draft | DropDraft | Say | Stop | CommitSaid
+@dataclass(frozen=True)
+class EchoDropped:
+    """A final of this many words was taken for the interviewer's own voice and left out."""
+
+    words: int
+
+
+Action = RecordTurn | Check | Draft | DropDraft | Say | Stop | CommitSaid | EchoDropped
 
 
 # -- who has the floor -------------------------------------------------------------------------
@@ -274,7 +281,10 @@ def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Act
             state = replace(state, floor=CandidateSpeaking())
         return _check_if_long(state, now_ms, actions, drafted=False)
     if isinstance(event, Final):
-        if _echo(state, event.text, now_ms) or not event.text.strip():
+        echo = _echo(state, event.text, now_ms)
+        if echo:
+            actions.append(EchoDropped(policy.word_count(event.text)))
+        if echo or not event.text.strip():
             return replace(state, interim="", interim_checked=0)
         return _final(state, event.text, now_ms, actions)
     return state  # Closing: the speech adapter moves on by itself

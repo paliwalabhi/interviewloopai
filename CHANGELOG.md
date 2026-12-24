@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The log says what speech to text returned in a spoken interview, as `speech heard` with a kind and a word count, and `speech ignored` when words are dropped as the interviewer's own echo. It holds none of the words (`docs/voice.md`).
 - A plan for the code cleanup, PR by PR, with the worktree, branch and checks for each (docs/plans/refactor.md). (#199)
 - `interviewloop review <problem-folder> --revise --writer <provider:model> --critic <provider:model>` has a writer model fix what the rules and the critic find, on a copy under `check-runs/review/`, for at most three rounds, and `--faults <file>` with it counts how many planted faults the drafts clear (`docs/content-review.md`, `docs/cli.md`). A change that does not load is not kept, removed signals are listed, and the folder itself is not changed. A failed model call is reported as failed. The two models must be of different families, and a paid one needs `--yes-spend`. No real model has run it. (#198)
 - 12 planted software engineer sessions with hand labels (`docs/planted-sessions.md`): a weak, a mid and a strong session for each of the four rubrics, checked by `interviewloop check --fixtures fixtures/software-engineer` (`docs/checking.md`). The labels need the owner's review before a paid run. (#197)
