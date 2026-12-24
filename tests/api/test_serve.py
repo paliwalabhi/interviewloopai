@@ -224,6 +224,7 @@ def test_the_served_app_lists_the_roles_from_content(tmp_path: Path) -> None:
         "data-analyst",
         "data-scientist",
         "product-manager",
+        "software-engineer",
     ]
 
 

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The backend software engineer role (`docs/content-format.md`), at mid-level and senior: a coding question and a system design question, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#194)
 - 12 planted data analyst sessions with hand labels (`docs/planted-sessions.md`): a weak, a mid and a strong session for each of the four rubrics, checked by `interviewloop check --fixtures fixtures/data-analyst` (`docs/checking.md`). The labels need the owner's review before a paid run. (#193)
 - The data analyst role (`docs/content-format.md`), at mid-level and senior: an SQL question on DuckDB and a metrics case, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#192)
 - `interviewloop simulate --sessions <file>...` replays the candidate side of planted or generated sessions for any problem and job level, and the report names each signal tied to a stage and whether the run reached it (`docs/checking.md`). A strong run that misses a stage fails, and a weak or mid run does not. A session file it cannot use exits 1. (#191)

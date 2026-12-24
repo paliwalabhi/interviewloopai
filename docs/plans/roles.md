@@ -254,7 +254,20 @@ R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23
 - [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
 - [ ] Live (tester, D8): one tester finishes each round at one level
 
-## R11 to R13
+## R11: Software engineer
+
+- [x] Depends on: R3 (#172), merged
+- [x] Edits: `content/problems/se-rate-limit/`, `content/problems/se-seat-holds/`, `content/roles/software-engineer/`, `docs/content-format.md`, `tests/content/`, `tests/api/test_serve.py` (the served role list), `CHANGELOG.md`, this plan. The planted sessions come in their own PR after the owner's review, as for R9 and R10
+- [x] Builds: two original problems, each with stages, a hint ladder and a mid-level and a senior rubric, and the role file offering both levels. Coding: a per-client sliding-window rate limiter in Python. Backend design: seat holds for a concert ticket sale, with reference ranges for its estimates and their working in `notes.md`. The coding problem has a reference, visible and hidden tests, and wrong solutions, each failing the hidden tests a table lists for it, in CPython and Pyodide. Every dimension of every rubric has a strong signal, and the hint signal is never core
+- [ ] Owner review: each problem and each of the four rubrics, before use
+- [ ] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 12 in all, written after the owner's review
+- [ ] Owner review of the 12 sets of labels, before any model is run against them
+- [ ] Result: the problem list shows Software Engineer with a choice of Mid-level or Senior and its two rounds, and each round runs and scores with the chosen level's rubric
+- [x] Unit: `tests/content/test_software_engineer.py` (15 cases), and `test_the_software_engineer_coding_problem_gives_the_same_results_in_pyodide` for the reference, the starter and the wrong solutions. Red at 7ff92cc, green on CI for #194. `interviewloop review` reports nothing on either problem
+- [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
+- [ ] Live (tester, D8): one tester finishes each round at one level
+
+## R12 and R13
 
 Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R13 adds its round type as R4 and R5 did. Their boxes are written in full when the work starts.
 

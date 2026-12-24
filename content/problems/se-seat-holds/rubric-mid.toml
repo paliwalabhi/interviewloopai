@@ -1,0 +1,163 @@
+id = "se-seat-holds-mid"
+problem_id = "se-seat-holds"
+interview_type = "design"
+job_level = "mid"
+version = "1"
+
+[[dimensions]]
+id = "requirements"
+name = "Requirements"
+
+[[dimensions]]
+id = "estimation"
+name = "Estimation"
+
+[[dimensions]]
+id = "interfaces"
+name = "Interfaces and data model"
+
+[[dimensions]]
+id = "architecture"
+name = "Architecture"
+
+[[dimensions]]
+id = "depth"
+name = "Depth"
+
+[[dimensions]]
+id = "tradeoffs"
+name = "Trade-offs and failures"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "rq_asks_scale"
+dimension = "requirements"
+question = "Did the candidate ask about the number of seats, buyers or requests before designing?"
+weight = "core"
+
+[[signals]]
+id = "rq_states_assumptions"
+dimension = "requirements"
+question = "Did the candidate state their assumptions aloud?"
+weight = "core"
+
+[[signals]]
+id = "rq_must_vs_nice"
+dimension = "requirements"
+question = "Did the candidate separate must-have needs, such as never selling a seat twice, from nice-to-have ones?"
+weight = "strong"
+
+[[signals]]
+id = "es_load"
+dimension = "estimation"
+question = "Did the candidate work out seat map loads per second, showing the steps?"
+weight = "core"
+
+[[signals]]
+id = "es_peak"
+dimension = "estimation"
+question = "Did the candidate account for the rush in the first minute over the average?"
+weight = "strong"
+
+[[signals]]
+id = "es_orders"
+dimension = "estimation"
+question = "Did the candidate work out how many orders per second the system must take?"
+weight = "strong"
+
+[[signals]]
+id = "id_hold_record"
+dimension = "interfaces"
+question = "Did the candidate say what a seat hold records, including who holds it and when it expires?"
+weight = "core"
+
+[[signals]]
+id = "id_api"
+dimension = "interfaces"
+question = "Did the candidate define the calls a buyer makes, such as loading the map, holding seats and paying?"
+weight = "core"
+
+[[signals]]
+id = "id_idempotency"
+dimension = "interfaces"
+question = "Did the candidate handle a payment callback that arrives twice, for example with an idempotency key?"
+weight = "strong"
+
+[[signals]]
+id = "ar_components"
+dimension = "architecture"
+question = "Did the candidate name the main components, each with its job?"
+weight = "core"
+
+[[signals]]
+id = "ar_no_double_sale"
+dimension = "architecture"
+question = "Did the candidate explain how two buyers are kept from holding the same seat, for example with a conditional update, a lock or one writer per show?"
+weight = "core"
+
+[[signals]]
+id = "ar_read_path"
+dimension = "architecture"
+question = "Did the candidate serve the seat map from a cache or replica, apart from the database that takes holds?"
+weight = "strong"
+
+[[signals]]
+id = "de_one_deep_dive"
+dimension = "depth"
+question = "Did the candidate go into one component with specific mechanisms?"
+weight = "core"
+
+[[signals]]
+id = "de_hold_expiry"
+dimension = "depth"
+question = "Did the candidate explain how expired holds go back on sale?"
+weight = "strong"
+
+[[signals]]
+id = "tf_alternative"
+dimension = "tradeoffs"
+question = "Did the candidate give a reason for choosing between two options for a major part of the design?"
+weight = "core"
+stage = "tradeoffs"
+
+[[signals]]
+id = "tf_failure_modes"
+dimension = "tradeoffs"
+question = "Did the candidate name at least two failure modes, such as the payment provider timing out or the cache showing a sold seat as free?"
+weight = "core"
+stage = "tradeoffs"
+
+[[signals]]
+id = "tf_waiting_room"
+dimension = "tradeoffs"
+question = "Did the candidate suggest a waiting room or queue to control the rush when sales open?"
+weight = "strong"
+stage = "tradeoffs"
+
+[[signals]]
+id = "cm_structure"
+dimension = "communication"
+question = "Did the candidate organise the answer into clear parts?"
+weight = "core"
+
+[[signals]]
+id = "cm_responds_to_probes"
+dimension = "communication"
+question = "Did the candidate answer the interviewer's follow-ups directly?"
+weight = "core"
+
+[[signals]]
+id = "cm_summarises"
+dimension = "communication"
+question = "Did the candidate finish with a summary of the trade-offs?"
+weight = "strong"
+stage = "tradeoffs"
+
+[[caps]]
+id = "hint3_limits_architecture"
+dimension = "architecture"
+hint_level_at_least = 3
+max_level = 2
