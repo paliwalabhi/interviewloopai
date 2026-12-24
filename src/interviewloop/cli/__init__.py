@@ -17,8 +17,10 @@ from interviewloop.cli.check import _check
 from interviewloop.cli.common import (
     PROBLEMS_DIR,
     Connect,
+    SettingsLoadError,
     _complain,
     _db_path,
+    _load,
     _say,
     _write,
 )
@@ -51,12 +53,12 @@ logger = logging.getLogger(__name__)
 
 
 def speech_with_settings() -> tuple[SpeechToText, Voice]:
-    return build_speech(SpeechSettings(), new_guard(Settings()))
+    return build_speech(_load(SpeechSettings), new_guard(_load(Settings)))
 
 
 @asynccontextmanager
 async def connect_with_settings(spec: str) -> AsyncIterator[Connection]:
-    settings = Settings()
+    settings = _load(Settings)
     guard = new_guard(settings)
     async with new_client() as client:
         provider = build_chain(spec, settings, client, guard)
@@ -66,7 +68,7 @@ async def connect_with_settings(spec: str) -> AsyncIterator[Connection]:
 @asynccontextmanager
 async def connect_exact_with_settings(spec: str) -> AsyncIterator[Connection]:
     """The named model only. A check must never fall back to another model."""
-    settings = Settings()
+    settings = _load(Settings)
     guard = new_guard(settings)
     async with new_client() as client:
         provider = build_provider(spec, settings, client, guard)
@@ -185,8 +187,8 @@ def _import(args: argparse.Namespace) -> int:
 
 
 async def _doctor(args: argparse.Namespace, http: HttpClient) -> int:
-    settings = DoctorSettings()
-    speech = SpeechSettings()
+    settings = _load(DoctorSettings)
+    speech = _load(SpeechSettings)
     if args.offline:
         result = await diagnose(settings, speech, args.web_dir, None)
     else:
@@ -248,8 +250,11 @@ def main(
         if args.command == "check":
             return asyncio.run(_check(args, connect_exact))
         return asyncio.run(_evaluate(args, connect))
+    except SettingsLoadError as exc:
+        # Missing keys or a bad setting.
+        _complain(f"settings error: {exc}")
+        return 1
     except ValidationError as exc:
-        # Missing keys or a bad setting, found when settings load.
         first = exc.errors(include_url=False, include_input=False)[0]
         _complain(f"settings error: {first['msg']}")
         return 1

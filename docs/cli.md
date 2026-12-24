@@ -28,7 +28,7 @@ interviewloop review --label <fixtures-dir> --verifier <spec> [--yes-spend]
 
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
 
-A command that cannot load its settings says which key is missing or which value is wrong. It never prints the values that were loaded.
+A command that cannot load its settings prints one line that starts `settings error:` and exits 1. The line says which key is missing, or names the variable whose value is wrong and says why. It never prints the values that were loaded.
 
 ## doctor
 

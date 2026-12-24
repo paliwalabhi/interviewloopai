@@ -2,7 +2,7 @@
 
 import argparse
 
-from interviewloop.cli.common import Connect, _complain, _say
+from interviewloop.cli.common import Connect, _complain, _load, _say
 from interviewloop.models.base import parse_spec
 from interviewloop.settings import InterviewSettings, Settings
 from interviewloop.simulate.command import (
@@ -16,7 +16,7 @@ from interviewloop.simulate.runner import render_report
 
 async def _simulate(args: argparse.Namespace, connect: Connect) -> int:
     try:
-        settings = Settings()
+        settings = _load(Settings)
         spec = args.model or settings.interviewer_model
         parse_spec(spec)
     except ValueError as exc:
@@ -34,7 +34,7 @@ async def _simulate(args: argparse.Namespace, connect: Connect) -> int:
                 out_dir=args.runs_dir,
                 scripts_dir=args.scripts_dir,
                 problems_dir=args.problems_dir,
-                settings=InterviewSettings(),
+                settings=_load(InterviewSettings),
                 month_spend_usd=connection.month_spend_usd,
                 max_spend_usd=args.max_spend_usd,
                 say=_say,
