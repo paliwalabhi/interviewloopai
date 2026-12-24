@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 from interviewloop.checks.context import load_context
 from interviewloop.cli import Connection, main
@@ -27,7 +28,7 @@ NAMES = [f"pm-sharing-drop-senior-{tier}" for tier in ("mid", "strong", "weak")]
 
 
 class Model:
-    def __init__(self, spec: str, reply: Callable[[str, type[T]], dict[str, Any]]) -> None:
+    def __init__(self, spec: str, reply: Callable[[str, type[BaseModel]], dict[str, Any]]) -> None:
         self.spec = spec
         self.reply = reply
         self.requests: list[ModelRequest] = []
@@ -47,7 +48,7 @@ def _listed(prompt: str, heading: str) -> list[str]:
     return re.findall(r"^- ([a-z0-9_]+):", block, re.MULTILINE)
 
 
-def write(prompt: str, schema: type[T], *, events: int = 50) -> dict[str, Any]:
+def write(prompt: str, schema: type[BaseModel], *, events: int = 50) -> dict[str, Any]:
     """One candidate turn per signal to show, in the planned stages, padded to ``events``."""
     stages = _listed(prompt, "STAGES")
     hints = int(re.search(r"Hints to give: (\d)", prompt).group(1))  # type: ignore[union-attr]
@@ -58,12 +59,14 @@ def write(prompt: str, schema: type[T], *, events: int = 50) -> dict[str, Any]:
     turns += [{"speaker": "hint", "text": "ignored"}] * hints
     padding = events - 1 - len(stages) - len(turns)
     turns += [{"speaker": "interviewer", "text": "Go on."}] * max(0, padding)
-    out = [{"stage": stage, "turns": []} for stage in stages]
+    out: list[dict[str, Any]] = [{"stage": stage, "turns": []} for stage in stages]
     out[0]["turns"] = turns
     return {"stages": out}
 
 
-def read(prompt: str, schema: type[T], override: dict[str, str] | None = None) -> dict[str, Any]:
+def read(
+    prompt: str, schema: type[BaseModel], override: dict[str, str] | None = None
+) -> dict[str, Any]:
     """A labeller that sees only the transcript. ``override`` forces an answer for a signal."""
     seen = {
         m.group(2): (int(m.group(1)), m.group(0))
@@ -234,7 +237,7 @@ def test_an_invented_quote_gets_one_more_try(tmp_path: Path) -> None:
     models = Models()
     replies: list[str] = []
 
-    def once_invented(prompt: str, schema: type[T]) -> dict[str, Any]:
+    def once_invented(prompt: str, schema: type[BaseModel]) -> dict[str, Any]:
         reply = read(prompt, schema)
         if not replies:
             reply["signals"]["cl_definition"]["evidence"][0]["quote"] = "words never said"
@@ -251,7 +254,7 @@ def test_an_invented_quote_gets_one_more_try(tmp_path: Path) -> None:
 def test_a_quote_that_stays_invented_blocks_the_set(tmp_path: Path) -> None:
     models = Models()
 
-    def invented(prompt: str, schema: type[T]) -> dict[str, Any]:
+    def invented(prompt: str, schema: type[BaseModel]) -> dict[str, Any]:
         reply = read(prompt, schema)
         reply["signals"]["cl_definition"]["evidence"][0]["quote"] = "words never said"
         return reply
