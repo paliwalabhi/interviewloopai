@@ -7,11 +7,13 @@ Passing the rules or the critic does not mean the content is good. The rules cat
 Generating planted sessions and labelling them blind are also under `review` ([planted-sessions.md](planted-sessions.md#generated-sessions)).
 
 ```text
-interviewloop review <problem-folder> [--critic <provider:model>] [--yes-spend]
+interviewloop review <problem-folder> [--critic <provider:model> [--yes-spend]]
 interviewloop review --faults <file> --critic <provider:model> [--yes-spend]
 interviewloop review <problem-folder> --revise --writer <provider:model> --critic <provider:model> [--yes-spend]
 interviewloop review --faults <file> --revise --writer <provider:model> --critic <provider:model> [--yes-spend]
 ```
+
+Each mode takes only its own flags, and any other flag exits 1 before a model is connected ([cli.md](cli.md#review)).
 
 The folder is loaded as the server loads it ([content-format.md](content-format.md)), and every rubric in it is checked, mid and senior. Each finding is one line:
 

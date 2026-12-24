@@ -177,7 +177,7 @@ def failed(capsys: pytest.CaptureFixture[str], argv: list[str], **seams: Any) ->
     [
         (
             ["review", "x", "--revise", "--writer", "w", "--critic", "c", "--third", "t"],
-            "--revise takes a problem folder or --faults, --writer and --critic",
+            "--revise does not take --third",
         ),
         (["review", "--label", "x"], "--label needs --verifier"),
         (
@@ -186,7 +186,7 @@ def failed(capsys: pytest.CaptureFixture[str], argv: list[str], **seams: Any) ->
         ),
         (
             ["review", "x", "--writer", "w"],
-            "--writer needs --generate or --revise, --verifier and --third need --generate",
+            "a problem folder alone does not take --writer",
         ),
         (["review", "--faults", "x"], "--faults needs --critic"),
         (["review", "--label", "nope", "--verifier", GEMINI], "no session files in nope/sessions"),

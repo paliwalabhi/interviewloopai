@@ -18,7 +18,7 @@ interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] 
 ```
 
 ```text
-interviewloop review <problem-folder> [--critic <provider:model>] [--yes-spend]
+interviewloop review <problem-folder> [--critic <provider:model> [--yes-spend]]
 interviewloop review --faults <file> --critic <provider:model> [--yes-spend] [--problems-dir PATH]
 interviewloop review <problem-folder> --revise --writer <spec> --critic <spec> [--yes-spend]
 interviewloop review --faults <file> --revise --writer <spec> --critic <spec> [--yes-spend] [--problems-dir PATH]
@@ -80,6 +80,18 @@ It exits 0 when every run passes, and 1 when a run fails, errors, or the spend l
 ## review
 
 Checks a problem folder against the content rules, with no model and no key ([content-review.md](content-review.md)). It exits 0 when there is no error, and 1 on any error or a folder that does not load.
+
+A run has one mode, and each mode takes only its own flags:
+
+| Mode | Picked by | Also takes |
+|---|---|---|
+| Rules | a folder alone | nothing else |
+| Critic | `--critic` with a folder or `--faults` | `--problems-dir`, `--yes-spend`, `--runs-dir`, `--limits` |
+| Revise | `--revise` with a folder or `--faults` | `--writer`, `--critic`, and the critic's four |
+| Generate | `--generate` with a folder | `--level`, `--writer`, `--verifier`, `--third`, `--yes-spend`, `--runs-dir`, `--limits` |
+| Label | `--label` | `--verifier`, `--problems-dir`, `--yes-spend`, `--runs-dir`, `--limits` |
+
+Any other flag exits 1 before a model is connected, with a message that names it, such as `--label does not take --critic`. A flag given at its default value counts as not given. When `--revise`, `--label`, `--generate` and `--critic` meet, the first of them in that order picks the mode. `--problems-dir` only matters with `--faults` and `--label`, and is accepted and unused with a folder.
 
 `--critic <provider:model>` also has that model read the problem and its rubrics, one call per folder, and saves a report under `check-runs/review/`. `--faults <file>` with `--critic` measures the critic on faults planted in copies of real content, and exits 0 when every call succeeded, whatever the score. A paid model needs `--yes-spend`. `--runs-dir` (default `check-runs`) and `--limits` (default `check_limits.toml`) work as for `check`.
 
