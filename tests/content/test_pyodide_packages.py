@@ -165,3 +165,36 @@ def test_the_data_scientist_problems_give_the_same_results_in_pyodide(tmp_path: 
         assert pyodide["results"][name] == run_sql_problem(DS_SQL, query, "tests_hidden.py"), name
     for name, path in coding_cases.items():
         assert pyodide["results"][name] == run(path, DS_CODING / "tests_hidden.py"), name
+
+
+DA_SQL = ROOT / "content" / "problems" / "da-store-revenue"
+
+
+def test_the_data_analyst_sql_problem_gives_the_same_results_in_pyodide(tmp_path: Path) -> None:
+    assert node is not None, "Node is required for this test"
+    cases = {f"da-{q}": q for q in ("solution.sql", "starter.sql")} | {
+        f"da-wrong-{p.stem}": f"wrong/{p.name}" for p in sorted((DA_SQL / "wrong").glob("*.sql"))
+    }
+    manifest = [
+        {
+            "name": name,
+            "solution": str(DA_SQL / query),
+            "tests": str(DA_SQL / "tests_hidden.py"),
+            "packages": ["duckdb"],
+            "language": "sql",
+            "data": str(DA_SQL / "data.sql"),
+        }
+        for name, query in cases.items()
+    ]
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), "utf-8")
+    done = subprocess.run(  # noqa: S603
+        [node, str(PYODIDE / "run.mjs"), str(manifest_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=300,
+    )
+    pyodide = json.loads(done.stdout)
+    for name, query in cases.items():
+        assert pyodide["results"][name] == run_sql_problem(DA_SQL, query, "tests_hidden.py"), name
