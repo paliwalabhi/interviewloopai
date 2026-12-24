@@ -43,7 +43,7 @@ from interviewloop.interviewer.types import (
     TurnContext,
 )
 from interviewloop.main import create_app
-from interviewloop.models.base import Completion, ModelRequest, T, Usage
+from interviewloop.models.base import Completion, ModelRequest, ProviderServerError, T, Usage
 from interviewloop.session import (
     HINT_OFFER_TEXT,
     ActionRefused,
@@ -997,6 +997,83 @@ def test_a_listener_that_raises_is_logged_and_the_turn_is_taken_as_unfinished(
         pause(rig, 3_000)
         eventually(lambda: "Who are the users?" in rig.voice.lines, "the reply being spoken")
     assert failed == f"listener failed session_id={sid} type=RuntimeError"
+
+
+def verdict_lines(caplog: pytest.LogCaptureFixture, count: int) -> list[str]:
+    """The first ``count`` listener verdicts in the log."""
+    lines: list[str] = []
+    for _ in range(200):
+        messages = [r.getMessage() for r in caplog.records]
+        lines = [m for m in messages if m.startswith("listener verdict")]
+        if len(lines) >= count:
+            return lines
+        time.sleep(0.01)
+    raise AssertionError(f"{len(lines)} verdicts logged, not {count}")
+
+
+def test_each_listener_verdict_is_logged_without_its_reason_redirect_or_the_words(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    verdicts: list[dict[str, object]] = [
+        {
+            "assessment": "detour",
+            "finished": False,
+            "reason": "stuck on zebra sizes",
+            "redirect": "How does the giraffe get its first reply?",
+        },
+        {"assessment": "question_to_you", "finished": True, "reason": "asks about zebra"},
+    ]
+    rig = VoiceRig(tmp_path, ["Assume a short text."], verdicts)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "The walrus table needs a wide column.")
+        pause(rig, 3_000)
+        verdict_lines(caplog, 1)
+        talk(ws, "What is the maximum length of the walrus text?")
+        pause(rig, 3_000)
+        lines = verdict_lines(caplog, 2)
+    start = f"listener verdict session_id={sid}"
+    assert lines == [
+        f"{start} assessment=detour finished=False redirect_kept=True",
+        f"{start} assessment=question_to_you finished=True redirect_kept=False",
+    ]
+    assert {r.name for r in caplog.records if r.getMessage() in lines} == {
+        "interviewloop.voice.conductor"
+    }
+    logs = caplog.text
+    assert not any(word in logs for word in ("zebra", "giraffe", "walrus"))
+
+
+def test_a_listener_call_that_fails_is_not_logged_as_a_verdict(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    answer = Judge.complete_json
+    calls = 0
+
+    async def fails_once(self: Judge, request: ModelRequest, schema: type[T]) -> Completion[T]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise ProviderServerError("down")
+        return await answer(self, request, schema)
+
+    monkeypatch.setattr(Judge, "complete_json", fails_once)
+    rig = VoiceRig(tmp_path)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 1_500)
+        logged(caplog, "listener call failed")
+        talk(ws, "Each one reads the case first.")
+        pause(rig, 1_500)
+        lines = verdict_lines(caplog, 1)
+    assert lines == [
+        f"listener verdict session_id={sid} assessment=on_track finished=True redirect_kept=False"
+    ]
 
 
 class NudgeFailsOnce(ByWords):

@@ -438,6 +438,14 @@ class Conductor:
         except Exception as exc:
             logger.error("listener failed session_id=%s type=%s", self._sid, type(exc).__name__)
             judgement = ON_TRACK
+        if judgement is not ON_TRACK:  # a failed call has no verdict and logs its failure
+            logger.info(
+                "listener verdict session_id=%s assessment=%s finished=%s redirect_kept=%s",
+                self._sid,
+                judgement.assessment,
+                judgement.finished,
+                judgement.redirect is not None,
+            )
         await self._inputs.put(Judged(check.check, judgement))
 
     async def _context(self, events: list[Event]) -> iv.TurnContext:
