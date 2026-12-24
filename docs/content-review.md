@@ -83,9 +83,9 @@ The first seven come from [rubric-guide.md](rubric-guide.md).
 
 `--revise` has a writer model fix what the rules and the critic find, on a copy of the folder. The two models must be of different families. It uses the named models only, prints each one's planned calls and worst-case cost, and needs `--yes-spend` for a paid one.
 
-A round is the rules, then the critic, then the writer on their findings. It stops when a round has no error, or after three rounds. Warnings do not keep it going, and the writer sees them with the errors.
+A round is the rules, then the critic, then the writer on their findings. It stops when a round has no error, or after three rounds. Warnings do not keep it going, and the writer is not given them.
 
-The writer gets `problem.toml`, the rubric files and the findings, and nothing else: no planted session, label or fault file. It answers with replacements, each an `old` text that occurs exactly once in one of those files and its `new` text. It has no way to change the critic's prompt or a rule. A round's replacements are kept together or not at all. They are not kept, and the report says why, when one does not apply, when they change nothing or when the changed folder does not load. The next round then tells the writer why, and does not ask the critic again about a draft that did not change.
+The writer gets `problem.toml`, the rubric files and the errors, and nothing else: no planted session, label or fault file. It answers with replacements, each an `old` text that occurs exactly once in one of those files and its `new` text. It has no way to change the critic's prompt or a rule. A round's replacements are kept together or not at all. They are not kept, and the report says why, when one does not apply, when they change nothing, when the changed folder does not load or when they change a part that no error names. A part is a fact, a stage, a hint, a reference range, a signal and so on, as in the finding's target. A signal is removed only when an error calls it a duplicate. What no finding can name, such as an id, a title or a source, cannot change. The next round then tells the writer why, and does not ask the critic again about a draft that did not change.
 
 Code sets the version of a changed rubric to one above the folder's, whatever the writer wrote. The version of `problem.toml` is not changed.
 
@@ -94,9 +94,9 @@ The output is under `check-runs/review/<time>/`, which git ignores:
 | Path | Holds |
 |---|---|
 | `draft/` | `problem.toml` and the rubric files, revised. No test, solution or data file |
-| `report.md` | Each round's findings and what became of the writer's answer, the items still open, each signal the draft no longer has, the models, prompt hashes, calls and spend |
+| `report.md` | Each round's findings and what became of the writer's answer, the items still open, each changed part before and after, each signal the draft no longer has, the models, prompt hashes, calls and spend |
 
-Nothing is written to the folder itself. Read the draft before you copy it back, because the report lists removed signals but no other change.
+Nothing is written to the folder itself. Read the draft before you copy it back, because a change inside a named part can still lower a bar or narrow a range. The report lists each changed part before and after.
 
 The critic does not read what the writer changes in the third round. The report says so, and the open items then hold the rules' findings on the draft and the critic's findings from before that change.
 

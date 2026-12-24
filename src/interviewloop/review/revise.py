@@ -1,9 +1,9 @@
 """A writer model revises a copy of a problem's TOML files until no error is found
 (``docs/content-review.md``).
 
-The writer gets those files and the findings on them, and nothing else: no planted session, label
-or fault file. It answers with exact text replacements, so what it did not name cannot change.
-Code sets the rubric versions and keeps a change only when the changed folder loads.
+The writer gets those files and the errors found in them, and nothing else: no planted session,
+label or fault file. It answers with exact text replacements. Code sets the rubric versions, and
+keeps a change only when the folder loads and only the parts the errors name have changed.
 """
 
 import hashlib
@@ -19,7 +19,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from interviewloop.content_format import ContentError
-from interviewloop.content_format.load import load_rubric
+from interviewloop.content_format.load import PROBLEM_FILE, load_problem, load_rubric
 from interviewloop.models.base import (
     ChatMessage,
     InvalidModelOutput,
@@ -48,8 +48,9 @@ You get the findings and then each file in full. Answer with text replacements:
 - old: text copied exactly from that file, line breaks included, that occurs in it exactly once
 - new: the text to put in its place
 
-Replacements are applied in order. Change as little as fixes the findings, and leave the rest as \
-it is. Keep each file valid TOML. Do not change an id, a job_level or a version. Do not remove a \
+Replacements are applied in order. Change only the parts the findings name, and as little of \
+each as fixes its finding. Any other change is refused, and so is the whole answer. Keep each file \
+valid TOML. Do not change an id, a job_level or a version. Do not remove a \
 signal to silence a finding: reword it. Remove one only when two signals ask the same thing.
 
 A signal question is a yes or no question about what the candidate said, wrote or ran, answerable \
@@ -100,6 +101,8 @@ class Revision:
     reading: Reading | None
     # (file, signal id) of each signal the folder had and the draft has not.
     removed: tuple[tuple[str, str], ...]
+    # (file, target, text before, text after) of each part that differs from the folder's.
+    changes: tuple[tuple[str, str, str, str], ...] = ()
     failed: str | None = None
 
     @property
@@ -169,8 +172,45 @@ def _set_versions(original: Path, candidate: Path) -> None:
         (candidate / name).write_text(text, encoding="utf-8")
 
 
-def _apply(edits: Sequence[_Edit], original: Path, draft: Path) -> None:
-    """All the replacements or none: the draft changes only when the changed folder loads."""
+def _texts(folder: Path) -> dict[tuple[str, str], str]:
+    return {(p.file, p.target): p.text for p in parts(folder)}
+
+
+def _rest(folder: Path) -> dict[str, str]:
+    """What no part shows, so no finding can name it: ids, titles, sources and the like."""
+    shown = {"statement", "facts", "stages", "hints", "reference_ranges"}
+    found = {PROBLEM_FILE: load_problem(folder / PROBLEM_FILE).model_dump_json(exclude=shown)}
+    for name in RUBRIC_FILES:
+        if (folder / name).is_file():
+            rubric = load_rubric(folder / name)
+            found[name] = rubric.model_dump_json(
+                exclude={"signals", "caps", "dimensions", "version"}
+            )
+    return found
+
+
+def _check_scope(before: Path, after: Path, errors: Sequence[Finding]) -> None:
+    """Refuse a change to anything no error names. A part is removed only as a duplicate."""
+    named = {(f.file, f.target) for f in errors}
+    duplicates = {(f.file, f.target) for f in errors if f.rule in ("same-thing", "near-duplicate")}
+    old, new = _texts(before), _texts(after)
+    for key in {**old, **new}:
+        if old.get(key) == new.get(key):
+            continue
+        where = f"{key[0]} {key[1]}"
+        if key not in new and key not in duplicates:
+            raise _Refused(f"removes {where}, which no error calls a duplicate")
+        if key not in named:
+            raise _Refused(f"changes {where}, which no error names")
+    was, now = _rest(before), _rest(after)
+    for name in was:
+        if was[name] != now.get(name):
+            raise _Refused(f"changes {name}, which no error names")
+
+
+def _apply(edits: Sequence[_Edit], original: Path, draft: Path, errors: Sequence[Finding]) -> None:
+    """All the replacements or none: the draft changes only when the changed folder loads and
+    stays within the errors."""
     if not edits:
         raise _Refused("no replacements")
     with tempfile.TemporaryDirectory() as scratch:
@@ -187,7 +227,7 @@ def _apply(edits: Sequence[_Edit], original: Path, draft: Path) -> None:
             path.write_text(text.replace(edit.old, edit.new), encoding="utf-8")
         try:
             _set_versions(original, candidate)
-            parts(candidate)
+            _check_scope(draft, candidate, errors)
         except (ContentError, UnicodeError) as exc:
             raise _Refused(f"the changed folder does not load: {exc}") from exc
         if all(
@@ -210,6 +250,15 @@ def _removed(original: Path, draft: Path) -> tuple[tuple[str, str], ...]:
     return tuple(found)
 
 
+def _changes(original: Path, draft: Path) -> tuple[tuple[str, str, str, str], ...]:
+    old, new = _texts(original), _texts(draft)
+    return tuple(
+        (file, target, old.get((file, target), "nothing"), new.get((file, target), "nothing"))
+        for file, target in {**old, **new}
+        if old.get((file, target)) != new.get((file, target))
+    )
+
+
 async def revise(folder: Path, draft: Path, *, writer: Provider, critic: Provider) -> Revision:
     """Up to three rounds of rules, critic and writer on a copy of ``folder`` in ``draft``.
     ``folder`` is only read. A provider error ends the run and is reported in the result."""
@@ -230,11 +279,12 @@ async def revise(folder: Path, draft: Path, *, writer: Provider, critic: Provide
                 unread = False
             found = (*rules, *reading.findings)
             rounds.append(Round(found, reading.dropped))
-            if not any(f.severity == "error" for f in found):
+            errors = [f for f in found if f.severity == "error"]
+            if not errors:
                 break
             try:
-                edits = await _ask(writer, _request(found, draft, refused), retry)
-                _apply(edits, folder, draft)
+                edits = await _ask(writer, _request(errors, draft, refused), retry)
+                _apply(edits, folder, draft, errors)
             except (InvalidModelOutput, _Refused) as exc:
                 refused = (
                     "the reply did not fit the schema"
@@ -260,6 +310,7 @@ async def revise(folder: Path, draft: Path, *, writer: Provider, critic: Provide
         unread=unread,
         reading=reading,
         removed=_removed(folder, draft),
+        changes=_changes(folder, draft),
         failed=failed,
     )
 
@@ -287,6 +338,9 @@ def describe(revision: Revision) -> list[str]:
             "- The critic did not read the last revision. Its findings here are from before it."
         )
     text += _bullets(revision.open)
+    text += ["", f"- Changed parts: {len(revision.changes)}"]
+    for file, target, was, now in revision.changes:
+        text += [f"  - {file} {target}", f"    - was: {was}", f"    - now: {now}"]
     text += ["", f"- Removed signals: {len(revision.removed)}"]
     text += [f"  - removed {file} {signal}" for file, signal in revision.removed]
     return text
