@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- A settings error, such as a missing API key, no longer prints the keys that are set. Before, `interviewloop serve`, `simulate` and some `review` modes could print them in full. If you shared such an error, rotate the key. (#206)
+
 ### Changed
 
 - The reports of `interviewloop review` list each fault and finding on its own line when read as Markdown (`docs/content-review.md`). (#196)
