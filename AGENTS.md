@@ -45,7 +45,7 @@ Create folders when the first file needs them.
 pyproject.toml, uv.lock
 src/interviewloop/
   main.py        the FastAPI app
-  cli.py         the interviewloop command
+  cli/           the interviewloop command
   settings.py    the only reader of environment variables
   events/        event log schemas and storage
   session/       stages and timers; the only writer of the log
