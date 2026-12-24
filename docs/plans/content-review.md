@@ -61,7 +61,7 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 ## CR1: Rule checker
 
 - [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `docs/cli.md`, `CHANGELOG.md`, this plan
+- [ ] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `docs/cli.md`, `CHANGELOG.md`, `README.md` (added while building: AGENTS.md's definition of done asks for it with a new command), this plan
 - [ ] Builds: `interviewloop review <problem-folder>`. A finding is `{rule, file, target, message, severity}`, where `severity` is `error` or `warning`. Errors: a vague word or an unobservable verb in a signal, two near-identical questions, a hint that holds rubric text. Warnings: a question that asks two things, a count of dimensions outside [rubric-guide.md](../rubric-guide.md)'s 5 to 8. It reuses `load_problem_rubrics` and `leaked_strings`
 - [ ] Result: the command on `content/problems/shared-case` prints a warning for `ar_components` and exits 0. On a copy with a vague word it exits 1 and names the signal
 - [ ] Unit: `tests/review/test_rules.py`, one case that fires and one that does not for each rule

@@ -1,6 +1,6 @@
 # Command line
 
-`interviewloop` has `doctor`, `import`, `export`, `evaluate`, `check`, `mock`, `serve` and `simulate`. The first three work on sessions stored in the event log.
+`interviewloop` has `doctor`, `import`, `export`, `evaluate`, `check`, `mock`, `serve`, `simulate` and `review`. The first three work on sessions stored in the event log.
 
 ```text
 interviewloop doctor [--offline] [--web-dir PATH]
@@ -15,6 +15,10 @@ interviewloop mock <problem-id> --model <provider:model> [--db PATH] [--problems
 
 ```text
 interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] [--db PATH] [--problems-dir PATH] [--web-dir PATH]
+```
+
+```text
+interviewloop review <problem-folder>
 ```
 
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
@@ -65,6 +69,10 @@ interviewloop simulate [--runs 20] [--model <provider:model>] [--run-id ID] [--m
 ```
 
 It exits 0 when every run passes, and 1 when a run fails, errors, or the spend limit stops it.
+
+## review
+
+Checks a problem folder against the content rules, with no model and no key ([content-review.md](content-review.md)). It exits 0 when there is no error, and 1 on any error or a folder that does not load.
 
 ## import
 
