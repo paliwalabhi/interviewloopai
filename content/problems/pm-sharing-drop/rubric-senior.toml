@@ -2,7 +2,7 @@ id = "pm-sharing-drop-senior"
 problem_id = "pm-sharing-drop"
 interview_type = "case"
 job_level = "senior"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "clarify"
@@ -34,7 +34,7 @@ weight = "core"
 id = "cl_size_timing"
 dimension = "clarify"
 question = "Did the candidate ask how large the drop is or when it started?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "bd_two_cuts"
@@ -46,7 +46,7 @@ weight = "core"
 id = "bd_new_vs_returning"
 dimension = "breakdown"
 question = "Did the candidate compare people who had posted before with new users?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "bd_funnel"
@@ -70,7 +70,7 @@ weight = "core"
 id = "hy_links_change"
 dimension = "hypotheses"
 question = "Did the candidate connect the drop to the required photo, once they knew of that change?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "go_names_goal"
@@ -90,7 +90,7 @@ stage = "goal"
 id = "go_target"
 dimension = "goal"
 question = "Did the candidate say how much they expect the goal metric to move, with a number?"
-weight = "strong"
+weight = "core"
 stage = "goal"
 
 [[signals]]
@@ -103,5 +103,5 @@ weight = "core"
 id = "cm_summary"
 dimension = "communication"
 question = "Did the candidate sum up the likely cause and the first thing they would do?"
-weight = "core"
+weight = "strong"
 stage = "wrap_up"

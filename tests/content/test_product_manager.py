@@ -34,3 +34,13 @@ def test_neither_view_leaks_either_rubric() -> None:
         for rubric in rubrics.values():
             assert leaked_strings(candidate_view(problem), problem, rubric) == []
             assert leaked_strings(interviewer_view(problem), problem, rubric) == []
+
+
+def test_every_dimension_can_reach_level_4() -> None:
+    """Level 4 needs an assessed strong signal, so a dimension with none stops at level 3."""
+    for round_ in ROLE.rounds:
+        _, rubrics = load_problem_rubrics(ROOT / "content" / "problems" / round_.problem)
+        for level, rubric in rubrics.items():
+            for dimension in rubric.dimensions:
+                weights = [s.weight for s in rubric.signals if s.dimension == dimension.id]
+                assert "strong" in weights, f"{round_.problem} {level}: {dimension.id}"

@@ -2,7 +2,7 @@ id = "pm-saying-no-senior"
 problem_id = "pm-saying-no"
 interview_type = "behavioural"
 job_level = "senior"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "situation"
@@ -34,7 +34,7 @@ weight = "core"
 id = "si_stakes"
 dimension = "situation"
 question = "Did the candidate say why the request mattered to the person who made it?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "ow_own_actions"
@@ -46,7 +46,7 @@ weight = "core"
 id = "ow_steps"
 dimension = "ownership"
 question = "Did the candidate describe at least two steps they took, in order?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "ju_reason"
@@ -76,7 +76,7 @@ weight = "core"
 id = "st_relationship"
 dimension = "stakeholders"
 question = "Did the candidate say how the working relationship with that person went afterwards?"
-weight = "core"
+weight = "strong"
 stage = "outcome"
 
 [[signals]]
@@ -90,5 +90,5 @@ stage = "outcome"
 id = "re_different"
 dimension = "reflection"
 question = "Did the candidate name one thing they would do differently?"
-weight = "core"
+weight = "strong"
 stage = "reflection"

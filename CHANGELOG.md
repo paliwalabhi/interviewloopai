@@ -101,6 +101,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Five product manager rubrics are version 2: every dimension now has a strong signal, so a strong candidate can reach level 4 in each one. Before, 15 dimensions had only core signals and stopped at level 3 (`docs/scoring.md`). (#189)
 - The six data scientist rubrics are version 2: a candidate who needs no hint can now reach level 4 in every dimension. The hint signal is strong rather than core, so it no longer holds Communication at level 2 when no hint was given, and every dimension has a strong signal (`docs/content-format.md`, `docs/scoring.md`). (#187)
 - The scope now covers six more roles at mid-level and senior, product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE, with case, SQL, behavioural and incident rounds, SQL on DuckDB and pandas in the browser (`docs/scope.md`, `AGENTS.md`, `docs/roadmap.md`). Nothing is built yet. (#169)
 - The scorecard now leads the page after an interview, shows each level with a colour and a four-step bar, and lists the areas closed so each opens to its quotes and what a higher level needs, or all with "Open all" (docs/web.md). A failed evaluation still shows as failed, with no level. (#168)
