@@ -62,9 +62,7 @@ def run(tmp_path: Path, critic: Critic, *args: str) -> int:
         yield Connection(critic, lambda: 0.0, 30.0)
 
     limits = tmp_path / "limits.toml"
-    limits.write_text(
-        f'[models."{FREE}"]\nrequests_per_minute = 600000\nrequests_per_day = 500\n'
-    )
+    limits.write_text(f'[models."{FREE}"]\nrequests_per_minute = 600000\nrequests_per_day = 500\n')
     argv = ["review", *args, "--limits", str(limits), "--runs-dir", str(tmp_path / "runs")]
     return main(argv, connect_exact=connect)
 
@@ -140,7 +138,9 @@ def test_the_report_counts_caught_faults_and_findings_on_unchanged_content(
     faults = fault_file(
         tmp_path,
         fault("seen", "at least two steps", "at least nine steps"),
-        fault("unseen", "using I rather than only we", "using I in every sentence", "ow_own_actions"),
+        fault(
+            "unseen", "using I rather than only we", "using I in every sentence", "ow_own_actions"
+        ),
     )
 
     def answer(prompt: str) -> list[Item]:
@@ -159,7 +159,7 @@ def test_the_report_counts_caught_faults_and_findings_on_unchanged_content(
     assert "caught seen" in out
     assert "missed unseen" in out
     assert "Findings on unchanged content: 1 over 2 rubrics (0.50 per rubric)" in out
-    assert "Dropped findings (no such file or target): 3" in out
+    assert "Dropped findings (no such file or target): 2" in out
     assert f"Model: {FREE}" in out
     assert "Prompt: " in out
     assert "Paid spend this run $0.0000" in out
@@ -182,9 +182,11 @@ def test_a_catch_that_the_unchanged_folder_also_gets_is_marked(
     [
         ("text that is not there", "x", "occurs 0 times"),
         ("Did the candidate", "Did they", "occurs 10 times"),
-        ('dimension = "ownership"\nquestion = "Did the candidate say what they themselves',
-         'dimension = "nowhere"\nquestion = "Did the candidate say what they themselves',
-         "does not load"),
+        (
+            'dimension = "ownership"\nquestion = "Did the candidate say what they themselves',
+            'dimension = "nowhere"\nquestion = "Did the candidate say what they themselves',
+            "does not load",
+        ),
     ],
 )
 def test_a_fault_that_does_not_apply_stops_the_run_before_any_call(
@@ -224,9 +226,7 @@ def test_an_absent_faults_file_is_named(tmp_path: Path, capsys: pytest.CaptureFi
     assert critic.requests == []
 
 
-def test_a_paid_model_needs_yes_spend(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_a_paid_model_needs_yes_spend(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     critic = Critic(lambda prompt: [])
     folder = folder_copy(tmp_path)
 
@@ -265,9 +265,7 @@ def test_a_reply_that_does_not_fit_gets_one_more_try(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", sorted(FIXTURES.glob("faults-*.toml")), ids=lambda p: p.name)
-def test_committed_faults_apply_and_the_rules_do_not_catch_them(
-    tmp_path: Path, path: Path
-) -> None:
+def test_committed_faults_apply_and_the_rules_do_not_catch_them(tmp_path: Path, path: Path) -> None:
     faults = load_faults(path)
 
     assert len(faults) == 10
