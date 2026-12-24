@@ -222,10 +222,10 @@ def test_a_removed_signal_is_reported_as_a_removal(tmp_path: Path) -> None:
         (edit("who asked and what they asked for", "who asked"), "rubric-mid.toml si_specific"),
         (
             edit(
-                'weight = "core"\n\n[[signals]]\nid = "si_stakes"',
-                'weight = "strong"\n\n[[signals]]\nid = "si_stakes"',
+                'weight = "strong"\n\n[[signals]]\nid = "ow_own_actions"',
+                'weight = "core"\n\n[[signals]]\nid = "ow_own_actions"',
             ),
-            "rubric-mid.toml si_specific",
+            "rubric-mid.toml si_stakes",
         ),
         (edit('id = "pm-saying-no-mid"', 'id = "other"'), "rubric-mid.toml"),
     ],
