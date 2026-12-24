@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
-- A settings error, such as a missing API key, no longer prints the keys that are set. Before, `interviewloop serve`, `simulate` and some `review` modes could print them in full. If you shared such an error, rotate the key.
+- A settings error, such as a missing API key, no longer prints the keys that are set. Before, `interviewloop serve`, `simulate` and some `review` modes could print them in full. If you shared such an error, rotate the key. (#206)
 
 ### Changed
 
