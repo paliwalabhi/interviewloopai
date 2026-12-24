@@ -2,7 +2,7 @@
 
 A session is one append-only log of numbered events, stored in SQLite by `interviewloop.events`. The session service is the only writer. The evaluator only reads.
 
-Each event has a `kind` and `at_ms`, the milliseconds since the session started. The store assigns `seq`, starting at 1 for each session. Unknown fields and unknown kinds are rejected. The session metadata holds `mode` (`text` or `voice`; sessions saved before spoken interviews are `text`) and `job_level` (`mid` or `senior`, which picks the rubric; sessions saved before job levels are `senior`). It also holds `deadline_mode` and `grace_seconds` for sessions saved before the planned end became the only clock rule; see [session.md](session.md).
+Each event has a `kind` and `at_ms`, the milliseconds since the session started. The store assigns `seq`, starting at 1 for each session. Unknown fields and unknown kinds are rejected. The session metadata holds `mode` (`text` or `voice`; sessions saved before spoken interviews are `text`) and `job_level` (`mid` or `senior`, which picks the rubric; sessions saved before job levels are `senior`). It also holds `deadline_mode` and `grace_seconds` for sessions saved before the planned end became the only clock rule; see [session.md](session.md). A session that asks several questions also holds `problem_ids`, every question's problem in order, the first being `problem_id`. Every other session, and every session saved before questions, has `null` there and asks the one question `problem_id`.
 
 | Kind | Fields | Notes |
 |---|---|---|
@@ -13,6 +13,7 @@ Each event has a `kind` and `at_ms`, the milliseconds since the session started.
 | `hint` | `level` (1 to 3), `text` | |
 | `phase_entered` | `phase`, `reason` (start, timer, candidate or interviewer; optional) | Older logs have no reason |
 | `session_ended` | `reason` (timer or candidate) | Nothing is written after it |
+| `question_started` | `index` (1 or more), `problem_id`, `reason` (timer or candidate) | The next question of a session with several. The first question has none: it starts with the session. A `phase_entered` for the new problem's first stage, reason `start`, follows at the same time. See [session.md](session.md), "Questions" |
 | `probe` | `topic`, `text` | A follow-up question. A spoken redirect is a probe with topic `redirect`, shown and never scored by itself |
 | `stated_number` | `label`, `value`, `unit` | An estimate the candidate gave |
 | `integrity_signal` | `signal` (paste or focus_loss), `chars`, `duration_ms` | Recorded and shown, never scored |
