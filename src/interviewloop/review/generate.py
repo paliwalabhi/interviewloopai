@@ -219,12 +219,12 @@ def generated_report(
     written: Path,
 ) -> str:
     text = [f"# Generated sessions for {rubric.id} version {rubric.version}", ""]
-    text += [f"{role}: {spec}" for role, spec in models.items()]
+    text += [f"- {role}: {spec}" for role, spec in models.items()]
     text += [
-        f"Writer prompt: {PROMPT_HASH}",
-        f"Labeller prompt: {prompt_hash(rubric)[:12]}",
-        f"Model calls: {calls}",
-        spend_line,
+        f"- Writer prompt: {PROMPT_HASH}",
+        f"- Labeller prompt: {prompt_hash(rubric)[:12]}",
+        f"- Model calls: {calls}",
+        f"- {spend_line}",
         "",
     ]
     disputes = [d.line(s.name) for s in generated.sessions for d in s.disputes]
@@ -234,18 +234,18 @@ def generated_report(
         if s.facts is not None
         for a in s.plan.answers.values()
     )
-    text += [f"{s.name}: {len(s.events)} events" for s in generated.sessions]
+    text += [f"- {s.name}: {len(s.events)} events" for s in generated.sessions]
     share = f" ({len(disputes) / reached:.0%})" if reached else ""
-    text.append(f"Signals that needed the third model: {len(disputes)} of {reached}{share}")
-    text += disputes
+    text.append(f"- Signals that needed the third model: {len(disputes)} of {reached}{share}")
+    text += [f"  {d}" for d in disputes]
     if generated.failure is not None:
-        text.append(f"Failed: {generated.failure}")
+        text.append(f"- Failed: {generated.failure}")
     elif generated.flagged:
-        text += ["Flagged signals, for rewriting:", *generated.flagged]
+        text += ["- Flagged signals, for rewriting:", *[f"  {f}" for f in generated.flagged]]
     else:
-        text.append("Flagged signals: none")
+        text.append("- Flagged signals: none")
     if generated.blocked:
-        text.append(f"The set is blocked. Nothing was written to {written}.")
+        text.append(f"- The set is blocked. Nothing was written to {written}.")
     else:
-        text += [_ranking(generated, rubric), f"Written to {written}."]
+        text += [f"- {_ranking(generated, rubric)}", f"- Written to {written}."]
     return "\n".join(text) + "\n"

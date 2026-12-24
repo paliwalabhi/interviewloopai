@@ -51,24 +51,28 @@ def _head(title: str, model: str, calls: int, spend_line: str) -> list[str]:
     return [
         f"# {title}",
         "",
-        f"Model: {model}",
-        f"Prompt: {PROMPT_HASH}",
-        f"Model calls: {calls}",
-        spend_line,
+        f"- Model: {model}",
+        f"- Prompt: {PROMPT_HASH}",
+        f"- Model calls: {calls}",
+        f"- {spend_line}",
     ]
 
 
 def _dropped(outcomes: Sequence[Outcome]) -> list[str]:
     names = [d for o in outcomes if isinstance(o, Reading) for d in o.dropped]
-    return [f"Dropped findings (no such file or target): {len(names)}"] + [
-        f"- {name}" for name in names
+    return [f"- Dropped findings (no such file or target): {len(names)}"] + [
+        f"  - {name}" for name in names
     ]
 
 
 def _listed(name: str, outcome: Outcome) -> list[str]:
     if isinstance(outcome, Failed):
-        return [f"failed {name}: {outcome.reason}"]
-    return [line(f) for f in outcome.findings] or ["no findings"]
+        return [f"- failed {name}: {outcome.reason}"]
+    return _bullets(outcome.findings)
+
+
+def _bullets(findings: Sequence[Finding]) -> list[str]:
+    return [f"- {line(f)}" for f in findings] or ["- no findings"]
 
 
 def folder_report(
@@ -83,7 +87,7 @@ def folder_report(
     text = _head(f"Review of {folder.resolve().name}", model, calls, spend_line) + _dropped(
         [outcome]
     )
-    text += ["", "## Rules", *([line(f) for f in rules] or ["no findings"])]
+    text += ["", "## Rules", *_bullets(rules)]
     text += ["", "## Critic", *_listed(folder.resolve().name, outcome)]
     return "\n".join(text) + "\n"
 
@@ -109,35 +113,35 @@ def faults_report(
         outcome = changed[fault.id]
         about = f"{fault.id} ({fault.kind}) {fault.problem}/{fault.file} {', '.join(fault.targets)}"
         if isinstance(outcome, Failed):
-            results.append(f"failed {fault.id}: {outcome.reason}")
+            results.append(f"- failed {fault.id}: {outcome.reason}")
             continue
         if not any(fault.caught_by(f) for f in outcome.findings):
             misnamed += any(fault.named_by(f) for f in outcome.findings)
-            results.append(f"missed {about}")
+            results.append(f"- missed {about}")
         else:
             caught += 1
             base = unchanged[fault.problem]
             also = isinstance(base, Reading) and any(fault.caught_by(f) for f in base.findings)
             note = " (also named on the unchanged folder)" if also else ""
-            results.append(f"caught {about}{note}")
-        results += [f"    {line(f)}" for f in outcome.findings]
+            results.append(f"- caught {about}{note}")
+        results += [f"  - {line(f)}" for f in outcome.findings]
 
     if failed:
         scores = [
-            f"Faults caught: not scored, {failed} of {len(outcomes)} calls failed or did not run"
+            f"- Faults caught: not scored, {failed} of {len(outcomes)} calls failed or did not run"
         ]
     else:
         count = sum(len(o.findings) for o in unchanged.values() if isinstance(o, Reading))
         total = sum(rubrics.values())
         scores = [
-            f"Faults caught: {caught} of {len(faults)}",
-            f"Target named under another rule: {misnamed}",
-            f"Findings on unchanged content: {count} over {total} rubrics "
+            f"- Faults caught: {caught} of {len(faults)}",
+            f"- Target named under another rule: {misnamed}",
+            f"- Findings on unchanged content: {count} over {total} rubrics "
             f"({count / total:.2f} per rubric)",
         ]
 
     text = _head("Critic on planted faults", model, calls, spend_line)
-    text += [f"Faults file: {source}", *scores, *_dropped(outcomes), "", "## Faults", *results]
+    text += [f"- Faults file: {source}", *scores, *_dropped(outcomes), "", "## Faults", *results]
     text += ["", "## Findings on unchanged content"]
     for name, outcome in unchanged.items():
         text += ["", f"### {name} (rubrics: {rubrics[name]})", *_listed(name, outcome)]

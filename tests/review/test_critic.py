@@ -72,6 +72,13 @@ def saved_report(tmp_path: Path) -> str:
     return report.read_text(encoding="utf-8")
 
 
+def assert_renders_as_lines(report: str) -> None:
+    """Markdown joins plain lines into one paragraph, so each line is a heading or a list item."""
+    marks = ("#", "- ")
+    loose = [x for x in report.splitlines() if x and not x.lstrip().startswith(marks)]
+    assert loose == []
+
+
 def folder_copy(tmp_path: Path, name: str = "pm-saying-no") -> Path:
     return Path(shutil.copytree(PROBLEMS / name, tmp_path / "problems" / name))
 
@@ -129,6 +136,7 @@ def test_a_finding_on_a_file_or_target_that_does_not_exist_is_dropped_and_counte
     out = capsys.readouterr().out
     assert "Dropped findings (no such file or target): 2" in out
     assert "error clear-bar" not in out
+    assert_renders_as_lines(saved_report(tmp_path))
     assert code == 0
 
 
@@ -164,6 +172,7 @@ def test_the_report_counts_caught_faults_and_findings_on_unchanged_content(
     assert "Prompt: " in out
     assert "Paid spend this run $0.0000" in out
     assert saved_report(tmp_path) in out
+    assert_renders_as_lines(saved_report(tmp_path))
 
 
 def test_the_right_target_under_another_rule_is_not_a_catch(

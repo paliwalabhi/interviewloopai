@@ -167,6 +167,7 @@ def test_agreement_writes_three_sessions_the_checks_load(tmp_path: Path) -> None
     assert stages == ("clarify", "split", "causes")
     assert compute_facts(list(weak.events), weak.problem).hint_count == 2
     text = report(tmp_path)
+    assert [x for x in text.splitlines() if x and not x.lstrip().startswith(("#", "- "))] == []
     assert "Flagged signals: none" in text
     assert "Signals that needed the third model: 0 of " in text
     assert "ranking weak < mid < strong: correct" in text
