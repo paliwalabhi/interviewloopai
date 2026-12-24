@@ -241,13 +241,13 @@ A flag left at its default counts as not given.
 
 ## RF8: Web decoders against server models
 
-- [ ] Depends on: none
-- [ ] Edits: `tests/api/`, `web/src/api/`, `web/src/test/`
-- [ ] Builds: a Python test builds one example of each response model, with optional fields filled, and compares it with a committed JSON file. A Vitest test decodes each entry with its decoder. No new dependency. Decoders ignore extra fields, so this catches a missing, renamed or retyped field, not an added one
-- [ ] Result: renaming a response field fails a test
-- [ ] Unit: the two tests
-- [ ] Live: in a throwaway worktree rename one field of `StateOut`. Pass when `scripts/task.sh test` fails. Separately, decode every GET response of a running `e2e_server.py` with the same decoders
-- [ ] Perf: Vitest duration. Trunk baseline 2.2 s, one run. Fails above 3.5 s
+- [x] Depends on: none. Evidence: branched from `main` at `8f6079c`
+- [x] Edits: `tests/api/`, `web/src/api/`, `web/src/test/`. Evidence: 73c0c4f and 5f1036a add `tests/api/test_web_contract.py`, `web/src/test/contract.json` and `web/src/test/contract.test.ts`, and change no source file
+- [x] Builds: a Python test builds one example of each response model, with optional fields filled, and compares it with a committed JSON file. A Vitest test decodes each entry with its decoder. No new dependency. Decoders ignore extra fields, so this catches a missing, renamed or retyped field, not an added one. Evidence: 73c0c4f, 5f1036a
+- [x] Result: renaming a response field fails a test. Evidence: the live box below
+- [x] Unit: the two tests. Evidence: `test_web_contract.py` (2 passed on Python 3.11, 3.12, 3.13, 3.14 and 3.15) and `contract.test.ts`
+- [x] Live: in a throwaway worktree rename one field of `StateOut`. Pass when `scripts/task.sh test` fails. Separately, decode every GET response of a running `e2e_server.py` with the same decoders. Evidence, as an uncommitted edit in the PR's worktree: with `stage` renamed to `current_stage`, `scripts/task.sh test` exits 1 and both tests in `test_web_contract.py` fail. With the example renamed and `contract.json` written again, `npm --prefix web test` fails 5 entries (`StateOut`, `NudgeOut`, `SessionOut`, `Done`, `StateFrame`). A probe against `e2e_server.py --port 8808` decoded every JSON GET route the app calls with 0 failures and no field sent and unread. `/api/export` is a download the app does not decode
+- [x] Perf: Vitest duration. Trunk baseline 2.2 s, one run. Fails above 3.5 s. Evidence: five paired runs on one machine under other load, median 2.55 s with the new test (2.28 to 3.57 s) and 2.40 s without it. The one run above 3.5 s was at a load average near 9 on 8 cores. Vitest inside `scripts/task.sh check` took 1.57 s
 
 ## Not in this plan
 
