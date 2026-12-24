@@ -12,7 +12,7 @@ describe("quoteHref", () => {
 });
 
 describe("pollStep", () => {
-  it("waits while the evaluation has not finished and shows it once it has", () => {
+  it("offers to evaluate, waits while one runs and shows it once it has finished", () => {
     const at = (status: "not_started" | "running" | "evaluated" | "failed") => ({
       status,
       evaluation_id: 1,
@@ -20,7 +20,7 @@ describe("pollStep", () => {
       created_at_ms: null,
       attempts: 1,
     });
-    expect(pollStep(at("not_started"))).toBe("wait");
+    expect(pollStep(at("not_started"))).toBe("offer");
     expect(pollStep(at("running"))).toBe("wait");
     expect(pollStep(at("evaluated"))).toBe("show");
     expect(pollStep(at("failed"))).toBe("show");

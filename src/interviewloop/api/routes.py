@@ -94,9 +94,7 @@ def _load_for_scoring(parts: AppParts, sid: SessionId) -> tuple[list[Event], Pro
     return events, parts.problems[parts.service.meta(sid).problem_id]
 
 
-async def _start_scoring(
-    parts: AppParts, sid: SessionId, spec: str | None, *, first_only: bool
-) -> bool:
+async def _start_scoring(parts: AppParts, sid: SessionId, spec: str | None) -> bool:
     scoring = parts.scoring
     if scoring is None:
         raise ScoringUnavailableError
@@ -107,18 +105,8 @@ async def _start_scoring(
         events,
         problem,
         job_level=parts.service.meta(sid).job_level,
-        only_if_none_stored=first_only,
-        # The first evaluation may start before the browser has run the hidden tests.
-        reload=(lambda: parts.service.events(sid)) if first_only else None,
+        reload=lambda: parts.service.events(sid),
     )
-
-
-async def _state_after(parts: AppParts, sid: SessionId) -> StateOut:
-    """The state, and the first evaluation of the session if it has just ended."""
-    state = await run_in_threadpool(_state, parts, sid)
-    if state.ended and parts.scoring is not None:
-        await _start_scoring(parts, sid, None, first_only=True)
-    return state
 
 
 def _sse(frame: Frame) -> str:
@@ -292,7 +280,7 @@ async def get_export(request: Request, transcripts: bool = False) -> Response:
 
 @router.get("/sessions/{session_id}/state")
 async def get_state(session_id: str, request: Request) -> StateOut:
-    return await _state_after(_parts(request), SessionId(session_id))
+    return await run_in_threadpool(_state, _parts(request), SessionId(session_id))
 
 
 @router.get("/sessions/{session_id}/events")
@@ -334,7 +322,7 @@ async def post_advance(session_id: str, body: AdvanceIn, request: Request) -> St
     parts = _parts(request)
     sid = SessionId(session_id)
     await run_in_threadpool(parts.service.advance, sid, body.from_stage)
-    return await _state_after(parts, sid)
+    return await run_in_threadpool(_state, parts, sid)
 
 
 @router.post("/sessions/{session_id}/end")
@@ -344,7 +332,7 @@ async def post_end(session_id: str, request: Request) -> StateOut:
     if parts.voice is not None:
         await parts.voice.hub.flush(sid)  # words heard and not yet written go in first
     await run_in_threadpool(parts.service.end, sid)
-    return await _state_after(parts, sid)
+    return await run_in_threadpool(_state, parts, sid)
 
 
 @router.post("/sessions/{session_id}/nudge")
@@ -368,7 +356,7 @@ async def post_nudge(session_id: str, request: Request) -> NudgeOut:
             applied = await run_in_threadpool(apply_part, parts.service, sid, part)
             if applied is not None and applied.kind == "hint_offered":
                 offer = applied.event
-    return NudgeOut(offer=offer, state=await _state_after(parts, sid))
+    return NudgeOut(offer=offer, state=await run_in_threadpool(_state, parts, sid))
 
 
 def _evaluation_out(parts: AppParts, sid: SessionId) -> EvaluationOut:
@@ -445,7 +433,7 @@ async def post_rescore(session_id: str, body: RescoreIn, request: Request) -> Ev
     state = await run_in_threadpool(parts.service.state, sid)
     if not state.ended:
         raise ActionRefused("The interview has not ended, so there is nothing to score.")
-    if not await _start_scoring(parts, sid, body.model, first_only=False):
+    if not await _start_scoring(parts, sid, body.model):
         raise EvaluationRunningError
     out = await run_in_threadpool(_evaluation_out, parts, sid)
     # The job may already be done by now. The answer says it was started.
@@ -562,7 +550,7 @@ async def _reply_stream(
         )
     if numbers is not None:
         await numbers
-    yield _sse(Done(state=await _state_after(parts, sid)))
+    yield _sse(Done(state=await run_in_threadpool(_state, parts, sid)))
 
 
 def _start_numbers(parts: AppParts, sid: SessionId, text: str) -> "asyncio.Task[None] | None":

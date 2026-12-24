@@ -33,9 +33,9 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage cannot be advanced; end the interview |
 | `POST` | `/api/sessions/{session_id}/end` | | 200 `StateOut` | A repeat does nothing |
 | `POST` | `/api/sessions/{session_id}/nudge` | | 200 `NudgeOut` | Call it while the candidate is quiet, for example every 10 seconds while the page is open. After the offer time (a setting for each interview type) the interviewer offers a hint and `offer` holds the event. It writes at most one offer, so a repeat does nothing. After the end it returns `offer` null and does not fail |
-| `GET` | `/api/sessions/{session_id}/evaluation` | | 200 `EvaluationOut` | Poll it after the end. The server starts one evaluation when a session ends, whichever way it ends. Needs scoring, see "Scoring" |
+| `GET` | `/api/sessions/{session_id}/evaluation` | | 200 `EvaluationOut` | Poll it after asking for an evaluation. Ending a session starts none. Needs scoring, see "Scoring" |
 | `GET` | `/api/sessions/{session_id}/scorecard` | | 200 `Scorecard` or `ScorecardFailed` | The latest evaluation, or the one named by the query `evaluation_id`. 409 `evaluation_not_ready` while none is stored. A failed evaluation is a `ScorecardFailed` and holds no score |
-| `POST` | `/api/sessions/{session_id}/rescore` | `RescoreIn` | 202 `EvaluationOut` | Evaluate the ended session again, with the named model or the default. It adds an evaluation and keeps every older one. 409 `evaluation_running` while one runs |
+| `POST` | `/api/sessions/{session_id}/rescore` | `RescoreIn` | 202 `EvaluationOut` | Evaluate the ended session, the first time or again, with the named model or the default. It adds an evaluation and keeps every older one. 409 `evaluation_running` while one runs |
 | `POST` | `/api/sessions/{session_id}/score-disputes` | `DisputeIn` | 201 `DisputeOut` | "This score is wrong". Stores the reason, and changes no score and no event |
 | `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests, from the start of the session, in every stage and after the end. Writes nothing to the log. 404 `no_tests` for a design problem |
 | `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests |
@@ -567,7 +567,7 @@ The JSON frames of the voice socket (see "Voice"). The browser's frames are chec
 
 ## Scoring
 
-Each session that ends gets one evaluation without being asked, in the background, with the model in `INTERVIEWLOOP_EVALUATOR_MODEL` (and the fallback model when the first is out of quota). A session ends by `POST .../end` or at its planned time, and the server starts the evaluation the first time any route sees it ended. For a coding session whose last code has no hidden run, that evaluation waits up to 60 seconds for the run, then scores without it and the hidden pass rate is unknown. `GET .../evaluation` says `running` while it waits. A `rescore` does not wait. `GET .../evaluation` says where it is, so the page can poll it. A server restart during an evaluation loses the job, and the status goes back to `not_started` (a `rescore` starts it again).
+Ending a session starts no evaluation, whether `POST .../end` ends it or its planned time does, so nothing is spent until someone asks. `POST .../rescore` asks, for the first evaluation too, and the web app's "Evaluate now" button calls it. The evaluation runs in the background with the model the request names, or `INTERVIEWLOOP_EVALUATOR_MODEL` (and the fallback model when the first is out of quota). For a coding session whose last code has no hidden run, an evaluation asked for while none is stored waits up to 60 seconds for the run, then scores without it and the hidden pass rate is unknown. `GET .../evaluation` says `running` while it waits. Once an evaluation is stored, a later one does not wait. `GET .../evaluation` says where it is, so the page can poll it, and `not_started` means none has been asked for. A second `rescore` while one runs gets 409 `evaluation_running` and starts nothing. A server restart during an evaluation loses the job, and the status goes back to what it was before the request (a `rescore` starts it again).
 
 An evaluation is stored in the `evaluations` table, in the same database file as the log, and is never edited or deleted. A rescore adds another. A failed evaluation is stored as failed with its reasons, and holds no level. The "this score is wrong" reason goes to the `score_disputes` table and never into the session log, and it changes no score. Both tables are added when the server opens an older database, and no session in it changes.
 
@@ -585,7 +585,7 @@ A server started without scoring answers these routes with 503 `scoring_unavaila
 | `created_at_ms` | integer, when it was stored, or `null` |
 | `attempts` | integer, how many evaluations are stored for the session |
 
-While `status` is `running` for a rescore, `evaluation_id` is still the previous one.
+While `status` is `running` for a later evaluation, `evaluation_id` is still the previous one.
 
 #### `RescoreIn`
 

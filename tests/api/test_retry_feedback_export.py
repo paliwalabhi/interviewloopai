@@ -12,7 +12,7 @@ from interviewloop.events import SessionId, Turn
 
 def scored(tmp_path: Path) -> Rig:
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
-    rig.end()
+    rig.end_and_evaluate()
     assert rig.wait()["status"] == "evaluated"
     return rig
 

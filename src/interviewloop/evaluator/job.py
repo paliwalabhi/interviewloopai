@@ -67,16 +67,15 @@ class Scoring:
         problem: Problem,
         *,
         job_level: JobLevel = "senior",
-        only_if_none_stored: bool = False,
         reload: Callable[[], list[Event]] | None = None,
     ) -> bool:
-        """Start an evaluation. Call it from the event loop. False when one already runs, or when
-        ``only_if_none_stored`` is set and the session already has an evaluation. With ``reload``,
-        it first waits for a hidden run the log does not hold yet."""
+        """Start an evaluation. Call it from the event loop. False when one already runs. With
+        ``reload``, the session's first stored evaluation waits for a hidden run the log does not
+        hold yet."""
         if session_id in self._running:
             return False
-        if only_if_none_stored and self.store.count(session_id) > 0:
-            return False
+        if self.store.count(session_id) > 0:
+            reload = None  # an earlier evaluation has already waited
         rubric = self.rubric(problem.id, job_level)
         task = asyncio.create_task(self._run(session_id, spec, events, problem, rubric, reload))
         self._running[session_id] = task

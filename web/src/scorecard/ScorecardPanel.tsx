@@ -1,5 +1,6 @@
-// The scorecard after the interview ends. It polls the evaluation until it is done, then shows
-// the scorecard, and offers a rescore and a "this score is wrong" form.
+// The scorecard of an ended interview. Scoring costs a model call, so it starts only when the
+// candidate asks. The page polls the evaluation until it is done, then shows the scorecard, and
+// offers a rescore and a "this score is wrong" form.
 
 import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from "react";
 
@@ -9,7 +10,9 @@ import { ScorecardView } from "./ScorecardView";
 import { POLL_MS, pollStep } from "./view";
 
 type Phase =
-  | { kind: "waiting"; running: boolean }
+  | { kind: "loading" }
+  | { kind: "not_started" }
+  | { kind: "running" }
   | { kind: "shown"; card: Scorecard; receivedAt: number }
   | { kind: "unavailable" };
 
@@ -18,14 +21,14 @@ function message(err: unknown): string {
 }
 
 export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessionId: string }) {
-  const [phase, setPhase] = useState<Phase>({ kind: "waiting", running: false });
+  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [renderMs, setRenderMs] = useState<number | null>(null);
-  const [rescoring, setRescoring] = useState(false);
+  const [asking, setAsking] = useState(false);
 
-  // Poll until the latest evaluation has finished, then read its scorecard. A new round starts
-  // after a rescore.
+  // Poll until the latest evaluation has finished, then read its scorecard. It polls while none
+  // is started too, as another tab may start one. A new round starts after asking for one.
   useEffect(() => {
     const run = { stopped: false };
     // A function, so each check reads the flag again after an await.
@@ -35,7 +38,8 @@ export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessi
       try {
         const evaluation = await client.getEvaluation(sessionId);
         if (stopped()) return;
-        if (pollStep(evaluation) === "show" && evaluation.evaluation_id !== null) {
+        const step = pollStep(evaluation);
+        if (step === "show" && evaluation.evaluation_id !== null) {
           const card = await client.getScorecard(sessionId, evaluation.evaluation_id);
           if (stopped()) return;
           setProblem(null);
@@ -43,7 +47,7 @@ export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessi
           return;
         }
         setPhase((p) =>
-          p.kind === "shown" ? p : { kind: "waiting", running: evaluation.status === "running" },
+          p.kind === "shown" ? p : { kind: step === "offer" ? "not_started" : "running" },
         );
       } catch (err) {
         if (stopped()) return;
@@ -68,18 +72,24 @@ export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessi
     if (shown) setRenderMs(Math.round(performance.now() - shown.receivedAt));
   }, [shown]);
 
-  const rescore = async (): Promise<void> => {
-    setRescoring(true);
+  // "Evaluate now" and "Score again" both ask for one evaluation of the ended interview.
+  const evaluate = async (): Promise<void> => {
+    setAsking(true);
+    setProblem(null);
     try {
       await client.rescore(sessionId);
-      setPhase({ kind: "waiting", running: true });
-      setRenderMs(null);
-      setRound((r) => r + 1);
     } catch (err) {
-      setProblem(message(err));
-    } finally {
-      setRescoring(false);
+      // One already runs, started elsewhere, so wait for it like our own.
+      if (!(err instanceof ApiError && err.code === "evaluation_running")) {
+        setProblem(message(err));
+        setAsking(false);
+        return;
+      }
     }
+    setPhase({ kind: "running" });
+    setRenderMs(null);
+    setRound((r) => r + 1);
+    setAsking(false);
   };
 
   return (
@@ -94,19 +104,32 @@ export function ScorecardPanel({ client, sessionId }: { client: ApiClient; sessi
       {phase.kind === "unavailable" && (
         <p role="status">Scoring is turned off on this server, so there is no scorecard.</p>
       )}
-      {phase.kind === "waiting" && (
+      {phase.kind === "not_started" && (
+        <>
+          <p>This interview is not scored yet. Scoring calls a model and can cost money.</p>
+          <div className="scorecard-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={asking}
+              onClick={() => void evaluate()}
+            >
+              Evaluate now
+            </button>
+          </div>
+        </>
+      )}
+      {phase.kind === "running" && (
         <p role="status" className="scorecard-waiting">
           <span className="spinner" aria-hidden="true" />
-          {phase.running
-            ? "Scoring your interview. This can take a minute."
-            : "Waiting for the scoring to start."}
+          Scoring your interview. This can take a minute.
         </p>
       )}
       {shown && (
         <>
           <ScorecardView sessionId={sessionId} card={shown.card} />
           <div className="scorecard-actions">
-            <button type="button" disabled={rescoring} onClick={() => void rescore()}>
+            <button type="button" disabled={asking} onClick={() => void evaluate()}>
               Score again
             </button>
           </div>

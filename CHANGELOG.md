@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Breaking:** ending an interview, by the button, the clock or `POST /api/sessions/{id}/end`, no longer starts a paid evaluation. The page has an "Evaluate now" button, and an API caller sends `POST /api/sessions/{id}/rescore`, also for the first evaluation. Until then `GET .../evaluation` says `not_started`. An evaluation of a coding session with none stored still waits up to 60 seconds for the hidden tests (`docs/api.md`, `docs/web.md`). (#214)
 - **Breaking:** `interviewloop review` refuses a flag that the chosen mode would ignore, where it used to run without it. It exits 1 before a model is connected and names the flag, such as `--label does not take --critic` or `a problem folder alone does not take --yes-spend`. A flag given at its default value still passes (`docs/cli.md`). (#210)
 - The reports of `interviewloop review` list each fault and finding on its own line when read as Markdown (`docs/content-review.md`). (#196)
 - `interviewloop review --faults` counts a planted fault as caught only when the finding's rule fits the fault's kind, and reports how many targets were named under another rule (`docs/content-review.md`). (#195)

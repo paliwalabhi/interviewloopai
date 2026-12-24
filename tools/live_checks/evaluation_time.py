@@ -101,6 +101,7 @@ async def main() -> None:
             say("events before end:", n_events)
             t_end = time.monotonic()
             await c.post(f"/api/sessions/{sid}/end")
+            (await c.post(f"/api/sessions/{sid}/rescore", json={})).raise_for_status()
             while True:
                 st = (await c.get(f"/api/sessions/{sid}/evaluation")).json()
                 if st["status"] not in ("not_started", "running"):
