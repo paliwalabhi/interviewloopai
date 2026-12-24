@@ -1,6 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { endInterview, fakeConfig, onRealServer, readLog, say, start } from "./helpers.ts";
+import {
+  API,
+  endAndEvaluate,
+  endInterview,
+  fakeConfig,
+  onRealServer,
+  readLog,
+  say,
+  sessionId,
+  start,
+} from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const LABEL = "Scores are not yet validated against human interviewers.";
@@ -27,7 +37,7 @@ async function finish(page: Page, turns: string[]): Promise<void> {
     await say(page, text);
     await expect(log.locator('[data-role="interviewer"]')).toHaveCount(i + 1);
   }
-  await endInterview(page);
+  await endAndEvaluate(page);
 }
 
 test("the candidate reads a scorecard whose quotes link to the events that hold them", async ({
@@ -74,6 +84,34 @@ test("the candidate reads a scorecard whose quotes link to the events that hold 
   await expect(links.first()).toBeVisible();
 });
 
+test("an ended interview is not scored until the candidate asks, even after a reload", async ({
+  page,
+  request,
+}) => {
+  await start(page, DESIGN);
+  const id = sessionId(page);
+  await endInterview(page);
+  const card = page.getByTestId("scorecard");
+  const button = card.getByRole("button", { name: "Evaluate now" });
+  await expect(button).toBeVisible();
+
+  await page.goto("/?view=history");
+  const row = page.locator(`[data-session="${id}"]`);
+  await expect(row).toContainText("Not scored yet");
+  await row.getByRole("link", { name: "Scorecard" }).click();
+  await page.reload();
+  await expect(button).toBeVisible();
+  const status = async (): Promise<unknown> =>
+    (await request.get(`${API}/api/sessions/${id}/evaluation`)).json();
+  expect(await status()).toMatchObject({ status: "not_started", attempts: 0 });
+
+  await button.dblclick();
+  await expect(card.locator(".scorecard-body")).toHaveAttribute("data-status", "evaluated", {
+    timeout: 15_000,
+  });
+  expect(await status()).toMatchObject({ attempts: 1 });
+});
+
 test("a failed evaluation shows as failed, with the label and no level", async ({
   page,
   request,
@@ -108,8 +146,11 @@ test("a rescore adds an evaluation, and a dispute is saved without changing the 
 
 test("a server without scoring says so", async ({ page, request }) => {
   await fakeConfig(request, { scoring: "off" });
-  await finish(page, ["Hello"]);
-  await expect(page.getByTestId("scorecard")).toContainText("Scoring is turned off");
+  await start(page, DESIGN);
+  await endInterview(page);
+  const card = page.getByTestId("scorecard");
+  await expect(card).toContainText("Scoring is turned off");
+  await expect(card.getByRole("button", { name: "Evaluate now" })).toHaveCount(0);
 });
 
 test("a scorecard of 6 dimensions with 30 quotes renders in under 200 ms", async ({

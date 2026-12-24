@@ -4,7 +4,7 @@
 // `E2E_API_URL=http://127.0.0.1:8770 npx playwright test real-server`.
 import { expect, type Page, test } from "@playwright/test";
 
-import { API, endInterview, onRealServer, readLog, say, setCode, start } from "./helpers.ts";
+import { API, endAndEvaluate, onRealServer, readLog, say, setCode, start } from "./helpers.ts";
 
 const CODING = "Fit messages into a token budget";
 const DESIGN = "Support agents sharing one customer case";
@@ -17,7 +17,7 @@ function interviewerTurns(page: Page) {
 
 /** Ends the interview, waits for the scorecard and opens every quote in the replay. */
 async function readScorecardAndOpenQuotes(page: Page): Promise<number> {
-  await endInterview(page);
+  await endAndEvaluate(page);
   const card = page.getByTestId("scorecard");
   await expect(card.locator(".scorecard-body")).toHaveAttribute("data-status", "evaluated", {
     timeout: 30_000,

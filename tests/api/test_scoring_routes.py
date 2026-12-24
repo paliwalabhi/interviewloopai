@@ -1,4 +1,4 @@
-"""Scoring behind the API: the job on end, the scorecard, a rescore and a dispute."""
+"""Scoring behind the API: evaluation on request, the scorecard, a rescore and a dispute."""
 
 import asyncio
 import sys
@@ -16,13 +16,14 @@ from fake_model import PROBLEM_DIR, SESSION_FILE, FakeModel, load_fixture, with_
 
 from interviewloop.api.parts import AppParts  # noqa: E402
 from interviewloop.content_format import JobLevel, Rubric  # noqa: E402
-from interviewloop.evaluator.evaluate import Evaluated  # noqa: E402
+from interviewloop.evaluator.evaluate import Evaluated, Failed  # noqa: E402
 from interviewloop.evaluator.job import Scoring  # noqa: E402
 from interviewloop.evaluator.report import NOT_VALIDATED  # noqa: E402
 from interviewloop.evaluator.store import EvaluationStore  # noqa: E402
 from interviewloop.events import EventStore, SessionId, Turn  # noqa: E402
 from interviewloop.interviewer.scripted import ScriptedInterviewer  # noqa: E402
 from interviewloop.main import create_app  # noqa: E402
+from interviewloop.models.base import Usage  # noqa: E402
 from interviewloop.session import FakeClock, SessionService  # noqa: E402
 from interviewloop.session.importer import import_session  # noqa: E402
 
@@ -103,6 +104,15 @@ class Rig:
     def end(self) -> None:
         assert self.client.post(f"/api/sessions/{self.sid}/end").status_code == 200
 
+    def evaluate(self) -> None:
+        """What the "Evaluate now" button asks for."""
+        response = self.client.post(f"/api/sessions/{self.sid}/rescore", json={})
+        assert response.status_code == 202, response.text
+
+    def end_and_evaluate(self) -> None:
+        self.end()
+        self.evaluate()
+
 
 def model(*replies: Any) -> FakeModel:
     fake = FakeModel(*replies)
@@ -110,10 +120,12 @@ def model(*replies: Any) -> FakeModel:
     return fake
 
 
-def test_a_session_that_ends_is_evaluated_and_the_scorecard_can_be_read(tmp_path: Path) -> None:
+def test_an_ended_session_is_evaluated_on_request_and_the_scorecard_can_be_read(
+    tmp_path: Path,
+) -> None:
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
     assert rig.status()["status"] == "not_started"
-    rig.end()
+    rig.end_and_evaluate()
     done = rig.wait()
     assert done["status"] == "evaluated" and done["attempts"] == 1
     card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
@@ -133,15 +145,23 @@ def test_a_session_that_ends_is_evaluated_and_the_scorecard_can_be_read(tmp_path
     assert quotes and all(isinstance(q["seq"], int) and q["quote"] for q in quotes)
 
 
-def test_polling_the_state_after_the_end_starts_only_one_evaluation(tmp_path: Path) -> None:
+def test_ending_a_session_starts_no_evaluation(tmp_path: Path) -> None:
     fake = model(GOOD, GOOD, GOOD)
     rig = Rig(tmp_path, {"fake:a": fake})
     rig.end()
     for _ in range(3):
         rig.client.get(f"/api/sessions/{rig.sid}/state")
-    rig.wait()
-    rig.client.get(f"/api/sessions/{rig.sid}/state")
-    assert rig.status()["attempts"] == 1 and len(fake.requests) == 3
+    status = rig.status()
+    assert status["status"] == "not_started" and status["attempts"] == 0
+    assert fake.requests == []
+
+
+def test_a_session_ended_by_the_clock_is_not_evaluated_by_itself(tmp_path: Path) -> None:
+    fake = model(GOOD, GOOD, GOOD)
+    rig = Rig(tmp_path, {"fake:a": fake})
+    rig.clock.advance_minutes(600)
+    assert rig.client.get(f"/api/sessions/{rig.sid}/state").json()["ended"] is True
+    assert rig.status()["status"] == "not_started" and fake.requests == []
 
 
 def test_a_session_still_running_is_not_evaluated(tmp_path: Path) -> None:
@@ -155,7 +175,7 @@ def test_a_session_still_running_is_not_evaluated(tmp_path: Path) -> None:
 
 def test_a_failed_evaluation_reads_as_failed_and_never_as_a_score(tmp_path: Path) -> None:
     rig = Rig(tmp_path, {"fake:a": model(BAD, BAD)})
-    rig.end()
+    rig.end_and_evaluate()
     assert rig.wait()["status"] == "failed"
     card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
     assert card["status"] == "failed" and card["reasons"] and card["label"] == NOT_VALIDATED
@@ -164,7 +184,7 @@ def test_a_failed_evaluation_reads_as_failed_and_never_as_a_score(tmp_path: Path
 
 def test_an_error_in_the_job_is_stored_as_a_failure(tmp_path: Path) -> None:
     rig = Rig(tmp_path, {})  # no model for the default spec
-    rig.end()
+    rig.end_and_evaluate()
     assert rig.wait()["status"] == "failed"
     card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
     assert card["status"] == "failed" and "KeyError" in card["reasons"][0]
@@ -172,7 +192,7 @@ def test_an_error_in_the_job_is_stored_as_a_failure(tmp_path: Path) -> None:
 
 def test_a_rescore_adds_an_evaluation_and_keeps_the_old_one(tmp_path: Path) -> None:
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD), "fake:b": model(GOOD, GOOD, GOOD)})
-    rig.end()
+    rig.end_and_evaluate()
     first = rig.wait()
     rig.clock.advance(5_000)
     response = rig.client.post(f"/api/sessions/{rig.sid}/rescore", json={"model": "fake:b"})
@@ -192,15 +212,15 @@ class SlowModel(FakeModel):
         return await super().complete_json(request, schema)
 
 
-def test_a_rescore_while_one_runs_is_refused(tmp_path: Path) -> None:
+def test_a_second_request_while_one_runs_is_refused_and_costs_nothing(tmp_path: Path) -> None:
     slow = SlowModel(GOOD, GOOD, GOOD)
     slow.rubric = FIX.rubric
     rig = Rig(tmp_path, {"fake:a": slow})
-    rig.end()
+    rig.end_and_evaluate()
     assert rig.status()["status"] == "running"
     again = rig.client.post(f"/api/sessions/{rig.sid}/rescore", json={})
     assert again.status_code == 409 and again.json()["error"]["code"] == "evaluation_running"
-    assert rig.wait()["attempts"] == 1
+    assert rig.wait()["attempts"] == 1 and len(slow.requests) == 3
 
 
 def test_a_rescore_needs_an_ended_session_and_a_model_name(tmp_path: Path) -> None:
@@ -208,7 +228,7 @@ def test_a_rescore_needs_an_ended_session_and_a_model_name(tmp_path: Path) -> No
     url = f"/api/sessions/{rig.sid}/rescore"
     early = rig.client.post(url, json={})
     assert early.status_code == 422 and early.json()["error"]["code"] == "refused"
-    rig.end()
+    rig.end_and_evaluate()
     rig.wait()
     bad = rig.client.post(url, json={"model": "nonsense"})
     assert bad.status_code == 422 and rig.status()["attempts"] == 1
@@ -216,7 +236,7 @@ def test_a_rescore_needs_an_ended_session_and_a_model_name(tmp_path: Path) -> No
 
 def test_a_dispute_stores_its_reason_and_changes_no_score_or_event(tmp_path: Path) -> None:
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
-    rig.end()
+    rig.end_and_evaluate()
     rig.wait()
     before_card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
     before_events = rig.store.read(rig.sid)  # type: ignore[arg-type]
@@ -237,7 +257,7 @@ def test_a_dispute_needs_an_evaluation_a_real_dimension_and_a_reason(tmp_path: P
     url = f"/api/sessions/{rig.sid}/score-disputes"
     early = rig.client.post(url, json={"reason": "wrong"})
     assert early.status_code == 409 and early.json()["error"]["code"] == "evaluation_not_ready"
-    rig.end()
+    rig.end_and_evaluate()
     rig.wait()
     assert rig.client.post(url, json={"reason": "wrong", "dimension_id": "nope"}).status_code == 422
     assert rig.client.post(url, json={"reason": ""}).status_code == 422
@@ -255,7 +275,7 @@ def test_a_quote_from_a_corrected_turn_is_marked_and_redirects_are_listed(tmp_pa
     # The new words keep the quoted ones, so every quote still checks out.
     rig.service.correct(sid, fixed, before.event.text + " That is the term I meant.")
     asked = rig.service.redirect(sid, "The statement says the budget is per request. How?")
-    rig.end()
+    rig.end_and_evaluate()
     assert rig.wait()["status"] == "evaluated"
     card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
     quotes = [e for d in card["dimensions"] for s in d["signals"] for e in s["evidence"]]
@@ -268,7 +288,7 @@ def test_a_quote_from_a_corrected_turn_is_marked_and_redirects_are_listed(tmp_pa
 
 def test_a_scorecard_with_no_corrections_or_redirects_marks_nothing(tmp_path: Path) -> None:
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
-    rig.end()
+    rig.end_and_evaluate()
     rig.wait()
     card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
     quotes = [e for d in card["dimensions"] for s in d["signals"] for e in s["evidence"]]
@@ -278,7 +298,7 @@ def test_a_scorecard_with_no_corrections_or_redirects_marks_nothing(tmp_path: Pa
 
 def test_paste_and_focus_loss_are_counted_and_move_no_level(tmp_path: Path) -> None:
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
-    rig.end()
+    rig.end_and_evaluate()
     rig.wait()
     card = rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()
     facts = load_fixture().facts
@@ -330,7 +350,7 @@ def test_evaluations_and_disputes_cannot_be_edited_or_deleted(tmp_path: Path) ->
     import sqlite3
 
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
-    rig.end()
+    rig.end_and_evaluate()
     rig.wait()
     with sqlite3.connect(tmp_path / "e.db") as conn:
         for sql in ("UPDATE evaluations SET status = 'x'", "DELETE FROM evaluations"):
@@ -348,11 +368,11 @@ def _new_code(rig: Rig) -> int:
     return int(response.json()["seq"])
 
 
-def test_scoring_waits_for_the_hidden_run_on_the_last_code(tmp_path: Path) -> None:
+def test_the_first_evaluation_waits_for_the_hidden_run_on_the_last_code(tmp_path: Path) -> None:
     fake = model(GOOD, GOOD, GOOD)
     rig = Rig(tmp_path, {"fake:a": fake}, hidden_wait_seconds=30)
     seq = _new_code(rig)
-    rig.end()
+    rig.end_and_evaluate()
     time.sleep(0.3)
     assert rig.status()["status"] == "running" and fake.requests == []
     run = {"suite": "hidden", "code_seq": seq, "passed": 1, "failed": 3}
@@ -365,8 +385,18 @@ def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path
     fake = model(GOOD, GOOD, GOOD)
     rig = Rig(tmp_path, {"fake:a": fake}, hidden_wait_seconds=0.3)
     _new_code(rig)
-    rig.end()
+    rig.end_and_evaluate()
     assert rig.wait()["status"] == "evaluated" and len(fake.requests) == 3
+
+
+def test_a_retry_of_a_stored_evaluation_does_not_wait_for_the_hidden_run(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)}, hidden_wait_seconds=30)
+    _new_code(rig)
+    rig.end()
+    failed = Failed(run=0, reasons=("x",), usage=Usage(input_tokens=0, output_tokens=0), calls=0)
+    rig.results.add(rig.sid, "fake:a", 0, failed)
+    rig.evaluate()
+    assert rig.wait()["status"] == "evaluated"
 
 
 def test_a_job_that_ends_while_its_status_is_read_never_reads_as_not_started() -> None:

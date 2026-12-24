@@ -46,6 +46,12 @@ export async function endInterview(page: Page): Promise<void> {
   await page.getByRole("button", { name: "End now" }).click();
 }
 
+/** Ends the interview and asks for its scorecard. Ending alone scores nothing. */
+export async function endAndEvaluate(page: Page): Promise<void> {
+  await endInterview(page);
+  await page.getByRole("button", { name: "Evaluate now" }).click();
+}
+
 /** Moves the session forward over the API, as the interviewer does when the talk moves on. */
 export async function advanceTo(
   request: APIRequestContext,

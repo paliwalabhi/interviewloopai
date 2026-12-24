@@ -240,11 +240,9 @@ function scorecardFor(s: Session, id: number, createdAtMs: number): Record<strin
   };
 }
 
-/** Starts the evaluation once the session has ended, and stores it after the fake delay. */
+/** Stores the evaluation that `rescore` started, after the fake delay. Ending starts none. */
 function scoring(s: Session): void {
   tick(s);
-  if (!s.ended) return;
-  if (s.evaluations.length === 0 && s.scoringSince === null) s.scoringSince = Date.now();
   if (s.scoringSince !== null && Date.now() - s.scoringSince >= config.scoringDelayMs) {
     const id = nextEvaluationId++;
     const createdAtMs = Date.now();

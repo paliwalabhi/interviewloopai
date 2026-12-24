@@ -45,6 +45,11 @@ def wait(client: TestClient, sid: str) -> dict[str, Any]:
     raise AssertionError("the evaluation never finished")
 
 
+def evaluate(client: TestClient, sid: str) -> None:
+    response = client.post(f"/api/sessions/{sid}/rescore", json={})
+    assert response.status_code == 202, response.text
+
+
 def events(client: TestClient, sid: str) -> dict[int, dict[str, Any]]:
     listed = client.get(f"/api/sessions/{sid}/events").json()["events"]
     return {e["seq"]: e["event"] for e in listed}
@@ -83,6 +88,7 @@ def test_a_whole_coding_interview_ends_with_a_scorecard_whose_quotes_exist(
     client.post(f"/api/sessions/{sid}/integrity", json={"signal": "focus_loss", "duration_ms": 900})
     say(client, sid, "I will keep the pinned messages and drop the oldest first.")
     assert client.post(f"/api/sessions/{sid}/end").json()["ended"] is True
+    evaluate(client, sid)
     hidden = {"suite": "hidden", "code_seq": snap.json()["seq"], "passed": 9, "failed": 7}
     assert client.post(f"/api/sessions/{sid}/test-runs", json=hidden).status_code == 201
     assert wait(client, sid)["status"] == "evaluated"
@@ -103,6 +109,7 @@ def test_a_whole_design_interview_ends_with_a_scorecard_whose_quotes_exist(
     assert client.post(f"/api/sessions/{sid}/diagram", json={"scene": scene}).status_code == 201
     say(client, sid, "About 0.8 cases a second, so a queue and a worker pool.")
     client.post(f"/api/sessions/{sid}/end")
+    evaluate(client, sid)
     assert wait(client, sid)["status"] == "evaluated"
     card = client.get(f"/api/sessions/{sid}/scorecard").json()
     assert check_quotes(client, sid, card) >= 2
@@ -143,6 +150,7 @@ def test_a_failing_scorer_gives_a_failed_scorecard_and_no_level(tmp_path: Path) 
         sid = start(c, "shared-case")
         say(c, sid, "How many cases a day?")
         c.post(f"/api/sessions/{sid}/end")
+        evaluate(c, sid)
         assert wait(c, sid)["status"] == "failed"
         card = c.get(f"/api/sessions/{sid}/scorecard").json()
         assert card["status"] == "failed" and "dimensions" not in card

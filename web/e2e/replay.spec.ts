@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   API,
-  endInterview,
+  endAndEvaluate,
   fakeConfig,
   onRealServer,
   readLog,
@@ -67,7 +67,7 @@ test("a coding session replays, and every quote on its scorecard opens its event
   await expect(
     page.getByRole("log", { name: "Conversation" }).locator('[data-role="interviewer"]'),
   ).toHaveCount(2);
-  await endInterview(page);
+  await endAndEvaluate(page);
 
   const opened = await everyQuoteOpensItsEvent(page);
   console.log(`Coding session: ${opened} quotes each opened their event`);
@@ -107,7 +107,7 @@ test("a design session replays with its drawing, and every quote opens its event
   await expect(
     page.getByRole("log", { name: "Conversation" }).locator('[data-role="interviewer"]'),
   ).toHaveCount(2);
-  await endInterview(page);
+  await endAndEvaluate(page);
 
   const opened = await everyQuoteOpensItsEvent(page);
   console.log(`Design session: ${opened} quotes each opened their event`);

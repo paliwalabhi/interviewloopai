@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { endInterview, onRealServer, readLog } from "./helpers.ts";
+import { endAndEvaluate, endInterview, onRealServer, readLog } from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const RATE = 48_000;
@@ -176,7 +176,7 @@ test("a term fixed in a spoken interview is quoted with a mark, and the replay s
   await page.getByRole("button", { name: "Save" }).click();
   await expect(first).toContainText("through the ledger");
 
-  await endInterview(page);
+  await endAndEvaluate(page);
   const card = page.getByTestId("scorecard");
   await expect(card.locator(".scorecard-body")).toHaveAttribute("data-status", "evaluated", {
     timeout: 30_000,
