@@ -204,8 +204,11 @@ class FloorState:
     interim_checked: int = 0
     checked: tuple[str, ...] = ()
     check: int | None = None
-    check_due_after_final: bool = False
+    # New words, or a reply dropped for words, wait for the next pause to be checked.
+    check_due: bool = False
     last_heard_ms: int | None = None
+    # The engine sends interim text, so a sound that goes on without any is not speech.
+    sends_interims: bool = False
     # The judgement of every word heard so far, kept for a pause with nothing new to check.
     latest: Judgement | None = None
     # The judgement of the newest words, waiting for its reply, and the draft for it.
@@ -269,14 +272,18 @@ def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Act
     if isinstance(event, SpeechStarted):
         if isinstance(state.floor, InterviewerSpeaking):
             return state  # the browser decides whether this is talking over
-        return _resume(replace(state, floor=CandidateSpeaking()), actions)
+        # It may be a noise, so a reply in the making is held, and dropped only for words.
+        return replace(state, floor=CandidateSpeaking(), last_heard_ms=now_ms)
     if isinstance(event, SpeechStopped):
         floor = Nobody() if isinstance(state.floor, CandidateSpeaking) else state.floor
         return replace(state, floor=floor, last_heard_ms=now_ms)
     if isinstance(event, Interim):
         if _echo(state, event.text, now_ms):
             return state
-        state = replace(state, interim=event.text, latest=None)
+        if state.draft is not None:
+            # These words may never get a final, so the next pause is checked either way.
+            state = replace(_resume(state, actions), check_due=True)
+        state = replace(state, interim=event.text, last_heard_ms=now_ms, sends_interims=True)
         if not isinstance(state.floor, InterviewerSpeaking | Thinking):
             state = replace(state, floor=CandidateSpeaking())
         return _check_if_long(state, now_ms, actions, drafted=False)
@@ -291,7 +298,7 @@ def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Act
 
 
 def _resume(state: FloorState, actions: list[Action]) -> FloorState:
-    """The candidate is talking again: any reply in the making is thrown away."""
+    """The candidate has said more: any reply in the making is thrown away."""
     if state.draft is not None:
         actions.append(DropDraft(state.draft))
     return replace(state, draft=None, draft_text=None, verdict=None)
@@ -310,7 +317,7 @@ def _final(state: FloorState, text: str, now_ms: int, actions: list[Action]) -> 
         interim="",
         interim_checked=0,
         last_heard_ms=now_ms,
-        check_due_after_final=True,
+        check_due=True,
         latest=state.latest if not new else None,
     )
     if state.pending_words > policy.TURN_MAX_WORDS:
@@ -368,7 +375,6 @@ def _draft_on(state: FloorState, judgement: Judgement, actions: list[Action]) ->
         draft=draft_id,
         draft_text=None,
         verdict=judgement,
-        latest=None,
     )
 
 
@@ -390,7 +396,7 @@ def _judged(state: FloorState, item: Judged, now_ms: int) -> FloorState:
         return state
     judgement = item.judgement
     ladder, rung = policy.climb(state.ladder, judgement, _typing(state, now_ms))
-    state = replace(state, check=None, ladder=ladder)
+    state = replace(state, check=None, ladder=ladder, latest=None)
     if rung.ask is not None:
         state = replace(state, ask_due=rung.ask)
     if rung.cut is not None:
@@ -473,6 +479,15 @@ def _end(state: FloorState, actions: list[Action]) -> tuple[FloorState, list[Act
 # -- deciding what to say ----------------------------------------------------------------------
 
 
+def _give_floor_back(state: FloorState, now_ms: int) -> FloorState:
+    """End a sound that never stopped, once no words have come for a while."""
+    if not isinstance(state.floor, CandidateSpeaking) or not state.sends_interims:
+        return state
+    if state.last_heard_ms is None or now_ms - state.last_heard_ms < policy.NO_WORDS_MS:
+        return state
+    return replace(state, floor=Nobody())
+
+
 def _silence(state: FloorState, now_ms: int) -> int | None:
     if not isinstance(state.floor, Nobody | Thinking):
         return None
@@ -506,6 +521,7 @@ def _act(state: FloorState, now_ms: int, actions: list[Action]) -> FloorState:
         cut = state.cut_due
         state = replace(state, cut_due=None, cuts=(*state.cuts, now_ms), ask_due=None)
         return _say(state, f"{policy.CUT_IN_LINE} {cut}", "cut_in", True, now_ms, actions)
+    state = _give_floor_back(state, now_ms)
     silence = _silence(state, now_ms)
     if silence is None:
         return state
@@ -518,10 +534,10 @@ def _act(state: FloorState, now_ms: int, actions: list[Action]) -> FloorState:
             state = replace(state, floor=Nobody())
             return _say(state, policy.TAKE_YOUR_TIME_LINE, "take_your_time", True, now_ms, actions)
         return state
-    if state.check_due_after_final and silence >= policy.CHECK_AFTER_SILENCE_MS:
+    if state.check_due and silence >= policy.CHECK_AFTER_SILENCE_MS:
         if state.check is None:
             interim_new = state.interim.split()[state.interim_checked :]
-            state = replace(state, check_due_after_final=False)
+            state = replace(state, check_due=False)
             if state.unchecked or interim_new:
                 state = _send_check(state, actions, interim_new, drafted=True)
             elif state.latest is not None:
@@ -545,7 +561,8 @@ def _reply(state: FloorState, silence: int, now_ms: int, actions: list[Action]) 
     if verdict is None or state.draft_text is None or state.check is not None:
         return state
     if verdict.assessment == "question_to_you":
-        wait = 0
+        # Already over when the check began, unless a sound came since: its words may be on the way.
+        wait = policy.CHECK_AFTER_SILENCE_MS
     elif verdict.assessment == "on_track":
         wait = policy.REPLY_SILENCE_MS if verdict.finished else policy.UNFINISHED_SILENCE_MS
     else:

@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 
 import pytest
 from voice_sim import (
@@ -15,13 +16,14 @@ from voice_sim import (
 )
 
 from interviewloop.interviewer.listener import Assessment, Judgement
-from interviewloop.speech.base import Final, Interim, SpeechStarted
+from interviewloop.speech.base import Final, Interim, SpeechEvent, SpeechStarted, SpeechStopped
 from interviewloop.voice import policy
 from interviewloop.voice.floor import (
     Announce,
     Check,
     CodeChanged,
     CommitSaid,
+    Draft,
     DropDraft,
     EchoDropped,
     Ending,
@@ -410,3 +412,148 @@ def test_a_long_point_already_checked_while_spoken_is_still_answered(
     replies = said(actions, "reply")
     assert len(replies) == 1
     assert replies[0][0] >= end + policy.REPLY_SILENCE_MS
+
+
+# -- a noise with no words after the candidate has spoken ------------------------------------------
+
+QUESTION = "How many agents can act on one case at the same time?"
+ASKS = Judgement(assessment="question_to_you", finished=True, reason="asks")
+
+
+def heard(at: int, *events: SpeechEvent) -> list[tuple[int, Input]]:
+    return [(at, Heard(event)) for event in events]
+
+
+def noise(*starts: int, ms: int = 200) -> list[tuple[int, Input]]:
+    """A sound at each of ``starts`` after the question's final, with no words in it."""
+    final = speech_end(0, QUESTION)
+    return [
+        item
+        for at in starts
+        for item in (*heard(final + at, SpeechStarted()), *heard(final + at + ms, SpeechStopped()))
+    ]
+
+
+# With the simulator's times the check starts 1.0 s after the final, its judgement is back at
+# 2.0 s and the draft at 2.2 s.
+@INTERIMS
+@pytest.mark.parametrize(
+    ("starts", "sim"),
+    [
+        ((500,), Sim()),
+        ((1_500,), Sim()),
+        ((1_900,), Sim()),
+        ((2_050,), Sim()),
+        ((1_300,), Sim(judge_ms=2_000, draft_ms=200)),
+        ((1_500, 2_100, 2_700, 5_000), Sim(draft_ms=5_000)),
+    ],
+    ids=[
+        "before-the-check",
+        "during-the-check",
+        "across-the-judgement",
+        "before-the-draft-is-ready",
+        "after-the-draft-is-ready",
+        "repeated",
+    ],
+)
+def test_a_noise_with_no_words_does_not_lose_the_answer_to_a_question(
+    interims: bool, starts: tuple[int, ...], sim: Sim
+) -> None:
+    actions = simulate(
+        [*speak(0, QUESTION), *noise(*starts)],
+        until_ms=60_000,
+        sim=replace(sim, judge=lambda _: ASKS, interims=interims),
+    )
+    assert [a.kind for _, a in said(actions)] == ["reply"]
+    # The noise costs no second model call, and the reply waits until words in it would be heard.
+    assert len(kinds(actions, Draft)) == 1
+    noise_ends = speech_end(0, QUESTION) + starts[-1] + 200
+    assert said(actions)[0][0] >= noise_ends + policy.CHECK_AFTER_SILENCE_MS
+
+
+@INTERIMS
+@pytest.mark.parametrize("finished", [True, False], ids=["finished", "unfinished"])
+def test_a_noise_with_no_words_only_restarts_the_silence_before_a_reply_to_a_point(
+    interims: bool, finished: bool
+) -> None:
+    start = speech_end(0, POINT) + 1_900
+    script = [*speak(0, POINT), *heard(start, SpeechStarted()), *heard(start, SpeechStopped())]
+    actions = simulate(
+        script, until_ms=60_000, sim=Sim(judge=lambda _: on_track(finished), interims=interims)
+    )
+    replies = said(actions)
+    assert [a.kind for _, a in replies] == ["reply"]
+    wait = policy.REPLY_SILENCE_MS if finished else policy.UNFINISHED_SILENCE_MS
+    assert start + wait <= replies[0][0] <= start + wait + 1_000
+
+
+@INTERIMS
+def test_words_after_a_noise_replace_the_reply_and_only_one_is_said(interims: bool) -> None:
+    more = "and how many cases are open at once"
+    resumed = speech_end(0, QUESTION) + 2_300
+    actions = simulate(
+        [*speak(0, QUESTION), *noise(1_500), *speak(resumed, more)],
+        until_ms=60_000,
+        sim=Sim(judge=lambda _: ASKS, interims=interims),
+    )
+    assert [a.kind for _, a in said(actions)] == ["reply"]
+    assert said(actions)[0][0] >= speech_end(resumed, more) + policy.CHECK_AFTER_SILENCE_MS
+    first, second = (a for _, a in kinds(actions, Draft))
+    assert isinstance(first, Draft) and isinstance(second, Draft)
+    assert [a for _, a in kinds(actions, DropDraft)] == [DropDraft(first.draft)]
+    assert second.words == f"{QUESTION} {more}"
+
+
+@pytest.mark.parametrize("start", [1_500, 2_050])
+@pytest.mark.parametrize("ending", [(), (Final(" "),)], ids=["no-final", "blank-final"])
+def test_a_noise_first_heard_as_a_word_does_not_lose_the_answer(
+    ending: tuple[SpeechEvent, ...], start: int
+) -> None:
+    at = speech_end(0, QUESTION) + start
+    actions = simulate(
+        [
+            *speak(0, QUESTION),
+            *heard(at, SpeechStarted(), Interim("um")),
+            *heard(at + 200, *ending, SpeechStopped()),
+        ],
+        until_ms=60_000,
+        sim=Sim(judge=lambda _: ASKS),
+    )
+    assert [a.kind for _, a in said(actions)] == ["reply"]
+
+
+@pytest.mark.parametrize("start", [500, 1_500, 2_050])
+def test_a_sound_that_never_stops_gives_the_floor_back_after_5_s_without_words(start: int) -> None:
+    at = speech_end(0, QUESTION) + start
+    actions = simulate(
+        [*speak(0, QUESTION), *heard(at, SpeechStarted())],
+        until_ms=60_000,
+        sim=Sim(judge=lambda _: ASKS),
+    )
+    replies = said(actions)
+    assert [a.kind for _, a in replies] == ["reply"]
+    assert at + 5_000 <= replies[0][0] <= at + 5_000 + 1_500
+
+
+def test_a_long_answer_is_not_taken_for_a_noise_when_the_engine_sends_no_interim_text() -> None:
+    # Only the final tells such an engine's words from a noise, and it comes after they stop.
+    resumed = speech_end(0, QUESTION) + 1_500
+    actions = simulate(
+        [*speak(0, QUESTION), *speak(resumed, LONG)],
+        until_ms=speech_end(resumed, LONG) + 20_000,
+        sim=Sim(judge=lambda _: ASKS, interims=False),
+    )
+    assert [a.kind for _, a in said(actions)] == ["reply"]
+    assert said(actions)[0][0] > speech_end(resumed, LONG)
+
+
+def test_a_request_for_time_is_not_answered_on_an_older_judgement() -> None:
+    wait = Judgement(assessment="wants_time", finished=True, reason="thinking")
+    later = " ".join(f"later{i}" for i in range(45))
+    at = speech_end(0, POINT) + 2_100  # judged on track, and the reply not said yet
+    actions = simulate(
+        [*speak(0, POINT), *speak(at, later)],
+        until_ms=speech_end(at, later) + policy.THINK_MS + 20_000,
+        sim=Sim(judge=lambda newest: wait if "later" in newest else on_track()),
+    )
+    assert not said(actions, "reply")

@@ -57,6 +57,7 @@ from interviewloop.speech.base import (
     Interim,
     SpeechEvent,
     SpeechStarted,
+    SpeechStopped,
     SpeechToText,
     SpeechUnavailable,
 )
@@ -682,6 +683,37 @@ def test_a_failed_final_write_is_logged_and_the_interview_still_ends(
     assert failed == f"voice step failed session_id={sid} type=OperationalError"
 
 
+class Noisy(TextInTranscription):
+    """``NOISE`` is a sound that speech to text hears no words in."""
+
+    async def send(self, pcm: bytes) -> None:
+        if pcm == b"NOISE":
+            for event in (SpeechStarted(), SpeechStopped()):
+                await self._heard.put(event)
+            return
+        await super().send(pcm)
+
+
+class NoisySpeech:
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[Noisy]:
+        yield Noisy()
+
+
+def test_a_noise_before_the_reply_does_not_leave_the_candidate_in_silence(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=NoisySpeech())
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        assert frame(ws, "caption")["final"] is True
+        pause(rig, 1_500)  # the reply is drafted, and waits for 2 s of silence
+        ws.send_bytes(b"NOISE")
+        pause(rig, 4_000)
+        eventually(lambda: "Who are the users?" in rig.voice.lines, "the reply is spoken")
+    assert rig.voice.lines.count("Who are the users?") == 1
+
+
 def eventually(condition: Callable[[], bool], what: str) -> None:
     for _ in range(300):
         if condition():
@@ -759,7 +791,7 @@ def test_muting_mid_sentence_leaves_the_interviewer_waiting_and_drops_the_half_s
     tmp_path: Path,
 ) -> None:
     # Pinned, odd: the turn-taking core is not told that speech stopped, so while muted it
-    # still thinks the candidate is talking. It writes and answers nothing until they speak again.
+    # still thinks the candidate is talking. It writes and answers nothing until 5 s with no words.
     speech = GatedSpeech()
     rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
     sid = rig.start()
