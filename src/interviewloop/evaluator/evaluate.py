@@ -66,7 +66,29 @@ class Failed(_Frozen):
     calls: int
 
 
+class QuestionEvaluated(_Frozen):
+    """One question of a session with several, scored on its own events with its own rubric."""
+
+    index: int  # from 0
+    problem_id: str
+    # None for a question the session never reached, which no model is asked about.
+    evaluation: Evaluated | None
+
+
+class QuestionsEvaluated(_Frozen):
+    """A session with several questions, every one of them evaluated. If any question's
+    evaluation fails, the whole evaluation is a `Failed`, so a partial result is never a score."""
+
+    status: Literal["evaluated"] = "evaluated"
+    questions: tuple[QuestionEvaluated, ...]
+    usage: Usage
+    calls: int
+    models: tuple[str, ...]
+
+
 Evaluation = Evaluated | Failed
+# What is stored for a session: one evaluation, or one for each of its questions.
+SessionEvaluation = Evaluated | QuestionsEvaluated | Failed
 
 
 def _quote_problems(errors: list[QuoteError]) -> list[str]:

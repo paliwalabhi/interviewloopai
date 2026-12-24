@@ -16,13 +16,13 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `GET` | `/api/health` | | 200 `Health` | |
 | `GET` | `/api/problems` | | 200 `ProblemList` | What a candidate may see of each problem |
 | `GET` | `/api/roles` | | 200 `RoleList` | Each role and its rounds, in the order of the role folders |
-| `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage at time 0 |
+| `POST` | `/api/sessions` | `CreateSession` | 201 `SessionOut` | Starts the first stage of the first question at time 0 |
 | `GET` | `/api/sessions` | | 200 `SessionList` | Every past interview, newest first by when it started. Query `limit` (1 to 200, default 50) and `offset` (default 0). Ends any session whose planned time is over, as reading its state does |
 | `GET` | `/api/sessions/{session_id}` | | 200 `SessionOut` | |
-| `POST` | `/api/sessions/{session_id}/retry` | | 201 `SessionOut` | "Try again": a new session of the same problem, mode and job level, whose metadata records `retry_of` |
+| `POST` | `/api/sessions/{session_id}/retry` | | 201 `SessionOut` | "Try again": a new session of the same questions, mode and job level, whose metadata records `retry_of` |
 | `POST` | `/api/sessions/{session_id}/feedback` | `FeedbackIn` | 201 `FeedbackOut` | The tester's feedback on the interview. Stored, never scored. 503 `scoring_unavailable` on a server without scoring, where it has nowhere to go |
 | `GET` | `/api/export` | | 200 `ExportOut`, as a file | Query `transcripts` (default false). Feedback, disputes, problem ids and levels of every session, sent as `interviewloop-export.json` to download. It never holds a key or a setting, and holds what was said only when `transcripts` is true |
-| `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue stage change. Poll it for the timer |
+| `GET` | `/api/sessions/{session_id}/state` | | 200 `StateOut` | Also makes any overdue change: the next question once the open one's time is over, or the end. Poll it for the timer |
 | `GET` | `/api/sessions/{session_id}/events` | | 200 `EventList` | Query `after` (default 0) returns events with a larger `seq` |
 | `POST` | `/api/sessions/{session_id}/turn` | `TurnIn` | 200 event stream | See "Reply stream" |
 | `POST` | `/api/sessions/{session_id}/corrections` | `CorrectionIn` | 201 `Event` | New words for an earlier turn of the candidate's, while the interview is open. The event is a candidate `turn` whose `corrects` names that turn, and both stay in the log. 422 `refused` for an interviewer turn, an unknown `seq` or another correction; 409 `session_closed` after the end |
@@ -30,15 +30,20 @@ Phase 2 runs on the owner's machine only. The API has no sign-in, so the server 
 | `POST` | `/api/sessions/{session_id}/test-runs` | `BrowserTestRun` | 201 `Event` | `provenance` is always `browser`. A hidden run before release gets 403 |
 | `POST` | `/api/sessions/{session_id}/diagram` | `DiagramIn` | 201 `Event` | The Excalidraw scene |
 | `POST` | `/api/sessions/{session_id}/integrity` | `IntegrityIn` | 201 `Event` | Paste and focus loss. Recorded and shown, never scored |
-| `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage cannot be advanced; end the interview |
+| `POST` | `/api/sessions/{session_id}/advance` | `AdvanceIn` | 200 `StateOut` | A repeat does nothing, so a retry is safe. The last stage of a question cannot be advanced; move to the next question, or end the interview after the last one |
+| `POST` | `/api/sessions/{session_id}/next-question` | `NextQuestionIn` | 200 `StateOut` | Leave the open question for the next one, in a session with several. A repeat does nothing, so a retry is safe. 422 `refused` on the last question; end the interview instead. Words heard and not yet written in a spoken interview go in first |
 | `POST` | `/api/sessions/{session_id}/end` | | 200 `StateOut` | A repeat does nothing |
 | `POST` | `/api/sessions/{session_id}/nudge` | | 200 `NudgeOut` | Call it while the candidate is quiet, for example every 10 seconds while the page is open. After the offer time (a setting for each interview type) the interviewer offers a hint and `offer` holds the event. It writes at most one offer, so a repeat does nothing. After the end it returns `offer` null and does not fail |
 | `GET` | `/api/sessions/{session_id}/evaluation` | | 200 `EvaluationOut` | Poll it after asking for an evaluation. Ending a session starts none. Needs scoring, see "Scoring" |
 | `GET` | `/api/sessions/{session_id}/scorecard` | | 200 `Scorecard` or `ScorecardFailed` | The latest evaluation, or the one named by the query `evaluation_id`. 409 `evaluation_not_ready` while none is stored. A failed evaluation is a `ScorecardFailed` and holds no score |
 | `POST` | `/api/sessions/{session_id}/rescore` | `RescoreIn` | 202 `EvaluationOut` | Evaluate the ended session, the first time or again, with the named model or the default. It adds an evaluation and keeps every older one. 409 `evaluation_running` while one runs |
 | `POST` | `/api/sessions/{session_id}/score-disputes` | `DisputeIn` | 201 `DisputeOut` | "This score is wrong". Stores the reason, and changes no score and no event |
-| `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests, from the start of the session, in every stage and after the end. Writes nothing to the log. 404 `no_tests` for a design problem |
-| `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests |
+| `GET` | `/api/sessions/{session_id}/visible-tests` | | 200 `TestSuiteOut` | The visible tests of the open question, from its start, in every stage and after the end. Query `question` (from 0) asks for another question's. Writes nothing to the log. 404 `no_tests` for a design problem. 422 `refused` for a question the session does not have |
+| `GET` | `/api/sessions/{session_id}/hidden-tests` | | 200 `TestSuiteOut` | The hidden tests of the open question, once `hidden_tests_released` is true: the session has left the problem's `hidden_tests_stage`, or ended. Query `question` (from 0) asks for another question's, which are open once that question is finished. Writes nothing to the log. 403 `hidden_tests_locked` before then. 404 `no_tests` for a problem with no hidden tests. 422 `refused` for a question the session does not have |
+
+## Questions
+
+A session asks one question or several, each a problem, one after another (`docs/session.md`, "Questions"). With several, the routes about the problem, the stages, hints and tests are about the question open now: `SessionOut.problem` is its problem and `StateOut` names it in `question_index`. When `question_index` changes, read the session again for the new problem. The browser moves on with `next-question`, and the server moves on by itself when a question's time is over. A finished coding question accepts one hidden run on its last code snapshot, as an ended session does. The questions of one session come from one role and share its job level.
 
 There is no hint route. The interviewer offers hints in the reply stream, and the candidate asks for one in a turn.
 
@@ -60,7 +65,7 @@ Every error has this body, with an HTTP status that goes with the code. No error
 | `evaluation_not_ready` | 409 | A scorecard or a dispute was asked for and no evaluation is stored yet |
 | `evaluation_running` | 409 | An evaluation of this session is already running |
 | `scoring_unavailable` | 503 | The server was started without a model to score with |
-| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot, advancing the last stage, a rescore before the end, a model that is not `provider:model`, a dispute that names a dimension the rubric lacks or gives an empty or over-long reason. Nothing was written |
+| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot of the open question, advancing the last stage, moving on from the last question, a session with no question, more than 5, the same problem twice or problems from two roles, a rescore before the end, a model that is not `provider:model`, a dispute that names a dimension the rubric lacks or gives an empty or over-long reason. Nothing was written |
 | `invalid_request` | 422 | The body does not fit the model. The message lists field paths and reasons only |
 | `not_found` | 404 | No such route |
 | `method_not_allowed` | 405 | The route does not take that method |
@@ -133,7 +138,8 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 
 | Field | Type |
 |---|---|
-| `problem_id` | string, one of `ProblemOut.id` |
+| `problem_id` | string, one of `ProblemOut.id`. Send this or `problem_ids` |
+| `problem_ids` | list of strings, optional: the problems to ask one after another, 1 to 5, each once and all from one role, as the session's questions. Send this or `problem_id`, not both (422 `invalid_request`) |
 | `mode` | optional, `text` (default) or `voice`, a spoken interview |
 | `job_level` | optional, `senior` (default) or `mid`. It picks the rubric the session is scored with. 422 `refused` for a level the problem's role does not offer (`RoleOut.levels`) |
 
@@ -186,6 +192,12 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 | Field | Type |
 |---|---|
 | `from_stage` | string, the stage the browser believes the session is in |
+
+#### `NextQuestionIn`
+
+| Field | Type |
+|---|---|
+| `from_question` | integer, the index (from 0) of the question the browser believes is open |
 
 #### `StageOut`
 
@@ -260,12 +272,15 @@ The offer is the same one the reply stream announces in a `hint_offered` frame. 
 |---|---|
 | `stage` | string, or `null` after the end |
 | `stage_ends_ms` | integer, the stage's planned end, a guideline that moves nothing, or `null` after the end |
-| `session_ends_ms` | integer, when the interview ends: the planned minutes of all stages, fixed from the start. `null` after the end |
+| `session_ends_ms` | integer, when the interview ends: the planned minutes of all stages, of every question. A question left early moves it earlier. `null` after the end |
 | `elapsed_ms` | integer, now on the server's clock. The time left in the interview is `session_ends_ms - elapsed_ms` |
 | `hints_given` | integer, 0 to 3 |
 | `hint_offer_open` | boolean, an offer waits for the candidate's answer |
-| `hidden_tests_released` | boolean |
+| `hidden_tests_released` | boolean, for the open question |
 | `ended` | boolean |
+| `question_index` | integer, the open question, from 0, or the last one after the end. `stage`, `hints_given`, `hint_offer_open` and `hidden_tests_released` are that question's. Optional, 0 for a server before questions |
+| `question_count` | integer, how many questions the session asks. Optional, 1 |
+| `question_ends_ms` | integer, when the open question's time is over: its start plus the planned minutes of its stages. The next question then starts. With one question it is `session_ends_ms`. `null` after the end |
 
 #### `ProblemList`
 
@@ -308,10 +323,20 @@ Example from `GET /api/roles`:
 | Field | Type |
 |---|---|
 | `session_id` | string |
-| `problem` | `ProblemOut` |
+| `problem` | `ProblemOut`, the open question's problem, or the last question's after the end |
 | `state` | `StateOut` |
 | `mode` | `text` or `voice` |
 | `job_level` | `mid` or `senior`. A session saved before job levels is `senior` |
+| `questions` | list of `QuestionOut`, every question in order. One for most sessions |
+
+#### `QuestionOut`
+
+| Field | Type |
+|---|---|
+| `index` | integer, from 0 |
+| `problem_id` | string |
+| `title` | string |
+| `interview_type` | as in `ProblemOut` |
 
 #### `SessionSummary`
 
@@ -327,6 +352,7 @@ Example from `GET /api/roles`:
 | `replay_seq` | integer, the first event the replay lists, or `null` when there is nothing to replay yet |
 | `retry_of` | string, the session this one tries again, or `null` for a first attempt |
 | `job_level` | `mid` or `senior` |
+| `question_count` | integer, how many questions the session asks. `problem_id` and `problem_title` are the first question's |
 
 #### `SessionList`
 
@@ -373,16 +399,17 @@ Example from `GET /api/roles`:
 | `retry_of` | string or `null` |
 | `ended` | boolean |
 | `evaluation` | `evaluated`, `failed`, or `null` when none was stored |
-| `levels` | object from dimension id to its level (1 to 4, or `null` for not assessed) in the latest evaluation, empty unless it was evaluated |
+| `levels` | object from dimension id to its level (1 to 4, or `null` for not assessed) in the latest evaluation, empty unless it was evaluated. With several questions each key is `<problem id>/<dimension id>` |
 | `disputes` | list of `ExportDispute` |
 | `feedback` | list of `FeedbackOut` |
 | `transcript` | list of `ExportTurn` with corrections applied, or `null` unless asked for |
+| `problem_ids` | list of strings, every question's problem in order when the session asks more than one, else empty |
 
 #### `ExportDispute`
 
 | Field | Type |
 |---|---|
-| `dimension_id` | string, or `null` for the whole scorecard |
+| `dimension_id` | string, or `null` for the whole scorecard. With several questions it is `<problem id>/<dimension id>` |
 | `reason` | string |
 | `created_at_ms` | integer |
 
@@ -609,6 +636,21 @@ While `status` is `running` for a later evaluation, `evaluation_id` is still the
 | `unscored_strengths` | array of `StrengthOut` |
 | `integrity` | `IntegrityOut` |
 | `redirects` | array of `RedirectOut`, in log order: the questions a spoken interview asked to point the candidate back to the statement. Shown, never scored by themselves |
+| `questions` | array of `QuestionScore`, one for each question in order, in a session with several. Then `overall` covers every question (`docs/scoring.md`, "Several questions"), `integrity` counts them all, and `rubric_id` and `rubric_version` are `""` and `dimensions` and `unscored_strengths` are empty. Empty for a session with one question |
+
+#### `QuestionScore`
+
+| Field | Type |
+|---|---|
+| `index` | integer, from 0 |
+| `problem_id` | string |
+| `title` | string |
+| `reached` | boolean, false for a question the interview ended before. It has no levels, and counts as level 1 in the overall level |
+| `rubric_id` | string, or `null` when not reached |
+| `rubric_version` | string, or `null` when not reached |
+| `overall` | `OverallScore` of this question alone |
+| `dimensions` | array of `DimensionScore`, in its rubric's order |
+| `unscored_strengths` | array of `StrengthOut` |
 
 #### `ScorecardFailed`
 
@@ -695,6 +737,7 @@ Shown, never scored.
 |---|---|
 | `reason` | string, 1 to 2000 characters. It is stored as written and never acted on |
 | `dimension_id` | string, a dimension of the rubric, or `null` for the whole scorecard |
+| `question` | integer, optional: in a session with several questions, the question (from 0) whose rubric has `dimension_id`. Needed with a dimension there. The stored dimension is `<problem id>/<dimension id>` |
 
 #### `DisputeOut`
 
@@ -702,7 +745,7 @@ Shown, never scored.
 |---|---|
 | `id` | integer |
 | `evaluation_id` | integer, the evaluation the reason is about, the latest one |
-| `dimension_id` | string or `null` |
+| `dimension_id` | string or `null`. With several questions, `<problem id>/<dimension id>` |
 | `reason` | string |
 | `created_at_ms` | integer |
 

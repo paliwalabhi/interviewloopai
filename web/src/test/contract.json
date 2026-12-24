@@ -51,6 +51,13 @@
     "kind": "session_ended",
     "reason": "candidate"
   },
+  "QuestionStarted": {
+    "at_ms": 7500,
+    "kind": "question_started",
+    "index": 1,
+    "problem_id": "shared-case",
+    "reason": "timer"
+  },
   "Probe": {
     "at_ms": 8000,
     "kind": "probe",
@@ -141,7 +148,10 @@
     "hints_given": 1,
     "hint_offer_open": true,
     "hidden_tests_released": true,
-    "ended": true
+    "ended": true,
+    "question_index": 1,
+    "question_count": 2,
+    "question_ends_ms": 2700000
   },
   "EvaluationOut": {
     "status": "evaluated",
@@ -289,6 +299,120 @@
         "seq": 4,
         "text": "Back to the statement."
       }
+    ],
+    "questions": [
+      {
+        "index": 1,
+        "problem_id": "shared-case",
+        "title": "Shared case",
+        "reached": true,
+        "rubric_id": "shared-case",
+        "rubric_version": "1.0",
+        "overall": {
+          "level": 3,
+          "areas_reached": 1,
+          "areas": 2
+        },
+        "dimensions": [
+          {
+            "id": "reliability",
+            "name": "Reliability",
+            "level": 3,
+            "confidence": "low",
+            "run_levels": [3, 3, 2],
+            "why_not_higher": [
+              {
+                "id": "retries",
+                "question": "Are retries safe?"
+              }
+            ],
+            "caps_applied": ["no estimate"],
+            "signals": [
+              {
+                "id": "retries",
+                "question": "Are retries safe?",
+                "answer": "present",
+                "evidence": [
+                  {
+                    "seq": 2,
+                    "quote": "I would.",
+                    "corrected": true
+                  }
+                ],
+                "reason": "not shown"
+              }
+            ]
+          }
+        ],
+        "unscored_strengths": [
+          {
+            "text": "Asked first",
+            "evidence": [
+              {
+                "seq": 2,
+                "quote": "I would.",
+                "corrected": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "QuestionScore": {
+    "index": 1,
+    "problem_id": "shared-case",
+    "title": "Shared case",
+    "reached": true,
+    "rubric_id": "shared-case",
+    "rubric_version": "1.0",
+    "overall": {
+      "level": 3,
+      "areas_reached": 1,
+      "areas": 2
+    },
+    "dimensions": [
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "level": 3,
+        "confidence": "low",
+        "run_levels": [3, 3, 2],
+        "why_not_higher": [
+          {
+            "id": "retries",
+            "question": "Are retries safe?"
+          }
+        ],
+        "caps_applied": ["no estimate"],
+        "signals": [
+          {
+            "id": "retries",
+            "question": "Are retries safe?",
+            "answer": "present",
+            "evidence": [
+              {
+                "seq": 2,
+                "quote": "I would.",
+                "corrected": true
+              }
+            ],
+            "reason": "not shown"
+          }
+        ]
+      }
+    ],
+    "unscored_strengths": [
+      {
+        "text": "Asked first",
+        "evidence": [
+          {
+            "seq": 2,
+            "quote": "I would.",
+            "corrected": true
+          }
+        ]
+      }
     ]
   },
   "ScorecardFailed": {
@@ -325,7 +449,10 @@
       "hints_given": 1,
       "hint_offer_open": true,
       "hidden_tests_released": true,
-      "ended": true
+      "ended": true,
+      "question_index": 1,
+      "question_count": 2,
+      "question_ends_ms": 2700000
     }
   },
   "RoundOut": {
@@ -385,10 +512,27 @@
       "hints_given": 1,
       "hint_offer_open": true,
       "hidden_tests_released": true,
-      "ended": true
+      "ended": true,
+      "question_index": 1,
+      "question_count": 2,
+      "question_ends_ms": 2700000
     },
     "mode": "voice",
-    "job_level": "mid"
+    "job_level": "mid",
+    "questions": [
+      {
+        "index": 1,
+        "problem_id": "shared-case",
+        "title": "Shared case",
+        "interview_type": "design"
+      }
+    ]
+  },
+  "QuestionOut": {
+    "index": 1,
+    "problem_id": "shared-case",
+    "title": "Shared case",
+    "interview_type": "design"
   },
   "SessionSummary": {
     "session_id": "s2",
@@ -400,7 +544,8 @@
     "evaluation": "evaluated",
     "replay_seq": 1,
     "retry_of": "s1",
-    "job_level": "mid"
+    "job_level": "mid",
+    "question_count": 2
   },
   "SessionList": {
     "sessions": [
@@ -414,7 +559,8 @@
         "evaluation": "evaluated",
         "replay_seq": 1,
         "retry_of": "s1",
-        "job_level": "mid"
+        "job_level": "mid",
+        "question_count": 2
       }
     ],
     "next_offset": 50
@@ -503,6 +649,16 @@
       {
         "seq": 8,
         "event": {
+          "at_ms": 7500,
+          "kind": "question_started",
+          "index": 1,
+          "problem_id": "shared-case",
+          "reason": "timer"
+        }
+      },
+      {
+        "seq": 9,
+        "event": {
           "at_ms": 8000,
           "kind": "probe",
           "topic": "retries",
@@ -510,7 +666,7 @@
         }
       },
       {
-        "seq": 9,
+        "seq": 10,
         "event": {
           "at_ms": 9000,
           "kind": "stated_number",
@@ -520,7 +676,7 @@
         }
       },
       {
-        "seq": 10,
+        "seq": 11,
         "event": {
           "at_ms": 9500,
           "kind": "integrity_signal",
@@ -633,7 +789,10 @@
       "hints_given": 1,
       "hint_offer_open": true,
       "hidden_tests_released": true,
-      "ended": true
+      "ended": true,
+      "question_index": 1,
+      "question_count": 2,
+      "question_ends_ms": 2700000
     }
   },
   "VoiceReady": {
@@ -678,7 +837,10 @@
       "hints_given": 1,
       "hint_offer_open": true,
       "hidden_tests_released": true,
-      "ended": true
+      "ended": true,
+      "question_index": 1,
+      "question_count": 2,
+      "question_ends_ms": 2700000
     }
   },
   "FallbackOut": {

@@ -1,6 +1,8 @@
 """Turn signal answers into a level from 1 to 4. No model is involved."""
 
+import math
 from collections.abc import Sequence
+from fractions import Fraction
 
 from pydantic import BaseModel, ConfigDict
 
@@ -105,3 +107,24 @@ def overall_level(levels: Sequence[int | None]) -> int | None:
     if all(level is None for level in levels):
         return None
     return sum(1 if level is None else level for level in levels) // len(levels)
+
+
+def overall_level_of_questions(questions: Sequence[Sequence[int | None] | None]) -> int | None:
+    """The level of an interview with several questions: each question's mean over its
+    dimensions, then the mean over the questions, rounded down. Each question weighs the same,
+    whatever its number of dimensions.
+
+    As in `overall_level`, a dimension that was not assessed counts as 1. A question the session
+    never reached is None and counts as 1. With no dimension assessed in any question, the answer
+    is None.
+    """
+    reached = [levels for levels in questions if levels]
+    if not questions or all(level is None for levels in reached for level in levels):
+        return None
+    means = [
+        Fraction(sum(1 if level is None else level for level in levels), len(levels))
+        if levels
+        else Fraction(1)
+        for levels in questions
+    ]
+    return math.floor(sum(means) / len(means))

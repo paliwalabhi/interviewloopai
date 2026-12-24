@@ -43,9 +43,11 @@ from interviewloop.api.models import (
     HintOffered,
     IntegrityIn,
     InterviewerSaid,
+    NextQuestionIn,
     NudgeOut,
     ProblemList,
     ProblemOut,
+    QuestionOut,
     RescoreIn,
     RoleList,
     RoleOut,
@@ -90,21 +92,21 @@ def _state(parts: AppParts, sid: SessionId) -> StateOut:
     return StateOut.of(state, parts.service.elapsed_ms(sid))
 
 
-def _load_for_scoring(parts: AppParts, sid: SessionId) -> tuple[list[Event], Problem]:
+def _load_for_scoring(parts: AppParts, sid: SessionId) -> tuple[list[Event], list[Problem]]:
     events = parts.service.events(sid)
-    return events, parts.problems[parts.service.meta(sid).problem_id]
+    return events, [parts.problems[pid] for pid in parts.service.meta(sid).question_ids]
 
 
 async def _start_scoring(parts: AppParts, sid: SessionId, spec: str | None) -> bool:
     scoring = parts.scoring
     if scoring is None:
         raise ScoringUnavailableError
-    events, problem = await run_in_threadpool(_load_for_scoring, parts, sid)
+    events, problems = await run_in_threadpool(_load_for_scoring, parts, sid)
     return scoring.start(
         sid,
         spec or scoring.default_model,
         events,
-        problem,
+        problems[0] if len(problems) == 1 else problems,
         job_level=parts.service.meta(sid).job_level,
         reload=lambda: parts.service.events(sid),
     )
@@ -135,20 +137,51 @@ def list_roles(request: Request) -> RoleList:
 @router.post("/sessions", status_code=201)
 def create_session(body: CreateSession, request: Request) -> SessionOut:
     parts = _parts(request)
-    if body.problem_id in parts.problems:
-        offered = _levels_offered(parts, body.problem_id)
+    ids = body.ids
+    known = [pid for pid in ids if pid in parts.problems]
+    roles = {_role_of(parts, pid) for pid in known}
+    if len(roles) > 1:
+        raise ActionRefused("The questions of one interview come from one role.")
+    if known:
+        offered = _levels_offered(parts, known[0])
         if body.job_level not in offered:
             raise ActionRefused(
                 f"The role of this problem offers {', '.join(offered)}, not {body.job_level}."
             )
-    sid = parts.service.start(body.problem_id, mode=body.mode, job_level=body.job_level)
+    sid = parts.service.start(
+        ids if len(ids) > 1 else ids[0], mode=body.mode, job_level=body.job_level
+    )
+    return _session_out(parts, sid)
+
+
+def _session_out(parts: AppParts, sid: SessionId) -> SessionOut:
+    """The session with the problem of the question open now."""
+    state = _state(parts, sid)
+    meta = parts.service.meta(sid)
+    problem = parts.problems[meta.question_ids[state.question_index]]
     return SessionOut(
         session_id=sid,
-        problem=ProblemOut.of(parts.problems[body.problem_id], parts.files.get(body.problem_id)),
-        state=_state(parts, sid),
-        mode=body.mode,
-        job_level=body.job_level,
+        problem=ProblemOut.of(problem, parts.files.get(problem.id)),
+        state=state,
+        mode=meta.mode,
+        job_level=meta.job_level,
+        questions=[
+            QuestionOut(
+                index=index,
+                problem_id=pid,
+                title=parts.problems[pid].title,
+                interview_type=parts.problems[pid].interview_type,
+            )
+            for index, pid in enumerate(meta.question_ids)
+        ],
     )
+
+
+def _role_of(parts: AppParts, problem_id: str) -> str | None:
+    for role in parts.roles.values():
+        if any(r.problem == problem_id for r in role.rounds):
+            return role.id
+    return None
 
 
 def _levels_offered(parts: AppParts, problem_id: str) -> tuple[JobLevel, ...]:
@@ -192,6 +225,7 @@ def _history(parts: AppParts, offset: int, limit: int) -> SessionList:
                 replay_seq=r.replay_seq,
                 retry_of=r.meta.retry_of,
                 job_level=r.meta.job_level,
+                question_count=len(r.meta.question_ids),
             )
             for r in page
         ],
@@ -211,33 +245,14 @@ async def list_sessions(
 
 @router.get("/sessions/{session_id}")
 def get_session(session_id: str, request: Request) -> SessionOut:
-    parts = _parts(request)
-    sid = SessionId(session_id)
-    state = _state(parts, sid)
-    meta = parts.service.meta(sid)
-    problem = parts.problems[meta.problem_id]
-    return SessionOut(
-        session_id=sid,
-        problem=ProblemOut.of(problem, parts.files.get(problem.id)),
-        state=state,
-        mode=meta.mode,
-        job_level=meta.job_level,
-    )
+    return _session_out(_parts(request), SessionId(session_id))
 
 
 @router.post("/sessions/{session_id}/retry", status_code=201)
 def post_retry(session_id: str, request: Request) -> SessionOut:
-    """Try again: a new session of the same problem and mode."""
+    """Try again: a new session of the same questions and mode."""
     parts = _parts(request)
-    sid = parts.service.retry(SessionId(session_id))
-    problem = parts.problems[parts.service.meta(sid).problem_id]
-    return SessionOut(
-        session_id=sid,
-        problem=ProblemOut.of(problem, parts.files.get(problem.id)),
-        state=_state(parts, sid),
-        mode=parts.service.meta(sid).mode,
-        job_level=parts.service.meta(sid).job_level,
-    )
+    return _session_out(parts, parts.service.retry(SessionId(session_id)))
 
 
 def _feedback(parts: AppParts, sid: SessionId, body: FeedbackIn) -> FeedbackOut:
@@ -326,6 +341,17 @@ async def post_advance(session_id: str, body: AdvanceIn, request: Request) -> St
     return await run_in_threadpool(_state, parts, sid)
 
 
+@router.post("/sessions/{session_id}/next-question")
+async def post_next_question(session_id: str, body: NextQuestionIn, request: Request) -> StateOut:
+    """Leave the question open now for the next one. A repeat does nothing."""
+    parts = _parts(request)
+    sid = SessionId(session_id)
+    if parts.voice is not None:
+        await parts.voice.hub.flush(sid)  # words heard and not yet written go in first
+    await run_in_threadpool(parts.service.next_question, sid, body.from_question)
+    return await run_in_threadpool(_state, parts, sid)
+
+
 @router.post("/sessions/{session_id}/end")
 async def post_end(session_id: str, request: Request) -> StateOut:
     parts = _parts(request)
@@ -344,14 +370,8 @@ async def post_nudge(session_id: str, request: Request) -> NudgeOut:
     state = await run_in_threadpool(parts.service.state, sid)
     offer: Event | None = None
     if not state.ended:
-        meta = await run_in_threadpool(parts.service.meta, sid)
         ctx = await run_in_threadpool(
-            turn_context,
-            parts.service,
-            sid,
-            parts.problems[meta.problem_id],
-            mode=parts.reply_mode,
-            state=state,
+            turn_context, parts.service, sid, mode=parts.reply_mode, state=state
         )
         async for part in parts.interviewer.nudge(ctx):
             applied = await run_in_threadpool(apply_part, parts.service, sid, part)
@@ -407,8 +427,15 @@ def _scorecard(
     )
     if stored is None:
         raise EvaluationNotReadyError
-    rubric = scoring.rubric(meta.problem_id, meta.job_level)
-    return build_scorecard(stored, rubric, parts.service.events(sid))
+    if len(meta.question_ids) == 1:
+        rubric = scoring.rubric(meta.problem_id, meta.job_level)
+        return build_scorecard(stored, rubric, parts.service.events(sid))
+    return build_scorecard(
+        stored,
+        {pid: scoring.rubric(pid, meta.job_level) for pid in meta.question_ids},
+        parts.service.events(sid),
+        titles={pid: parts.problems[pid].title for pid in meta.question_ids},
+    )
 
 
 @router.get("/sessions/{session_id}/scorecard")
@@ -446,7 +473,13 @@ def _dispute(parts: AppParts, sid: SessionId, body: DisputeIn) -> DisputeOut:
     if scoring is None:
         raise ScoringUnavailableError
     meta = parts.service.meta(sid)
-    rubric = scoring.rubric(meta.problem_id, meta.job_level)
+    ids = meta.question_ids
+    if body.question is not None and body.question >= len(ids):
+        raise ActionRefused("The interview has no such question.")
+    if len(ids) > 1 and body.dimension_id is not None and body.question is None:
+        raise ActionRefused("Say which question the dimension belongs to.")
+    problem_id = ids[body.question or 0]
+    rubric = scoring.rubric(problem_id, meta.job_level)
     latest = scoring.store.latest(sid)
     if latest is None:
         raise EvaluationNotReadyError
@@ -454,9 +487,11 @@ def _dispute(parts: AppParts, sid: SessionId, body: DisputeIn) -> DisputeOut:
         raise ActionRefused("That dimension is not in the rubric.")
     if not body.reason.strip():
         raise ActionRefused("Say why the score is wrong.")
-    stored = scoring.store.add_dispute(
-        sid, latest.id, body.dimension_id, body.reason, scoring.now_ms()
-    )
+    # With several questions, the stored dimension names its question's problem.
+    dimension = body.dimension_id
+    if dimension is not None and len(ids) > 1:
+        dimension = f"{problem_id}/{dimension}"
+    stored = scoring.store.add_dispute(sid, latest.id, dimension, body.reason, scoring.now_ms())
     logger.info("score disputed session_id=%s evaluation_id=%d", sid, latest.id)
     return DisputeOut(
         id=stored.id,
@@ -472,10 +507,23 @@ async def post_score_dispute(session_id: str, body: DisputeIn, request: Request)
     return await run_in_threadpool(_dispute, _parts(request), SessionId(session_id), body)
 
 
+def _question_index(parts: AppParts, sid: SessionId, question: int | None) -> int:
+    """The question a request names, or the one open now."""
+    if question is None:
+        return parts.service.question(sid).index
+    if question >= len(parts.service.meta(sid).question_ids):
+        raise ActionRefused("The interview has no such question.")
+    return question
+
+
 @router.get("/sessions/{session_id}/visible-tests")
-def get_visible_tests(session_id: str, request: Request) -> TestSuiteOut:
+def get_visible_tests(
+    session_id: str, request: Request, question: Annotated[int | None, Query(ge=0)] = None
+) -> TestSuiteOut:
+    """The visible tests of the question open now, or of question ``question``."""
     parts = _parts(request)
-    problem_id = parts.service.meta(SessionId(session_id)).problem_id
+    sid = SessionId(session_id)
+    problem_id = parts.service.meta(sid).question_ids[_question_index(parts, sid, question)]
     files = parts.files.get(problem_id)
     if files is None or files.visible_tests is None:
         raise NoTestsError
@@ -483,15 +531,24 @@ def get_visible_tests(session_id: str, request: Request) -> TestSuiteOut:
 
 
 @router.get("/sessions/{session_id}/hidden-tests")
-def get_hidden_tests(session_id: str, request: Request) -> TestSuiteOut:
+def get_hidden_tests(
+    session_id: str, request: Request, question: Annotated[int | None, Query(ge=0)] = None
+) -> TestSuiteOut:
     """The hidden tests, once the session has left its `hidden_tests_stage` or ended after
-    entering it. Reading them writes nothing."""
+    entering it. A finished question's open too. Reading them writes nothing."""
     parts = _parts(request)
     sid = SessionId(session_id)
-    files = parts.files.get(parts.service.meta(sid).problem_id)
+    index = _question_index(parts, sid, question)
+    files = parts.files.get(parts.service.meta(sid).question_ids[index])
     if files is None or files.hidden_tests is None:
         raise NoTestsError
-    if not parts.service.state(sid).hidden_tests_released:
+    state = parts.service.state(sid)
+    if index == state.question_index:
+        released = state.hidden_tests_released
+    else:
+        questions = parts.service.questions(sid)
+        released = index < len(questions) and questions[index].closed
+    if not released:
         raise HiddenTestsLockedError("The hidden tests open after the test stage ends.")
     return TestSuiteOut(suite="hidden", language="python", source=files.hidden_tests)
 
@@ -519,14 +576,7 @@ async def _reply_stream(
     yield _sse(Accepted(event=accepted))
     numbers = _start_numbers(parts, sid, text)
     try:
-        meta = await run_in_threadpool(parts.service.meta, sid)
-        ctx = await run_in_threadpool(
-            turn_context,
-            parts.service,
-            sid,
-            parts.problems[meta.problem_id],
-            mode=parts.reply_mode,
-        )
+        ctx = await run_in_threadpool(turn_context, parts.service, sid, mode=parts.reply_mode)
         async for part in parts.interviewer.reply(ctx):
             frame = await _apply(parts, sid, part)
             if frame is not None:
@@ -555,7 +605,7 @@ def _start_numbers(parts: AppParts, sid: SessionId, text: str) -> "asyncio.Task[
     if parts.numbers is None:
         return None
     extractor = parts.numbers
-    problem = parts.problems[parts.service.meta(sid).problem_id]
+    problem = parts.service.problem_of(sid)
 
     async def run() -> None:
         try:

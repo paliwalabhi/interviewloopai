@@ -86,6 +86,12 @@ Caps apply after the rule and only lower a level. A cap needs one fact: a hint a
 
 The scorecard has one level for the whole interview, worked out by code from the dimension levels when it is read: the mean over every dimension, rounded down. A dimension that was not assessed counts as 1, so ending early or running out of time lowers it. It is shown with how many dimensions were assessed. With none assessed there is no overall level. The dimension itself still reads "not assessed".
 
+## Several questions
+
+A session that asks several questions is scored one question at a time, each on its own slice of the log (`docs/session.md`, "Questions") with its own rubric, by the same steps as above. A question the interview ended before is not scored, and no model is asked about it. If any question's evaluation fails, the whole evaluation is failed and holds no score, with each reason naming the question.
+
+The scorecard shows each question with its own levels and its own overall level. The interview's overall level is each question's mean over its dimensions (a dimension not assessed counts as 1), then the mean over the questions, rounded down, so each question weighs the same whatever its number of dimensions. A question never reached counts as 1. With no dimension assessed in any question there is no overall level.
+
 ## Three runs
 
 The evaluator runs three times. The middle level wins. Two or more not-assessed runs give not assessed. One not-assessed run gives the lower of the other two. Any difference between runs means low confidence.
