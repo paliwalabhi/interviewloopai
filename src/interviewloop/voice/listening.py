@@ -136,16 +136,27 @@ class Listening:
                 await self._heard(event)
             self._transcription = None
 
+    def _log_heard(self, kind: str, text: str = "") -> None:
+        """What speech to text returned, as a count. The words are never logged."""
+        logger.info(
+            "speech heard session_id=%s kind=%s words=%d", self._sid, kind, len(text.split())
+        )
+
     async def _heard(self, event: SpeechEvent) -> None:
         if isinstance(event, Interim):
+            if not self._interim:  # one line for each passage, not one for each interim
+                self._log_heard("interim", event.text)
             self._interim = event.text
             self._send(Caption(text=event.text, final=False))
         elif isinstance(event, Final):
+            self._log_heard("final", event.text)
             self._interim = ""
             self._send(Caption(text=event.text, final=True))
         elif isinstance(event, SpeechStarted):
+            self._log_heard("started")
             self._speaking = True
         elif isinstance(event, SpeechStopped):
+            self._log_heard("stopped")
             self._speaking = False
         await self._report(Heard(event))
 

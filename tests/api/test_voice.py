@@ -1146,3 +1146,52 @@ def test_a_line_talked_over_before_its_audio_is_all_there_is_timed_by_its_text(
     # 69 characters at 14 a second, so a second of it is 3 of its 15 words.
     assert len(LINE) == 69
     assert "audio_ms=4928 audio_complete=False words=15 kept=3" in ended
+
+
+def heard_lines(caplog: pytest.LogCaptureFixture, sid: str) -> list[str]:
+    """What the log says speech to text returned, without the session's ID."""
+    start = f"speech heard session_id={sid} "
+    lines = [r.getMessage() for r in caplog.records]
+    return [line.removeprefix(start) for line in lines if line.startswith(start)]
+
+
+def test_the_log_counts_the_words_speech_to_text_returned_and_holds_none(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, [LINE], speech=GatedSpeech())
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_bytes(b"MID:Several agents")
+        ws.send_bytes(b"MID:Several agents share")
+        talk(ws, "Several agents share one case.")
+        while not frame(ws, "caption")["final"]:
+            pass
+        for _ in range(200):
+            if any(line.startswith("kind=final") for line in heard_lines(caplog, sid)):
+                break
+            time.sleep(0.01)
+    lines = heard_lines(caplog, sid)
+    # One line for the first interim of a passage, not one for each.
+    assert [line for line in lines if "kind=interim" in line] == ["kind=interim words=2"]
+    assert "kind=final words=5" in lines
+    assert "kind=started words=0" in lines
+    assert not any("agents" in r.getMessage() for r in caplog.records)
+
+
+def test_words_dropped_as_the_interviewers_echo_are_logged(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, [LINE])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        frame(ws, "say")
+        talk(ws, LINE)
+        ignored = logged(caplog, "speech ignored")
+    assert ignored == f"speech ignored session_id={sid} reason=echo words=15"
+    assert not any("users" in r.getMessage() for r in caplog.records)

@@ -66,6 +66,7 @@ from interviewloop.voice.floor import (
     CommitSaid,
     Draft,
     DropDraft,
+    EchoDropped,
     Ending,
     FloorState,
     Input,
@@ -405,6 +406,10 @@ class Conductor:
             self._playback.send(StopOut(utterance_id=action.utterance))
         elif isinstance(action, CommitSaid):
             await self._commit(action)
+        elif isinstance(action, EchoDropped):
+            logger.info(
+                "speech ignored session_id=%s reason=echo words=%d", self._sid, action.words
+            )
 
     # -- what the actions do -------------------------------------------------------------------
 
