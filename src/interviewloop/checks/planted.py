@@ -12,7 +12,7 @@ def plan(ctx: Context) -> list[Unit]:
     return [planted_unit(case) for case in ctx.cases.values()]
 
 
-def _mean_level(values: dict[str, int | None]) -> float:
+def mean_level(values: dict[str, int | None]) -> float:
     assessed = [v for v in values.values() if v is not None]
     return sum(assessed) / len(assessed) if assessed else 0.0
 
@@ -27,7 +27,7 @@ def judge(ctx: Context, results: Results) -> CheckResult:
     means: dict[str, float] = {}
     for case in ctx.cases.values():
         evaluated = results.required(planted_unit(case).key)
-        means[case.name] = _mean_level(levels(evaluated))
+        means[case.name] = mean_level(levels(evaluated))
         for signal in case.rubric.signals:
             if signal.weight != "core" or signal.computed is not None:
                 continue
