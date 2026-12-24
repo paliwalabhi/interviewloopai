@@ -45,6 +45,7 @@ from interviewloop.interviewer.types import (
 from interviewloop.main import create_app
 from interviewloop.models.base import Completion, ModelRequest, T, Usage
 from interviewloop.session import (
+    HINT_OFFER_TEXT,
     ActionRefused,
     FakeClock,
     HintTiming,
@@ -1020,3 +1021,128 @@ def test_a_nudge_that_raises_is_logged_and_the_next_one_can_offer_a_hint(
         pause(rig, 3_000)
         assert logged(caplog, "nudge failed") == f"nudge failed session_id={sid} type=RuntimeError"
         assert frame(ws, "say")["kind"] == "hint_offer"
+
+
+class GatedVoice(ScriptedVoice):
+    """Records each line asked of it, and holds one line back after its first piece, or before
+    it, until ``go`` is set."""
+
+    def __init__(self, holds: str, *, after_first: bool = False) -> None:
+        super().__init__(seconds_per_line=0.3)
+        self._holds = holds
+        self._after_first = after_first
+        self.go = threading.Event()
+        self.asked: list[str] = []
+
+    async def _wait(self) -> None:
+        while not self.go.is_set():
+            await asyncio.sleep(0.01)
+
+    async def speak(self, text: str) -> AsyncIterator[bytes]:
+        self.asked.append(text)
+        held = text == self._holds
+        if held and not self._after_first:
+            await self._wait()
+        async for chunk in super().speak(text):
+            yield chunk
+            if held and self._after_first:
+                await self._wait()
+
+
+def test_a_stopped_line_sends_no_more_of_its_audio(tmp_path: Path) -> None:
+    voice = GatedVoice(LINE, after_first=True)
+    rig = VoiceRig(tmp_path, [LINE], voice=voice)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        while not ws.receive().get("bytes"):
+            pass
+        assert rig.client.post(f"/api/sessions/{sid}/end").status_code == 200
+        voice.go.set()
+        after: list[str] = []
+        while '"type":"stop"' not in "".join(after):
+            message = ws.receive()
+            assert message.get("bytes") is None, "audio of a stopped line was sent"
+            after.append(message["text"])
+    assert f'"utterance_id":{say["utterance_id"]}' in after[-1]
+
+
+def test_a_reply_waits_for_the_fixed_line_being_prepared_and_goes_before_the_rest(
+    tmp_path: Path,
+) -> None:
+    voice = GatedVoice(policy.GO_ON_LINE)
+    rig = VoiceRig(tmp_path, ["Who are the users?"], voice=voice)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        frame(ws, "say")
+        time.sleep(0.05)
+        # One line at a time is asked of the voice.
+        assert voice.asked == [policy.GO_ON_LINE]
+        voice.go.set()
+        eventually(lambda: len(voice.asked) == 5, "every line being asked for")
+    assert voice.asked == [
+        policy.GO_ON_LINE,
+        "Who are the users?",
+        policy.TAKE_YOUR_TIME_LINE,
+        policy.FIVE_MINUTES_LINE,
+        HINT_OFFER_TEXT,
+    ]
+
+
+def test_a_fixed_line_is_played_from_memory_in_pieces(tmp_path: Path) -> None:
+    voice = GatedVoice("")
+    interviewer = ByWords()
+    rig = VoiceRig(tmp_path, voice=voice, interviewer=interviewer, nudge_every_ms=500)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        eventually(lambda: HINT_OFFER_TEXT in voice.asked, "the fixed lines being prepared")
+        time.sleep(0.05)
+        interviewer.offer = True
+        pause(rig, 2_000)
+        assert frame(ws, "say")["text"] == HINT_OFFER_TEXT
+        for _ in range(3):
+            assert len(ws.receive()["bytes"]) == 4_800
+    assert voice.asked.count(HINT_OFFER_TEXT) == 1
+
+
+def test_a_line_whose_voice_fails_is_ended_as_played_for_as_long_as_its_text_takes(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, ["Who are the users?"], voice=DyingVoice())
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        # The browser reports nothing: the conductor ends the line itself.
+        ended = logged(caplog, "voice line ended")
+    # 18 characters at 14 a second, and the 10 ms of audio that did arrive.
+    assert "reason=played played_ms=1285 audio_ms=10 audio_complete=True" in ended
+
+
+def test_a_line_talked_over_before_its_audio_is_all_there_is_timed_by_its_text(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, [LINE], voice=StallingVoice(LINE))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        while not ws.receive().get("bytes"):
+            pass
+        ws.send_json({"type": "talked_over", "utterance_id": say["utterance_id"], "ms": 1_000})
+        ended = logged(caplog, "voice line ended")
+    # 69 characters at 14 a second, so a second of it is 3 of its 15 words.
+    assert len(LINE) == 69
+    assert "audio_ms=4928 audio_complete=False words=15 kept=3" in ended
