@@ -47,9 +47,9 @@ async def voice_socket(websocket: WebSocket, session_id: str) -> None:
         logger.info("voice refused session_id=%s reason=session", sid)
         await websocket.close(code=REFUSED)
         return
-    conductor = Conductor(
-        parts.service, parts.problems[meta.problem_id], sid, voice, numbers=parts.numbers
-    )
+    # The open question's problem gives speech to text its vocabulary.
+    problem = await run_in_threadpool(parts.service.problem_of, sid)
+    conductor = Conductor(parts.service, problem, sid, voice, numbers=parts.numbers)
     if not voice.hub.claim(sid, conductor):
         logger.info("voice refused session_id=%s reason=already_open", sid)
         await websocket.close(code=REFUSED)

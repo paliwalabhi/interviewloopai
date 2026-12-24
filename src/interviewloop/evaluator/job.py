@@ -2,16 +2,23 @@
 
 import asyncio
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 
 from interviewloop.content_format import JobLevel, Problem, Rubric
-from interviewloop.evaluator.evaluate import Evaluation, Failed, evaluate
+from interviewloop.evaluator.evaluate import (
+    Evaluation,
+    Failed,
+    QuestionEvaluated,
+    QuestionsEvaluated,
+    SessionEvaluation,
+    evaluate,
+)
 from interviewloop.evaluator.facts import compute_facts
 from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import Event
 from interviewloop.models.base import Provider, Usage, parse_spec
-from interviewloop.session import Clock, awaited_hidden_run
+from interviewloop.session import Clock, awaited_hidden_runs, split_questions
 
 logger = logging.getLogger(__name__)
 
@@ -64,20 +71,24 @@ class Scoring:
         session_id: str,
         spec: str,
         events: list[Event],
-        problem: Problem,
+        problem: Problem | Sequence[Problem],
         *,
         job_level: JobLevel = "senior",
         reload: Callable[[], list[Event]] | None = None,
     ) -> bool:
         """Start an evaluation. Call it from the event loop. False when one already runs. With
         ``reload``, the session's first stored evaluation waits for a hidden run the log does not
-        hold yet."""
+        hold yet.
+
+        ``problem`` is the session's problem, or every question's problem in order for a session
+        with several. Each question is then scored on its own events with its own rubric."""
         if session_id in self._running:
             return False
         if self.store.count(session_id) > 0:
             reload = None  # an earlier evaluation has already waited
-        rubric = self.rubric(problem.id, job_level)
-        task = asyncio.create_task(self._run(session_id, spec, events, problem, rubric, reload))
+        problems = [problem] if isinstance(problem, Problem) else list(problem)
+        rubrics = [self.rubric(p.id, job_level) for p in problems]
+        task = asyncio.create_task(self._run(session_id, spec, events, problems, rubrics, reload))
         self._running[session_id] = task
         return True
 
@@ -85,13 +96,15 @@ class Scoring:
         self,
         session_id: str,
         events: list[Event],
-        problem: Problem,
+        problems: list[Problem],
         reload: Callable[[], list[Event]],
     ) -> list[Event]:
-        """The log once it holds the hidden run on the last code, or as it is after the wait."""
+        """The log once it holds the hidden run on the last code of every question that has
+        hidden tests, or as it is after the wait."""
         loop = asyncio.get_running_loop()
         give_up = loop.time() + self._hidden_wait_seconds
-        while awaited_hidden_run(events, problem) is not None:
+        ids = [p.id for p in problems]
+        while awaited_hidden_runs(split_questions(events, ids), problems):
             if loop.time() >= give_up:
                 logger.warning("scoring without the hidden run session_id=%s", session_id)
                 break
@@ -104,14 +117,20 @@ class Scoring:
         session_id: str,
         spec: str,
         events: list[Event],
-        problem: Problem,
-        rubric: Rubric,
+        problems: list[Problem],
+        rubrics: list[Rubric],
         reload: Callable[[], list[Event]] | None,
     ) -> None:
         try:
             if reload is not None:
-                events = await self._with_hidden_run(session_id, events, problem, reload)
-            evaluation = await self._evaluate(session_id, spec, events, problem, rubric)
+                events = await self._with_hidden_run(session_id, events, problems, reload)
+            evaluation: SessionEvaluation
+            if len(problems) == 1:
+                evaluation = await self._evaluate(session_id, spec, events, problems[0], rubrics[0])
+            else:
+                evaluation = await self._evaluate_questions(
+                    session_id, spec, events, problems, rubrics
+                )
             self.store.add(session_id, spec, self._clock.now_ms(), evaluation)
             logger.info(
                 "evaluation stored session_id=%s status=%s calls=%d",
@@ -121,6 +140,46 @@ class Scoring:
             )
         finally:
             del self._running[session_id]
+
+    async def _evaluate_questions(
+        self,
+        session_id: str,
+        spec: str,
+        events: list[Event],
+        problems: list[Problem],
+        rubrics: list[Rubric],
+    ) -> SessionEvaluation:
+        """Score each question on its own slice of the log, one after another. A question the
+        session never reached is not scored: it has no evaluation, and no model is asked."""
+        questions = split_questions(events, [p.id for p in problems])
+        done: list[QuestionEvaluated] = []
+        usage = Usage(input_tokens=0, output_tokens=0)
+        calls = 0
+        for index, (problem, rubric) in enumerate(zip(problems, rubrics, strict=True)):
+            if index >= len(questions):
+                done.append(QuestionEvaluated(index=index, problem_id=problem.id, evaluation=None))
+                continue
+            result = await self._evaluate(
+                session_id, spec, questions[index].events, problem, rubric
+            )
+            usage = _add(usage, result.usage)
+            calls += result.calls
+            if isinstance(result, Failed):
+                where = f"question {index + 1} ({problem.title})"
+                return Failed(
+                    run=result.run,
+                    reasons=tuple(f"{where}: {r}" for r in result.reasons),
+                    usage=usage,
+                    calls=calls,
+                )
+            done.append(QuestionEvaluated(index=index, problem_id=problem.id, evaluation=result))
+        models: list[str] = []
+        for item in done:
+            if item.evaluation is not None:
+                models += [m for m in item.evaluation.models if m not in models]
+        return QuestionsEvaluated(
+            questions=tuple(done), usage=usage, calls=calls, models=tuple(models)
+        )
 
     async def _evaluate(
         self, session_id: str, spec: str, events: list[Event], problem: Problem, rubric: Rubric
@@ -142,3 +201,10 @@ class Scoring:
             return Failed(
                 run=0, reasons=(reason,), usage=Usage(input_tokens=0, output_tokens=0), calls=0
             )
+
+
+def _add(a: Usage, b: Usage) -> Usage:
+    return Usage(
+        input_tokens=a.input_tokens + b.input_tokens,
+        output_tokens=a.output_tokens + b.output_tokens,
+    )

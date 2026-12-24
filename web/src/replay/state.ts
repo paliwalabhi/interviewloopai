@@ -103,6 +103,8 @@ export function describeEvent(ev: TimelineEvent["event"]): string {
         : `Left the page for ${String(Math.round((ev.duration_ms ?? 0) / 1000))} s`;
     case "session_ended":
       return "The interview ended";
+    case "question_started":
+      return `Question ${String(ev.index + 1)} started`;
   }
 }
 

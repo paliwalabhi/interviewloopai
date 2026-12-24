@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from "
 import { ApiError, type ApiClient } from "../api/client";
 import type { Scorecard } from "../api/schemas";
 import { ScorecardView } from "./ScorecardView";
-import { POLL_MS, pollStep } from "./view";
+import { disputeTargets, POLL_MS, pollStep } from "./view";
 
 type Phase =
   | { kind: "loading" }
@@ -159,7 +159,7 @@ function DisputeForm({
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const dimensions = card.status === "evaluated" ? card.dimensions : [];
+  const targets = disputeTargets(card);
 
   const submit = async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
@@ -171,7 +171,13 @@ function DisputeForm({
     }
     setStatus("sending");
     try {
-      await client.sendDispute(sessionId, text, dimension === "" ? null : dimension);
+      const target = targets.find((t) => t.value === dimension);
+      await client.sendDispute(
+        sessionId,
+        text,
+        target?.dimensionId ?? null,
+        target?.question ?? null,
+      );
       setStatus("sent");
       setProblem(null);
       setReason("");
@@ -184,7 +190,7 @@ function DisputeForm({
   return (
     <form className="dispute" onSubmit={(e) => void submit(e)} aria-label="This score is wrong">
       <h3>This score is wrong</h3>
-      {dimensions.length > 0 && (
+      {targets.length > 0 && (
         <label>
           About{" "}
           <select
@@ -194,9 +200,9 @@ function DisputeForm({
             }}
           >
             <option value="">The whole scorecard</option>
-            {dimensions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
+            {targets.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
               </option>
             ))}
           </select>

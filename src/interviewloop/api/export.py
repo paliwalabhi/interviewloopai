@@ -13,7 +13,7 @@ from interviewloop.api.models import (
     ExportTurn,
     FeedbackOut,
 )
-from interviewloop.evaluator.evaluate import Evaluated
+from interviewloop.evaluator.evaluate import Evaluated, QuestionsEvaluated
 from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import Event, SessionEnded, SessionId, SessionMeta, Turn
 from interviewloop.events.corrections import apply_corrections
@@ -32,6 +32,13 @@ def _session(
     levels: dict[str, int | None] = {}
     if latest is not None and isinstance(latest.evaluation, Evaluated):
         levels = {o.dimension_id: o.level for o in latest.evaluation.outcomes}
+    elif latest is not None and isinstance(latest.evaluation, QuestionsEvaluated):
+        levels = {
+            f"{q.problem_id}/{o.dimension_id}": o.level
+            for q in latest.evaluation.questions
+            if q.evaluation is not None
+            for o in q.evaluation.outcomes
+        }
     transcript = None
     if transcripts:
         transcript = [
@@ -64,6 +71,7 @@ def _session(
             for f in evaluations.feedback(sid)
         ],
         transcript=transcript,
+        problem_ids=list(meta.problem_ids or ()),
     )
 
 

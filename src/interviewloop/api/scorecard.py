@@ -1,11 +1,14 @@
 """Turn a stored evaluation into the scorecard the browser shows. Nothing here sets a level."""
 
+from collections.abc import Mapping
+
 from interviewloop.api.models import (
     DimensionScore,
     EvidenceOut,
     IntegrityOut,
     MissingSignal,
     OverallScore,
+    QuestionScore,
     RedirectOut,
     Scorecard,
     ScorecardFailed,
@@ -13,9 +16,9 @@ from interviewloop.api.models import (
     StrengthOut,
 )
 from interviewloop.content_format import Rubric
-from interviewloop.evaluator.evaluate import Evaluated
+from interviewloop.evaluator.evaluate import Evaluated, QuestionsEvaluated
 from interviewloop.evaluator.findings import Evidence, Finding
-from interviewloop.evaluator.levels import overall_level
+from interviewloop.evaluator.levels import overall_level, overall_level_of_questions
 from interviewloop.evaluator.report import NOT_VALIDATED
 from interviewloop.evaluator.store import StoredEvaluation
 from interviewloop.events import Event, Probe, Turn
@@ -100,13 +103,29 @@ def _strengths(evaluated: Evaluated, corrected: frozenset[int]) -> list[Strength
     return list(seen.values())
 
 
+def _overall(levels: list[int | None]) -> OverallScore:
+    return OverallScore(
+        level=overall_level(levels),
+        areas_reached=sum(level is not None for level in levels),
+        areas=len(levels),
+    )
+
+
 def build_scorecard(
-    stored: StoredEvaluation, rubric: Rubric, events: list[Event] | None = None
+    stored: StoredEvaluation,
+    rubric: Rubric | Mapping[str, Rubric],
+    events: list[Event] | None = None,
+    titles: Mapping[str, str] | None = None,
 ) -> Scorecard | ScorecardFailed:
-    """``events`` is the session's log, for the corrected turns and the redirects."""
+    """``events`` is the session's log, for the corrected turns and the redirects. For a session
+    with several questions, ``rubric`` maps each question's problem id to its rubric and
+    ``titles`` to its title."""
     log = events or []
     corrected = corrected_seqs(log)
     evaluation = stored.evaluation
+    if isinstance(evaluation, QuestionsEvaluated):
+        rubrics = rubric if isinstance(rubric, Mapping) else {}
+        return _questions_scorecard(stored, evaluation, rubrics, titles or {}, log, corrected)
     if not isinstance(evaluation, Evaluated):
         return ScorecardFailed(
             evaluation_id=stored.id,
@@ -114,13 +133,11 @@ def build_scorecard(
             label=NOT_VALIDATED,
             reasons=list(evaluation.reasons),
         )
+    if isinstance(rubric, Mapping):
+        raise TypeError("a session with one question is scored with one rubric")
     levels = [o.level for o in evaluation.outcomes]
     return Scorecard(
-        overall=OverallScore(
-            level=overall_level(levels),
-            areas_reached=sum(level is not None for level in levels),
-            areas=len(levels),
-        ),
+        overall=_overall(levels),
         evaluation_id=stored.id,
         created_at_ms=stored.created_at_ms,
         models=list(evaluation.models),
@@ -136,4 +153,75 @@ def build_scorecard(
             focus_loss_count=evaluation.facts.focus_loss_count,
         ),
         redirects=redirects(log),
+    )
+
+
+def _questions_scorecard(
+    stored: StoredEvaluation,
+    evaluation: QuestionsEvaluated,
+    rubrics: Mapping[str, Rubric],
+    titles: Mapping[str, str],
+    log: list[Event],
+    corrected: frozenset[int],
+) -> Scorecard:
+    questions: list[QuestionScore] = []
+    question_levels: list[list[int | None] | None] = []
+    areas = reached = paste = focus = 0
+    for item in evaluation.questions:
+        title = titles.get(item.problem_id, item.problem_id)
+        done = item.evaluation
+        if done is None:
+            # Never reached: no rubric is shown, and it counts as level 1 in the overall level.
+            question_levels.append(None)
+            questions.append(
+                QuestionScore(
+                    index=item.index,
+                    problem_id=item.problem_id,
+                    title=title,
+                    reached=False,
+                    rubric_id=None,
+                    rubric_version=None,
+                    overall=OverallScore(level=None, areas_reached=0, areas=0),
+                    dimensions=[],
+                    unscored_strengths=[],
+                )
+            )
+            continue
+        rubric = rubrics[item.problem_id]
+        levels = [o.level for o in done.outcomes]
+        question_levels.append(levels)
+        areas += len(levels)
+        reached += sum(level is not None for level in levels)
+        paste += done.facts.paste_count
+        focus += done.facts.focus_loss_count
+        questions.append(
+            QuestionScore(
+                index=item.index,
+                problem_id=item.problem_id,
+                title=title,
+                reached=True,
+                rubric_id=rubric.id,
+                rubric_version=done.rubric_version,
+                overall=_overall(levels),
+                dimensions=[
+                    _dimension(done, rubric, i, corrected) for i in range(len(done.outcomes))
+                ],
+                unscored_strengths=_strengths(done, corrected),
+            )
+        )
+    return Scorecard(
+        overall=OverallScore(
+            level=overall_level_of_questions(question_levels), areas_reached=reached, areas=areas
+        ),
+        evaluation_id=stored.id,
+        created_at_ms=stored.created_at_ms,
+        models=list(evaluation.models),
+        rubric_id="",
+        rubric_version="",
+        label=NOT_VALIDATED,
+        dimensions=[],
+        unscored_strengths=[],
+        integrity=IntegrityOut(paste_count=paste, focus_loss_count=focus),
+        redirects=redirects(log),
+        questions=questions,
     )

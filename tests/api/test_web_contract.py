@@ -32,6 +32,7 @@ NOT_DECODED = {
     api.FeedbackIn,
     api.IntegrityIn,
     api.MuteIn,
+    api.NextQuestionIn,
     api.PlayedIn,
     api.RescoreIn,
     api.TalkedOverIn,
@@ -65,6 +66,7 @@ def examples() -> list[BaseModel]:
         ev.Hint(at_ms=5000, level=2, text="Think about retries."),
         ev.PhaseEntered(at_ms=6000, phase="estimation", reason="candidate"),
         ev.SessionEnded(at_ms=7000, reason="candidate"),
+        ev.QuestionStarted(at_ms=7500, index=1, problem_id="shared-case", reason="timer"),
         ev.Probe(at_ms=8000, topic="retries", text="What if it fails?"),
         ev.StatedNumber(at_ms=9000, label="requests", value=12.5, unit="per second"),
         ev.IntegritySignal(at_ms=9500, signal="paste", chars=40, duration_ms=300),
@@ -90,6 +92,9 @@ def examples() -> list[BaseModel]:
         hint_offer_open=True,
         hidden_tests_released=True,
         ended=True,
+        question_index=1,
+        question_count=2,
+        question_ends_ms=2_700_000,
     )
     evidence = api.EvidenceOut(seq=2, quote="I would.", corrected=True)
     missing = api.MissingSignal(id="retries", question="Are retries safe?")
@@ -127,6 +132,21 @@ def examples() -> list[BaseModel]:
         replay_seq=1,
         retry_of="s1",
         job_level="mid",
+        question_count=2,
+    )
+    question = api.QuestionOut(
+        index=1, problem_id="shared-case", title="Shared case", interview_type="design"
+    )
+    question_score = api.QuestionScore(
+        index=1,
+        problem_id="shared-case",
+        title="Shared case",
+        reached=True,
+        rubric_id="shared-case",
+        rubric_version="1.0",
+        overall=overall,
+        dimensions=[dimension],
+        unscored_strengths=[strength],
     )
     error = api.ErrorDetail(code="refused", message="Not now.")
     return [
@@ -165,7 +185,9 @@ def examples() -> list[BaseModel]:
             unscored_strengths=[strength],
             integrity=integrity,
             redirects=[redirect],
+            questions=[question_score],
         ),
+        question_score,
         api.ScorecardFailed(
             evaluation_id=2, created_at_ms=6000, label="not yet validated", reasons=["timeout"]
         ),
@@ -181,8 +203,14 @@ def examples() -> list[BaseModel]:
         role,
         api.RoleList(roles=[role]),
         api.SessionOut(
-            session_id="s1", problem=problem, state=state, mode="voice", job_level="mid"
+            session_id="s1",
+            problem=problem,
+            state=state,
+            mode="voice",
+            job_level="mid",
+            questions=[question],
         ),
+        question,
         summary,
         api.SessionList(sessions=[summary], next_offset=50),
         api.FeedbackOut(id=1, rating=5, text="Useful.", created_at_ms=8000),

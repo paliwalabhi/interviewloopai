@@ -78,15 +78,25 @@ export class ApiClient {
     return (await this.json("GET", "/api/roles", roleListDecoder)).roles;
   }
 
+  /** One problem, or a list of them asked one after another as the session's questions. */
   createSession(
-    problemId: string,
+    problemId: string | readonly string[],
     mode: "text" | "voice" = "text",
     jobLevel: JobLevel = "senior",
   ): Promise<Session> {
+    const problem =
+      typeof problemId === "string" ? { problem_id: problemId } : { problem_ids: [...problemId] };
     return this.json("POST", "/api/sessions", sessionDecoder, {
-      problem_id: problemId,
+      ...problem,
       mode,
       job_level: jobLevel,
+    });
+  }
+
+  /** Leaves question `fromQuestion` for the next one. A repeat does nothing. */
+  nextQuestion(sessionId: string, fromQuestion: number): Promise<SessionState> {
+    return this.json("POST", `/api/sessions/${enc(sessionId)}/next-question`, stateDecoder, {
+      from_question: fromQuestion,
     });
   }
 
@@ -103,7 +113,7 @@ export class ApiClient {
     return this.json("GET", `/api/sessions?offset=${String(offset)}`, sessionListDecoder);
   }
 
-  /** "Try again": a new session of the same problem, as another attempt. */
+  /** "Try again": a new session of the same questions, as another attempt. */
   retry(sessionId: string): Promise<Session> {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/retry`, sessionDecoder);
   }
@@ -155,11 +165,18 @@ export class ApiClient {
     });
   }
 
-  /** "This score is wrong": stores the reason. It changes no score. */
-  sendDispute(sessionId: string, reason: string, dimensionId: string | null): Promise<Dispute> {
+  /** "This score is wrong": stores the reason. It changes no score. With several questions,
+   * `question` names the one whose rubric has the dimension. */
+  sendDispute(
+    sessionId: string,
+    reason: string,
+    dimensionId: string | null,
+    question: number | null = null,
+  ): Promise<Dispute> {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/score-disputes`, disputeDecoder, {
       reason,
       dimension_id: dimensionId,
+      ...(question === null ? {} : { question }),
     });
   }
 
@@ -180,14 +197,18 @@ export class ApiClient {
     return this.json("POST", `/api/sessions/${enc(sessionId)}/diagram`, eventDecoder, { scene });
   }
 
-  /** The visible tests of a coding session. A design session answers 404 `no_tests`. */
-  getVisibleTests(sessionId: string): Promise<TestSuite> {
-    return this.json("GET", `/api/sessions/${enc(sessionId)}/visible-tests`, testSuiteDecoder);
+  /** The visible tests of the open question, or of `question`. A design question answers 404
+   * `no_tests`. */
+  getVisibleTests(sessionId: string, question?: number): Promise<TestSuite> {
+    const path = `/api/sessions/${enc(sessionId)}/visible-tests${questionQuery(question)}`;
+    return this.json("GET", path, testSuiteDecoder);
   }
 
-  /** The hidden tests, once the session has released them. Before then the server answers 403. */
-  getHiddenTests(sessionId: string): Promise<TestSuite> {
-    return this.json("GET", `/api/sessions/${enc(sessionId)}/hidden-tests`, testSuiteDecoder);
+  /** The hidden tests, once the session has released them. Before then the server answers 403.
+   * A finished question's are open. */
+  getHiddenTests(sessionId: string, question?: number): Promise<TestSuite> {
+    const path = `/api/sessions/${enc(sessionId)}/hidden-tests${questionQuery(question)}`;
+    return this.json("GET", path, testSuiteDecoder);
   }
 
   /** Records a test run from the browser. The server marks its provenance as `browser`. */
@@ -265,6 +286,10 @@ export class ApiClient {
 
 function enc(sessionId: string): string {
   return encodeURIComponent(sessionId);
+}
+
+function questionQuery(question: number | undefined): string {
+  return question === undefined ? "" : `?question=${String(question)}`;
 }
 
 function badResponse(message: string): ApiError {

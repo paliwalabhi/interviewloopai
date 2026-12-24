@@ -109,6 +109,8 @@ function messageFor(e: LogEvent, corrected: ReadonlyMap<number, string>): ChatMe
         : { key, role: "interviewer", text: ev.text };
     case "session_ended":
       return { key, role: "end", text: "The interview is over." };
+    case "question_started":
+      return { key, role: "notice", text: `Question ${String(ev.index + 1)} has started.` };
     // Stages are the interviewer's own, so the candidate never sees one.
     case "phase_entered":
     case "code_snapshot":

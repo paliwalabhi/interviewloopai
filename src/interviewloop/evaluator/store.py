@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from interviewloop.evaluator.evaluate import Evaluation
+from interviewloop.evaluator.evaluate import SessionEvaluation
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS evaluations (
@@ -50,7 +50,7 @@ CREATE TRIGGER IF NOT EXISTS score_disputes_no_delete BEFORE DELETE ON score_dis
 BEGIN SELECT RAISE(ABORT, 'score disputes are append-only'); END;
 """
 
-_ADAPTER: TypeAdapter[Evaluation] = TypeAdapter(Evaluation)
+_ADAPTER: TypeAdapter[SessionEvaluation] = TypeAdapter(SessionEvaluation)
 
 
 class StoredEvaluation(BaseModel):
@@ -60,7 +60,7 @@ class StoredEvaluation(BaseModel):
     session_id: str
     created_at_ms: int
     model_spec: str
-    evaluation: Evaluation
+    evaluation: SessionEvaluation
 
 
 class StoredDispute(BaseModel):
@@ -98,7 +98,7 @@ class EvaluationStore:
         return conn
 
     def add(
-        self, session_id: str, model_spec: str, created_at_ms: int, evaluation: Evaluation
+        self, session_id: str, model_spec: str, created_at_ms: int, evaluation: SessionEvaluation
     ) -> StoredEvaluation:
         result = _ADAPTER.dump_json(evaluation).decode()
         with self._connect() as conn:

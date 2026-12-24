@@ -4,7 +4,7 @@ The interviewer turns the session log and the problem notes into the next messag
 
 ## Interface
 
-`Interviewer` has two methods. Both take a `TurnContext` (session id, problem, events, state, reply mode, elapsed time) and yield parts.
+`Interviewer` has two methods. Both take a `TurnContext` (session id, problem, events, state, reply mode, elapsed time) and yield parts. In a session with several questions the problem and the events are the open question's only (`docs/session.md`, "Questions").
 
 | Method | When | Yields |
 |---|---|---|

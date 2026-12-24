@@ -224,7 +224,6 @@ class Conductor:
         numbers: StatedNumberExtractor | None = None,
     ) -> None:
         self._service = service
-        self._problem = problem
         self._sid = sid
         self._parts = parts
         self._numbers = numbers
@@ -426,14 +425,17 @@ class Conductor:
             self._spawn(self._stated_numbers(self._numbers, text))
 
     async def _stated_numbers(self, extractor: StatedNumberExtractor, text: str) -> None:
-        await record_stated_numbers(self._service, extractor, self._sid, self._problem, text)
+        problem = await self._call(self._service.problem_of, self._sid)
+        await record_stated_numbers(self._service, extractor, self._sid, problem, text)
 
     async def _check(self, check: Check) -> None:
-        events = await self._call(self._service.events, self._sid)
-        code, drawing = latest_work(events)
+        # The question open now: its problem, and its own code or drawing.
+        question = await self._call(self._service.question, self._sid)
+        problem = await self._call(self._service.problem_of, self._sid, question.index)
+        code, drawing = latest_work(question.events)
         try:
             judgement = await self._parts.listener.judge(
-                self._problem, check.earlier, check.newest, code=code, drawing=drawing
+                problem, check.earlier, check.newest, code=code, drawing=drawing
             )
         except Exception as exc:
             logger.error("listener failed session_id=%s type=%s", self._sid, type(exc).__name__)
@@ -453,7 +455,6 @@ class Conductor:
             turn_context,
             self._service,
             self._sid,
-            self._problem,
             mode="checked",
             spoken=True,
             events=events,
@@ -478,7 +479,7 @@ class Conductor:
                     ]
                 )
                 self._drafts[draft.draft] = parts
-                text = spoken_text(parts, self._problem, ctx.state.hints_given)
+                text = spoken_text(parts, ctx.problem, ctx.state.hints_given)
         except asyncio.CancelledError:
             raise
         except Exception as exc:

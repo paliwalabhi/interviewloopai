@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ApiClient, ApiError, type Fetch } from "./client";
 import type { Frame } from "./schemas";
 import {
+  codingProblem,
   designProblem,
   jsonResponse,
   failedScorecard,
@@ -38,13 +39,58 @@ describe("ApiClient", () => {
     const session = { session_id: "s1", problem: designProblem, state: makeState() };
     const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
     const result = await new ApiClient(fetch).createSession("shared-case");
-    expect(result).toEqual({ ...session, mode: "text", job_level: "senior" });
+    // A server before questions sends none, which reads as an empty list.
+    expect(result).toEqual({ ...session, mode: "text", job_level: "senior", questions: [] });
     expect(calls).toEqual([
       {
         url: "/api/sessions",
         method: "POST",
         body: { problem_id: "shared-case", mode: "text", job_level: "senior" },
       },
+    ]);
+  });
+
+  it("starts a session of several questions with problem_ids", async () => {
+    const questions = [
+      { index: 0, problem_id: "token-budget", title: "Budget", interview_type: "coding" },
+      { index: 1, problem_id: "shared-case", title: "Shared case", interview_type: "design" },
+    ];
+    const session = {
+      session_id: "s1",
+      problem: codingProblem,
+      state: makeState({ question_count: 2 }),
+      mode: "text",
+      job_level: "mid",
+      questions,
+    };
+    const { fetch, calls } = fakeFetch(() => jsonResponse(201, session));
+    const result = await new ApiClient(fetch).createSession(
+      ["token-budget", "shared-case"],
+      "text",
+      "mid",
+    );
+    expect(result.questions).toEqual(questions);
+    expect(calls[0]?.body).toEqual({
+      problem_ids: ["token-budget", "shared-case"],
+      mode: "text",
+      job_level: "mid",
+    });
+  });
+
+  it("moves to the next question and reads a question's tests by its index", async () => {
+    const state = makeState({ question_index: 1, question_count: 2 });
+    const suite = { suite: "hidden", language: "python", source: "def test_a(): ..." };
+    const { fetch, calls } = fakeFetch((call) =>
+      jsonResponse(200, call.url.includes("tests") ? suite : state),
+    );
+    const client = new ApiClient(fetch);
+    expect((await client.nextQuestion("s1", 0)).question_index).toBe(1);
+    await client.getHiddenTests("s1", 0);
+    await client.getVisibleTests("s1");
+    expect(calls.map((c) => [c.method, c.url, c.body])).toEqual([
+      ["POST", "/api/sessions/s1/next-question", { from_question: 0 }],
+      ["GET", "/api/sessions/s1/hidden-tests?question=0", undefined],
+      ["GET", "/api/sessions/s1/visible-tests", undefined],
     ]);
   });
 
@@ -125,6 +171,7 @@ describe("ApiClient", () => {
           replay_seq: 2,
           retry_of: null,
           job_level: "mid",
+          question_count: 2,
         },
       ],
       next_offset: 50,

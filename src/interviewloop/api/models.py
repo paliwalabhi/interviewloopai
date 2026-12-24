@@ -6,7 +6,7 @@ The API never sends the rubric, a hint before it is given, or a stage goal.
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from interviewloop.content_format import CandidateFiles, JobLevel, Problem, Role
 from interviewloop.content_format.models import InterviewType
@@ -22,9 +22,26 @@ class _Model(BaseModel):
 
 
 class CreateSession(_Model):
-    problem_id: str
+    """One problem, or several asked one after another as the session's questions. Send
+    `problem_id` or `problem_ids`, not both."""
+
+    problem_id: str | None = None
+    problem_ids: list[str] | None = Field(default=None, min_length=1)
     mode: SessionMode = "text"
     job_level: JobLevel = "senior"
+
+    @model_validator(mode="after")
+    def _one_way_to_name_problems(self) -> "CreateSession":
+        if (self.problem_id is None) == (self.problem_ids is None):
+            raise ValueError("send problem_id or problem_ids, not both")
+        return self
+
+    @property
+    def ids(self) -> list[str]:
+        """The problems, in the order they are asked."""
+        if self.problem_ids is not None:
+            return self.problem_ids
+        return [] if self.problem_id is None else [self.problem_id]
 
 
 class CorrectionIn(_Model):
@@ -57,6 +74,12 @@ class AdvanceIn(_Model):
     from_stage: str
 
 
+class NextQuestionIn(_Model):
+    """The index of the question the candidate is leaving, from 0."""
+
+    from_question: int = Field(ge=0)
+
+
 class RescoreIn(_Model):
     model: str | None = None
 
@@ -64,6 +87,8 @@ class RescoreIn(_Model):
 class DisputeIn(_Model):
     reason: str = Field(min_length=1, max_length=2000)
     dimension_id: str | None = None
+    # In a session with several questions, the question the dimension belongs to, from 0.
+    question: int | None = Field(default=None, ge=0)
 
 
 # -- what the server sends ---------------------------------------------------------------------
@@ -126,6 +151,12 @@ class StateOut(_Model):
     hint_offer_open: bool
     hidden_tests_released: bool
     ended: bool
+    # The question open now, from 0, and how many the session asks. Stages, hints and hidden
+    # tests above are that question's.
+    question_index: int = 0
+    question_count: int = 1
+    # When the open question's time is over. The next question then starts by itself.
+    question_ends_ms: int | None = None
 
     @classmethod
     def of(cls, state: SessionState, elapsed_ms: int) -> "StateOut":
@@ -138,6 +169,9 @@ class StateOut(_Model):
             hint_offer_open=state.hint_offer_open,
             hidden_tests_released=state.hidden_tests_released,
             ended=state.ended,
+            question_index=state.question_index,
+            question_count=state.question_count,
+            question_ends_ms=state.question_ends_ms,
         )
 
 
@@ -203,7 +237,25 @@ class OverallScore(_Model):
     areas: int
 
 
+class QuestionScore(_Model):
+    """One question of a session with several, scored with its own rubric."""
+
+    index: int
+    problem_id: str
+    title: str
+    # False for a question the session never reached. It has no rubric, levels or signals.
+    reached: bool
+    rubric_id: str | None
+    rubric_version: str | None
+    overall: OverallScore
+    dimensions: list[DimensionScore]
+    unscored_strengths: list[StrengthOut]
+
+
 class Scorecard(_Model):
+    """With several questions, `questions` holds one score for each, `overall` covers them all,
+    and `rubric_id`, `rubric_version`, `dimensions` and `unscored_strengths` are empty."""
+
     status: Literal["evaluated"] = "evaluated"
     evaluation_id: int
     created_at_ms: int
@@ -216,6 +268,7 @@ class Scorecard(_Model):
     unscored_strengths: list[StrengthOut]
     integrity: IntegrityOut
     redirects: list[RedirectOut]
+    questions: list[QuestionScore] = Field(default_factory=list)
 
 
 class ScorecardFailed(_Model):
@@ -272,12 +325,25 @@ class RoleList(_Model):
     roles: list[RoleOut]
 
 
+class QuestionOut(_Model):
+    """One question of a session: which problem it asks."""
+
+    index: int
+    problem_id: str
+    title: str
+    interview_type: InterviewType
+
+
 class SessionOut(_Model):
+    """`problem` is the problem of the question open now, or of the last one after the end."""
+
     session_id: str
     problem: ProblemOut
     state: StateOut
     mode: SessionMode = "text"
     job_level: JobLevel = "senior"
+    # Every question of the session, in order. One for most sessions.
+    questions: list[QuestionOut] = Field(default_factory=list)
 
 
 class SessionSummary(_Model):
@@ -296,6 +362,8 @@ class SessionSummary(_Model):
     # The session this one tries again, or None for a first attempt.
     retry_of: str | None
     job_level: JobLevel
+    # How many questions the session asks. `problem_id` and `problem_title` are the first one's.
+    question_count: int = 1
 
 
 class SessionList(_Model):
@@ -507,12 +575,15 @@ class ExportSession(_Model):
     retry_of: str | None
     ended: bool
     evaluation: Literal["evaluated", "failed"] | None
-    # The level of each dimension in the latest evaluation, when it was evaluated.
+    # The level of each dimension in the latest evaluation, when it was evaluated. With several
+    # questions each key is "<problem id>/<dimension id>".
     levels: dict[str, int | None]
     disputes: list[ExportDispute]
     feedback: list[FeedbackOut]
     # Only when the tester asked for it.
     transcript: list[ExportTurn] | None
+    # Every question's problem, in order, when the session asks more than one. Else empty.
+    problem_ids: list[str] = Field(default_factory=list)
 
 
 class ExportOut(_Model):

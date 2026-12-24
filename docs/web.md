@@ -46,6 +46,10 @@ Node 26, as `.nvmrc` says. In development, `/api` goes to `http://127.0.0.1:8000
 
 While an interview is open the page fills the window and does not scroll on a laptop. The top bar holds the title, the time left and "End the interview". The work (the problem, then the editor or the board) takes most of the width, and the interviewer has a column at the right. A problem shows only the work area it needs. Under 900 px wide, the interviewer column moves above the work and the page scrolls. After the end, the page scrolls and the scorecard section follows.
 
+## Several questions
+
+An interview can ask several questions, one after another (`docs/session.md`, "Questions"). The top bar then reads "Question 2 of 3" with the question's title, and has "Next question" beside "End the interview" until the last question. "Next question" saves the code and the drawing first, then calls `POST .../next-question`. When the state shows another `question_index`, whether the candidate or the clock moved on, the page reads the session again for the new problem and opens a fresh work area for it (`app/QuestionWork.tsx`, keyed by the question): its statement, its editor or board on that question's own last code or drawing, and its own tests, read with `?question=N`. The conversation shows "Question 2 has started." where each one starts. Each finished coding question gets one hidden run on its last code, from the page (`runner/useFinishedHiddenRuns.ts`); the last one's runs after the end, as for any interview.
+
 The colours follow the system's light or dark setting, in the page, the editor and the board. They are the variables at the top of `styles.css`.
 
 ## Time
@@ -54,7 +58,7 @@ The server owns time. The page reads `GET /api/sessions/{id}/state` every second
 
 Stages are the interviewer's own (docs/interviewer.md). No page names one: not the session, the conversation or the replay. A candidate who wants to move on says so.
 
-- One clock shows the time left in the interview.
+- One clock shows the time left in the interview. With several questions it shows the time left in the open question, which moves on by itself at that time.
 - With 5 minutes or less left, the clock turns red and a banner says so until the end. The banner is a polite live region, so a screen reader reads it once. There is no pop-up, so typing is not interrupted.
 - "End the interview" asks once ("Keep going" or "End now"), because an interview cannot be reopened. "End now" sends `end`.
 
@@ -82,6 +86,8 @@ In a spoken interview the voice server makes hint offers itself, so the page doe
 ## Problem list
 
 The first page lists the interviews under their roles, from `GET /api/problems` and `GET /api/roles`: the role's title, then each round's name above its problem, in the role's order. A role that offers more than one job level shows a choice of "Mid-level" or "Senior" under its title, on senior until changed, and Start uses it. The session page shows the level beside the title, and history beside typed or spoken. A problem that no role names is listed last with no heading, which the server does not allow, so only a test sees it.
+
+A role with more than one round also offers "Start all rounds": one interview that asks every round's problem as a question, in the role's order, with their minutes added up, at the level chosen for the role. It starts with `problem_ids` (`docs/api.md`). It is typed. A spoken one, and a choice of rounds, wait for the new first page.
 
 ## Spoken interviews
 
@@ -123,7 +129,7 @@ A coding interview shows Monaco beside the chat. Monaco loads only when the edit
 
 ## Hidden tests
 
-A coding problem names a `hidden_tests_stage` (`test` for token-budget). Its hidden tests stay closed until the session leaves that stage, or ends, and then run in the browser.
+A coding problem names a `hidden_tests_stage` (`test` for token-budget). Its hidden tests stay closed until the session leaves that stage, or ends, and then run in the browser. In an interview of several questions, a coding question's also open once the next question starts, and run then on its last code.
 
 - **Closed until then:** the page never asks for `GET /api/sessions/{id}/hidden-tests` before `hidden_tests_released` is true. The server answers 403 before then anyway.
 - **During the interview:** once the state shows them released and the log has no hidden run, the page saves the code, reads the hidden tests and runs them with the same worker as the visible tests, one run at a time. The result is shown under the editor and recorded with `suite = hidden` on the snapshot it ran on. A later edit does not run them again during the interview, and a reload finds the run in the log.
@@ -148,6 +154,7 @@ A design interview shows a drawing board, Excalidraw (`@excalidraw/excalidraw`),
 Once the interview ends, the page shows the scorecard section above the work, with "Try again", the replay and history links over it and the feedback form under it. Ending scores nothing. While the interview has no evaluation the section says so and has "Evaluate now", which calls `POST /api/sessions/{id}/rescore` and may cost money. The button stays on every later visit, from the history too, until an evaluation is asked for. The page polls `GET /api/sessions/{id}/evaluation` every 2 seconds until the latest evaluation is `evaluated` or `failed`, then reads that evaluation's `GET .../scorecard`. The replay, the feedback form and "Try again" work without a scorecard.
 
 - **Look:** each level has a colour (red for 1, amber for 2, green for 3 and 4, grey for not assessed), a four-step bar and its words, so colour is never the only cue. Each dimension is closed to one line and opens to its evidence, or all at once with "Open all". The browser tab remembers which are open.
+- **Several questions:** the overall level comes first, then one part for each question under its number and title, with its own level and areas. A question the interview ended before says "Not reached" and counts as level 1 overall (`docs/scoring.md`, "Several questions"). A dispute names a dimension with its question.
 - **What it shows:** first the overall level and how many areas were reached, then each dimension's level out of 4, or "Not assessed", what held the level down, the signals the candidate showed with their quotes, and "For a higher level" with the signals behind the next level. A level the three scoring runs disagreed on is marked as low confidence. Unscored strengths and the paste and focus loss counts come after, and the counts move no level.
 - **The label:** "Scores are not yet validated against human interviewers." is always shown, on a failed evaluation too, as the server sends it.
 - **Quotes:** each quote links to `?session=<id>&seq=<N>`, the event it came from, which opens the replay with that event marked. A quote from a turn whose words the candidate corrected during the interview is marked "(words corrected during the interview)".
@@ -160,9 +167,9 @@ Once the interview ends, the page shows the scorecard section above the work, wi
 
 ## Your interviews
 
-`?view=history`, linked as "Your interviews" from the problem list, lists every past interview from `GET /api/sessions`, newest first: the problem, when it started, typed or spoken, in progress or ended, and the scoring state. Each has "Open" (the interview), "Replay" (the replay at its first listed event, once there is one) and, once it has ended, "Scorecard" (the interview page at `#scorecard`). The server sends 50 at a time, and "Show older interviews" reads the next page. The list comes from the server's database, so a reload or a later visit finds every interview.
+`?view=history`, linked as "Your interviews" from the problem list, lists every past interview from `GET /api/sessions`, newest first: the problem (with "and 2 more questions" for an interview of several), when it started, typed or spoken, in progress or ended, and the scoring state. Each has "Open" (the interview), "Replay" (the replay at its first listed event, once there is one) and, once it has ended, "Scorecard" (the interview page at `#scorecard`). The server sends 50 at a time, and "Show older interviews" reads the next page. The list comes from the server's database, so a reload or a later visit finds every interview.
 
-- **Try again**: an ended interview, here or on its own page, has "Try again", which starts a new session of the same problem and mode (`POST .../retry`) and opens it. Attempts linked this way are shown together, oldest first, as "Attempt 1", "Attempt 2" and so on, each with its own scorecard link. The page makes no claim about how the scores moved.
+- **Try again**: an ended interview, here or on its own page, has "Try again", which starts a new session of the same problem, or the same questions, and mode (`POST .../retry`) and opens it. Attempts linked this way are shown together, oldest first, as "Attempt 1", "Attempt 2" and so on, each with its own scorecard link. The page makes no claim about how the scores moved.
 - **Export**: writes one file, `interviewloop-export.json`, with every interview's problem, levels, disputes and feedback (`GET /api/export`), for a tester to send the owner. It never holds a key. What was said is included only when "Include what was said in each interview" is ticked.
 
 ## Replay

@@ -8,7 +8,7 @@ number (``seq``) when it appends.
 from datetime import datetime
 from typing import Annotated, ClassVar, Literal, NewType
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from interviewloop.content_format.models import InterviewType, JobLevel
 
@@ -20,6 +20,7 @@ SessionMode = Literal["text", "voice"]
 Provenance = Literal["browser", "imported"]
 PhaseReason = Literal["start", "timer", "candidate", "interviewer"]
 EndReason = Literal["timer", "candidate"]
+QuestionReason = Literal["timer", "candidate"]
 DeadlineMode = Literal["auto", "grace", "warn"]
 
 
@@ -87,6 +88,19 @@ class SessionEnded(_Body):
     reason: EndReason
 
 
+class QuestionStarted(_Body):
+    """The next question of a session with several. Its first stage follows as `phase_entered`.
+
+    The first question has no such event: it starts with the session. ``index`` counts from 0, so
+    the second question is 1.
+    """
+
+    kind: Literal["question_started"] = "question_started"
+    index: int = Field(ge=1)
+    problem_id: str
+    reason: QuestionReason
+
+
 class Probe(_Body):
     kind: Literal["probe"] = "probe"
     topic: str
@@ -117,6 +131,7 @@ NewEvent = Annotated[
     | Hint
     | PhaseEntered
     | SessionEnded
+    | QuestionStarted
     | Probe
     | StatedNumber
     | IntegritySignal,
@@ -136,6 +151,7 @@ class Event(BaseModel):
 class SessionMeta(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    # The first question's problem. A session with one question has only this.
     problem_id: str
     interview_type: InterviewType
     started_at: datetime
@@ -149,3 +165,22 @@ class SessionMeta(BaseModel):
     # them now; they stay so that those sessions still load.
     deadline_mode: DeadlineMode = "auto"
     grace_seconds: int = Field(default=60, ge=0)
+    # Every question's problem, in order, when the session has more than one. The first is
+    # `problem_id`. Sessions with one question, and every session saved before questions, have
+    # None.
+    problem_ids: tuple[str, ...] | None = None
+
+    @model_validator(mode="after")
+    def _questions_start_with_the_problem(self) -> "SessionMeta":
+        ids = self.problem_ids
+        if ids is not None:
+            if len(ids) < 2 or ids[0] != self.problem_id:
+                raise ValueError("problem_ids lists two or more questions, starting at problem_id")
+            if len(set(ids)) != len(ids):
+                raise ValueError("a problem is a question once in a session")
+        return self
+
+    @property
+    def question_ids(self) -> tuple[str, ...]:
+        """Every question's problem, in order. One for most sessions."""
+        return self.problem_ids if self.problem_ids is not None else (self.problem_id,)

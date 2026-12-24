@@ -69,6 +69,8 @@ The stages are the interviewer's own plan. Its model says which stage the conver
 | Explain testing, then hidden tests run | Draw the high-level design |
 | Answer one extension | Deep dive, evaluation plan, then a failure scenario |
 
+An interview can also ask several questions one after another, each a problem with its own stages, minutes, hints and rubric, as the owner asked on 2026-12-24. Each question is scored on its own part of the log ([session.md](session.md#questions), [scoring.md](scoring.md#several-questions)).
+
 Hints follow a three-step ladder written for each problem. Every hint is recorded. The diagram board is turned into a list of named parts and connections, and models read that list, not a picture.
 
 ## Design

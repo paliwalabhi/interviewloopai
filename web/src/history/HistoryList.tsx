@@ -66,7 +66,11 @@ export function HistoryList({
         const several = attempts.length > 1;
         return (
           <li key={attempts[0]?.session_id} className="history-item">
-            <h2>{newest.problem_title}</h2>
+            <h2>
+              {newest.problem_title}
+              {newest.question_count > 1 &&
+                ` and ${String(newest.question_count - 1)} more ${newest.question_count === 2 ? "question" : "questions"}`}
+            </h2>
             {attempts.map((s, i) => (
               <Attempt
                 key={s.session_id}

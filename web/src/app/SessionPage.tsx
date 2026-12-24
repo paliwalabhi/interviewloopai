@@ -4,27 +4,23 @@ import { flushSync } from "react-dom";
 import { ApiError } from "../api/client";
 
 import type { ApiClient } from "../api/client";
-import { Board } from "../board/Board";
+import type { Problem } from "../api/schemas";
 import type { DiagramSaver } from "../board/saver";
-import { latestScene } from "../board/scene";
 import { ChatPanel } from "../chat/ChatPanel";
 import { latestFromInterviewer, trailingNotice } from "../chat/latest";
 import { chatMessages } from "../chat/transcript";
-import { CodeEditor } from "../editor/CodeEditor";
 import { type IntegritySignal, watchFocus } from "../editor/integrity";
-import { initialCode } from "../editor/latest";
 import type { SnapshotScheduler } from "../editor/snapshots";
 import { timeline } from "../replay/state";
-import { RunTests, TestResult } from "../runner/RunTests";
+import { useFinishedHiddenRuns } from "../runner/useFinishedHiddenRuns";
 import { FeedbackForm } from "../scorecard/FeedbackForm";
 import { ScorecardPanel } from "../scorecard/ScorecardPanel";
 import { quoteHref } from "../scorecard/view";
-import { SessionTests } from "../runner/suites";
-import { useHiddenRun } from "../runner/useHiddenRun";
 import { elapsedNow, timerView } from "./clock";
 import { EndButton } from "./EndButton";
 import { LEVEL_NAMES } from "./levels";
-import { roundTypeOf } from "./roundTypes";
+import { questionEvents, questionLabel } from "./questions";
+import { QuestionWork } from "./QuestionWork";
 import { Timer } from "./Timer";
 import { useSession, useTicker } from "./useSession";
 import { VoicePanel } from "../voice/VoicePanel";
@@ -34,12 +30,16 @@ const TICK_MS = 250;
 
 export function SessionPage({ client, sessionId }: { client: ApiClient; sessionId: string }) {
   const session = useSession(client, sessionId);
-  const { problem, server, chat } = session;
+  const { problem, server, chat, questions, questionIndex } = session;
   const ended = server?.state.ended ?? false;
   const tick = useTicker(TICK_MS, server !== null && !ended);
+  const several = questions.length > 1;
 
-  const initialDrawing = useMemo(() => (problem ? latestScene(chat.events) : null), [problem]);
   const messages = useMemo(() => chatMessages(chat), [chat]);
+  const workEvents = useMemo(
+    () => (several ? questionEvents(chat.events, questionIndex) : chat.events),
+    [several, chat.events, questionIndex],
+  );
   // In a spoken interview the transcript stays closed until asked for, so the work leads.
   const [transcript, setTranscript] = useState(false);
   const showTranscript = useCallback(() => {
@@ -47,27 +47,14 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   }, []);
   const snapshots = useRef<SnapshotScheduler | null>(null);
   const board = useRef<DiagramSaver | null>(null);
-  const [tests] = useState(() => new SessionTests(client, sessionId));
-  useEffect(() => {
-    if (problem) tests.setProblem(problem);
-  }, [tests, problem]);
-  useEffect(
-    () => () => {
-      tests.dispose();
-    },
-    [tests],
-  );
   const readLog = useCallback(() => client.getEvents(sessionId, 0), [client, sessionId]);
-  const hidden = useHiddenRun(
-    tests,
-    snapshots,
-    problem,
-    server?.state ?? null,
-    chat.events,
-    readLog,
-  );
+  // The problem of each question seen here, for the hidden run once that question is finished.
+  const [known] = useState(() => new Map<number, Problem>());
+  if (problem) known.set(questionIndex, problem);
+  useFinishedHiddenRuns(client, sessionId, questions, server?.state ?? null, known, readLog);
 
-  // Save the last code and drawing before the end, after which nothing more is taken.
+  // Save the last code and drawing before the end, or before the next question, after which
+  // nothing more is taken for this one.
   const beforeEnd = async (): Promise<void> => {
     await Promise.all([snapshots.current?.flush(), board.current?.flush()]);
   };
@@ -99,12 +86,6 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     if (ended) window.scrollTo(0, 0);
   }, [ended]);
 
-  // Read once, when the session has loaded; later snapshots come from the editor itself.
-  const initial = useMemo(
-    () => (problem ? initialCode(problem, chat.events) : { code: "", seq: null }),
-    [problem],
-  );
-
   if (session.loadError) {
     return (
       <main className="session">
@@ -125,13 +106,27 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
     flushSync(showTranscript);
     document.getElementById("turn")?.focus();
   };
+  const label = questionLabel(questions, questionIndex);
+  // The state goes to the work area only while it is about the question shown there.
+  const workState = state.question_index === questionIndex ? state : null;
+  const lastQuestion = questionIndex + 1 >= Math.max(questions.length, 1);
 
   return (
     <main className={`session ${ended ? "session-ended" : "session-live"}`}>
       <header className="session-header">
         <h1>{problem.title}</h1>
+        {label !== null && <span className="session-question">{label}</span>}
         <span className="session-level">{LEVEL_NAMES[session.jobLevel]}</span>
         <Timer view={timerView(state, now)} ended={ended} />
+        {!ended && !lastQuestion && (
+          <button
+            type="button"
+            disabled={session.busy || workState === null}
+            onClick={() => void session.nextQuestion(beforeEnd)}
+          >
+            Next question
+          </button>
+        )}
         {!ended && <EndButton busy={session.busy} onEnd={() => void session.end(beforeEnd)} />}
       </header>
       {session.connectionError && (
@@ -179,41 +174,19 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
       )}
       <div className={`session-body session-${spoken ? "spoken" : "typed"}`}>
         <div className="work" data-testid="work">
-          <details className="statement" open>
-            <summary>The problem</summary>
-            <p>{problem.statement}</p>
-          </details>
-          {problem.data_sql !== null && (
-            <details className="tables" open>
-              <summary>The tables</summary>
-              <section aria-label="Tables">
-                <pre>{problem.data_sql}</pre>
-              </section>
-            </details>
-          )}
-          {roundTypeOf(problem).editor && (
-            <div className="code-pane">
-              <CodeEditor
-                client={client}
-                sessionId={sessionId}
-                initial={initial}
-                readOnly={ended}
-                snapshots={snapshots}
-                language={roundTypeOf(problem).language ?? "python"}
-              />
-              <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
-              <TestResult status={hidden} suite="hidden" />
-            </div>
-          )}
-          {roundTypeOf(problem).board && (
-            <Board
-              client={client}
-              sessionId={sessionId}
-              initialScene={initialDrawing}
-              readOnly={ended}
-              saver={board}
-            />
-          )}
+          <QuestionWork
+            key={questionIndex}
+            client={client}
+            sessionId={sessionId}
+            problem={problem}
+            question={several ? questionIndex : undefined}
+            events={workEvents}
+            state={workState}
+            ended={ended}
+            snapshots={snapshots}
+            board={board}
+            readLog={readLog}
+          />
         </div>
         <div className="talk-pane" data-testid="talk">
           {spoken && (

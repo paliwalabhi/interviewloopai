@@ -10,8 +10,8 @@ export type Suite = BrowserTestRun["suite"];
 
 /** The part of the API client this needs, so tests can pass a fake. */
 export interface SuiteSource {
-  getVisibleTests(sessionId: string): Promise<TestSuite>;
-  getHiddenTests(sessionId: string): Promise<TestSuite>;
+  getVisibleTests(sessionId: string, question?: number): Promise<TestSuite>;
+  getHiddenTests(sessionId: string, question?: number): Promise<TestSuite>;
   sendTestRun(sessionId: string, run: BrowserTestRun): Promise<unknown>;
 }
 
@@ -41,15 +41,19 @@ export class SessionTests {
   private readonly api: SuiteSource;
   private readonly sessionId: string;
   private readonly start: () => Promise<RunnerLike>;
+  private readonly question: number | undefined;
 
+  /** `question` names the question whose tests run, from 0. Without it, the open one's. */
   constructor(
     api: SuiteSource,
     sessionId: string,
     start: () => Promise<RunnerLike> = startDefault,
+    question?: number,
   ) {
     this.api = api;
     this.sessionId = sessionId;
     this.start = start;
+    this.question = question;
   }
 
   /** What runs need from the problem: its packages, language and tables. Known once the
@@ -99,8 +103,8 @@ export class SessionTests {
     if (!source) {
       const read =
         suite === "visible"
-          ? this.api.getVisibleTests(this.sessionId)
-          : this.api.getHiddenTests(this.sessionId);
+          ? this.api.getVisibleTests(this.sessionId, this.question)
+          : this.api.getHiddenTests(this.sessionId, this.question);
       source = read.then((s) => s.source);
       // A failed read is tried again on the next run.
       source.catch(() => this.sources.delete(suite));

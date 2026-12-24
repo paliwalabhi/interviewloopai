@@ -54,6 +54,14 @@ const eventBody = {
     at_ms: int,
     reason: literal("timer", "candidate"),
   }),
+  /** The next question of a session with several. The first question has none. */
+  question_started: object({
+    kind: literal("question_started"),
+    at_ms: int,
+    index: int,
+    problem_id: str,
+    reason: literal("timer", "candidate"),
+  }),
   probe: object({ kind: literal("probe"), at_ms: int, topic: str, text: str }),
   stated_number: object({
     kind: literal("stated_number"),
@@ -84,10 +92,12 @@ export const healthDecoder = object({ status: literal("ok") });
 export const stageDecoder = object({ id: str, name: str, minutes: int });
 export type Stage = Decoded<typeof stageDecoder>;
 
+const interviewTypeDecoder = literal("coding", "design", "case", "behavioural", "sql");
+
 export const problemDecoder = object({
   id: str,
   title: str,
-  interview_type: literal("coding", "design", "case", "behavioural", "sql"),
+  interview_type: interviewTypeDecoder,
   statement: str,
   stages: array(stageDecoder),
   /** The problem's starter.py with \n line ends, or null for a design problem. */
@@ -110,6 +120,11 @@ export const stateDecoder = object({
   hint_offer_open: bool,
   hidden_tests_released: bool,
   ended: bool,
+  /** The open question, from 0. Stages, hints and hidden tests are that question's. */
+  question_index: withDefault(int, 0),
+  question_count: withDefault(int, 1),
+  /** When the open question's time is over. The next question then starts. */
+  question_ends_ms: withDefault(nullable(int), null),
 });
 export type SessionState = Decoded<typeof stateDecoder>;
 
@@ -137,12 +152,24 @@ export type Role = Decoded<typeof roleDecoder>;
 
 export const roleListDecoder = object({ roles: array(roleDecoder) });
 
+/** One question of a session: the problem it asks. */
+export const questionDecoder = object({
+  index: int,
+  problem_id: str,
+  title: str,
+  interview_type: interviewTypeDecoder,
+});
+export type Question = Decoded<typeof questionDecoder>;
+
 export const sessionDecoder = object({
   session_id: str,
+  /** The open question's problem, or the last question's after the end. */
   problem: problemDecoder,
   state: stateDecoder,
   mode: withDefault(literal("text", "voice"), "text"),
   job_level: withDefault(jobLevelDecoder, "senior"),
+  /** Every question in order. One for most sessions. */
+  questions: withDefault(array(questionDecoder), []),
 });
 export type Session = Decoded<typeof sessionDecoder>;
 
@@ -157,6 +184,8 @@ export const sessionSummaryDecoder = object({
   replay_seq: nullable(int),
   retry_of: withDefault(nullable(str), null),
   job_level: withDefault(jobLevelDecoder, "senior"),
+  /** How many questions the session asks. The problem above is the first one's. */
+  question_count: withDefault(int, 1),
 });
 export type SessionSummary = Decoded<typeof sessionSummaryDecoder>;
 
@@ -223,6 +252,24 @@ const dimensionDecoder = object({
 });
 export type DimensionScore = Decoded<typeof dimensionDecoder>;
 
+const overallDecoder = object({ level: nullable(level), areas_reached: int, areas: int });
+const strengthDecoder = object({ text: str, evidence: array(evidenceDecoder) });
+
+/** One question of a session with several, scored with its own rubric. */
+const questionScoreDecoder = object({
+  index: int,
+  problem_id: str,
+  title: str,
+  /** False for a question the interview ended before. It has no levels. */
+  reached: bool,
+  rubric_id: nullable(str),
+  rubric_version: nullable(str),
+  overall: overallDecoder,
+  dimensions: array(dimensionDecoder),
+  unscored_strengths: array(strengthDecoder),
+});
+export type QuestionScore = Decoded<typeof questionScoreDecoder>;
+
 export const scorecardDecoder = tagged("status", {
   evaluated: object({
     status: literal("evaluated"),
@@ -232,11 +279,13 @@ export const scorecardDecoder = tagged("status", {
     rubric_id: str,
     rubric_version: str,
     label: str,
-    overall: object({ level: nullable(level), areas_reached: int, areas: int }),
+    overall: overallDecoder,
     dimensions: array(dimensionDecoder),
-    unscored_strengths: array(object({ text: str, evidence: array(evidenceDecoder) })),
+    unscored_strengths: array(strengthDecoder),
     integrity: object({ paste_count: int, focus_loss_count: int }),
     redirects: withDefault(array(object({ seq: int, text: str })), []),
+    /** With several questions, one score for each, and the dimensions above are empty. */
+    questions: withDefault(array(questionScoreDecoder), []),
   }),
   failed: object({
     status: literal("failed"),

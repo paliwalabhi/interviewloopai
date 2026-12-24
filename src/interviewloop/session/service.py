@@ -7,7 +7,7 @@ the state rebuilt from the log. A refused action writes nothing. Time never chan
 import json
 import logging
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
@@ -26,6 +26,8 @@ from interviewloop.events import (
     PhaseEntered,
     PhaseReason,
     Probe,
+    QuestionReason,
+    QuestionStarted,
     SessionEnded,
     SessionId,
     SessionMeta,
@@ -36,14 +38,15 @@ from interviewloop.events import (
     TurnSource,
 )
 from interviewloop.session.clock import Clock
+from interviewloop.session.questions import Question, current_question, split_questions
 from interviewloop.session.state import (
     HINT_OFFER_TEXT,
     HINT_OFFER_TOPIC,
     REDIRECT_TOPIC,
     SessionState,
-    awaited_hidden_run,
+    awaited_hidden_runs,
     next_stage_id,
-    state_from_events,
+    session_state,
 )
 
 logger = logging.getLogger(__name__)
@@ -55,6 +58,8 @@ MAX_CODE_CHARS = 100_000
 MAX_SCENE_BYTES = 1_000_000
 MAX_FAILURES = 200
 MAX_FAILURE_CHARS = 500
+# The most questions one session asks. Each brings its own stages and minutes.
+MAX_QUESTIONS = 5
 
 
 @dataclass(frozen=True)
@@ -158,14 +163,27 @@ class SessionService:
 
     def start(
         self,
-        problem_id: str,
+        problem_id: str | Sequence[str],
         mode: SessionMode = "text",
         retry_of: SessionId | None = None,
         job_level: JobLevel = "senior",
     ) -> SessionId:
-        problem = self._problems.get(problem_id)
-        if problem is None:
-            raise UnknownProblemError(problem_id)
+        """Start a session. ``problem_id`` is one problem, or a list of them asked one after
+        another as the session's questions."""
+        ids = [problem_id] if isinstance(problem_id, str) else list(problem_id)
+        if not ids:
+            raise ActionRefused("a session needs at least one question")
+        if len(ids) > MAX_QUESTIONS:
+            raise ActionRefused(f"a session asks at most {MAX_QUESTIONS} questions")
+        if len(set(ids)) != len(ids):
+            raise ActionRefused("a problem can be a question only once in a session")
+        problems: list[Problem] = []
+        for pid in ids:
+            found = self._problems.get(pid)
+            if found is None:
+                raise UnknownProblemError(pid)
+            problems.append(found)
+        problem = problems[0]
         now = self._clock.now_ms()
         meta = SessionMeta(
             problem_id=problem.id,
@@ -174,22 +192,47 @@ class SessionService:
             mode=mode,
             retry_of=retry_of,
             job_level=job_level,
+            problem_ids=tuple(ids) if len(ids) > 1 else None,
         )
         sid = self._store.create_session(meta)
         self._store.append(sid, PhaseEntered(at_ms=0, phase=problem.stages[0].id, reason="start"))
         logger.info(
-            "started session session_id=%s problem=%s mode=%s job_level=%s",
+            "started session session_id=%s problem=%s mode=%s job_level=%s questions=%d",
             sid,
             problem.id,
             mode,
             job_level,
+            len(ids),
         )
         return sid
 
     def retry(self, sid: SessionId) -> SessionId:
-        """A new session of the same problem, mode and job level, as another attempt at ``sid``."""
+        """A new session of the same questions, mode and job level, as another attempt at
+        ``sid``."""
         meta = self._meta(sid)
-        return self.start(meta.problem_id, meta.mode, retry_of=sid, job_level=meta.job_level)
+        return self.start(meta.question_ids, meta.mode, retry_of=sid, job_level=meta.job_level)
+
+    def questions(self, sid: SessionId) -> list[Question]:
+        """The questions that have started, in order, each with its slice of the log."""
+        return split_questions(self._store.read(sid), self._meta(sid).question_ids)
+
+    def question(self, sid: SessionId, events: list[Event] | None = None) -> Question:
+        """The question open now, or the last one after the end. ``events`` passed in are used as
+        they are, so they may hold words not written yet."""
+        log = self._store.read(sid) if events is None else events
+        return current_question(log, self._meta(sid).question_ids)
+
+    def problem_of(self, sid: SessionId, index: int | None = None) -> Problem:
+        """The problem of question ``index``, or of the question open now."""
+        ids = self._meta(sid).question_ids
+        if index is None:
+            index = self.question(sid).index
+        if not 0 <= index < len(ids):
+            raise ActionRefused("the session has no such question")
+        problem = self._problems.get(ids[index])
+        if problem is None:
+            raise UnknownProblemError(ids[index])
+        return problem
 
     def logged(self) -> list[tuple[SessionId, SessionMeta, list[Event]]]:
         """Every session with its log, newest first. For the export."""
@@ -223,8 +266,26 @@ class SessionService:
             problem = self._problem(sid)
             target = next_stage_id(problem, from_stage)
             if target is None:
+                if state.question_index + 1 < state.question_count:
+                    raise ActionRefused(
+                        "this is the last stage of this question; move to the next question instead"
+                    )
                 raise ActionRefused("this is the last stage; end the interview instead")
             self._append(sid, _enter(target, "candidate"))
+            return self._state_now(sid)
+
+    def next_question(self, sid: SessionId, from_question: int) -> SessionState:
+        """Start the next question, if question ``from_question`` is still the one open.
+
+        A repeat of the same request finds the session already moved on and does nothing.
+        """
+        with self._lock(sid):
+            state = self._tick(sid)
+            if state.ended or state.question_index != from_question:
+                return state
+            if from_question + 1 >= state.question_count:
+                raise ActionRefused("this is the last question; end the interview instead")
+            self._start_question(sid, from_question + 1, "candidate")
             return self._state_now(sid)
 
     def enter_stage(self, sid: SessionId, target: str) -> list[Event]:
@@ -280,13 +341,15 @@ class SessionService:
         ):
             raise ActionRefused("too many or too long failure messages")
 
-        def check(events: list[Event], state: SessionState) -> None:
+        def check(events: list[Event], state: SessionState, question: Question) -> None:
             snapshot = next(
                 (e for e in events if e.seq == run.code_seq and isinstance(e.event, CodeSnapshot)),
                 None,
             )
             if snapshot is None:
                 raise ActionRefused("code_seq is not a code snapshot of this session")
+            if not any(e.seq == run.code_seq for e in question.events):
+                raise ActionRefused("code_seq is not a code snapshot of this question")
             if run.suite == "hidden" and not state.hidden_tests_released:
                 raise HiddenTestsLockedError("hidden tests are not released yet")
 
@@ -304,15 +367,16 @@ class SessionService:
         with self._lock(sid):
             state = self._tick(sid)
             events = self._store.read(sid)
-            # An ended session takes one more thing: the hidden run on its last code.
-            last_run = (
-                state.ended
-                and run.suite == "hidden"
-                and run.code_seq == awaited_hidden_run(events, self._problem(sid))
+            questions = split_questions(events, self._meta(sid).question_ids)
+            # A finished question, and so an ended session, takes one more thing: the hidden run
+            # on its last code.
+            awaited = awaited_hidden_runs(
+                questions, [self._problems_of(sid)[q.index] for q in questions]
             )
-            if not last_run:
-                _require_open(state)
-            check(events, state)
+            if run.suite == "hidden" and run.code_seq in awaited:
+                return self._append(sid, make)
+            _require_open(state)
+            check(events, state, questions[-1])
             return self._append(sid, make)
 
     def diagram(self, sid: SessionId, scene: dict[str, JsonValue]) -> Event:
@@ -387,12 +451,19 @@ class SessionService:
             meta = self._metas[sid] = self._store.get_meta(sid)
         return meta
 
+    def _problems_of(self, sid: SessionId) -> list[Problem]:
+        """Every question's problem, in order."""
+        problems: list[Problem] = []
+        for pid in self._meta(sid).question_ids:
+            problem = self._problems.get(pid)
+            if problem is None:
+                raise UnknownProblemError(pid)
+            problems.append(problem)
+        return problems
+
     def _problem(self, sid: SessionId) -> Problem:
-        meta = self._meta(sid)
-        problem = self._problems.get(meta.problem_id)
-        if problem is None:
-            raise UnknownProblemError(meta.problem_id)
-        return problem
+        """The problem of the question open now."""
+        return self._problems_of(sid)[self.question(sid).index]
 
     def _next_hint(self, sid: SessionId, state: SessionState) -> tuple[int, str] | None:
         level = state.hints_given + 1
@@ -409,11 +480,15 @@ class SessionService:
 
     def _state_now(self, sid: SessionId) -> SessionState:
         events = self._store.read(sid)
-        return state_from_events(events, self._problem(sid), self._now(sid, events))
+        return session_state(events, self._problems_of(sid), self._now(sid, events))
 
     def _tick(self, sid: SessionId) -> SessionState:
-        """End a session whose planned time is over, at that time, then return the state."""
+        """Start the next question once the open one's time is over, and end a session whose
+        planned time is over, each at that time. Then return the state."""
         state = self._state_now(sid)
+        while state.next_question_due:
+            self._start_question(sid, state.question_index + 1, "timer", state.question_ends_ms)
+            state = self._state_now(sid)
         if not state.end_due:
             return state
         self._append(
@@ -422,6 +497,24 @@ class SessionService:
             at_ms=state.session_ends_ms,
         )
         return self._state_now(sid)
+
+    def _start_question(
+        self, sid: SessionId, index: int, reason: QuestionReason, at_ms: int | None = None
+    ) -> None:
+        problem = self._problems_of(sid)[index]
+        started = self._append(
+            sid,
+            lambda at: QuestionStarted(at_ms=at, index=index, problem_id=problem.id, reason=reason),
+            at_ms=at_ms,
+        )
+        self._append(sid, _enter(problem.stages[0].id, "start"), at_ms=started.event.at_ms)
+        logger.info(
+            "question started session_id=%s index=%d problem=%s reason=%s",
+            sid,
+            index,
+            problem.id,
+            reason,
+        )
 
     def _append(
         self,

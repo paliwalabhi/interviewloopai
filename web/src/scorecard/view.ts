@@ -20,13 +20,43 @@ export function levelText(level: number | null): string {
   return level === null ? "Not assessed" : `Level ${String(level)} of 4`;
 }
 
-/** Every quote on a scorecard, in the dimensions and the unscored strengths. */
+/** Every quote on a scorecard, in the dimensions and the unscored strengths of every question. */
 export function quoteCount(card: Scorecard): number {
   if (card.status === "failed") return 0;
   let n = 0;
-  for (const d of card.dimensions) for (const s of d.signals) n += s.evidence.length;
-  for (const s of card.unscored_strengths) n += s.evidence.length;
+  for (const part of [card, ...card.questions]) {
+    for (const d of part.dimensions) for (const s of d.signals) n += s.evidence.length;
+    for (const s of part.unscored_strengths) n += s.evidence.length;
+  }
   return n;
+}
+
+/** One choice of what a dispute is about: a dimension, and its question when there are several. */
+export interface DisputeTarget {
+  value: string;
+  label: string;
+  dimensionId: string;
+  question: number | null;
+}
+
+/** The dimensions a dispute can name. With several questions each is named with its question. */
+export function disputeTargets(card: Scorecard): DisputeTarget[] {
+  if (card.status === "failed") return [];
+  if (card.questions.length === 0)
+    return card.dimensions.map((d) => ({
+      value: d.id,
+      label: d.name,
+      dimensionId: d.id,
+      question: null,
+    }));
+  return card.questions.flatMap((q) =>
+    q.dimensions.map((d) => ({
+      value: `${String(q.index)}:${d.id}`,
+      label: `Question ${String(q.index + 1)}: ${d.name}`,
+      dimensionId: d.id,
+      question: q.index,
+    })),
+  );
 }
 
 export function plural(n: number, one: string, many: string): string {
