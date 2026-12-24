@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from interviewloop.content_format import ContentError
 from interviewloop.content_format.load import PROBLEM_FILE, RUBRIC_FILE
-from interviewloop.review.critic import parts
+from interviewloop.review.critic import RuleName, parts
 from interviewloop.review.findings import Finding
 
 Kind = Literal[
@@ -20,6 +20,17 @@ Kind = Literal[
     "contradiction",
     "hint-gives-away",
 ]
+
+# The rules that name what a fault of each kind is. A finding under any other rule saw something
+# else in the right place.
+_RULES: dict[Kind, frozenset[RuleName]] = {
+    "wrong-range": frozenset({"wrong-range"}),
+    "unprovable-signal": frozenset({"quote-provable", "observable", "one-place"}),
+    "mid-stricter": frozenset({"level-order"}),
+    "same-thing": frozenset({"same-thing"}),
+    "contradiction": frozenset({"contradiction"}),
+    "hint-gives-away": frozenset({"hint-gives-away"}),
+}
 
 
 class FaultError(ValueError):
@@ -36,13 +47,16 @@ class Fault(_Strict):
     # The folder's name under the problems folder.
     problem: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     file: Literal["problem.toml", "rubric.toml", "rubric-mid.toml", "rubric-senior.toml"]
-    # A finding on any of these, in ``file``, catches the fault.
+    # A finding on any of these, in ``file``, under a rule for ``kind``, catches the fault.
     targets: tuple[str, ...] = Field(min_length=1)
     old: str = Field(min_length=1)
     new: str
 
-    def caught_by(self, finding: Finding) -> bool:
+    def named_by(self, finding: Finding) -> bool:
         return finding.file == self.file and finding.target in self.targets
+
+    def caught_by(self, finding: Finding) -> bool:
+        return self.named_by(finding) and finding.rule in _RULES[self.kind]
 
 
 class _FaultFile(_Strict):

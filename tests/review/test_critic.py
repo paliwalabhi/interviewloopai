@@ -166,11 +166,25 @@ def test_the_report_counts_caught_faults_and_findings_on_unchanged_content(
     assert saved_report(tmp_path) in out
 
 
+def test_the_right_target_under_another_rule_is_not_a_catch(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    faults = fault_file(tmp_path, fault("f", "at least two steps", "at least nine steps"))
+    critic = Critic(lambda prompt: [item("rubric-mid.toml", "ow_steps", "clear-bar")])
+
+    run(tmp_path, critic, "--faults", str(faults), "--critic", FREE)
+
+    out = capsys.readouterr().out
+    assert "Faults caught: 0 of 1" in out
+    assert "Target named under another rule: 1" in out
+    assert "missed f" in out
+
+
 def test_a_catch_that_the_unchanged_folder_also_gets_is_marked(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     faults = fault_file(tmp_path, fault("f", "at least two steps", "at least nine steps"))
-    critic = Critic(lambda prompt: [item("rubric-mid.toml", "ow_steps")])
+    critic = Critic(lambda prompt: [item("rubric-mid.toml", "ow_steps", "level-order")])
 
     run(tmp_path, critic, "--faults", str(faults), "--critic", FREE)
 

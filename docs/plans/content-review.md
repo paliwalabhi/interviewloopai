@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: CR1 is merged (#184). CR2's code and faults are built and not merged. It has not run on a real model, so its bar is not met. CR3's code is built and has not run on a real model either. CR5's code is built and has not run on a real model. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
+Status: CR1, CR2, CR3 and CR5 are merged. CR2's critic has not run on its held-out faults, so its bar is not met. CR3 and CR5 have not run on a real model. CR4 and CR6 are not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 

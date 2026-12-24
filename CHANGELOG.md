@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `interviewloop review --faults` counts a planted fault as caught only when the finding's rule fits the fault's kind, and reports how many targets were named under another rule (`docs/content-review.md`). (#195)
+
 ### Added
 
 - The backend software engineer role (`docs/content-format.md`), at mid-level and senior: a coding question and a system design question, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#194)

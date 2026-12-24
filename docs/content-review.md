@@ -81,9 +81,21 @@ The first seven come from [rubric-guide.md](rubric-guide.md).
 
 `--faults <file>` measures the critic. It applies each fault to a temporary copy of a real problem folder, asks the critic about that copy, and also about each folder the file names, unchanged. `--problems-dir` says where those folders are, `content/problems` by default.
 
-A fault is **caught** when a finding names the fault's `file` and one of its `targets`. The rule and the message are not compared. The report gives:
+A fault is **caught** when a finding names the fault's `file` and one of its `targets`, under a rule that fits its `kind`. The message is not compared.
+
+| Fault kind | Rules that catch it |
+|---|---|
+| `wrong-range` | `wrong-range` |
+| `unprovable-signal` | `quote-provable`, `observable`, `one-place` |
+| `mid-stricter` | `level-order` |
+| `same-thing` | `same-thing` |
+| `contradiction` | `contradiction` |
+| `hint-gives-away` | `hint-gives-away` |
+
+The report gives:
 
 - faults caught out of all faults. A catch that the unchanged folder also gets is marked, because it may not come from the fault
+- faults missed where a finding still named the target, under another rule
 - every finding on the unchanged folders, and their number per rubric. The content is assumed to be sound, so read them: one may be a real fault
 - dropped findings, the model, a hash of the critic's system prompt and reply schema, the model calls and the paid spend
 
