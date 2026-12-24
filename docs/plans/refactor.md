@@ -157,13 +157,13 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 
 ## RF3c: Move the other commands
 
-- [ ] Depends on: RF3b
-- [ ] Edits: `src/interviewloop/cli/`, `tests/test_cli.py`
-- [ ] Builds: one commit for each of `serve`, `mock`, `simulate`, `check` and `evaluate`, then one that replaces the four copies of the spend line with one function. A test pins that line first. The stray Gemini comment above `LOG_NAME` goes
-- [ ] Result: as RF3a
-- [ ] Unit: existing tests pass unchanged
-- [ ] Live: the RF3a script, plus `serve` on the branch answering `/api/health` with 200
-- [ ] Perf: as RF3a
+- [x] Depends on: RF3b. Evidence: `f7aa2d2` (#208) is on `main`
+- [x] Edits: `src/interviewloop/cli/`, `tests/test_cli.py`. Evidence: `git diff --stat origin/main` lists only these and this plan
+- [x] Builds: one commit for each of `serve`, `mock`, `simulate`, `check` and `evaluate`, then one that replaces the four copies of the spend line with one function. A test pins that line first. The stray Gemini comment above `LOG_NAME` goes. Evidence: `7cdd0d3` (comment), `eff3b0c`, `a69571e`, `0f6904f`, `eddb2b5`, `8d33540`, the pin `97ede53`, the function `0190e6f`. All 29 top-level definitions of the old `__init__.py` and `common.py` were byte for byte the same after the moves. `_db_path`, `_write`, `_score` and `PROBLEMS_DIR` went to `common.py`. `import`, `export` and `doctor` stay in `__init__.py`
+- [x] Result: as RF3a. Evidence: the live box below, and `from interviewloop.cli import Connection, main, _providers, _parser` works
+- [x] Unit: existing tests pass unchanged. Evidence: `scripts/task.sh check` exit 0, 1780 pytest and 270 Vitest passed. `tests/test_cli.py` only gains the pin test and the imports it needs. Its 4 cases pass on `origin/main` too, and each fails when its own copy of the line is changed
+- [x] Live: the RF3a script, plus `serve` on the branch answering `/api/health` with 200. Evidence: 2026-12-24, against `f7aa2d2`: RF3a script 44 commands a side, and with the `review` modes and each moved command's refusals 76 a side, both `PASS: stdout, stderr and exit codes match`. `serve` with a placeholder Anthropic key answered 200 and printed the same lines on both sides (scripts in `research-notes/rf3c/`, not committed)
+- [x] Perf: as RF3a. Evidence: 2026-12-24, 8 cores, sides alternated, six batches of 10 runs a side of `interviewloop --help`. Medians on `main` 0.71, 0.75, 0.76, 0.67, 0.74 and 0.73 s, on the branch 0.70, 0.74, 0.78, 0.68, 0.73 and 0.75 s: no measurable difference. One batch passed the 0.75 s limit on both sides. The machine ran both slower than in the RF3b box, and the cause is not known
 
 ## RF4: Refuse ignored `review` flags
 
