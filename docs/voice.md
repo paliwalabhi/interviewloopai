@@ -57,7 +57,9 @@ The tests run one timeline for each rule, each with and without interim text, th
 
 ## The conductor
 
-`voice/conductor.py` serves one spoken session over the voice socket (`docs/api.md`, "Voice"). It runs the actions above and is the only part that talks to speech, the voice, the listener and the session service for a spoken session.
+`voice/conductor.py` serves one spoken session over the voice socket (`docs/api.md`, "Voice"). It runs the actions above and is the only part that talks to the voice, the listener and the session service for a spoken session.
+
+`voice/listening.py` is the only part that talks to speech to text. It owns the transcription, reconnects, the audio held meanwhile, the words half heard and mute. It reports to the conductor only by putting frames on its outbox and inputs on its queue. Its log lines carry the conductor's logger name.
 
 - **Speech heard**: audio from the browser goes to speech to text, opened with the problem's `vocabulary`. Each interim and final is sent back as a caption and fed to the floor.
 - **Checks**: the listener (`docs/interviewer.md`) is shown the passages with the newest code and drawing from the log.
