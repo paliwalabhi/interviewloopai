@@ -1,6 +1,6 @@
 # Plan: code cleanup
 
-Status: RF1 (#200) and RF2 (#201) are merged. RF5a is built. RF3a and RF8 are being built. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+Status: RF1 (#200), RF2 (#201), RF3a (#203), RF3b (#208), RF5a (#204), RF5b (#207), RF7 (#205) and RF8 (#202) are merged. RF3c is in review. The rest is not merged. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
 
 ## Goal
 
@@ -143,27 +143,27 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 - [x] Result: `interviewloop --help` and every command behave as before. `from interviewloop.cli import Connection, main, _providers` still works. Evidence: the live box below, and `python -c 'from interviewloop.cli import Connection, main, _providers'` exits 0 on `9f4a62a`
 - [x] Unit: the pin tests pass before and after the move, unchanged. Evidence: `pytest tests/test_cli.py` gave 28 passed at `397abf7` and at `9f4a62a`, on Python 3.11 to 3.15, and `git diff 397abf7 9f4a62a -- tests` is empty
 - [x] Live: a script runs the commands that need no key (`--help` for each, `doctor --offline`, `review` on each content folder, `export`, `import`, `evaluate` with an unknown id) on `main` and on the branch. Pass when stdout, stderr and exit codes match, ignoring timestamps and temporary paths. Evidence: `research-notes/rf3a_live.sh` (not committed) against `origin/main` at `cd0cf46`: 44 commands a side, `PASS: stdout, stderr and exit codes match`
-- [ ] Perf: median of 10 runs of `interviewloop --help`. Trunk baseline 0.65 s on 8 cores. Fails above 0.75 s
+- [x] Perf: median of 10 runs of `interviewloop --help`. Trunk baseline 0.65 s on 8 cores. Fails above 0.75 s. Evidence: on an idle machine, 10 alternating runs, median 0.485 s on the RF3a base and 0.50 s on the RF3a branch
 
 ## RF3b: Move `review`
 
-- [ ] Depends on: RF3a
-- [ ] Edits: `src/interviewloop/cli/`
-- [ ] Builds: `cli/review.py` holds `_review`, `_critic`, `_generate`, `_label`, `_revise`, `_review_command` and their helpers. Shared parts (`Connection`, `_say`, `_complain`) go to `cli/common.py`
-- [ ] Result: as RF3a
-- [ ] Unit: `tests/review/` and `tests/test_cli.py` pass unchanged
-- [ ] Live: the RF3a script
-- [ ] Perf: as RF3a
+- [x] Depends on: RF3a. Evidence: `8efbf5a` (#203) is on `main`
+- [x] Edits: `src/interviewloop/cli/`. Evidence: `git diff --stat origin/main` lists only `cli/__init__.py`, `cli/common.py`, `cli/review.py` and this plan
+- [x] Builds: `cli/review.py` holds `_review`, `_critic`, `_generate`, `_label`, `_revise`, `_review_command` and their helpers. Shared parts (`Connection`, `_say`, `_complain`) go to `cli/common.py`. Evidence: `1d0a893`. `Connect`, the type of a model connection, went to `common.py` too, and `GENERATED_DIR` to `review.py`. All 41 top-level definitions of the old file are in the new ones, byte for byte
+- [x] Result: as RF3a. Evidence: the live box below, and `from interviewloop.cli import Connection, main, _providers, _parser` works
+- [x] Unit: `tests/review/` and `tests/test_cli.py` pass unchanged. Evidence: 126 passed, and `git diff origin/main -- tests` is empty
+- [x] Live: the RF3a script. Evidence: 2026-12-24, against `f5b94fb`, with every `review` mode added up to its refusal or its model connection (`research-notes/rf3b_live.sh`, not committed): 61 commands a side, `PASS: stdout, stderr and exit codes match`
+- [x] Perf: as RF3a. Evidence: 2026-12-24, 8 cores, load average 1.2 to 1.4 with no test run going, sides alternated, three batches of 10 runs a side. Medians on `main` at `f5b94fb` 0.52, 0.53 and 0.57 s, on the branch 0.52, 0.51 and 0.56 s
 
 ## RF3c: Move the other commands
 
-- [ ] Depends on: RF3b
-- [ ] Edits: `src/interviewloop/cli/`, `tests/test_cli.py`
-- [ ] Builds: one commit for each of `serve`, `mock`, `simulate`, `check` and `evaluate`, then one that replaces the four copies of the spend line with one function. A test pins that line first. The stray Gemini comment above `LOG_NAME` goes
-- [ ] Result: as RF3a. No module in `cli/` is over 350 lines
-- [ ] Unit: existing tests pass unchanged
-- [ ] Live: the RF3a script, plus `serve` on the branch answering `/api/health` with 200
-- [ ] Perf: as RF3a
+- [x] Depends on: RF3b. Evidence: `f7aa2d2` (#208) is on `main`
+- [x] Edits: `src/interviewloop/cli/`, `tests/test_cli.py`. Evidence: `git diff --stat origin/main` lists only these and this plan
+- [x] Builds: one commit for each of `serve`, `mock`, `simulate`, `check` and `evaluate`, then one that replaces the four copies of the spend line with one function. A test pins that line first. The stray Gemini comment above `LOG_NAME` goes. Evidence: `7cdd0d3` (comment), `eff3b0c`, `a69571e`, `0f6904f`, `eddb2b5`, `8d33540`, the pin `97ede53`, the function `0190e6f`. All 29 top-level definitions of the old `__init__.py` and `common.py` were byte for byte the same after the moves. `_db_path`, `_write`, `_score` and `PROBLEMS_DIR` went to `common.py`. `import`, `export` and `doctor` stay in `__init__.py`
+- [x] Result: as RF3a. Evidence: the live box below, and `from interviewloop.cli import Connection, main, _providers, _parser` works
+- [x] Unit: existing tests pass unchanged. Evidence: `scripts/task.sh check` exit 0, 1780 pytest and 270 Vitest passed. `tests/test_cli.py` only gains the pin test and the imports it needs. Its 4 cases pass on `origin/main` too, and each fails when its own copy of the line is changed
+- [x] Live: the RF3a script, plus `serve` on the branch answering `/api/health` with 200. Evidence: 2026-12-24, against `f7aa2d2`: RF3a script 44 commands a side, and with the `review` modes and each moved command's refusals 76 a side, both `PASS: stdout, stderr and exit codes match`. `serve` with a placeholder Anthropic key answered 200 and printed the same lines on both sides (scripts in `research-notes/rf3c/`, not committed)
+- [x] Perf: as RF3a. Evidence: 2026-12-24, 8 cores, sides alternated, six batches of 10 runs a side of `interviewloop --help`. Medians on `main` 0.71, 0.75, 0.76, 0.67, 0.74 and 0.73 s, on the branch 0.70, 0.74, 0.78, 0.68, 0.73 and 0.75 s: no measurable difference. One batch passed the 0.75 s limit on both sides. The machine ran both slower than in the RF3b box, and the cause is not known
 
 ## RF4: Refuse ignored `review` flags
 
