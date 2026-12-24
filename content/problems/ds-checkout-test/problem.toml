@@ -1,0 +1,63 @@
+id = "ds-checkout-test"
+title = "Test a one-page checkout"
+interview_type = "case"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+vocabulary = ["A/B test", "checkout", "control", "treatment", "order rate", "percentage points", "sample size", "power", "guardrail", "sample ratio", "novelty effect", "p-value"]
+statement = """
+A grocery delivery app wants to replace its three-step checkout with a one-page checkout. First, design the A/B test that would tell the team whether to make the change. Then the interviewer will share what the test found, and you will say whether to ship it.
+"""
+facts = [
+    "About 40,000 people reach checkout each week, on the web and in the app.",
+    "Today 30% of the people who reach checkout place an order.",
+    "The team would ship the change only if it raises that rate by at least 2 percentage points.",
+    "The one-page checkout shows the delivery time picker lower on the page than today.",
+    "The test ran for two weeks, with users split 50/50 by a hash of their user id.",
+    "Control had 40,000 users and 12,000 orders. Treatment had 41,200 users and 12,772 orders.",
+    "In the test's first three days treatment's order rate was 33%. In its last four days it was 30.5%.",
+    "Late-delivery complaints were 3.2% of orders in control and 4.1% in treatment.",
+    "Some app users who saw an error and reloaded the page were assigned again, and counted twice, in treatment.",
+]
+
+[[stages]]
+id = "clarify"
+name = "Clarify the goal"
+minutes = 5
+goal = "Let the candidate ask what the change is for, who reaches checkout and how the order rate is counted today. Give a fact you hold only when they ask about it."
+
+[[stages]]
+id = "design"
+name = "Design the test"
+minutes = 15
+goal = "The candidate designs the test: the main metric, who is split and how, how many users and how long it must run, and what else to watch. Give the traffic, the current rate and the smallest change worth shipping when they ask."
+
+[[stages]]
+id = "results"
+name = "Read the results"
+minutes = 13
+goal = "Tell the candidate the test has run, and ask them to read the results. Give the result facts one at a time as they ask for them: the counts, the rates over time, the complaints and how users were assigned."
+
+[[stages]]
+id = "decision"
+name = "Decision"
+minutes = 8
+goal = "Ask whether the team should ship the one-page checkout, and what they would do next."
+
+[[stages]]
+id = "wrap_up"
+name = "Wrap-up"
+minutes = 4
+goal = "Ask the candidate to sum up their design, what the results show and their decision."
+
+[[hints]]
+level = 1
+text = "Before you look at the difference between the groups, check that the groups themselves look the way you planned."
+
+[[hints]]
+level = 2
+text = "Compare how many users each group had with the split you planned, and look at whether the effect stayed the same over the two weeks."
+
+[[hints]]
+level = 3
+text = "Treatment has 1,200 more users than control under a 50/50 split, which is very unlikely by chance. Find out how users were assigned before you trust the lift, and check the complaints and the change over time too."

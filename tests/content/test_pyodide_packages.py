@@ -118,3 +118,50 @@ def test_pyodide_loads_pandas_and_agrees_with_cpython(tmp_path: Path) -> None:
     for name, (sol, tests) in cases.items():
         assert pyodide["results"][name] == run(sol, tests), name
     assert pyodide["results"]["pandas-starter-visible"]["failed"] == 1
+
+
+DS_SQL = ROOT / "content" / "problems" / "ds-second-week"
+DS_CODING = ROOT / "content" / "problems" / "ds-test-conversion"
+
+
+def test_the_data_scientist_problems_give_the_same_results_in_pyodide(tmp_path: Path) -> None:
+    assert node is not None, "Node is required for this test"
+    sql_cases = {f"sql-{q}": q for q in ("solution.sql", "starter.sql")} | {
+        f"sql-wrong-{p.stem}": f"wrong/{p.name}" for p in sorted((DS_SQL / "wrong").glob("*.sql"))
+    }
+    coding_cases = {"coding-solution": DS_CODING / "solution.py"} | {
+        f"coding-wrong-{p.stem}": p for p in sorted((DS_CODING / "wrong").glob("*.py"))
+    }
+    manifest = [
+        {
+            "name": name,
+            "solution": str(DS_SQL / query),
+            "tests": str(DS_SQL / "tests_hidden.py"),
+            "packages": ["duckdb"],
+            "language": "sql",
+            "data": str(DS_SQL / "data.sql"),
+        }
+        for name, query in sql_cases.items()
+    ] + [
+        {
+            "name": name,
+            "solution": str(path),
+            "tests": str(DS_CODING / "tests_hidden.py"),
+            "packages": ["pandas"],
+        }
+        for name, path in coding_cases.items()
+    ]
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), "utf-8")
+    done = subprocess.run(  # noqa: S603
+        [node, str(PYODIDE / "run.mjs"), str(manifest_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=300,
+    )
+    pyodide = json.loads(done.stdout)
+    for name, query in sql_cases.items():
+        assert pyodide["results"][name] == run_sql_problem(DS_SQL, query, "tests_hidden.py"), name
+    for name, path in coding_cases.items():
+        assert pyodide["results"][name] == run(path, DS_CODING / "tests_hidden.py"), name

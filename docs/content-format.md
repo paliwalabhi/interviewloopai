@@ -48,7 +48,7 @@ A case round is a conversation with the board open, for product, metrics and ana
 
 A behavioural round is talk only: the interviewer asks for one past situation at a time and follows up on what the candidate did and what came of it. A sample is in `tests/content_format/sample_behavioural/`.
 
-An SQL round has the editor in SQL, the problem's tables beside it, and Run tests, which runs the query on DuckDB in the browser. Its problem must name `packages = ["duckdb"]`, or it fails to load. Its folder has `starter.sql` in place of `starter.py`, and `data.sql`, which creates the tables and their rows and which the candidate sees. The tests stay Python files: they get `query`, the candidate's SQL, and `run_sql(sql)`, which runs SQL on a new in-memory DuckDB built from `data.sql` and returns the rows as tuples, so a test reads `assert run_sql(query) == [("ana", 3)]`. A visible run also shows the query's first 20 rows, or the error it raised. A sample is in `tests/content_format/sample_sql/`, and no problem in `content/` uses the round yet.
+An SQL round has the editor in SQL, the problem's tables beside it, and Run tests, which runs the query on DuckDB in the browser. Its problem must name `packages = ["duckdb"]`, or it fails to load. Its folder has `starter.sql` in place of `starter.py`, and `data.sql`, which creates the tables and their rows and which the candidate sees. The tests stay Python files: they get `query`, the candidate's SQL, and `run_sql(sql)`, which runs SQL on a new in-memory DuckDB built from `data.sql` and returns the rows as tuples, so a test reads `assert run_sql(query) == [("ana", 3)]`. A visible run also shows the query's first 20 rows, or the error it raised. A sample is in `tests/content_format/sample_sql/`, and `ds-second-week` is the first problem in `content/` to use the round. A hidden test may also add rows before the query, as in `run_sql("insert into users values (100, date '2026-04-06', 'IN');\n" + query)`, to check one case on its own.
 
 No rubric of any round type may ask how a candidate sounds: a signal whose question names tone, confidence, enthusiasm, emotion, accent or charisma fails to load, because version 1 scores what a candidate said and did, never how they sound.
 
@@ -71,6 +71,7 @@ When the server starts, every round must name a loaded problem, and every proble
 |---|---|
 | `ai-engineering` | Coding: `token-budget`. System design: `shared-case` |
 | `product-manager` | Product sense: `pm-lapsed-members`. Metrics: `pm-sharing-drop`. Behavioural: `pm-saying-no`. Mid-level and senior |
+| `data-scientist` | SQL: `ds-second-week`. Experiment: `ds-checkout-test`. Coding: `ds-test-conversion`. Mid-level and senior |
 
 ## Views
 
@@ -118,7 +119,7 @@ scripts/task.sh install        also installs Pyodide (tools/pyodide, version pin
 scripts/task.sh test-content   runs tests/content, and fails if Pyodide is missing
 ```
 
-`tests/content/` checks that the reference passes every test, that each wrong solution fails the hidden tests listed for it in a table, and that Pyodide and CPython give identical results. The plain `scripts/task.sh test` skips the Pyodide comparison when Node or Pyodide is not installed.
+`tests/content/` checks that the reference passes every test, that each wrong solution (`wrong/*.py`, or `wrong/*.sql` for an SQL problem) fails the hidden tests listed for it in a table, and that Pyodide and CPython give identical results. The plain `scripts/task.sh test` skips the Pyodide comparison when Node or Pyodide is not installed.
 
 ## Problems
 
@@ -129,3 +130,6 @@ scripts/task.sh test-content   runs tests/content, and fails if Pyodide is missi
 | `pm-lapsed-members` | case | A library network wants lapsed members back: pick the users, shape a first version for a small team, and say how to measure it. Mid-level and senior rubrics |
 | `pm-sharing-drop` | case | Fewer people post on a neighbourhood giveaway app: split the drop, find the cause and set next quarter's goal. Mid-level and senior rubrics |
 | `pm-saying-no` | behavioural | A time the candidate said no, or not now, to someone important. Mid-level and senior rubrics |
+| `ds-second-week` | sql | A language-learning app's second-week return rate for each signup week, on DuckDB. Mid-level and senior rubrics |
+| `ds-checkout-test` | case | Design an A/B test of a one-page checkout, then read results with a broken split, a fading lift and more complaints, and decide. Mid-level and senior rubrics |
+| `ds-test-conversion` | coding | Conversion by variant from raw assignments and orders, with pandas. Mid-level and senior rubrics |

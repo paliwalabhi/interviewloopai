@@ -219,7 +219,7 @@ def test_a_problem_that_no_role_names_stops_startup(tmp_path: Path) -> None:
 def test_the_served_app_lists_the_roles_from_content(tmp_path: Path) -> None:
     served = Served(tmp_path)
     roles = served.client.get("/api/roles").json()["roles"]
-    assert [r["id"] for r in roles] == ["ai-engineering", "product-manager"]
+    assert [r["id"] for r in roles] == ["ai-engineering", "data-scientist", "product-manager"]
 
 
 def connect_with(provider: ScriptedProvider):  # type: ignore[no-untyped-def]

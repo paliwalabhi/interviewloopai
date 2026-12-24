@@ -1,0 +1,67 @@
+id = "ds-test-conversion"
+title = "Conversion by variant from raw test data"
+interview_type = "coding"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+packages = ["pandas"]
+hidden_tests_stage = "test"
+vocabulary = ["conversion_by_variant", "assignments", "orders", "assigned_at", "ordered_at", "variant", "control", "treatment", "DataFrame", "groupby", "merge", "pandas"]
+statement = """
+An online shop ran an A/B test on its checkout page. You get two pandas DataFrames:
+- `assignments`: one row each time a user was put in a variant, with `user_id`, `variant` ("control" or "treatment") and `assigned_at`, a timestamp.
+- `orders`: one row per order, with `user_id`, `ordered_at`, a timestamp, and `amount`.
+
+Write `conversion_by_variant(assignments, orders)`. It returns a DataFrame with one row per variant, indexed by the variant's name in alphabetical order, and these columns in this order:
+- `users`: the users in the variant
+- `converted`: how many of them placed at least one order at or after their first assignment
+- `rate`: `converted` divided by `users`
+
+Rules:
+- A user who was put in both variants is left out of the result.
+- A user put in the same variant more than once counts once, from their first assignment.
+- An order placed before the user's first assignment does not count.
+- Do not change the input DataFrames.
+"""
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Let the candidate ask about repeat assignments, users in both variants and order times. Answer from the rules in the statement and do not volunteer more."
+
+[[stages]]
+id = "approach"
+name = "Approach"
+minutes = 7
+goal = "The candidate describes the steps in words before coding, such as which DataFrame they group first and how they join orders. Ask why if they choose between options."
+
+[[stages]]
+id = "code"
+name = "Code"
+minutes = 20
+goal = "The candidate writes the function and runs the visible tests. Stay quiet unless they are stuck or ask for a hint."
+
+[[stages]]
+id = "test"
+name = "Test and extend"
+minutes = 8
+goal = "The candidate tests their own cases. If time remains, ask how they would tell whether the difference between the two rates is more than chance."
+
+[[stages]]
+id = "wrap_up"
+name = "Cost and wrap-up"
+minutes = 5
+goal = "Ask what the code costs in time and memory for millions of rows, and ask the candidate to sum up the result and its limits."
+
+[[hints]]
+level = 1
+text = "What should happen to a user who has more than one row in assignments?"
+
+[[hints]]
+level = 2
+text = "Reduce assignments to one row per user and variant first, with the earliest time, then decide which users to keep."
+
+[[hints]]
+level = 3
+text = "Take each user's first assignment per variant, drop users with two variants, left join their orders, mark orders at or after the assignment, and group by variant."

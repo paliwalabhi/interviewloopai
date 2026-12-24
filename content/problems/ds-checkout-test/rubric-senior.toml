@@ -1,0 +1,161 @@
+id = "ds-checkout-test-senior"
+problem_id = "ds-checkout-test"
+interview_type = "case"
+job_level = "senior"
+version = "1"
+
+[[dimensions]]
+id = "framing"
+name = "Goal and metric"
+
+[[dimensions]]
+id = "design"
+name = "Test design"
+
+[[dimensions]]
+id = "analysis"
+name = "Reading the results"
+
+[[dimensions]]
+id = "decision"
+name = "Decision"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "fr_goal"
+dimension = "framing"
+question = "Did the candidate ask or state what the one-page checkout is meant to improve, and for whom?"
+weight = "core"
+
+[[signals]]
+id = "fr_metric"
+dimension = "framing"
+question = "Did the candidate name one main metric for the test, such as the share of people at checkout who place an order?"
+weight = "core"
+
+[[signals]]
+id = "fr_metric_definition"
+dimension = "framing"
+question = "Did the candidate say exactly how the main metric is counted, such as per user or per visit?"
+weight = "core"
+
+[[signals]]
+id = "de_unit"
+dimension = "design"
+question = "Did the candidate say what is split between the groups, such as users rather than visits?"
+weight = "core"
+stage = "design"
+
+[[signals]]
+id = "de_sample_size"
+dimension = "design"
+question = "Did the candidate work out roughly how many users or how many weeks the test needs, from the current rate and the smallest change worth shipping?"
+weight = "core"
+stage = "design"
+
+[[signals]]
+id = "de_full_weeks"
+dimension = "design"
+question = "Did the candidate plan to run the test for whole weeks, so each day of the week is covered?"
+weight = "strong"
+stage = "design"
+
+[[signals]]
+id = "de_guardrails"
+dimension = "design"
+question = "Did the candidate name at least one metric that must not get worse, such as delivery problems, order size or errors?"
+weight = "core"
+stage = "design"
+
+[[signals]]
+id = "de_decide_first"
+dimension = "design"
+question = "Did the candidate say, before seeing results, what result would lead them to ship?"
+weight = "core"
+stage = "design"
+
+[[signals]]
+id = "de_risks"
+dimension = "design"
+question = "Did the candidate name a way the test itself could go wrong, such as users being counted twice or seeing both versions?"
+weight = "strong"
+stage = "design"
+
+[[signals]]
+id = "an_lift"
+dimension = "analysis"
+question = "Did the candidate work out each group's order rate and the difference between them?"
+weight = "core"
+stage = "results"
+
+[[signals]]
+id = "an_chance"
+dimension = "analysis"
+question = "Did the candidate say whether the difference could be chance, using a test, an interval or the size of the groups?"
+weight = "core"
+stage = "results"
+
+[[signals]]
+id = "an_sample_ratio"
+dimension = "analysis"
+question = "Did the candidate treat the uneven split, with more users in treatment than 50/50 should give, as a reason not to trust the results yet?"
+weight = "core"
+stage = "results"
+
+[[signals]]
+id = "an_novelty"
+dimension = "analysis"
+question = "Did the candidate notice that treatment's lead shrank over the two weeks?"
+weight = "strong"
+stage = "results"
+
+[[signals]]
+id = "an_guardrail_read"
+dimension = "analysis"
+question = "Did the candidate weigh the rise in late-delivery complaints against the higher order rate?"
+weight = "core"
+stage = "results"
+
+[[signals]]
+id = "an_segments"
+dimension = "analysis"
+question = "Did the candidate ask whether the effect differs between the web and the app?"
+weight = "strong"
+stage = "results"
+
+[[signals]]
+id = "dc_decision"
+dimension = "decision"
+question = "Did the candidate give a clear decision: ship, do not ship, or run the test again?"
+weight = "core"
+stage = "decision"
+
+[[signals]]
+id = "dc_next_step"
+dimension = "decision"
+question = "Did the candidate name a concrete next step, such as fixing how users are assigned and running the test again?"
+weight = "core"
+stage = "decision"
+
+[[signals]]
+id = "dc_target"
+dimension = "decision"
+question = "Did the candidate compare the measured change with the 2 point change the team needs?"
+weight = "strong"
+stage = "decision"
+
+[[signals]]
+id = "cm_plan_first"
+dimension = "communication"
+question = "Did the candidate say how they would work through the problem before starting?"
+weight = "core"
+
+[[signals]]
+id = "cm_summary"
+dimension = "communication"
+question = "Did the candidate sum up the design, what the results show and the decision at the end?"
+weight = "core"
+stage = "wrap_up"

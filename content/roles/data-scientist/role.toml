@@ -1,0 +1,18 @@
+id = "data-scientist"
+title = "Data Scientist"
+version = "1"
+interviewer = "an experienced data scientist"
+position = "a data scientist role"
+levels = ["mid", "senior"]
+
+[[rounds]]
+name = "SQL"
+problem = "ds-second-week"
+
+[[rounds]]
+name = "Experiment"
+problem = "ds-checkout-test"
+
+[[rounds]]
+name = "Coding"
+problem = "ds-test-conversion"

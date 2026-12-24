@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The data scientist role (`docs/content-format.md`), at mid-level and senior: an SQL question on DuckDB, an A/B test case and a pandas coding question, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#185)
 - `interviewloop review <problem-folder>` checks every rubric and hint of a problem against fixed rules, with no model call (`docs/content-review.md`, `docs/cli.md`). It prints one line per finding and exits 1 on a vague word or an unobservable verb in a signal, two near-identical questions or a hint that holds rubric text, and on a folder that does not load. A question that asks two things, or a dimension count outside 5 to 8, is a warning. (#184)
 - `docs/plans/content-review.md`, the plan to replace the owner's review of problems, rubrics and planted labels with automated gates. It is not built, and the review rule does not change until the gate passes its bars. (#182)
 - A problem can now name `packages = ["pandas"]`: the browser loads pandas before the candidate's code runs, and the problem tests run the same in CPython, where pandas is a dev dependency at the version Pyodide has. The install fetches pandas and what it needs from Pyodide's release files and stops if a hash does not match Pyodide's lock (docs/content-format.md) (#181).
