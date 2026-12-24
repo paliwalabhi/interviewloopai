@@ -4,6 +4,10 @@ import sys
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
+from typing import TypeVar
+
+from pydantic import ValidationError
+from pydantic_settings import BaseSettings
 
 from interviewloop.content_format import Rubric
 from interviewloop.evaluator.evaluate import Evaluation, evaluate
@@ -28,6 +32,24 @@ class Connection:
 Connect = Callable[[str], AbstractAsyncContextManager[Connection]]
 
 
+class SettingsLoadError(Exception):
+    """Settings could not be loaded. Not a ``ValueError``, so that only ``main`` catches it."""
+
+
+_SettingsT = TypeVar("_SettingsT", bound=BaseSettings)
+
+
+def _load(settings: type[_SettingsT]) -> _SettingsT:
+    """Every command loads its settings through here, so that all of them report it alike."""
+    try:
+        return settings()
+    except ValidationError as exc:
+        first = exc.errors(include_url=False, include_input=False)[0]
+        # The variable's name, when one value is at fault. Never the value.
+        name = "".join(f"{part}: " for part in first["loc"])
+        raise SettingsLoadError(f"{name}{first['msg']}") from None
+
+
 def _say(text: str) -> None:
     sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
@@ -37,7 +59,7 @@ def _complain(text: str) -> None:
 
 
 def _db_path(given: Path | None) -> Path:
-    return given if given is not None else StorageSettings().db_path
+    return given if given is not None else _load(StorageSettings).db_path
 
 
 def _write(text: str) -> None:
