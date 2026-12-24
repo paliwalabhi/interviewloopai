@@ -241,7 +241,20 @@ R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23
 - [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
 - [ ] Live (tester, D8): one tester finishes each round at one level
 
-## R10 to R13
+## R10: Data analyst
+
+- [ ] Depends on: R4 (#173), R7b (#180)
+- [ ] Edits: `content/problems/da-store-revenue/`, `content/problems/da-order-value/`, `content/roles/data-analyst/`, `docs/content-format.md`, `tests/content/`, `tests/api/test_serve.py` (the served role list), `CHANGELOG.md`, this plan. The planted sessions come in their own PR after the owner's review, as for R9, and add `fixtures/data-analyst/`, `docs/planted-sessions.md`, `docs/checking.md` and their tests
+- [ ] Builds: two original problems, each with stages, a hint ladder and a mid-level and a senior rubric, and the role file offering both levels. SQL: each store's net revenue per month after refunds, and the change from the month before, on DuckDB. Metrics: why the average order value rose, as a case. The SQL problem has a reference, visible and hidden tests, and wrong queries, each failing the hidden tests a table lists for it, in CPython and Pyodide. Every dimension of every rubric has a strong signal, and the hint signal is never core, as #187 and #189 made the earlier rubrics
+- [ ] Owner review: each problem and each of the four rubrics, before use
+- [ ] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 12 in all, written after the owner's review
+- [ ] Owner review of the 12 sets of labels, before any model is run against them
+- [ ] Result: the problem list shows Data Analyst with a choice of Mid-level or Senior and its two rounds, and each round runs and scores with the chosen level's rubric
+- [ ] Unit: `tests/content/test_data_analyst.py`, and the reference, starter and wrong-query tests of the SQL problem, in CPython and Pyodide
+- [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
+- [ ] Live (tester, D8): one tester finishes each round at one level
+
+## R11 to R13
 
 Each role PR adds its questions under `content/problems/` with a rubric per job level, its `content/roles/<id>/role.toml`, planted sessions and labels under `fixtures/` for each rubric, the rows in `docs/content-format.md`'s problem table and a changelog line. R13 adds its round type as R4 and R5 did. Their boxes are written in full when the work starts.
 
