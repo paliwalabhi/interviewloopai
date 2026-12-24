@@ -12,6 +12,7 @@ from contextlib import (
     asynccontextmanager,
     contextmanager,
 )
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -63,7 +64,18 @@ from interviewloop.models.base import MissingKeyError, Provider, ProviderError, 
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
 from interviewloop.review import Finding, review_folder
+from interviewloop.review.agreement import agreement_report, label_all
+from interviewloop.review.families import require_different
 from interviewloop.review.faults import Fault, apply_fault, load_faults
+from interviewloop.review.generate import (
+    ROUNDS,
+    Counted,
+    generate,
+    generated_report,
+    write_sessions,
+    write_set,
+)
+from interviewloop.review.plans import TIERS
 from interviewloop.review.run import (
     Failed,
     faults_report,
@@ -93,6 +105,8 @@ from interviewloop.speech.factory import build_speech
 logger = logging.getLogger(__name__)
 
 PROBLEMS_DIR = Path("content/problems")
+# Never fixtures/ itself, which holds the hand-labelled sessions.
+GENERATED_DIR = Path("fixtures/generated")
 # Gemini's free tier allows 15 requests a minute.
 
 LOG_NAME = "interviewloop.log"
@@ -206,6 +220,18 @@ def _parser() -> argparse.ArgumentParser:
     rv.add_argument("--critic", default=None, help="provider:model that reads the content")
     rv.add_argument("--faults", type=Path, default=None, help="measure the critic on these faults")
     rv.add_argument("--yes-spend", action="store_true", help="allow a paid model")
+    rv.add_argument(
+        "--generate",
+        action="store_true",
+        help="write three planted sessions for the folder's rubric to fixtures/generated/",
+    )
+    rv.add_argument("--level", choices=("mid", "senior"), default="senior", help="for --generate")
+    rv.add_argument("--writer", default=None, help="provider:model that writes the sessions")
+    rv.add_argument("--verifier", default=None, help="provider:model that labels them blind")
+    rv.add_argument("--third", default=None, help="provider:model that decides disputes")
+    rv.add_argument(
+        "--label", type=Path, default=None, help="label this fixture set blind and compare"
+    )
     rv.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR, help="used by --faults")
     rv.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
     rv.add_argument("--limits", type=Path, default=Path("check_limits.toml"))
@@ -333,12 +359,169 @@ async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
             spend_line=spend_line,
         )
         code = 1 if failed else 0
-    out = args.runs_dir / "review" / datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+    _save_report(_review_run(args), text)
+    return code
+
+
+def _review_run(args: argparse.Namespace) -> Path:
+    out: Path = args.runs_dir / "review" / datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     out.mkdir(parents=True)
+    return out
+
+
+def _save_report(out: Path, text: str) -> None:
     (out / "report.md").write_text(text, encoding="utf-8")
     _say(text)
     _say(f"Saved to {out / 'report.md'}.")
-    return code
+
+
+@dataclass
+class _Named:
+    """The named models, each paced and counted, and what the run spends."""
+
+    providers: dict[str, Provider] = field(default_factory=dict)
+    calls: int = 0
+    spend_line: str = ""
+
+
+@asynccontextmanager
+async def _named_models(
+    args: argparse.Namespace, connect_exact: Connect, units: dict[str, int]
+) -> AsyncIterator[_Named]:
+    """``units`` is one call each, by model. Every plan is made before any model is connected, so
+    a run that cannot finish costs nothing."""
+    ledger = DayLedger(args.runs_dir / "calls-by-day.json")
+    limits = load_limits(args.limits)
+    plans = {
+        spec: make_plan(
+            spec,
+            pending,
+            limit=limits.get(spec),
+            used_today=ledger.used_today(spec),
+            prices=PriceTable.load(),
+            yes_spend=args.yes_spend,
+            calls_per_unit=1,
+            if_over_quota="use another model",
+        )
+        for spec, pending in units.items()
+    }
+    for spec, plan in plans.items():
+        _say(f"{spec}: {plan.describe()}")
+
+    named = _Named()
+
+    def counted(spec: str) -> Callable[[], None]:
+        def on_call() -> None:
+            named.calls += 1
+            ledger.add(spec, 1)
+
+        return on_call
+
+    async with AsyncExitStack() as stack:
+        connections = {s: await stack.enter_async_context(connect_exact(s)) for s in plans}
+        for spec, plan in plans.items():
+            paced = PacedProvider(connections[spec].provider, Pacer(plan.pace_seconds))
+            named.providers[spec] = Counted(paced, counted(spec))
+        # Every model writes to one spend ledger, so any connection reads all of it.
+        ledger_of = next(iter(connections.values()))
+        before = ledger_of.month_spend_usd()
+        yield named
+        after, cap = ledger_of.month_spend_usd(), ledger_of.cap_usd
+        named.spend_line = (
+            f"Paid spend this run ${after - before:.4f}. Month so far ${after:.4f} of ${cap:.2f}."
+        )
+
+
+async def _generate(args: argparse.Namespace, connect_exact: Connect) -> int:
+    specs = {"Writer": args.writer, "Verifier": args.verifier, "Third": args.third}
+    try:
+        require_different(list(specs.values()))
+        problem, rubrics = load_problem_rubrics(args.problem_folder)
+        if problem.interview_type not in ROUNDS:
+            _complain(
+                f"{problem.id} is a {problem.interview_type} round. Sessions are generated for "
+                "case and behavioural rounds only."
+            )
+            return 1
+        rubric = rubrics.get(args.level)
+        if rubric is None:
+            _complain(f"{problem.id} has no {args.level} rubric")
+            return 1
+        units = {spec: len(TIERS) for spec in specs.values()}
+        async with _named_models(args, connect_exact, units) as named:
+            generated = await generate(
+                problem,
+                rubric,
+                writer=named.providers[args.writer],
+                verifier=named.providers[args.verifier],
+                third=named.providers[args.third],
+            )
+    except (ValueError, OSError, ProviderError) as exc:  # families, content, preflight, no key
+        _complain(str(exc))
+        return 1
+    out = _review_run(args)
+    write_sessions(out, generated)
+    if not generated.blocked:
+        write_set(GENERATED_DIR, generated)
+    text = generated_report(
+        generated,
+        rubric,
+        models=specs,
+        calls=named.calls,
+        spend_line=named.spend_line,
+        written=GENERATED_DIR,
+    )
+    _save_report(out, text)
+    return 1 if generated.blocked else 0
+
+
+async def _label(args: argparse.Namespace, connect_exact: Connect) -> int:
+    try:
+        parse_spec(args.verifier)
+        context = load_context(args.label, args.problems_dir)
+        units = {args.verifier: len(context.cases)}
+        async with _named_models(args, connect_exact, units) as named:
+            labelled = await label_all(named.providers[args.verifier], context)
+    except (ValueError, OSError, ProviderError) as exc:  # fixtures, the spec, preflight, no key
+        _complain(str(exc))
+        return 1
+    text, passed = agreement_report(
+        context,
+        labelled,
+        source=str(args.label),
+        model=args.verifier,
+        calls=named.calls,
+        spend_line=named.spend_line,
+    )
+    _save_report(_review_run(args), text)
+    return 0 if passed else 1
+
+
+def _review_command(args: argparse.Namespace, connect_exact: Connect) -> int:
+    """One of: the rules, the critic, the critic on faults, generation and blind labelling."""
+    given = [args.problem_folder is not None, args.faults is not None, args.label is not None]
+    if sum(given) != 1:
+        _complain("give one of a problem folder, --faults or --label")
+        return 1
+    if args.label is not None:
+        if args.verifier is None:
+            _complain("--label needs --verifier")
+            return 1
+        return asyncio.run(_label(args, connect_exact))
+    if args.generate:
+        if args.problem_folder is None or None in (args.writer, args.verifier, args.third):
+            _complain("--generate needs a problem folder, --writer, --verifier and --third")
+            return 1
+        return asyncio.run(_generate(args, connect_exact))
+    if args.writer or args.verifier or args.third:
+        _complain("--writer, --verifier and --third need --generate")
+        return 1
+    if args.critic is not None:
+        return asyncio.run(_critic(args, connect_exact))
+    if args.faults is not None:
+        _complain("--faults needs --critic")
+        return 1
+    return _review(args)
 
 
 async def _doctor(args: argparse.Namespace, http: HttpClient) -> int:
@@ -681,15 +864,7 @@ def main(
         if args.command == "export":
             return _export(args)
         if args.command == "review":
-            if (args.problem_folder is None) == (args.faults is None):
-                _complain("give a problem folder or --faults, not both")
-                return 1
-            if args.critic is not None:
-                return asyncio.run(_critic(args, connect_exact))
-            if args.faults is not None:
-                _complain("--faults needs --critic")
-                return 1
-            return _review(args)
+            return _review_command(args, connect_exact)
         if args.command == "doctor":
             return asyncio.run(_doctor(args, http))
         if args.command == "serve":

@@ -73,7 +73,7 @@ def _quote_problems(errors: list[QuoteError]) -> list[str]:
     return [f"{e.where} seq {e.seq}: {e.kind}" for e in errors]
 
 
-def _retry_message(first: str, problems: list[str]) -> str:
+def retry_message(first: str, problems: list[str]) -> str:
     listed = "\n".join(f"- {p}" for p in problems)
     return (
         f"{first}\nYour previous answer had these problems. Quote only candidate text, copied "
@@ -140,7 +140,7 @@ async def evaluate(
                 logger.warning(
                     "self-check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
                 )
-                message = _retry_message(first_message, problems)
+                message = retry_message(first_message, problems)
                 continue
             except ProviderError as exc:
                 return failed(run, [f"model call failed: {type(exc).__name__}"])
@@ -166,7 +166,7 @@ async def evaluate(
             logger.warning(
                 "self-check failed: run=%d attempt=%d count=%d", run, attempt, len(problems)
             )
-            message = _retry_message(first_message, problems)
+            message = retry_message(first_message, problems)
         if problems or findings is None:
             return failed(run, problems)
         checked.append(CheckedRun(findings=findings, result=score_run(rubric, findings, facts)))

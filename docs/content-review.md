@@ -4,6 +4,8 @@
 
 Passing the rules or the critic does not mean the content is good. The rules catch plain mistakes, the critic's accuracy is not yet measured, and the owner still reviews each problem and rubric. The [plan](plans/content-review.md) adds the gates that replace that review.
 
+Generating planted sessions and labelling them blind are also under `review` ([planted-sessions.md](planted-sessions.md#generated-sessions)).
+
 ```text
 interviewloop review <problem-folder> [--critic <provider:model>] [--yes-spend]
 interviewloop review --faults <file> --critic <provider:model> [--yes-spend]
