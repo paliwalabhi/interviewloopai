@@ -98,6 +98,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The six data scientist rubrics are version 2: a candidate who needs no hint can now reach level 4 in every dimension. The hint signal is strong rather than core, so it no longer holds Communication at level 2 when no hint was given, and every dimension has a strong signal (`docs/content-format.md`, `docs/scoring.md`).
 - The scope now covers six more roles at mid-level and senior, product manager, data scientist, data analyst, software engineer, data engineer and DevOps or SRE, with case, SQL, behavioural and incident rounds, SQL on DuckDB and pandas in the browser (`docs/scope.md`, `AGENTS.md`, `docs/roadmap.md`). Nothing is built yet. (#169)
 - The scorecard now leads the page after an interview, shows each level with a colour and a four-step bar, and lists the areas closed so each opens to its quotes and what a higher level needs, or all with "Open all" (docs/web.md). A failed evaluation still shows as failed, with no level. (#168)
 - The interview screen fits one laptop window, with the work beside an interviewer column, follows the system's light or dark setting, and asks before ending. A spoken interview starts with the transcript closed (open it with "Transcript" or "Type") and shows a ring that grows with the microphone (docs/web.md). If voice fails, the transcript opens so the candidate can type. (#166)
