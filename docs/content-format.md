@@ -72,6 +72,8 @@ When the server starts, every round must name a loaded problem, and every proble
 | `ai-engineering` | Coding: `token-budget`. System design: `shared-case` |
 | `product-manager` | Product sense: `pm-lapsed-members`. Metrics: `pm-sharing-drop`. Behavioural: `pm-saying-no`. Mid-level and senior |
 | `data-scientist` | SQL: `ds-second-week`. Experiment: `ds-checkout-test`. Coding: `ds-test-conversion`. Mid-level and senior |
+| `data-analyst` | SQL: `da-store-revenue`. Metrics case: `da-order-value`. Mid-level and senior |
+| `software-engineer` | Coding: `se-rate-limit`. Backend system design: `se-seat-holds`. Mid-level and senior |
 
 ## Views
 
@@ -86,7 +88,7 @@ Neither shows a signal, a cap or a reference range. `leaked_strings(text, proble
 
 ## Design problems
 
-A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement or the facts, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement. The first design problem is `content/problems/shared-case/`.
+A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement or the facts, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement or facts. The design problems are `content/problems/shared-case/` and `content/problems/se-seat-holds/`. No range bound may equal a number in the facts, because the views would show it and the leak check fails.
 
 ## Check a folder
 
@@ -133,3 +135,7 @@ scripts/task.sh test-content   runs tests/content, and fails if Pyodide is missi
 | `ds-second-week` | sql | A language-learning app's second-week return rate for each signup week, on DuckDB. Mid-level and senior rubrics |
 | `ds-checkout-test` | case | Design an A/B test of a one-page checkout, then read results with a broken split, a fading lift and more complaints, and decide. Mid-level and senior rubrics |
 | `ds-test-conversion` | coding | Conversion by variant from raw assignments and orders, with pandas. Mid-level and senior rubrics |
+| `da-store-revenue` | sql | A bakery chain's net revenue per store and month after refunds, and the change from the month before, on DuckDB. Mid-level and senior rubrics |
+| `da-order-value` | case | The average order value rose 12%: check it, split it, find that a higher free-delivery minimum caused it, and say what to watch instead. Mid-level and senior rubrics |
+| `se-rate-limit` | coding | Let each client through at most so many requests in any window of seconds, with a sliding window. Mid-level and senior rubrics |
+| `se-seat-holds` | design | Seat holds for a concert ticket sale: show the seat map, take holds and confirm sales so no seat is sold twice. The numbers behind its reference ranges are in its `notes.md`. Mid-level and senior rubrics |

@@ -1,0 +1,186 @@
+id = "se-rate-limit-senior"
+problem_id = "se-rate-limit"
+interview_type = "coding"
+job_level = "senior"
+version = "1"
+
+[[dimensions]]
+id = "problem_solving"
+name = "Problem solving"
+
+[[dimensions]]
+id = "correctness"
+name = "Correctness"
+
+[[dimensions]]
+id = "code_quality"
+name = "Code quality"
+
+[[dimensions]]
+id = "complexity"
+name = "Complexity"
+
+[[dimensions]]
+id = "testing"
+name = "Testing"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "ps_clarifies_rules"
+dimension = "problem_solving"
+question = "Before coding, did the candidate ask or state whether a rejected request counts against the limit?"
+weight = "core"
+
+[[signals]]
+id = "ps_states_approach"
+dimension = "problem_solving"
+question = "Did the candidate describe an approach in words before writing code?"
+weight = "core"
+
+[[signals]]
+id = "ps_names_edge_cases"
+dimension = "problem_solving"
+question = "Did the candidate name at least two edge cases, such as requests at the same second, a request exactly one window later or a limit of zero?"
+weight = "core"
+
+[[signals]]
+id = "ps_compares_options"
+dimension = "problem_solving"
+question = "Did the candidate give a reason for choosing a sliding window over fixed time buckets, or the other way round?"
+weight = "strong"
+
+[[signals]]
+id = "ps_several_servers"
+dimension = "problem_solving"
+question = "Did the candidate say how the limit would hold when the gateway runs on several servers, such as a shared store or a limit split between servers?"
+weight = "strong"
+stage = "wrap_up"
+
+[[signals]]
+id = "co_sliding"
+dimension = "correctness"
+question = "Does the final code count only let-through requests from the last window seconds, rather than fixed time buckets?"
+weight = "core"
+
+[[signals]]
+id = "co_boundary"
+dimension = "correctness"
+question = "Does the final code let a request through again exactly window seconds after the request that filled the limit?"
+weight = "core"
+
+[[signals]]
+id = "co_rejected_free"
+dimension = "correctness"
+question = "Does the final code leave rejected requests out of the count?"
+weight = "core"
+
+[[signals]]
+id = "co_per_client"
+dimension = "correctness"
+question = "Does the final code keep a separate count for each client?"
+weight = "core"
+
+[[signals]]
+id = "co_zero_limit"
+dimension = "correctness"
+question = "Does the final code reject every request when the limit is 0?"
+weight = "strong"
+
+[[signals]]
+id = "cq_names"
+dimension = "code_quality"
+question = "Are the names in the final code descriptive, with no single-letter names outside short loops?"
+weight = "core"
+
+[[signals]]
+id = "cq_structure"
+dimension = "code_quality"
+question = "Does the final code keep one collection of times for each client, such as a dictionary of queues?"
+weight = "core"
+
+[[signals]]
+id = "cq_no_input_change"
+dimension = "code_quality"
+question = "Does the final code leave the input list unchanged?"
+weight = "strong"
+
+[[signals]]
+id = "cx_states_time"
+dimension = "complexity"
+question = "Did the candidate state the time cost in terms of the number of requests?"
+weight = "core"
+stage = "wrap_up"
+
+[[signals]]
+id = "cx_states_space"
+dimension = "complexity"
+question = "Did the candidate state the extra memory cost?"
+weight = "core"
+stage = "wrap_up"
+
+[[signals]]
+id = "cx_amortised"
+dimension = "complexity"
+question = "Did the candidate note that each time is added and removed once, so the work per request is constant on average?"
+weight = "strong"
+stage = "wrap_up"
+
+[[signals]]
+id = "cx_idle_clients"
+dimension = "complexity"
+question = "Did the candidate say how memory stays bounded when clients stop sending, such as removing empty queues?"
+weight = "strong"
+stage = "wrap_up"
+
+[[signals]]
+id = "te_runs_tests"
+dimension = "testing"
+question = "Did the candidate run the visible tests?"
+weight = "core"
+computed = "visible_tests_run"
+
+[[signals]]
+id = "te_own_case"
+dimension = "testing"
+question = "Did the candidate write or describe a test case of their own?"
+weight = "core"
+
+[[signals]]
+id = "te_boundary"
+dimension = "testing"
+question = "Did the candidate test a request exactly one window after another, or several requests at the same second?"
+weight = "strong"
+
+[[signals]]
+id = "cm_explains"
+dimension = "communication"
+question = "Did the candidate say what they were doing while they coded?"
+weight = "core"
+
+[[signals]]
+id = "cm_uses_hint_well"
+dimension = "communication"
+question = "If given a hint, did the candidate say how it changed their approach? (not assessed if no hint was given)"
+weight = "strong"
+
+[[signals]]
+id = "cm_summarises"
+dimension = "communication"
+question = "Did the candidate summarise the result and its limits at the end?"
+weight = "strong"
+stage = "wrap_up"
+
+[[caps]]
+id = "hint3_limits_problem_solving"
+dimension = "problem_solving"
+hint_level_at_least = 3
+max_level = 2
+
+[[caps]]
+id = "low_hidden_pass_rate_limits_correctness"
+dimension = "correctness"
+hidden_pass_rate_below = 0.5
+max_level = 2

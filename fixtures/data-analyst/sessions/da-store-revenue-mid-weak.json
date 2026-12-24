@@ -1,0 +1,164 @@
+{
+ "meta": {
+  "problem_id": "da-store-revenue",
+  "interview_type": "sql",
+  "started_at": "2026-12-24T12:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A chain of bakeries wants to see how each store's takings change from month to month, after refunds.\n\nThe tables are `orders`, one row per order with `order_id`, `store`, `ordered_on` (a date) and `amount`, and `refunds`, one row per refund with `order_id`, `refunded_on` (a date) and `amount`. An order can have more than one refund, and a refund counts in the month of its order, whenever it was paid.\n\nWrite a query that returns one row for each store and each month in which the store had orders, ordered by store and then month, with these columns:\n- `store`\n- `month`: the first day of the month\n- `net_revenue`: the month's orders minus their refunds, rounded to 2 decimal places\n- `change`: `net_revenue` minus the store's `net_revenue` in the calendar month before, or empty if the store had no orders that month Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Looks fine. I'll start.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything about refunds you would like to check first?",
+   "at_ms": 39600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No.",
+   "at_ms": 47750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "plan",
+   "at_ms": 56150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How will the query work?",
+   "at_ms": 61150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll see as I go.",
+   "at_ms": 67900
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "query",
+   "at_ms": 77900
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select store, ordered_on, sum(amount)\nfrom orders\ngroup by store, ordered_on;\n",
+   "at_ms": 82900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Where do the refunds come in?",
+   "at_ms": 145900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll join them.",
+   "at_ms": 153000
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "What happens to an order's amount when you join it to a table that has two rows for that order?",
+   "at_ms": 162200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I don't follow.",
+   "at_ms": 177200
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Add up each order's refunds first, then join that total to the orders. For the month before, look at the month as well as the value.",
+   "at_ms": 186400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK.",
+   "at_ms": 201400
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select o.store, o.ordered_on, sum(o.amount - r.amount), 0\nfrom orders o join refunds r on r.order_id = o.order_id\ngroup by o.store, o.ordered_on\norder by o.store, o.ordered_on;\n",
+   "at_ms": 209800
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Sum refunds per order in one step, left join them to orders and group by store and month. Then use lag over each store's months, and keep the change only when the earlier month is exactly one month before.",
+   "at_ms": 273800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll leave the change column for now.",
+   "at_ms": 288800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 299600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How do you know the numbers are right?",
+   "at_ms": 304600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It runs, so it should be fine.",
+   "at_ms": 312400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 323200
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 17,
+   "passed": 0,
+   "failed": 9,
+   "failures": [
+    "test_one_row_per_store_and_month_in_order",
+    "test_the_whole_result",
+    "test_refunds_are_taken_off",
+    "test_a_refund_counts_in_the_month_of_its_order",
+    "test_two_refunds_of_one_order_are_both_taken_off_and_the_order_counts_once",
+    "test_an_order_with_no_refund_counts_in_full",
+    "test_change_is_this_month_minus_the_month_before",
+    "test_a_month_after_a_month_with_no_orders_has_no_change",
+    "test_a_fully_refunded_month_shows_zero"
+   ],
+   "provenance": "browser",
+   "at_ms": 330300
+  }
+ ]
+}

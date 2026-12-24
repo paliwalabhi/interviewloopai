@@ -1,0 +1,208 @@
+{
+ "meta": {
+  "problem_id": "da-order-value",
+  "interview_type": "case",
+  "started_at": "2026-12-23T15:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A food delivery company's dashboard shows that the average order value rose 12% this month. The marketing lead wants to credit a new campaign for it. Find out whether the rise is real, what is behind it, and what the team should look at instead or as well. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll pin down the metric, check the data is sound, split the rise, explain it, and then say what to watch.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How is average order value counted: the food total, with or without discounts, delivery fees and tips?",
+   "at_ms": 46400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Average order value counts the food total after discounts, without delivery fees or tips.",
+   "at_ms": 61200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And we're comparing this calendar month with last month?",
+   "at_ms": 71100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes. It rose from 21.40 dollars last month to 24.00 dollars this month.",
+   "at_ms": 82700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 92250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Did anything change this month in how orders are recorded or counted?",
+   "at_ms": 97250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Nothing changed this month in how orders are recorded or counted.",
+   "at_ms": 110050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What happened to the number of orders and to total revenue?",
+   "at_ms": 118900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The number of orders fell 9% this month, and total revenue rose about 2%.",
+   "at_ms": 131300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So revenue barely moved while orders fell. The average went up mostly because the count went down.",
+   "at_ms": 141200
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 156000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd split it by city and by order size, and by new against returning customers.",
+   "at_ms": 161000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How did the number of small orders, say under 25 dollars, change against large ones?",
+   "at_ms": 175000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "On the 1st, the minimum order for free delivery went up from 15 to 25 dollars in two of the four cities.",
+   "at_ms": 189000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "In those two cities, orders under 25 dollars fell by about a third. In the other two cities the average order value barely moved.",
+   "at_ms": 201700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "explain",
+   "at_ms": 215100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So the higher free-delivery minimum is pushing people either to add to their order or not to order at all.",
+   "at_ms": 220100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The average rose because the small orders dropped out, not because people spend more per order.",
+   "at_ms": 236100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The two cities without the change are the control: their average barely moved, which points at the minimum and not at anything company-wide.",
+   "at_ms": 250500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "When did the campaign start?",
+   "at_ms": 267700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The campaign, 10% off for customers who had not ordered in three months, started on the 15th.",
+   "at_ms": 277700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The campaign started on the 15th, but the rise begins on the 1st, so the timing doesn't fit.",
+   "at_ms": 288650
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "recommend",
+   "at_ms": 303850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What should the team watch instead of, or as well as, the average?",
+   "at_ms": 308850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Watch total revenue and orders per active customer next to the average, so a fall in orders can't look like a win.",
+   "at_ms": 318400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Next I'd compare small-order customers in the two cities before and after the 1st, to see how many stopped ordering.",
+   "at_ms": 335200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For the marketing lead: the campaign gets close to none of the rise. Its customers spend what they used to, so its value is in bringing them back, not in the average.",
+   "at_ms": 351200
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 372000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please sum up.",
+   "at_ms": 377000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "In short, the average rose because a higher free-delivery minimum in two cities cut small orders, not because of the campaign, and total revenue barely moved.",
+   "at_ms": 383050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 401450
+  }
+ ]
+}

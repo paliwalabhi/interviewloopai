@@ -1,0 +1,85 @@
+id = "se-seat-holds"
+title = "Seat holds for a concert ticket sale"
+interview_type = "design"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+vocabulary = ["seat map", "seat hold", "on-sale", "waiting room", "payment provider", "callback", "idempotency key", "QPS", "Redis", "Postgres", "Kafka", "cache"]
+statement = """
+A ticketing site sells reserved seats for concerts. When a big show goes on sale, far more people arrive than there are seats. A buyer picks seats on a seat map, the seats are held while they pay, and unpaid holds go back on sale. Design the backend that shows the seat map, takes holds and confirms sales, so that no seat is ever sold twice.
+"""
+facts = [
+    "A big show has 20,000 seats, and about 300,000 people are waiting when sales open.",
+    "Each person loads the seat map about 10 times in the first 10 minutes.",
+    "Half of all seat map loads in those 10 minutes come in the first minute.",
+    "A typical order is 2.5 seats, and a big show sells out in about 10 minutes.",
+    "A hold lasts 8 minutes. Seats not paid for by then go back on sale.",
+    "The payment provider sometimes calls back twice for the same payment.",
+    "Today one relational database holds the shows, the seats and the orders.",
+]
+
+[[stages]]
+id = "requirements"
+name = "Requirements"
+minutes = 7
+goal = "Let the candidate ask about scale, holds and payments. Give a fact you hold only when they ask about it. For anything else say it is up to them, and ask them to state the assumption."
+
+[[stages]]
+id = "estimation"
+name = "Estimation"
+minutes = 7
+goal = "The candidate estimates the load and shows the steps. Ask them to say each number aloud. Do not correct a number. Give a fact you hold if they ask for it. If they ask for any other figure, tell them to assume one."
+
+[[stages]]
+id = "interfaces"
+name = "Interfaces and data model"
+minutes = 8
+goal = "The candidate defines the calls a buyer makes and what a seat and a hold record."
+
+[[stages]]
+id = "architecture"
+name = "Architecture"
+minutes = 12
+goal = "The candidate draws the main components and says how two buyers are kept from holding the same seat. Ask what happens when two buyers click the same seat at once, but only after they have shown their own design."
+
+[[stages]]
+id = "deep_dive"
+name = "Deep dive"
+minutes = 8
+goal = "Pick one component the candidate named and ask them to go into its mechanics. Let them choose if they have a preference."
+
+[[stages]]
+id = "tradeoffs"
+name = "Trade-offs and failures"
+minutes = 8
+goal = "Ask what they gave up, what they would do differently and what breaks, such as the payment provider timing out."
+
+[[hints]]
+level = 1
+text = "Two buyers click the same seat at the same moment. What decides who gets it?"
+
+[[hints]]
+level = 2
+text = "Think about where a hold is written, and what makes the second buyer's write fail."
+
+[[hints]]
+level = 3
+text = "Give each seat a row with its holder and expiry, and change it only with an update that checks the seat is still free, so the second buyer's update changes nothing."
+
+[[reference_ranges]]
+label = "average seat map loads per second"
+low = 4000
+high = 6000
+unit = "1/s"
+
+[[reference_ranges]]
+label = "peak seat map loads per second"
+low = 22000
+high = 28000
+unit = "1/s"
+
+[[reference_ranges]]
+label = "orders per second"
+low = 11
+high = 16
+unit = "1/s"

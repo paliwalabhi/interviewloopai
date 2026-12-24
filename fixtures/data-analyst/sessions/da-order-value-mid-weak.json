@@ -1,0 +1,137 @@
+{
+ "meta": {
+  "problem_id": "da-order-value",
+  "interview_type": "case",
+  "started_at": "2026-12-23T18:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A food delivery company's dashboard shows that the average order value rose 12% this month. The marketing lead wants to credit a new campaign for it. Find out whether the rise is real, what is behind it, and what the team should look at instead or as well. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The campaign worked. That's clear from the dashboard.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How is the average counted?",
+   "at_ms": 41200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I don't think that matters here.",
+   "at_ms": 47950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 58350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is the rise real?",
+   "at_ms": 63350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The dashboard says so, so yes.",
+   "at_ms": 69750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 80150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you break it down?",
+   "at_ms": 85150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd look at the campaign's customers.",
+   "at_ms": 92250
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Is everyone spending more per order, or has the set of orders changed?",
+   "at_ms": 102650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Probably everyone is spending more.",
+   "at_ms": 117650
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Look at how many orders there were of each size, and whether anything changed for small orders this month.",
+   "at_ms": 127650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, small orders might be down, but the campaign is still the main thing.",
+   "at_ms": 142650
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "explain",
+   "at_ms": 156250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What caused the rise?",
+   "at_ms": 161250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The campaign, since it ran this month.",
+   "at_ms": 167650
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "recommend",
+   "at_ms": 178450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What should the team watch?",
+   "at_ms": 183450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Keep watching the average. It's going up.",
+   "at_ms": 190200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 201000
+  }
+ ]
+}

@@ -1,0 +1,179 @@
+{
+ "meta": {
+  "problem_id": "da-store-revenue",
+  "interview_type": "sql",
+  "started_at": "2026-12-24T11:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A chain of bakeries wants to see how each store's takings change from month to month, after refunds.\n\nThe tables are `orders`, one row per order with `order_id`, `store`, `ordered_on` (a date) and `amount`, and `refunds`, one row per refund with `order_id`, `refunded_on` (a date) and `amount`. An order can have more than one refund, and a refund counts in the month of its order, whenever it was paid.\n\nWrite a query that returns one row for each store and each month in which the store had orders, ordered by store and then month, with these columns:\n- `store`\n- `month`: the first day of the month\n- `net_revenue`: the month's orders minus their refunds, rounded to 2 decimal places\n- `change`: `net_revenue` minus the store's `net_revenue` in the calendar month before, or empty if the store had no orders that month Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Which month does a refund count in, the order's or the refund's?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The month of its order.",
+   "at_ms": 42800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "plan",
+   "at_ms": 49550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll join refunds to orders, group by store and month, and use lag for the change.",
+   "at_ms": 54550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "query",
+   "at_ms": 68950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Starting with the join and the monthly totals.",
+   "at_ms": 73950
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select\n    o.store,\n    date_trunc('month', o.ordered_on)::date as month,\n    sum(o.amount) - sum(coalesce(r.amount, 0)) as net_revenue\nfrom orders o\nleft join refunds r on r.order_id = o.order_id\ngroup by o.store, month\norder by o.store, month;\n",
+   "at_ms": 85150
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 9,
+   "passed": 1,
+   "failed": 2,
+   "failures": [
+    "test_each_row_has_four_columns",
+    "test_a_first_month_has_no_change"
+   ],
+   "provenance": "browser",
+   "at_ms": 153150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two visible tests fail because I don't have the change column yet, and north's March looks too high. Can I have a hint?",
+   "at_ms": 158150
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "What happens to an order's amount when you join it to a table that has two rows for that order?",
+   "at_ms": 175350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Order 5 has two refunds, so the join doubles its 90. I'll total refunds per order first and then join.",
+   "at_ms": 190350
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "with refunded as (\n    select order_id, sum(amount) as refunded\n    from refunds\n    group by order_id\n),\nmonthly as (\n    select\n        o.store,\n        date_trunc('month', o.ordered_on)::date as month,\n        round(sum(o.amount - coalesce(r.refunded, 0)), 2) as net_revenue\n    from orders o\n    left join refunded r on r.order_id = o.order_id\n    group by o.store, date_trunc('month', o.ordered_on)\n)\nselect\n    store,\n    month,\n    net_revenue,\n    net_revenue - lag(net_revenue) over (partition by store order by month) as change\nfrom monthly\norder by store, month;\n",
+   "at_ms": 206350
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 14,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 287350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The three visible tests pass now.",
+   "at_ms": 292350
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 302750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How do you know the numbers are right?",
+   "at_ms": 307750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "North in January is 100 minus the 20 refund on order 2, so 80, which matches.",
+   "at_ms": 315550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 329950
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 14,
+   "passed": 7,
+   "failed": 2,
+   "failures": [
+    "test_the_whole_result",
+    "test_a_month_after_a_month_with_no_orders_has_no_change"
+   ],
+   "provenance": "browser",
+   "at_ms": 334950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you show these numbers to store managers?",
+   "at_ms": 339950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A table for each store with the months down the side.",
+   "at_ms": 348100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 360500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It shows each store's net revenue by month and the change.",
+   "at_ms": 366900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 379300
+  }
+ ]
+}

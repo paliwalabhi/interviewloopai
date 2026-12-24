@@ -1,0 +1,62 @@
+id = "se-rate-limit"
+title = "Let each client through at most so many times a window"
+interview_type = "coding"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+hidden_tests_stage = "test"
+vocabulary = ["admit", "rate limit", "sliding window", "client_id", "deque", "API gateway", "limit", "window"]
+statement = """
+An API gateway lets each client make at most `limit` requests in any `window` seconds.
+
+Write `admit(requests, limit, window)`. `requests` is a list of `(client_id, time)` pairs in time order, with `time` in whole seconds. It returns a list of booleans, one per request, `True` if the request is let through.
+
+Rules:
+- A request is let through if fewer than `limit` of the same client's earlier let-through requests have a time `t` with `time - window < t <= time`.
+- A rejected request does not count against the limit.
+- Each client has its own limit.
+- Several requests can have the same time.
+- Do not change the input list.
+"""
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Let the candidate ask about rejected requests, clients and the window's edge. Answer from the rules in the statement and do not volunteer more."
+
+[[stages]]
+id = "approach"
+name = "Approach"
+minutes = 7
+goal = "The candidate describes an approach and its cost in words before coding. Ask why if they choose between options."
+
+[[stages]]
+id = "code"
+name = "Code"
+minutes = 20
+goal = "The candidate writes the function and runs the visible tests. Stay quiet unless they are stuck or ask for a hint."
+
+[[stages]]
+id = "test"
+name = "Test"
+minutes = 8
+goal = "The candidate tests their own cases, such as the window's edge and requests at the same second."
+
+[[stages]]
+id = "wrap_up"
+name = "Cost and wrap-up"
+minutes = 5
+goal = "Ask for the time and memory cost, and how the limit would work if the gateway ran on several servers. Then ask the candidate to sum up the result and its limits."
+
+[[hints]]
+level = 1
+text = "Which of a client's earlier requests still matter when a new one arrives?"
+
+[[hints]]
+level = 2
+text = "Keep, for each client, the times of the requests you let through, and drop the ones that have left the window."
+
+[[hints]]
+level = 3
+text = "Use a dictionary from client to a queue of let-through times. For each request, pop times at or before time minus window from the front, compare the queue's length with the limit, and append the time only if you let it through."

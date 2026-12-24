@@ -1,0 +1,153 @@
+id = "da-store-revenue-senior"
+problem_id = "da-store-revenue"
+interview_type = "sql"
+job_level = "senior"
+version = "1"
+
+[[dimensions]]
+id = "problem_solving"
+name = "Problem solving"
+
+[[dimensions]]
+id = "correctness"
+name = "Correctness"
+
+[[dimensions]]
+id = "query_quality"
+name = "Query quality"
+
+[[dimensions]]
+id = "checking"
+name = "Checking the result"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "ps_clarifies_refunds"
+dimension = "problem_solving"
+question = "Before writing the query, did the candidate ask or state in which month a refund counts?"
+weight = "core"
+
+[[signals]]
+id = "ps_states_plan"
+dimension = "problem_solving"
+question = "Did the candidate describe how the query would work in words before writing it?"
+weight = "core"
+
+[[signals]]
+id = "ps_compares_options"
+dimension = "problem_solving"
+question = "Did the candidate give a reason for choosing between two ways to find the month before, such as a window function or a self-join?"
+weight = "strong"
+
+[[signals]]
+id = "co_refund_month"
+dimension = "correctness"
+question = "Does the final query take each refund off in the month of its order?"
+weight = "core"
+
+[[signals]]
+id = "co_order_once"
+dimension = "correctness"
+question = "Does the final query count an order with several refunds once?"
+weight = "core"
+
+[[signals]]
+id = "co_keeps_unrefunded"
+dimension = "correctness"
+question = "Does the final query keep the full amount of every order that was never refunded?"
+weight = "core"
+
+[[signals]]
+id = "co_gap_month"
+dimension = "correctness"
+question = "Does the final query leave change empty when the store had no orders in the calendar month before?"
+weight = "core"
+
+[[signals]]
+id = "co_change_sign"
+dimension = "correctness"
+question = "Does the final query compute change as this month minus the month before?"
+weight = "strong"
+
+[[signals]]
+id = "co_late_refunds"
+dimension = "correctness"
+question = "Did the candidate point out that refunds still to come will lower the most recent months' revenue?"
+weight = "strong"
+
+[[signals]]
+id = "qq_steps"
+dimension = "query_quality"
+question = "Does the final query split the work into named steps, such as a CTE that totals each order's refunds?"
+weight = "core"
+
+[[signals]]
+id = "qq_names"
+dimension = "query_quality"
+question = "Do the final query's columns and steps have names that say what they hold?"
+weight = "core"
+
+[[signals]]
+id = "qq_no_repeat"
+dimension = "query_quality"
+question = "Does the final query avoid writing the same window or condition more than once?"
+weight = "strong"
+
+[[signals]]
+id = "ch_runs_tests"
+dimension = "checking"
+question = "Did the candidate run the visible tests?"
+weight = "core"
+computed = "visible_tests_run"
+
+[[signals]]
+id = "ch_by_hand"
+dimension = "checking"
+question = "Did the candidate check at least one number in the result against the rows in the tables?"
+weight = "core"
+
+[[signals]]
+id = "ch_edge_case"
+dimension = "checking"
+question = "Did the candidate check an edge case, such as an order refunded twice or a month with no orders?"
+weight = "core"
+
+[[signals]]
+id = "ch_totals"
+dimension = "checking"
+question = "Did the candidate check that the revenue over all months equals all orders minus all refunds?"
+weight = "strong"
+
+[[signals]]
+id = "cm_explains"
+dimension = "communication"
+question = "Did the candidate say what they were doing while they wrote the query?"
+weight = "core"
+
+[[signals]]
+id = "cm_uses_hint_well"
+dimension = "communication"
+question = "If given a hint, did the candidate say how it changed their approach? (not assessed if no hint was given)"
+weight = "strong"
+
+[[signals]]
+id = "cm_summarises"
+dimension = "communication"
+question = "Did the candidate sum up what the query returns and its limits at the end?"
+weight = "strong"
+stage = "wrap_up"
+
+[[caps]]
+id = "hint3_limits_problem_solving"
+dimension = "problem_solving"
+hint_level_at_least = 3
+max_level = 2
+
+[[caps]]
+id = "low_hidden_pass_rate_limits_correctness"
+dimension = "correctness"
+hidden_pass_rate_below = 0.5
+max_level = 2
