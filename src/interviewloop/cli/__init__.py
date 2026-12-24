@@ -20,34 +20,21 @@ from interviewloop.cli.common import (
     _complain,
     _db_path,
     _say,
-    _score,
     _write,
 )
 from interviewloop.cli.common import Connection as Connection
+from interviewloop.cli.evaluate import _evaluate
 from interviewloop.cli.mock import _mock
 from interviewloop.cli.review import _review_command
 from interviewloop.cli.serve import RunServer, SpeechSource, _run_uvicorn, _serve
 from interviewloop.cli.serve import _providers as _providers
 from interviewloop.cli.simulate import _simulate
-from interviewloop.content_format import (
-    ContentError,
-    load_problem_rubrics,
-)
 from interviewloop.doctor import DoctorSettings, HttpClient, diagnose, new_doctor_client
 from interviewloop.doctor import render as render_doctor
-from interviewloop.evaluator.evaluate import Evaluated
-from interviewloop.evaluator.facts import compute_facts
-from interviewloop.evaluator.job import pace_for
 from interviewloop.evaluator.session_file import SessionFileError
 from interviewloop.evaluator.store import EvaluationStore
-from interviewloop.events import (
-    CorruptEventError,
-    EventStore,
-    SessionId,
-    UnknownSessionError,
-)
+from interviewloop.events import EventStore
 from interviewloop.mock import NextLine
-from interviewloop.models.base import parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.session import (
     Clock,
@@ -225,43 +212,6 @@ def _export(args: argparse.Namespace) -> int:
     included = "with" if args.transcripts else "without"
     _say(f"Wrote {len(out.sessions)} interviews {included} transcripts to {args.out}.")
     return 0
-
-
-async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
-    session_id = SessionId(args.session_id)
-    store = EventStore(_db_path(args.db))
-    try:
-        meta = store.get_meta(session_id)
-        events = store.read(session_id)
-    except UnknownSessionError:
-        _complain(f"no session with id {args.session_id}")
-        return 1
-    except CorruptEventError as exc:
-        _complain(str(exc))
-        return 1
-    problem_dir = args.problem_dir or PROBLEMS_DIR / meta.problem_id
-    try:
-        problem, rubrics = load_problem_rubrics(problem_dir)
-    except ContentError as exc:
-        _complain(str(exc))
-        return 1
-    rubric = rubrics.get(meta.job_level)
-    if rubric is None:
-        _complain(f"{problem.id} has no {meta.job_level} rubric, the session's job level")
-        return 1
-    facts = compute_facts(events, problem)
-    try:
-        parse_spec(args.model)
-    except ValueError as exc:
-        _complain(str(exc))
-        return 1
-    pace = pace_for(args.model)
-
-    async with connect(args.model) as connection:
-        evaluation = await _score(connection, rubric, events, facts, pace, args.session_id)
-    if args.out is not None:
-        args.out.write_text(evaluation.model_dump_json(indent=2), encoding="utf-8")
-    return 0 if isinstance(evaluation, Evaluated) else 1
 
 
 def main(
