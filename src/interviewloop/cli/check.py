@@ -10,7 +10,7 @@ from interviewloop.checks.report import render as render_check_report
 from interviewloop.checks.runner import plan_units, run_checks, select
 from interviewloop.checks.store import DayLedger, RunStore
 from interviewloop.checks.types import CheckSetupError
-from interviewloop.cli.common import PROBLEMS_DIR, Connect, _complain, _say
+from interviewloop.cli.common import PROBLEMS_DIR, Connect, _complain, _say, _spend_line
 from interviewloop.models.base import parse_spec
 from interviewloop.models.spend import PriceTable
 
@@ -55,10 +55,7 @@ async def _check(args: argparse.Namespace, connect_exact: Connect) -> int:
         )
         after = connection.month_spend_usd()
     ledger.add(args.model, outcome.calls_made)
-    spend_line = (
-        f"Paid spend this run ${after - before:.4f}. "
-        f"Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
-    )
+    spend_line = _spend_line(before, after, connection.cap_usd)
     text = render_check_report(outcome, spec=args.model, run_id=run_id, spend_line=spend_line)
     (args.runs_dir / run_id).mkdir(parents=True, exist_ok=True)
     (args.runs_dir / run_id / "report.md").write_text(text, encoding="utf-8")

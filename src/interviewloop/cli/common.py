@@ -45,6 +45,13 @@ def _write(text: str) -> None:
     sys.stdout.flush()
 
 
+def _spend_line(before: float, after: float, cap_usd: float) -> str:
+    """This run's paid spend and the month's, as the reports print it."""
+    return (
+        f"Paid spend this run ${after - before:.4f}. Month so far ${after:.4f} of ${cap_usd:.2f}."
+    )
+
+
 async def _score(
     connection: Connection,
     rubric: Rubric,
@@ -59,9 +66,6 @@ async def _score(
         connection.provider, rubric, events, facts, pace_seconds=pace_seconds
     )
     after = connection.month_spend_usd()
-    spend_line = (
-        f"Paid spend this run ${after - before:.4f}. "
-        f"Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
-    )
+    spend_line = _spend_line(before, after, connection.cap_usd)
     _say(render(evaluation, rubric, spend_line=spend_line, session_id=session_id))
     return evaluation

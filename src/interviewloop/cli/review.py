@@ -17,7 +17,7 @@ from interviewloop.checks.limits import load_limits
 from interviewloop.checks.pacing import PacedProvider, Pacer
 from interviewloop.checks.preflight import make_plan
 from interviewloop.checks.store import DayLedger
-from interviewloop.cli.common import Connect, _complain, _say
+from interviewloop.cli.common import Connect, _complain, _say, _spend_line
 from interviewloop.content_format import load_problem_rubrics
 from interviewloop.models.base import Provider, ProviderError, parse_spec
 from interviewloop.models.spend import PriceTable
@@ -122,9 +122,7 @@ async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
             _complain(str(exc))
             return 1
 
-    spend_line = (
-        f"Paid spend this run ${after - before:.4f}. Month so far ${after:.4f} of ${cap:.2f}."
-    )
+    spend_line = _spend_line(before, after, cap)
     failed = any(isinstance(o, Failed) for o in [*base.values(), *seen.values()])
     if args.faults is None:
         (outcome,) = base.values()
@@ -218,9 +216,7 @@ async def _named_models(
         before = ledger_of.month_spend_usd()
         yield named
         after, cap = ledger_of.month_spend_usd(), ledger_of.cap_usd
-        named.spend_line = (
-            f"Paid spend this run ${after - before:.4f}. Month so far ${after:.4f} of ${cap:.2f}."
-        )
+        named.spend_line = _spend_line(before, after, cap)
 
 
 async def _generate(args: argparse.Namespace, connect_exact: Connect) -> int:
