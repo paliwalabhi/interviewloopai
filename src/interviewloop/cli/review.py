@@ -18,6 +18,18 @@ from interviewloop.checks.pacing import PacedProvider, Pacer
 from interviewloop.checks.preflight import make_plan
 from interviewloop.checks.store import DayLedger
 from interviewloop.cli.common import Connect, _complain, _say, _spend_line
+from interviewloop.cli.review_args import (
+    Critic,
+    Generate,
+    Label,
+    OneFolder,
+    PlantedFaults,
+    Revise,
+    Rules,
+    Spend,
+    UsageError,
+    parse_review,
+)
 from interviewloop.content_format import load_problem_rubrics
 from interviewloop.models.base import Provider, ProviderError, parse_spec
 from interviewloop.models.spend import PriceTable
@@ -56,9 +68,9 @@ from interviewloop.review.run import (
 GENERATED_DIR = Path("fixtures/generated")
 
 
-def _review(args: argparse.Namespace) -> int:
+def _review(mode: Rules) -> int:
     try:
-        findings = review_folder(args.problem_folder)
+        findings = review_folder(mode.folder)
     except (ValueError, OSError) as exc:  # ContentError, or a file that is not UTF-8
         _complain(str(exc))
         return 1
@@ -67,36 +79,37 @@ def _review(args: argparse.Namespace) -> int:
     return 1 if any(f.severity == "error" for f in findings) else 0
 
 
-async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
+async def _critic(mode: Critic, connect_exact: Connect) -> int:
     """The critic on one folder, or on each fault and each unchanged folder the faults use."""
     with tempfile.TemporaryDirectory() as scratch:
         try:
             # Everything is applied and loaded before the first call, so nothing is paid for a
             # run that cannot finish.
-            parse_spec(args.critic)
+            parse_spec(mode.critic)
             faults: tuple[Fault, ...] = ()
             rules: list[Finding] = []
             changed: dict[str, Path] = {}
-            if args.faults is None:
-                rules = review_folder(args.problem_folder)
-                unchanged = {args.problem_folder.resolve().name: args.problem_folder}
+            source = mode.source
+            if isinstance(source, OneFolder):
+                rules = review_folder(source.path)
+                unchanged = {source.path.resolve().name: source.path}
             else:
-                faults = load_faults(args.faults)
-                unchanged = {f.problem: args.problems_dir / f.problem for f in faults}
+                faults = load_faults(source.path)
+                unchanged = {f.problem: source.problems_dir / f.problem for f in faults}
                 changed = {
-                    f.id: apply_fault(f, args.problems_dir, Path(scratch) / f.id) for f in faults
+                    f.id: apply_fault(f, source.problems_dir, Path(scratch) / f.id) for f in faults
                 }
             rubrics = {n: len(load_problem_rubrics(d)[1]) for n, d in unchanged.items()}
-            ledger = DayLedger(args.runs_dir / "calls-by-day.json")
+            ledger = DayLedger(mode.spend.runs_dir / "calls-by-day.json")
             plan = make_plan(
-                args.critic,
+                mode.critic,
                 len(unchanged) + len(changed),
-                limit=load_limits(args.limits).get(args.critic),
-                used_today=ledger.used_today(args.critic),
+                limit=load_limits(mode.spend.limits).get(mode.critic),
+                used_today=ledger.used_today(mode.critic),
                 prices=PriceTable.load(),
-                yes_spend=args.yes_spend,
+                yes_spend=mode.spend.yes_spend,
                 calls_per_unit=1,
-                if_over_quota="use fewer faults" if args.faults else "use another model",
+                if_over_quota="use fewer faults" if faults else "use another model",
             )
         except (ValueError, OSError) as exc:  # a fault, the content, the spec or the preflight
             _complain(str(exc))
@@ -108,10 +121,10 @@ async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
         def on_call() -> None:
             nonlocal calls
             calls += 1
-            ledger.add(args.critic, 1)
+            ledger.add(mode.critic, 1)
 
         try:
-            async with connect_exact(args.critic) as connection:
+            async with connect_exact(mode.critic) as connection:
                 provider = PacedProvider(connection.provider, Pacer(plan.pace_seconds))
                 before = connection.month_spend_usd()
                 base = await read_folders(provider, unchanged, on_call)
@@ -124,13 +137,13 @@ async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
 
     spend_line = _spend_line(before, after, cap)
     failed = any(isinstance(o, Failed) for o in [*base.values(), *seen.values()])
-    if args.faults is None:
+    if isinstance(source, OneFolder):
         (outcome,) = base.values()
         text = folder_report(
-            args.problem_folder,
+            source.path,
             rules,
             outcome,
-            model=args.critic,
+            model=mode.critic,
             calls=calls,
             spend_line=spend_line,
         )
@@ -142,18 +155,18 @@ async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
             seen,
             base,
             rubrics,
-            source=args.faults,
-            model=args.critic,
+            source=source.path,
+            model=mode.critic,
             calls=calls,
             spend_line=spend_line,
         )
         code = 1 if failed else 0
-    _save_report(_review_run(args), text)
+    _save_report(_review_run(mode.spend), text)
     return code
 
 
-def _review_run(args: argparse.Namespace) -> Path:
-    out: Path = args.runs_dir / "review" / datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+def _review_run(spend: Spend) -> Path:
+    out = spend.runs_dir / "review" / datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     out.mkdir(parents=True)
     return out
 
@@ -175,12 +188,12 @@ class _Named:
 
 @asynccontextmanager
 async def _named_models(
-    args: argparse.Namespace, connect_exact: Connect, units: dict[str, int]
+    spend: Spend, connect_exact: Connect, units: dict[str, int]
 ) -> AsyncIterator[_Named]:
     """``units`` is one call each, by model. Every plan is made before any model is connected, so
     a run that cannot finish costs nothing."""
-    ledger = DayLedger(args.runs_dir / "calls-by-day.json")
-    limits = load_limits(args.limits)
+    ledger = DayLedger(spend.runs_dir / "calls-by-day.json")
+    limits = load_limits(spend.limits)
     plans = {
         spec: make_plan(
             spec,
@@ -188,7 +201,7 @@ async def _named_models(
             limit=limits.get(spec),
             used_today=ledger.used_today(spec),
             prices=PriceTable.load(),
-            yes_spend=args.yes_spend,
+            yes_spend=spend.yes_spend,
             calls_per_unit=1,
             if_over_quota="use another model",
         )
@@ -219,34 +232,34 @@ async def _named_models(
         named.spend_line = _spend_line(before, after, cap)
 
 
-async def _generate(args: argparse.Namespace, connect_exact: Connect) -> int:
-    specs = {"Writer": args.writer, "Verifier": args.verifier, "Third": args.third}
+async def _generate(mode: Generate, connect_exact: Connect) -> int:
+    specs = {"Writer": mode.writer, "Verifier": mode.verifier, "Third": mode.third}
     try:
         require_different(list(specs.values()))
-        problem, rubrics = load_problem_rubrics(args.problem_folder)
+        problem, rubrics = load_problem_rubrics(mode.folder)
         if problem.interview_type not in ROUNDS:
             _complain(
                 f"{problem.id} is a {problem.interview_type} round. Sessions are generated for "
                 "case and behavioural rounds only."
             )
             return 1
-        rubric = rubrics.get(args.level)
+        rubric = rubrics.get(mode.level)
         if rubric is None:
-            _complain(f"{problem.id} has no {args.level} rubric")
+            _complain(f"{problem.id} has no {mode.level} rubric")
             return 1
         units = {spec: len(TIERS) for spec in specs.values()}
-        async with _named_models(args, connect_exact, units) as named:
+        async with _named_models(mode.spend, connect_exact, units) as named:
             generated = await generate(
                 problem,
                 rubric,
-                writer=named.providers[args.writer],
-                verifier=named.providers[args.verifier],
-                third=named.providers[args.third],
+                writer=named.providers[mode.writer],
+                verifier=named.providers[mode.verifier],
+                third=named.providers[mode.third],
             )
     except (ValueError, OSError, ProviderError) as exc:  # families, content, preflight, no key
         _complain(str(exc))
         return 1
-    out = _review_run(args)
+    out = _review_run(mode.spend)
     write_sessions(out, generated)
     if not generated.blocked:
         write_set(GENERATED_DIR, generated)
@@ -262,53 +275,54 @@ async def _generate(args: argparse.Namespace, connect_exact: Connect) -> int:
     return 1 if generated.blocked else 0
 
 
-async def _label(args: argparse.Namespace, connect_exact: Connect) -> int:
+async def _label(mode: Label, connect_exact: Connect) -> int:
     try:
-        parse_spec(args.verifier)
-        context = load_context(args.label, args.problems_dir)
-        units = {args.verifier: len(context.cases)}
-        async with _named_models(args, connect_exact, units) as named:
-            labelled = await label_all(named.providers[args.verifier], context)
+        parse_spec(mode.verifier)
+        context = load_context(mode.fixtures, mode.problems_dir)
+        units = {mode.verifier: len(context.cases)}
+        async with _named_models(mode.spend, connect_exact, units) as named:
+            labelled = await label_all(named.providers[mode.verifier], context)
     except (ValueError, OSError, ProviderError) as exc:  # fixtures, the spec, preflight, no key
         _complain(str(exc))
         return 1
     text, passed = agreement_report(
         context,
         labelled,
-        source=str(args.label),
-        model=args.verifier,
+        source=str(mode.fixtures),
+        model=mode.verifier,
         calls=named.calls,
         spend_line=named.spend_line,
     )
-    _save_report(_review_run(args), text)
+    _save_report(_review_run(mode.spend), text)
     return 0 if passed else 1
 
 
-async def _revise(args: argparse.Namespace, connect_exact: Connect) -> int:
+async def _revise(mode: Revise, connect_exact: Connect) -> int:
     """The writer-critic loop on one folder, or on a faulted copy for each planted fault."""
     with tempfile.TemporaryDirectory() as scratch:
         try:
-            require_different([args.writer, args.critic])
+            require_different([mode.writer, mode.critic])
             faults: tuple[Fault, ...] = ()
-            if args.faults is None:
-                review_folder(args.problem_folder)
-                folders = {args.problem_folder.resolve().name: args.problem_folder}
+            source = mode.source
+            if isinstance(source, OneFolder):
+                review_folder(source.path)
+                folders = {source.path.resolve().name: source.path}
             else:
-                faults = load_faults(args.faults)
+                faults = load_faults(source.path)
                 folders = {
-                    f.id: apply_fault(f, args.problems_dir, Path(scratch) / f.id) for f in faults
+                    f.id: apply_fault(f, source.problems_dir, Path(scratch) / f.id) for f in faults
                 }
             # One critic call more for each fault, to judge a last revision that no round read.
             units = {
-                args.writer: MAX_ROUNDS * len(folders),
-                args.critic: (MAX_ROUNDS + bool(faults)) * len(folders),
+                mode.writer: MAX_ROUNDS * len(folders),
+                mode.critic: (MAX_ROUNDS + bool(faults)) * len(folders),
             }
             trials: tuple[Trial, ...] = ()
-            async with _named_models(args, connect_exact, units) as named:
-                writer = named.providers[args.writer]
-                critic = named.providers[args.critic]
-                out = _review_run(args)
-                if faults:
+            async with _named_models(mode.spend, connect_exact, units) as named:
+                writer = named.providers[mode.writer]
+                critic = named.providers[mode.critic]
+                out = _review_run(mode.spend)
+                if isinstance(source, PlantedFaults):
                     trials = await run_trials(
                         faults,
                         folders,
@@ -319,23 +333,23 @@ async def _revise(args: argparse.Namespace, connect_exact: Connect) -> int:
                     )
                 else:
                     revision = await revise(
-                        args.problem_folder, out / "draft", writer=writer, critic=critic
+                        source.path, out / "draft", writer=writer, critic=critic
                     )
         except (ValueError, OSError, ProviderError) as exc:  # families, content, preflight, key
             _complain(str(exc))
             return 1
 
-    name = "planted faults" if faults else args.problem_folder.resolve().name
+    name = "planted faults" if isinstance(source, PlantedFaults) else source.path.resolve().name
     head = [
         f"# Revision of {name}",
         "",
-        f"- Writer: {args.writer}, prompt {WRITER_PROMPT_HASH}",
-        f"- Critic: {args.critic}, prompt {CRITIC_PROMPT_HASH}",
+        f"- Writer: {mode.writer}, prompt {WRITER_PROMPT_HASH}",
+        f"- Critic: {mode.critic}, prompt {CRITIC_PROMPT_HASH}",
         f"- Model calls: {named.calls}",
         f"- {named.spend_line}",
     ]
-    if faults:
-        body = [f"- Faults file: {args.faults}", *trials_report(trials, len(faults))]
+    if isinstance(source, PlantedFaults):
+        body = [f"- Faults file: {source.path}", *trials_report(trials, len(faults))]
         code = 0 if len(trials) == len(faults) and all(t.scored for t in trials) else 1
     else:
         body = describe(revision)
@@ -344,37 +358,22 @@ async def _revise(args: argparse.Namespace, connect_exact: Connect) -> int:
     return code
 
 
-def _review_command(args: argparse.Namespace, connect_exact: Connect) -> int:
+def _review_command(args: argparse.Namespace, connect_exact: Connect, problems_dir: Path) -> int:
     """One of: the rules, the critic, the critic on faults, revision, generation and blind
     labelling."""
-    given = [args.problem_folder is not None, args.faults is not None, args.label is not None]
-    if sum(given) != 1:
-        _complain("give one of a problem folder, --faults or --label")
+    try:
+        mode = parse_review(args, problems_dir)
+    except UsageError as exc:
+        _complain(str(exc))
         return 1
-    if args.revise:
-        if args.writer is None or args.critic is None:
-            _complain("--revise needs --writer and --critic")
-            return 1
-        if args.generate or args.label or args.verifier or args.third:
-            _complain("--revise takes a problem folder or --faults, --writer and --critic")
-            return 1
-        return asyncio.run(_revise(args, connect_exact))
-    if args.label is not None:
-        if args.verifier is None:
-            _complain("--label needs --verifier")
-            return 1
-        return asyncio.run(_label(args, connect_exact))
-    if args.generate:
-        if args.problem_folder is None or None in (args.writer, args.verifier, args.third):
-            _complain("--generate needs a problem folder, --writer, --verifier and --third")
-            return 1
-        return asyncio.run(_generate(args, connect_exact))
-    if args.writer or args.verifier or args.third:
-        _complain("--writer needs --generate or --revise, --verifier and --third need --generate")
-        return 1
-    if args.critic is not None:
-        return asyncio.run(_critic(args, connect_exact))
-    if args.faults is not None:
-        _complain("--faults needs --critic")
-        return 1
-    return _review(args)
+    match mode:
+        case Rules():
+            return _review(mode)
+        case Critic():
+            return asyncio.run(_critic(mode, connect_exact))
+        case Revise():
+            return asyncio.run(_revise(mode, connect_exact))
+        case Generate():
+            return asyncio.run(_generate(mode, connect_exact))
+        case Label():
+            return asyncio.run(_label(mode, connect_exact))

@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Breaking:** `interviewloop review` refuses a flag that the chosen mode would ignore, where it used to run without it. It exits 1 before a model is connected and names the flag, such as `--label does not take --critic` or `a problem folder alone does not take --yes-spend`. A flag given at its default value still passes (`docs/cli.md`).
 - The reports of `interviewloop review` list each fault and finding on its own line when read as Markdown (`docs/content-review.md`). (#196)
 - `interviewloop review --faults` counts a planted fault as caught only when the finding's rule fits the fault's kind, and reports how many targets were named under another rule (`docs/content-review.md`). (#195)
 
