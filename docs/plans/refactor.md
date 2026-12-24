@@ -180,7 +180,7 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 A flag left at its default counts as not given.
 
 - [ ] Depends on: RF3c
-- [ ] Edits: `src/interviewloop/cli/`, `tests/review/`, `docs/cli.md`, `docs/content-review.md`, `CHANGELOG.md`
+- [ ] Edits: `src/interviewloop/cli/`, `tests/review/`, `tests/test_cli.py` (two refusal messages it pins change), `docs/cli.md`, `docs/content-review.md`, `CHANGELOG.md`
 - [ ] Builds: arguments are parsed once into one type per mode. Any other flag exits 1 with a message naming it, before a model is connected
 - [ ] Result: `review --label X --verifier m --critic c` exits 1 and names `--critic`
 - [ ] Unit: red first, one case for each refused pair, and one for each valid mode
