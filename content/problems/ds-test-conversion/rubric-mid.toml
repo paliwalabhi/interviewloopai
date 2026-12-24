@@ -2,7 +2,7 @@ id = "ds-test-conversion-mid"
 problem_id = "ds-test-conversion"
 interview_type = "coding"
 job_level = "mid"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "problem_solving"
@@ -137,7 +137,7 @@ weight = "core"
 id = "cm_uses_hint_well"
 dimension = "communication"
 question = "If given a hint, did the candidate say how it changed their approach? (not assessed if no hint was given)"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "cm_summarises"
