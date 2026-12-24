@@ -230,13 +230,13 @@ Pinned, not fixed. These are on `main` today and were seen with scripted speech,
 
 ## RF5b: Extract listening
 
-- [ ] Depends on: RF5a
-- [ ] Edits: `src/interviewloop/voice/`, `docs/voice.md`
-- [ ] Builds: one object owns the transcription, reconnects, held audio, interim words and mute. It reports only by putting inputs on the conductor's queue and frames on its outbox
-- [ ] Result: no change
-- [ ] Unit: `tests/api/test_voice.py` passes with no assertion edited
-- [ ] Live: `npx playwright test real-voice` against `tools/e2e_server.py`. Pass when 3 of 3 pass
-- [ ] Perf: duration of each `real-voice` test, 5 runs on trunk first. One run gave 12.3 s, 5.3 s and 5.7 s. Fails when a median is over 1.2 times trunk
+- [x] Depends on: RF5a. Evidence: `f8e8d4b` (#204) is on `main`
+- [x] Edits: `src/interviewloop/voice/`, `docs/voice.md`. Evidence: `git diff --stat origin/main...HEAD` lists only `voice/conductor.py`, `voice/listening.py`, `docs/voice.md` and this plan
+- [x] Builds: one object owns the transcription, reconnects, held audio, interim words and mute. It reports only by putting inputs on the conductor's queue and frames on its outbox. Evidence: `41dab28` names the methods inside the conductor, `8e12b84` moves them to `voice/listening.py`. Compared by syntax tree, the moved methods are identical except three lines that now read what the object was given. It reports through two calls, one that puts a frame on the outbox and one that puts an input on the queue. `HELD_BYTES` and `RECONNECT_DELAYS_S` are still importable from the conductor
+- [x] Result: no change. Evidence: the distinct log lines of `tests/api/test_voice.py`, with logger name and level and with IDs and millisecond counts masked, are the same 36 on `main` at `3aa7436` and on the branch
+- [x] Unit: `tests/api/test_voice.py` passes with no assertion edited. Evidence: 34 passed, and `git diff origin/main...HEAD -- tests` is empty
+- [x] Live: `npx playwright test real-voice` against `tools/e2e_server.py`. Pass when 3 of 3 pass. Evidence: 2026-12-24, scripted speech, port 8771, no test routes. 3 of 3 passed in each of 5 runs
+- [x] Perf: duration of each `real-voice` test, 5 runs on trunk first. One run gave 12.3 s, 5.3 s and 5.7 s. Fails when a median is over 1.2 times trunk. Evidence: 2026-12-24, one machine of 8 cores, load 1.0 to 3.3, a new server each run, all trunk runs before the branch runs. Medians on `main` at `3aa7436`: 12.3 s (12.0 to 12.6), 5.4 s (5.1 to 5.5), 5.5 s (5.3 to 5.7). Branch: 12.3 s (12.1 to 12.4), 5.3 s (5.2 to 5.3), 5.5 s (5.3 to 5.8). No measurable difference. The durations are mostly the fake microphone's cycle and the server's silences, so this would show a stall and not a small CPU cost
 
 ## RF5c: Extract playback
 
