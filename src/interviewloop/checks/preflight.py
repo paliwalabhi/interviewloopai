@@ -41,16 +41,18 @@ def make_plan(
     used_today: int,
     prices: PriceTable,
     yes_spend: bool,
+    calls_per_unit: int = CALLS_PER_UNIT,
+    if_over_quota: str = "run fewer checks with --only",
 ) -> Plan:
     price = prices.get(spec)
     if price is None:
         raise PreflightError(f"{spec} is not in prices.toml, so its cost is unknown")
-    planned = pending_units * CALLS_PER_UNIT
+    planned = pending_units * calls_per_unit
     if limit is not None and planned > limit.requests_per_day - used_today:
         left = max(0, limit.requests_per_day - used_today)
         raise PreflightError(
             f"{planned} calls planned but only {left} are left today for {spec}. "
-            "Wait for tomorrow, or run fewer checks with --only."
+            f"Wait for tomorrow, or {if_over_quota}."
         )
     worst = 0.0
     if not price.is_free:

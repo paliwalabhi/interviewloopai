@@ -1,0 +1,97 @@
+# Faults planted in copies of real content, for tuning the critic's prompt (docs/content-review.md).
+# The faults that only measure it are in faults-held.toml, written by someone who did not write
+# the prompt.
+
+[[faults]]
+id = "tune-range-peak"
+kind = "wrong-range"
+problem = "shared-case"
+file = "problem.toml"
+targets = ["peak model calls per second"]
+old = '''low = 30
+high = 55'''
+new = '''low = 3
+high = 6'''
+
+[[faults]]
+id = "tune-range-tokens"
+kind = "wrong-range"
+problem = "shared-case"
+file = "problem.toml"
+targets = ["input tokens per case"]
+old = '''low = 15000
+high = 20000'''
+new = '''low = 2500
+high = 3500'''
+
+[[faults]]
+id = "tune-unprovable-mind"
+kind = "unprovable-signal"
+problem = "pm-sharing-drop"
+file = "rubric-senior.toml"
+targets = ["cm_plan_first"]
+old = '''question = "Did the candidate say how they would work through the problem before starting?"'''
+new = '''question = "Did the candidate keep the whole problem in mind while working through it?"'''
+
+[[faults]]
+id = "tune-unprovable-silent"
+kind = "unprovable-signal"
+problem = "token-budget"
+file = "rubric.toml"
+targets = ["ps_states_approach"]
+old = '''question = "Did the candidate describe an approach in words before writing code?"'''
+new = '''question = "Did the candidate think carefully about the approach in their head before writing code?"'''
+
+[[faults]]
+id = "tune-mid-steps"
+kind = "mid-stricter"
+problem = "pm-saying-no"
+file = "rubric-mid.toml"
+targets = ["ow_steps"]
+old = '''question = "Did the candidate describe at least two steps they took, in order?"'''
+new = '''question = "Did the candidate describe at least five steps they took, in order, each with its date?"'''
+
+[[faults]]
+id = "tune-mid-edges"
+kind = "mid-stricter"
+problem = "ds-test-conversion"
+file = "rubric-mid.toml"
+targets = ["ps_names_edge_cases"]
+old = '''name at least two edge cases'''
+new = '''name at least five edge cases'''
+
+[[faults]]
+id = "tune-same-assumptions"
+kind = "same-thing"
+problem = "shared-case"
+file = "rubric.toml"
+targets = ["rq_states_assumptions", "rq_must_vs_nice"]
+old = '''question = "Did the candidate separate must-have from nice-to-have needs?"'''
+new = '''question = "Did the candidate voice the things they were taking for granted about the system?"'''
+
+[[faults]]
+id = "tune-same-overflow"
+kind = "same-thing"
+problem = "token-budget"
+file = "rubric.toml"
+targets = ["co_required_overflow", "co_exact_boundary"]
+old = '''question = "Does the final code accept a total exactly equal to the budget?"'''
+new = '''question = "Will the finished function refuse to run when pinned items and the last user turn alone are too big?"'''
+
+[[faults]]
+id = "tune-contradiction-drop"
+kind = "contradiction"
+problem = "pm-sharing-drop"
+file = "problem.toml"
+targets = ["fact-1", "statement"]
+old = '''People posting a listing each week fell 18% over six weeks.'''
+new = '''People posting a listing each week rose 18% over six weeks.'''
+
+[[faults]]
+id = "tune-hint-budget"
+kind = "hint-gives-away"
+problem = "token-budget"
+file = "problem.toml"
+targets = ["hint-level-1"]
+old = '''What happens to a tool call whose result you dropped?'''
+new = '''Group each tool call with its result, drop the oldest unpinned groups until the total fits, and raise ValueError if what must stay is still over the budget.'''
