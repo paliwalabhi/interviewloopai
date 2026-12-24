@@ -107,7 +107,11 @@ def the_run(tmp_path: Path) -> Path:
 
 
 def report(tmp_path: Path) -> str:
-    return (the_run(tmp_path) / "report.md").read_text()
+    text = (the_run(tmp_path) / "report.md").read_text()
+    # Markdown joins plain lines into one paragraph, so each line is a heading or a list item.
+    loose = [x for x in text.splitlines() if x and not x.lstrip().startswith(("#", "- "))]
+    assert loose == []
+    return text
 
 
 def strict_while(text: str) -> Answer:
