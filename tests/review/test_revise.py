@@ -204,7 +204,9 @@ def signal_block(folder: Path, signal_id: str) -> str:
 def test_a_removed_signal_is_reported_as_a_removal(tmp_path: Path) -> None:
     folder = folder_copy(tmp_path)
     block = signal_block(folder, "ow_steps")
-    reader = critic(strict_while("nine steps"))
+    reader = critic(
+        lambda prompt: [finding("ow_steps", "same-thing")] if "nine steps" in prompt else []
+    )
     reviser = writer(lambda prompt: [edit(block, "")])
 
     run(tmp_path, reader, reviser, str(folder))
@@ -212,6 +214,81 @@ def test_a_removed_signal_is_reported_as_a_removal(tmp_path: Path) -> None:
     text = report(tmp_path)
     assert "Removed signals: 1" in text
     assert "removed rubric-mid.toml ow_steps" in text
+
+
+@pytest.mark.parametrize(
+    ("replacement", "changed"),
+    [
+        (edit("who asked and what they asked for", "who asked"), "rubric-mid.toml si_specific"),
+        (
+            edit(
+                'weight = "core"\n\n[[signals]]\nid = "si_stakes"',
+                'weight = "strong"\n\n[[signals]]\nid = "si_stakes"',
+            ),
+            "rubric-mid.toml si_specific",
+        ),
+        (edit('id = "pm-saying-no-mid"', 'id = "other"'), "rubric-mid.toml"),
+    ],
+)
+def test_a_change_to_a_part_no_error_names_is_refused(
+    tmp_path: Path, replacement: dict[str, str], changed: str
+) -> None:
+    folder = folder_copy(tmp_path)
+    before = contents(folder)
+    reader = critic(strict_while("nine steps"))
+    fix = edit("at least nine steps", "at least two steps")
+    reviser = writer(lambda prompt: [fix, replacement])
+
+    run(tmp_path, reader, reviser, str(folder))
+
+    assert contents(the_run(tmp_path) / "draft") == before
+    assert f"not kept: changes {changed}, which no error names" in report(tmp_path)
+
+
+def test_a_signal_is_removed_only_as_a_duplicate(tmp_path: Path) -> None:
+    folder = folder_copy(tmp_path)
+    block = signal_block(folder, "ow_steps")
+    reader = critic(strict_while("nine steps"))
+    reviser = writer(lambda prompt: [edit(block, "")])
+
+    run(tmp_path, reader, reviser, str(folder))
+
+    text = report(tmp_path)
+    assert "removes rubric-mid.toml ow_steps" in text
+    assert "Removed signals: 0" in text
+
+
+def test_the_writer_is_given_errors_and_no_warnings(tmp_path: Path) -> None:
+    folder = folder_copy(tmp_path)
+    reader = critic(
+        lambda prompt: (
+            [finding("si_stakes", "one-thing"), finding("ow_steps")]
+            if "nine steps" in prompt
+            else []
+        )
+    )
+    reviser = writer(lambda prompt: [edit("at least nine steps", "at least two steps")])
+
+    run(tmp_path, reader, reviser, str(folder))
+
+    (prompt,) = reviser.prompts
+    assert "level-order rubric-mid.toml ow_steps" in prompt
+    assert "one-thing rubric-mid.toml si_stakes" not in prompt
+
+
+def test_the_report_lists_each_changed_part_before_and_after(tmp_path: Path) -> None:
+    folder = folder_copy(tmp_path)
+    reader = critic(strict_while("nine steps"))
+    reviser = writer(lambda prompt: [edit("at least nine steps", "at least two steps")])
+
+    run(tmp_path, reader, reviser, str(folder))
+
+    text = report(tmp_path)
+    assert "Changed parts: 1" in text
+    assert "rubric-mid.toml ow_steps" in text
+    (was,) = (x for x in text.splitlines() if x.lstrip().startswith("- was:"))
+    (now,) = (x for x in text.splitlines() if x.lstrip().startswith("- now:"))
+    assert "nine steps" in was and "two steps" in now
 
 
 def test_the_writer_reads_only_the_toml_files_and_the_findings(tmp_path: Path) -> None:
@@ -320,7 +397,9 @@ def test_on_planted_faults_it_counts_cleared_drafts_and_untouched_removals(
     def read(prompt: str) -> Reply:
         if "nine steps" in prompt:
             return [finding("ow_steps")]
-        return [finding("ow_own_actions")] if "I every time" in prompt else []
+        if "I every time" not in prompt:
+            return []
+        return [finding("ow_own_actions"), finding("si_stakes", "same-thing")]
 
     def rewrite(prompt: str) -> Reply:
         if "nine steps" in prompt:
