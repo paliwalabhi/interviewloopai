@@ -1,0 +1,181 @@
+{
+ "meta": {
+  "problem_id": "se-rate-limit",
+  "interview_type": "coding",
+  "started_at": "2026-12-24T08:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: An API gateway lets each client make at most `limit` requests in any `window` seconds.\n\nWrite `admit(requests, limit, window)`. `requests` is a list of `(client_id, time)` pairs in time order, with `time` in whole seconds. It returns a list of booleans, one per request, `True` if the request is let through.\n\nRules:\n- A request is let through if fewer than `limit` of the same client's earlier let-through requests have a time `t` with `time - window < t <= time`.\n- A rejected request does not count against the limit.\n- Each client has its own limit.\n- Several requests can have the same time.\n- Do not change the input list. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Before I code: a rejected request doesn't count toward the limit, right? Only the ones I let through.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Right, only let-through requests count.",
+   "at_ms": 45200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Edge cases I'll keep in mind: several requests at the same second, a request exactly one window after another, and a limit of zero.",
+   "at_ms": 51950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "approach",
+   "at_ms": 69550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For each client I'll keep a queue of the times I let through. On each request I drop times that have left the window, then compare the queue's length with the limit.",
+   "at_ms": 74550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Fixed buckets would be simpler, but they let a burst through across a bucket edge, so I'll use a sliding window.",
+   "at_ms": 95350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Go ahead.",
+   "at_ms": 111750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "code",
+   "at_ms": 117450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Writing the loop now: pop old times from the front, then decide, and only append when I let it through.",
+   "at_ms": 122450
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "from collections import deque\n\n\ndef admit(requests: list[tuple[str, int]], limit: int, window: int) -> list[bool]:\n    \"\"\"Whether each request is let through, in order.\"\"\"\n    # One queue of let-through times per client. The input list is only read.\n    recent_by_client: dict[str, deque[int]] = {}\n    decisions: list[bool] = []\n    for client, time in requests:\n        recent = recent_by_client.setdefault(client, deque())\n        while recent and recent[0] <= time - window:\n            recent.popleft()\n        allowed = len(recent) < limit\n        if allowed:\n            recent.append(time)\n        decisions.append(allowed)\n    return decisions\n",
+   "at_ms": 138450
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 12,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 215450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "All three visible tests pass.",
+   "at_ms": 220450
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "test",
+   "at_ms": 230450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My own case: requests at seconds 0, 5 and 10 with a limit of one, where 5 is rejected and 10 should pass, because the rejected one doesn't count.",
+   "at_ms": 235450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And the edge: with a window of 10, a request at 0 and one at 10 both pass, but one at 9 is rejected. It does that.",
+   "at_ms": 255050
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 273850
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 12,
+   "passed": 13,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 278850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What does it cost?",
+   "at_ms": 283850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Time is linear in the number of requests.",
+   "at_ms": 290250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Each time is appended once and popped at most once, so the work per request is constant on average.",
+   "at_ms": 301450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Extra memory is at most limit times per client, so it's bounded by clients times the limit.",
+   "at_ms": 317050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "And if the gateway ran on several servers?",
+   "at_ms": 331850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then the counts must be shared, for example in Redis with a sorted set per client, or each server gets a share of the limit and we accept some slack.",
+   "at_ms": 339650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 359650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It lets each client through up to the limit in any rolling window, counting only what it let through. Its limit is that it holds everything in one process's memory.",
+   "at_ms": 366050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 386050
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "se-rate-limit-mid-weak": [],
+ "se-rate-limit-senior-weak": [],
+ "se-rate-limit-mid-mid": [
+  "ps_names_edge_cases"
+ ],
+ "se-rate-limit-senior-mid": [
+  "ps_names_edge_cases"
+ ],
+ "se-rate-limit-mid-strong": [
+  "te_boundary",
+  "ps_compares_options"
+ ],
+ "se-rate-limit-senior-strong": [
+  "te_boundary",
+  "ps_compares_options"
+ ],
+ "se-seat-holds-mid-weak": [],
+ "se-seat-holds-senior-weak": [],
+ "se-seat-holds-mid-mid": [
+  "tf_alternative"
+ ],
+ "se-seat-holds-senior-mid": [
+  "tf_alternative"
+ ],
+ "se-seat-holds-mid-strong": [
+  "tf_waiting_room",
+  "de_hold_expiry"
+ ],
+ "se-seat-holds-senior-strong": [
+  "tf_waiting_room",
+  "de_hold_expiry"
+ ]
+}

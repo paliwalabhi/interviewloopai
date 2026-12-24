@@ -1,0 +1,143 @@
+{
+ "meta": {
+  "problem_id": "se-seat-holds",
+  "interview_type": "design",
+  "started_at": "2026-12-23T19:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A ticketing site sells reserved seats for concerts. When a big show goes on sale, far more people arrive than there are seats. A buyer picks seats on a seat map, the seats are held while they pay, and unpaid holds go back on sale. Design the backend that shows the seat map, takes holds and confirms sales, so that no seat is ever sold twice. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "requirements",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So we need a website where people buy tickets. I'll use microservices.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is there anything you'd like to know about the scale?",
+   "at_ms": 42800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, microservices will scale.",
+   "at_ms": 51300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "estimation",
+   "at_ms": 60900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you estimate the load?",
+   "at_ms": 65900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It's a lot of traffic, so we need a big cluster.",
+   "at_ms": 72650
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "interfaces",
+   "at_ms": 85050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would the API look like?",
+   "at_ms": 90050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A buy endpoint.",
+   "at_ms": 97150
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "architecture",
+   "at_ms": 106350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Users call the buy service, which writes the order to the database.",
+   "at_ms": 111350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What stops two people buying the same seat?",
+   "at_ms": 124150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The database will handle it.",
+   "at_ms": 131950
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Two buyers click the same seat at the same moment. What decides who gets it?",
+   "at_ms": 141950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm not sure what you mean.",
+   "at_ms": 156950
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Think about where a hold is written, and what makes the second buyer's write fail.",
+   "at_ms": 167350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Maybe we check the seat is free first, then write the order.",
+   "at_ms": 182350
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "deep_dive",
+   "at_ms": 195150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Pick one part to go deeper on.",
+   "at_ms": 200150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The buy service would be in Java with Spring.",
+   "at_ms": 207600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 219200
+  }
+ ]
+}

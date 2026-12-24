@@ -1,0 +1,153 @@
+{
+ "signals": {
+  "rq_asks_scale": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "How many people come when sales open?"
+    }
+   ]
+  },
+  "rq_states_assumptions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "I'll assume payment is an outside provider"
+    }
+   ]
+  },
+  "rq_must_vs_nice": {
+   "answer": "absent",
+   "reason": "The candidate never separated must-have needs from nice-to-have ones."
+  },
+  "es_load": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "3 million loads over 10 minutes, about 5,000 a second"
+    }
+   ]
+  },
+  "es_peak": {
+   "answer": "absent",
+   "reason": "The candidate worked out the average load but not the rush in the first minute."
+  },
+  "es_orders": {
+   "answer": "absent",
+   "reason": "The candidate never worked out orders per second."
+  },
+  "id_hold_record": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "the user holding it and an expiry time"
+    }
+   ]
+  },
+  "id_api": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "get seat map, hold seats and checkout"
+    }
+   ]
+  },
+  "id_idempotency": {
+   "answer": "absent",
+   "reason": "The candidate never said what happens when the payment provider calls back twice."
+  },
+  "ar_components": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "a seat service that takes holds"
+    }
+   ]
+  },
+  "ar_no_double_sale": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "update the seat only where it's still free"
+    }
+   ]
+  },
+  "ar_read_path": {
+   "answer": "absent",
+   "reason": "The seat map reads go to the same database that takes holds."
+  },
+  "ar_hot_show": {
+   "answer": "absent",
+   "reason": "The candidate never said how one very popular show is kept from overloading the database."
+  },
+  "de_one_deep_dive": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "the seat goes from held to sold in one transaction"
+    }
+   ]
+  },
+  "de_hold_expiry": {
+   "answer": "absent",
+   "reason": "The candidate never said how expired holds go back on sale."
+  },
+  "de_paid_after_expiry": {
+   "answer": "absent",
+   "reason": "The candidate never said what happens when a payment succeeds after its hold expired."
+  },
+  "tf_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "the database over Redis for holds"
+    }
+   ]
+  },
+  "tf_failure_modes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "If the database goes down, nobody can buy"
+    }
+   ]
+  },
+  "tf_waiting_room": {
+   "answer": "absent",
+   "reason": "Asked about the first minute's rush, the candidate suggested more web servers, not a waiting room or queue."
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "I'll do requirements, a quick estimate, then the design"
+    }
+   ]
+  },
+  "cm_responds_to_probes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "I'd add more web servers"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate did not sum up the trade-offs."
+  }
+ },
+ "unscored_strengths": []
+}
