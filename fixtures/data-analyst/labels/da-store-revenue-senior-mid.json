@@ -1,0 +1,142 @@
+{
+ "signals": {
+  "ps_clarifies_refunds": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "Which month does a refund count in"
+    }
+   ]
+  },
+  "ps_states_plan": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "join refunds to orders, group by store and month, and use lag"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate never weighed two ways to find the month before."
+  },
+  "co_refund_month": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "date_trunc('month', o.ordered_on)::date as month"
+    }
+   ]
+  },
+  "co_order_once": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "select order_id, sum(amount) as refunded"
+    }
+   ]
+  },
+  "co_keeps_unrefunded": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "o.amount - coalesce(r.refunded, 0)"
+    }
+   ]
+  },
+  "co_gap_month": {
+   "answer": "absent",
+   "reason": "The final query takes the change from the store's last month with orders, so south's March shows minus 80 though south had no February orders."
+  },
+  "co_change_sign": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "net_revenue - lag(net_revenue) over (partition by store order by month) as change"
+    }
+   ]
+  },
+  "co_late_refunds": {
+   "answer": "absent",
+   "reason": "The candidate never said that refunds still to come will lower recent months."
+  },
+  "qq_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "with refunded as ("
+    }
+   ]
+  },
+  "qq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "monthly as ("
+    }
+   ]
+  },
+  "qq_no_repeat": {
+   "answer": "absent",
+   "reason": "The final query writes date_trunc('month', o.ordered_on) twice, in the select and in the group by."
+  },
+  "ch_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "The visible tests were run 2 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "ch_by_hand": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "North in January is 100 minus the 20 refund on order 2"
+    }
+   ]
+  },
+  "ch_edge_case": {
+   "answer": "absent",
+   "reason": "The candidate checked one month by hand but no edge case such as a month with no orders before it."
+  },
+  "ch_totals": {
+   "answer": "absent",
+   "reason": "The candidate never checked the total over all months against all orders and refunds."
+  },
+  "cm_explains": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "Starting with the join and the monthly totals"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "the join doubles its 90"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate said what the query returns but named no limit."
+  }
+ },
+ "unscored_strengths": []
+}

@@ -1,0 +1,122 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "How is average order value counted"
+    }
+   ]
+  },
+  "cl_period": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "comparing this calendar month with last month"
+    }
+   ]
+  },
+  "dq_recording": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "Did anything change this month in how orders are recorded"
+    }
+   ]
+  },
+  "dq_volume": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "What happened to the number of orders"
+    }
+   ]
+  },
+  "bd_two_cuts": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "split it by city and by order size"
+    }
+   ]
+  },
+  "bd_order_size": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "How did the number of small orders"
+    }
+   ]
+  },
+  "ex_mix_shift": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "because the small orders dropped out"
+    }
+   ]
+  },
+  "ex_threshold": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "the higher free-delivery minimum is pushing people"
+    }
+   ]
+  },
+  "ex_campaign": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "the rise begins on the 1st, so the timing doesn't fit"
+    }
+   ]
+  },
+  "re_better_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "Watch total revenue and orders per active customer"
+    }
+   ]
+  },
+  "re_next_step": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 28,
+     "quote": "compare small-order customers in the two cities before and after the 1st"
+    }
+   ]
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "I'll pin down the metric, check the data is sound"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 31,
+     "quote": "the average rose because a higher free-delivery minimum in two cities cut small orders"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

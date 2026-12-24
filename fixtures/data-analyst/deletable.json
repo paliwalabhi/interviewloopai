@@ -1,0 +1,34 @@
+{
+ "da-store-revenue-mid-weak": [],
+ "da-store-revenue-senior-weak": [],
+ "da-store-revenue-mid-mid": [
+  "ch_by_hand"
+ ],
+ "da-store-revenue-senior-mid": [
+  "ch_by_hand"
+ ],
+ "da-store-revenue-mid-strong": [
+  "ch_edge_case",
+  "ps_compares_options"
+ ],
+ "da-store-revenue-senior-strong": [
+  "ch_edge_case",
+  "ps_compares_options"
+ ],
+ "da-order-value-mid-weak": [],
+ "da-order-value-senior-weak": [],
+ "da-order-value-mid-mid": [
+  "ex_threshold"
+ ],
+ "da-order-value-senior-mid": [
+  "ex_threshold"
+ ],
+ "da-order-value-mid-strong": [
+  "ex_campaign",
+  "dq_recording"
+ ],
+ "da-order-value-senior-strong": [
+  "ex_campaign",
+  "dq_recording"
+ ]
+}

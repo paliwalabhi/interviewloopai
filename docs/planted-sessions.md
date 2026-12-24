@@ -94,6 +94,20 @@ python -m interviewloop.evaluator.score fixtures/data-scientist/sessions/ds-seco
 
 The owner signed off the questions and rubrics on 2026-12-24, before these sessions were written. The labels still need the owner's review before any model is run against them.
 
+## Data analyst sessions
+
+`fixtures/data-analyst/` holds the 12 sessions of the data analyst role (`docs/plans/roles.md`, R10): a weak, a mid and a strong one for each of the four rubrics, named as the other role sets are, such as `da-store-revenue-senior-mid`. `fixtures/data-analyst/make_sessions.py` writes them in the same way as the data scientist script, with test runs taken from the SQL problem's own tests (`uv run python fixtures/data-analyst/make_sessions.py`).
+
+| Tier | Planted behaviour, at both levels |
+|---|---|
+| weak | Starts with no plan, credits the campaign or skips the refunds, needs two hints (case) or all three (SQL), passes none of the SQL problem's 9 hidden tests, and the interview ends before the last stage |
+| mid | Reaches every stage with one hint. The SQL candidate takes the change from the last month with orders, even when a month is missing between, and passes 7 of 9. The case candidate finds the free-delivery minimum but not that it removed small orders |
+| strong | Shows every signal of its rubric, including the senior-only ones (refunds still to come, a check of the totals, the cities as a control, the campaign's share of the credit), with no hint |
+
+12 signals are deletable: one in each mid session and two in each strong one. `tests/fixtures/test_da_planted.py` checks what the data scientist tests check.
+
+The owner signed off the questions and rubrics on 2026-12-24, before these sessions were written. The labels still need the owner's review before any model is run against them.
+
 ## Generated sessions
 
 `interviewloop review --generate` writes a weak, a mid and a strong session for one rubric and labels them with no hand work. It covers case and behavioural rounds, which need no code or test runs, and refuses the others. No real model has run it yet.

@@ -1,0 +1,160 @@
+{
+ "meta": {
+  "problem_id": "da-order-value",
+  "interview_type": "case",
+  "started_at": "2026-12-23T17:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A food delivery company's dashboard shows that the average order value rose 12% this month. The marketing lead wants to credit a new campaign for it. Find out whether the rise is real, what is behind it, and what the team should look at instead or as well. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll check the metric, then the data, then dig into why.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Does the average include delivery fees?",
+   "at_ms": 42400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Average order value counts the food total after discounts, without delivery fees or tips.",
+   "at_ms": 52800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 62700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Was there any change in how orders are tracked?",
+   "at_ms": 67700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Nothing changed this month in how orders are recorded or counted.",
+   "at_ms": 79300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "split",
+   "at_ms": 88150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Let me split by city and by customer type.",
+   "at_ms": 93150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "On the 1st, the minimum order for free delivery went up from 15 to 25 dollars in two of the four cities.",
+   "at_ms": 104750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Customers in those cities might just be spending more.",
+   "at_ms": 117450
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Is everyone spending more per order, or has the set of orders changed?",
+   "at_ms": 129050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Maybe, but I'd rather look at customer type first.",
+   "at_ms": 144050
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "explain",
+   "at_ms": 155650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The higher minimum in those cities probably explains it.",
+   "at_ms": 160650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "When did the campaign start?",
+   "at_ms": 172250
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The campaign, 10% off for customers who had not ordered in three months, started on the 15th.",
+   "at_ms": 182250
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "That's after the rise began, so I doubt the campaign is the cause.",
+   "at_ms": 193200
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "recommend",
+   "at_ms": 206400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What should the team watch instead of, or as well as, the average?",
+   "at_ms": 211400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd add total revenue next to the average on the dashboard.",
+   "at_ms": 220950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 233350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please sum up.",
+   "at_ms": 238350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So it's the delivery minimum, not the campaign.",
+   "at_ms": 244400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 255600
+  }
+ ]
+}

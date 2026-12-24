@@ -1,0 +1,72 @@
+{
+ "signals": {
+  "ps_clarifies_refunds": {
+   "answer": "absent",
+   "reason": "The candidate asked nothing about which month a refund counts in."
+  },
+  "ps_states_plan": {
+   "answer": "absent",
+   "reason": "Asked how the query would work, the candidate said they would see as they went."
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate never weighed two ways to find the month before."
+  },
+  "co_refund_month": {
+   "answer": "absent",
+   "reason": "The final query groups by the order day, not by month."
+  },
+  "co_order_once": {
+   "answer": "absent",
+   "reason": "The final query joins each refund row to its order, so an order refunded twice counts twice."
+  },
+  "co_keeps_unrefunded": {
+   "answer": "absent",
+   "reason": "The final query uses an inner join to refunds, so orders with no refund are left out."
+  },
+  "co_gap_month": {
+   "answer": "absent",
+   "reason": "The final query has no change from the month before at all."
+  },
+  "co_change_sign": {
+   "answer": "absent",
+   "reason": "The final query's last column is always 0."
+  },
+  "qq_steps": {
+   "answer": "absent",
+   "reason": "The final query is one select with no named steps."
+  },
+  "qq_names": {
+   "answer": "absent",
+   "reason": "Two of the final query's four columns have no name of their own."
+  },
+  "qq_no_repeat": {
+   "answer": "absent",
+   "reason": "The final query writes o.store and o.ordered_on twice each, in the group by and the order by."
+  },
+  "ch_runs_tests": {
+   "answer": "absent",
+   "reason": "No run of the visible tests was recorded."
+  },
+  "ch_by_hand": {
+   "answer": "absent",
+   "reason": "The candidate checked no number against the tables."
+  },
+  "ch_edge_case": {
+   "answer": "absent",
+   "reason": "The candidate checked no edge case."
+  },
+  "cm_explains": {
+   "answer": "absent",
+   "reason": "The candidate wrote both queries without saying what they were doing."
+  },
+  "cm_uses_hint_well": {
+   "answer": "absent",
+   "reason": "After three hints the candidate never said how any of them changed the query."
+  },
+  "cm_summarises": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}
