@@ -34,7 +34,8 @@ Audio is never stored. The transcript is the record.
 - Each line is sent as `Read aloud, word for word, only the words between the quotes: "<line>"`, with double quotes in the line turned into single quotes. In the prototype, this wording stopped the model from answering any of 15 lines.
 - The audio is `serverContent.modelTurn.parts[].inlineData.data`, until `turnComplete`. The connection is kept for the next line.
 - **Overrun stop.** A line takes about one second for every 14 characters. Audio past `characters / 14 * 1.3 + 1` seconds is cut there, `voice overrun` is logged, and `VoiceOverrun` is raised. The connection is dropped, so the rest of that answer is never played. This catches a long answer, not a short one, and does not prove that the model never says something unchecked. Every line it is given has already passed the leak guard.
-- A line stopped early for any reason (an overrun, a closed connection, the candidate talking over it) also drops the connection.
+- **Silent voice.** The voice waits at most 10 seconds for each message until `generationComplete`. The model then waits about as long as the audio takes to play before `turnComplete`, so from there the limit is 10 seconds plus the length of the audio. Past it, `SpeechUnavailable` is raised.
+- A line stopped early for any reason (an overrun, a timeout, a closed connection, the candidate talking over it) also drops the connection.
 
 The live model's own transcript of what it said was often blank or cut off in the prototype, so it is not used as a check.
 
