@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- 12 planted software engineer sessions with hand labels (`docs/planted-sessions.md`): a weak, a mid and a strong session for each of the four rubrics, checked by `interviewloop check --fixtures fixtures/software-engineer` (`docs/checking.md`). The labels need the owner's review before a paid run.
+- 12 planted software engineer sessions with hand labels (`docs/planted-sessions.md`): a weak, a mid and a strong session for each of the four rubrics, checked by `interviewloop check --fixtures fixtures/software-engineer` (`docs/checking.md`). The labels need the owner's review before a paid run. (#197)
 - The backend software engineer role (`docs/content-format.md`), at mid-level and senior: a coding question and a system design question, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#194)
 - 12 planted data analyst sessions with hand labels (`docs/planted-sessions.md`): a weak, a mid and a strong session for each of the four rubrics, checked by `interviewloop check --fixtures fixtures/data-analyst` (`docs/checking.md`). The labels need the owner's review before a paid run. (#193)
 - The data analyst role (`docs/content-format.md`), at mid-level and senior: an SQL question on DuckDB and a metrics case, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#192)
