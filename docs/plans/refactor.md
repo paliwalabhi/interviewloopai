@@ -240,14 +240,14 @@ Pinned, not fixed. These are on `main` today and were seen with scripted speech,
 
 ## RF5c: Extract playback
 
-- [ ] Depends on: RF5b
-- [ ] Edits: `src/interviewloop/voice/`, `docs/voice.md`
-- [ ] Builds: one object owns the outbox, audio streaming, the voice lock, fixed lines and the stopped and finished utterances. The floor loop and every log write stay in the conductor. `floor.py` is not touched
-- [ ] Result: no change
-- [ ] Unit: as RF5b
-- [ ] Live: as RF5b, and the server log shows `voice line ended ... reason=played`
+- [x] Depends on: RF5b. Evidence: `6800a23` (#207) is on `main`
+- [x] Edits: `src/interviewloop/voice/`, `docs/voice.md`, `tests/api/test_voice.py` (added for the pins). Evidence: `git diff --stat origin/main...HEAD` lists only `voice/conductor.py`, `voice/playback.py`, `docs/voice.md`, the test file and this plan
+- [ ] Builds: one object owns the outbox, audio streaming, the voice lock, fixed lines and the stopped and finished utterances. The floor loop and every log write stay in the conductor. `floor.py` is not touched. Evidence: `50365d8` pins five behaviors the tests did not, each failing when broken by hand. `30e5137` names and groups the methods inside the conductor, `1cc2f4d` moves them to `voice/playback.py`. Compared by syntax tree, the moved methods, `_Audio`, `FIXED_LINES` and `CHARS_PER_SECOND` are identical. A failed voice is reported through one call, and the conductor still works out how long the line lasted
+- [x] Result: no change. Evidence: the distinct log lines of the tests that were there before, with logger name and level and with IDs and millisecond counts masked, are the same 38 on `main` at `36e649e` and on the branch
+- [x] Unit: as RF5b. Evidence: 39 passed, 34 from before and 5 pins, and `git diff origin/main...HEAD -- tests` only adds lines
+- [x] Live: as RF5b, and the server log shows `voice line ended ... reason=played`. Evidence: 2026-12-24, scripted speech, port 8771, no test routes. 3 of 3 passed in each of 5 runs. The 5 server logs hold 10 `voice line ended` lines, all `kind=reply reason=played`, and no warning or error
 - [ ] Live (key, owner): one spoken interview with a reply talked over and one ended by the button. Pass when captions, the cut line and the end look as before
-- [ ] Perf: as RF5b
+- [x] Perf: as RF5b. Evidence: 2026-12-24, one machine of 8 cores, load 0.8 to 2.1, a new server each run, all trunk runs before the branch runs. Medians on `main` at `36e649e`: 12.5 s (12.1 to 12.7), 5.3 s (5.3 to 5.3), 5.6 s (5.5 to 5.7). Branch: 12.5 s (12.1 to 12.5), 5.3 s (5.3 to 5.3), 5.6 s (5.6 to 5.7). No measurable difference. As in RF5b, this would show a stall and not a small CPU cost
 
 ## RF6: One turn context
 
