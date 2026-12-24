@@ -348,6 +348,37 @@ def test_a_listed_origin_is_allowed(tmp_path: Path) -> None:
         assert frame(ws, "ready")["type"] == "ready"
 
 
+def test_a_rebound_page_cannot_open_the_voice_socket(tmp_path: Path) -> None:
+    """DNS rebinding (security review 2026-12-24, H1): the page's name now points at this machine,
+    so its Host and Origin agree with each other, and neither is this server's."""
+    rig = VoiceRig(tmp_path, origins=("http://localhost:5173",))
+    sid = rig.start()
+    url = f"ws://evil.example:8770/api/sessions/{sid}/voice"
+    for origin in ("http://evil.example:8770", "http://localhost:5173"):
+        with (
+            pytest.raises(WebSocketDisconnect),
+            rig.client.websocket_connect(url, headers={"origin": origin}),
+        ):
+            pass
+    assert rig.voice.lines == []
+    # The refused attempts did not hold the session: the app can still open it.
+    with rig.connect(sid) as ws:
+        assert frame(ws, "ready")["type"] == "ready"
+
+
+@pytest.mark.parametrize(
+    "base", ["ws://127.0.0.1:8000", "ws://localhost:8000", "ws://[::1]:8000", "ws://localhost:5173"]
+)
+def test_the_app_on_a_local_address_opens_the_voice_socket(tmp_path: Path, base: str) -> None:
+    """`serve` on any loopback name, or the Vite dev server, which passes its own Host through."""
+    rig = VoiceRig(tmp_path)
+    sid = rig.start()
+    origin = base.replace("ws://", "http://")
+    url = f"{base}/api/sessions/{sid}/voice"
+    with rig.client.websocket_connect(url, headers={"origin": origin}) as ws:
+        assert frame(ws, "ready")["type"] == "ready"
+
+
 def test_a_second_connection_text_session_or_unknown_session_is_refused(tmp_path: Path) -> None:
     rig = VoiceRig(tmp_path)
     sid = rig.start()
