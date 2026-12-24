@@ -2,7 +2,7 @@ id = "pm-lapsed-members-senior"
 problem_id = "pm-lapsed-members"
 interview_type = "case"
 job_level = "senior"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "goal"
@@ -38,7 +38,7 @@ weight = "core"
 id = "go_asks_constraints"
 dimension = "goal"
 question = "Did the candidate ask about the team, the budget or the time available before choosing what to build?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "us_picks_group"
@@ -56,7 +56,7 @@ weight = "core"
 id = "us_uses_fact"
 dimension = "users"
 question = "Did the candidate base the choice of group or need on a fact they asked for, such as who stopped visiting or why?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "id_two_options"
@@ -86,7 +86,7 @@ weight = "core"
 id = "pr_fits_team"
 dimension = "prioritisation"
 question = "Did the candidate check the first version against the team or the six months available?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "me_success_metric"
