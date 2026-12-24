@@ -20,45 +20,35 @@ from interviewloop.checks.runner import plan_units, run_checks, select
 from interviewloop.checks.store import DayLedger, RunStore
 from interviewloop.checks.suite import NAMES
 from interviewloop.checks.types import CheckSetupError
-from interviewloop.cli.common import Connect, _complain, _db_path, _say
+from interviewloop.cli.common import Connect, _complain, _db_path, _say, _score, _write
 from interviewloop.cli.common import Connection as Connection
+from interviewloop.cli.mock import _mock
 from interviewloop.cli.review import _review_command
 from interviewloop.cli.serve import RunServer, SpeechSource, _run_uvicorn, _serve
 from interviewloop.cli.serve import _providers as _providers
 from interviewloop.content_format import (
     ContentError,
-    Rubric,
-    find_role,
-    load_pair,
     load_problem_rubrics,
-    roles_dir_for,
 )
-from interviewloop.content_format.models import InterviewType
 from interviewloop.doctor import DoctorSettings, HttpClient, diagnose, new_doctor_client
 from interviewloop.doctor import render as render_doctor
-from interviewloop.evaluator.evaluate import Evaluated, Evaluation, evaluate
-from interviewloop.evaluator.facts import Facts, compute_facts
+from interviewloop.evaluator.evaluate import Evaluated
+from interviewloop.evaluator.facts import compute_facts
 from interviewloop.evaluator.job import pace_for
-from interviewloop.evaluator.report import render
 from interviewloop.evaluator.session_file import SessionFileError
 from interviewloop.evaluator.store import EvaluationStore
 from interviewloop.events import (
     CorruptEventError,
-    Event,
     EventStore,
     SessionId,
     UnknownSessionError,
 )
-from interviewloop.interviewer.leak import LeakGuard
-from interviewloop.interviewer.numbers import StatedNumberExtractor
-from interviewloop.interviewer.reply import ModelInterviewer
-from interviewloop.mock import MockInterview, NextLine, StdinLines
+from interviewloop.mock import NextLine
 from interviewloop.models.base import parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
 from interviewloop.session import (
     Clock,
-    HintTiming,
     SessionService,
     SystemClock,
     import_session,
@@ -203,11 +193,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _write(text: str) -> None:
-    sys.stdout.write(text)
-    sys.stdout.flush()
-
-
 def _import(args: argparse.Namespace) -> int:
     try:
         session_id = import_session(EventStore(_db_path(args.db)), args.session_file)
@@ -282,69 +267,6 @@ async def _simulate(args: argparse.Namespace, connect: Connect) -> int:
             return 1
     _say(render_report(report))
     return 0 if report.passed else 1
-
-
-async def _score(
-    connection: Connection,
-    rubric: Rubric,
-    events: list[Event],
-    facts: Facts,
-    pace_seconds: float,
-    session_id: str,
-) -> Evaluation:
-    """Evaluate a stored session and print the report."""
-    before = connection.month_spend_usd()
-    evaluation = await evaluate(
-        connection.provider, rubric, events, facts, pace_seconds=pace_seconds
-    )
-    after = connection.month_spend_usd()
-    spend_line = (
-        f"Paid spend this run ${after - before:.4f}. "
-        f"Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
-    )
-    _say(render(evaluation, rubric, spend_line=spend_line, session_id=session_id))
-    return evaluation
-
-
-async def _mock(
-    args: argparse.Namespace, connect_exact: Connect, next_line: NextLine | None, clock: Clock
-) -> int:
-    problem_dir = args.problems_dir / args.problem_id
-    try:
-        problem, rubric = load_pair(problem_dir)
-        guard = LeakGuard.from_folder(problem_dir)
-        role = find_role(roles_dir_for(args.problems_dir), problem.id)
-        parse_spec(args.model)
-    except (ContentError, ValueError, OSError) as exc:
-        _complain(str(exc))
-        return 1
-    settings = InterviewSettings()
-    store = EventStore(_db_path(args.db))
-    service = SessionService(store, clock, {problem.id: problem})
-    timings: dict[InterviewType, HintTiming] = settings.hint_timings()
-    async with connect_exact(args.model) as connection:
-        interviewer = ModelInterviewer(
-            connection.provider, {problem.id: guard}, timings, {problem.id: role}
-        )
-        extractor = StatedNumberExtractor(connection.provider)
-        session_id = service.start(problem.id)
-        _say(f"Session {session_id}. Answers are written to {_db_path(args.db)}.")
-        mock = MockInterview(
-            service, interviewer, extractor, problem, session_id, settings.reply_mode, _write
-        )
-        try:
-            await mock.run(next_line or StdinLines())
-        except KeyboardInterrupt:
-            service.end(session_id)
-        _say(f"\nSession {session_id} is saved.")
-        if args.no_score:
-            _say(f"Score it later with: interviewloop evaluate {session_id} --model {args.model}")
-            return 0
-        pace = pace_for(args.model)
-        events = store.read(session_id)
-        facts = compute_facts(events, problem)
-        evaluation = await _score(connection, rubric, events, facts, pace, session_id)
-    return 0 if isinstance(evaluation, Evaluated) else 1
 
 
 async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:

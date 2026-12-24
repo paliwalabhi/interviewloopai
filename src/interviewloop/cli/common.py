@@ -5,6 +5,11 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 
+from interviewloop.content_format import Rubric
+from interviewloop.evaluator.evaluate import Evaluation, evaluate
+from interviewloop.evaluator.facts import Facts
+from interviewloop.evaluator.report import render
+from interviewloop.events import Event
 from interviewloop.models.base import Provider
 from interviewloop.settings import StorageSettings
 
@@ -31,3 +36,30 @@ def _complain(text: str) -> None:
 
 def _db_path(given: Path | None) -> Path:
     return given if given is not None else StorageSettings().db_path
+
+
+def _write(text: str) -> None:
+    sys.stdout.write(text)
+    sys.stdout.flush()
+
+
+async def _score(
+    connection: Connection,
+    rubric: Rubric,
+    events: list[Event],
+    facts: Facts,
+    pace_seconds: float,
+    session_id: str,
+) -> Evaluation:
+    """Evaluate a stored session and print the report."""
+    before = connection.month_spend_usd()
+    evaluation = await evaluate(
+        connection.provider, rubric, events, facts, pace_seconds=pace_seconds
+    )
+    after = connection.month_spend_usd()
+    spend_line = (
+        f"Paid spend this run ${after - before:.4f}. "
+        f"Month so far ${after:.4f} of ${connection.cap_usd:.2f}."
+    )
+    _say(render(evaluation, rubric, spend_line=spend_line, session_id=session_id))
+    return evaluation
