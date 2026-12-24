@@ -1,0 +1,185 @@
+{
+ "meta": {
+  "problem_id": "ds-checkout-test",
+  "interview_type": "case",
+  "started_at": "2026-12-23T16:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A grocery delivery app wants to replace its three-step checkout with a one-page checkout. First, design the A/B test that would tell the team whether to make the change. Then the interviewer will share what the test found, and you will say whether to ship it. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll set the metric, design the test, then look at results.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What's the goal of the new checkout?",
+   "at_ms": 42400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Fewer people giving up at checkout, on the web and in the app.",
+   "at_ms": 53200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll use conversion at checkout as the main metric.",
+   "at_ms": 62750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "design",
+   "at_ms": 74350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd randomise users, half and half, so nobody sees both.",
+   "at_ms": 79350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd run it for two weeks to cover both weekends.",
+   "at_ms": 91350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two weeks should be plenty of users.",
+   "at_ms": 103350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd also watch the average order value.",
+   "at_ms": 114150
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "results",
+   "at_ms": 124950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The test has run. What would you like to know?",
+   "at_ms": 129950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What are the numbers?",
+   "at_ms": 138450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Control had 40,000 users and 12,000 orders. Treatment had 41,200 users and 12,772 orders.",
+   "at_ms": 148050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Control converts 30% and treatment 31%, so treatment is up 1 point.",
+   "at_ms": 157950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "With 40,000 a side, a point is well beyond noise, so it's significant.",
+   "at_ms": 170750
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Before you look at the difference between the groups, check that the groups themselves look the way you planned.",
+   "at_ms": 183950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The groups are about the same size, 40 and 41 thousand, so that looks fine.",
+   "at_ms": 198950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Did anything else change?",
+   "at_ms": 212950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Late-delivery complaints were 3.2% of orders in control and 4.1% in treatment.",
+   "at_ms": 222550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Complaints going from 3.2% to 4.1% worries me, because that could cost more than the extra orders.",
+   "at_ms": 231750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "decision",
+   "at_ms": 246550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Should the team ship it?",
+   "at_ms": 251550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd ship it, but keep an eye on complaints.",
+   "at_ms": 258300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Next I'd look into why complaints rose, maybe the time picker.",
+   "at_ms": 269900
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 282300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please sum up.",
+   "at_ms": 287300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Treatment converts better and it's significant, so ship it with a check on complaints.",
+   "at_ms": 293350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 306950
+  }
+ ]
+}

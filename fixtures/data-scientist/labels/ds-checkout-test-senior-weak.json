@@ -1,0 +1,89 @@
+{
+ "signals": {
+  "fr_goal": {
+   "answer": "absent",
+   "reason": "Asked what the change is for, the candidate said only that it looks nicer."
+  },
+  "fr_metric": {
+   "answer": "absent",
+   "reason": "The candidate never named a main metric, only whether people like the page."
+  },
+  "fr_metric_definition": {
+   "answer": "absent",
+   "reason": "The candidate never said how any metric is counted."
+  },
+  "de_unit": {
+   "answer": "absent",
+   "reason": "The candidate said to show the page to some people, without saying what is split."
+  },
+  "de_sample_size": {
+   "answer": "absent",
+   "reason": "The candidate never worked out how many users or how long the test needs."
+  },
+  "de_full_weeks": {
+   "answer": "absent",
+   "reason": "The candidate planned a few days, not whole weeks."
+  },
+  "de_guardrails": {
+   "answer": "absent",
+   "reason": "The candidate named no metric that must not get worse."
+  },
+  "de_decide_first": {
+   "answer": "absent",
+   "reason": "The candidate set no rule for shipping before the results."
+  },
+  "de_risks": {
+   "answer": "absent",
+   "reason": "The candidate named no way the test itself could go wrong."
+  },
+  "an_lift": {
+   "answer": "absent",
+   "reason": "The candidate compared order counts, not rates, though the groups were of different sizes."
+  },
+  "an_chance": {
+   "answer": "absent",
+   "reason": "The candidate never asked whether the difference could be chance."
+  },
+  "an_sample_ratio": {
+   "answer": "absent",
+   "reason": "After two hints the candidate noted treatment had more users but did not treat it as a problem."
+  },
+  "an_novelty": {
+   "answer": "absent",
+   "reason": "The candidate never asked how the rate moved over the two weeks."
+  },
+  "an_guardrail_read": {
+   "answer": "absent",
+   "reason": "The candidate never asked about delivery problems or complaints."
+  },
+  "an_segments": {
+   "answer": "absent",
+   "reason": "The candidate never asked about the web and the app separately."
+  },
+  "dc_decision": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "Yes, ship it, it got more orders"
+    }
+   ]
+  },
+  "dc_next_step": {
+   "answer": "absent",
+   "reason": "The candidate named no next step."
+  },
+  "dc_target": {
+   "answer": "absent",
+   "reason": "The candidate never compared the result with the 2 points the team needs."
+  },
+  "cm_plan_first": {
+   "answer": "absent",
+   "reason": "The candidate gave an answer before saying how they would work through the problem."
+  },
+  "cm_summary": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

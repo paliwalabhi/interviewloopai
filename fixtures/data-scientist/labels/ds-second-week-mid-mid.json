@@ -1,0 +1,142 @@
+{
+ "signals": {
+  "ps_clarifies_edges": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "Do users with no lessons count in signed_up?"
+    }
+   ]
+  },
+  "ps_states_plan": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "start from users, join lessons, and count per week"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate wrote one query and never weighed another way to write it."
+  },
+  "co_keeps_users_without_lessons": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "left join lessons l on l.user_id = u.user_id"
+    }
+   ]
+  },
+  "co_day_window": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "and u.signed_up_on + 13 then 1 end) as came_back"
+    }
+   ]
+  },
+  "co_counts_users_once": {
+   "answer": "absent",
+   "reason": "The final query counts second-week lessons, not users, so user 2 with two such lessons counts twice."
+  },
+  "co_monday_weeks": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "date_trunc('week', u.signed_up_on)::date as signup_week"
+    }
+   ]
+  },
+  "co_rate_fraction": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "/ count(distinct u.user_id), 2) as return_rate"
+    }
+   ]
+  },
+  "qq_steps": {
+   "answer": "absent",
+   "reason": "The final query does all the work in one select with no named steps."
+  },
+  "qq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "count(distinct u.user_id) as signed_up"
+    }
+   ]
+  },
+  "qq_no_repeat": {
+   "answer": "absent",
+   "reason": "The final query writes the day window condition twice, once for came_back and again inside return_rate."
+  },
+  "ch_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "The visible tests were run 2 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "ch_by_hand": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "User 7's lesson was on day 6, so that's right"
+    }
+   ]
+  },
+  "ch_edge_case": {
+   "answer": "absent",
+   "reason": "The candidate checked one week's count but no edge case such as a user with no lessons or a lesson on day 14."
+  },
+  "sc_join_cost": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "The left join from users to every lesson would be slow"
+    }
+   ]
+  },
+  "sc_remedy": {
+   "answer": "absent",
+   "reason": "The candidate suggested only a bigger warehouse, not a change to the query or the table."
+  },
+  "cm_explains": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "Writing the join now"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "the inner join drops anyone with no lessons"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate said what the query returns but named no limit."
+  }
+ },
+ "unscored_strengths": []
+}

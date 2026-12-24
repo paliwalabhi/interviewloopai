@@ -1,0 +1,52 @@
+{
+ "ds-second-week-mid-weak": [],
+ "ds-second-week-senior-weak": [],
+ "ds-second-week-mid-mid": [
+  "sc_join_cost"
+ ],
+ "ds-second-week-senior-mid": [
+  "sc_join_cost"
+ ],
+ "ds-second-week-mid-strong": [
+  "ch_edge_case"
+ ],
+ "ds-second-week-senior-strong": [
+  "ch_edge_case"
+ ],
+ "ds-checkout-test-mid-weak": [
+  "dc_decision"
+ ],
+ "ds-checkout-test-senior-weak": [
+  "dc_decision"
+ ],
+ "ds-checkout-test-mid-mid": [
+  "an_guardrail_read"
+ ],
+ "ds-checkout-test-senior-mid": [
+  "an_guardrail_read"
+ ],
+ "ds-checkout-test-mid-strong": [
+  "an_novelty",
+  "de_full_weeks"
+ ],
+ "ds-checkout-test-senior-strong": [
+  "an_novelty",
+  "de_full_weeks"
+ ],
+ "ds-test-conversion-mid-weak": [],
+ "ds-test-conversion-senior-weak": [],
+ "ds-test-conversion-mid-mid": [
+  "te_own_case"
+ ],
+ "ds-test-conversion-senior-mid": [
+  "te_own_case"
+ ],
+ "ds-test-conversion-mid-strong": [
+  "cx_memory",
+  "te_own_case"
+ ],
+ "ds-test-conversion-senior-strong": [
+  "cx_memory",
+  "te_own_case"
+ ]
+}

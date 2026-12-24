@@ -1,0 +1,171 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "a user who shows up in both control and treatment is dropped from both"
+    }
+   ]
+  },
+  "ps_states_approach": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "reduce assignments to each user's first time per variant"
+    }
+   ]
+  },
+  "ps_names_edge_cases": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "a user with no orders, an order placed before the assignment"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "that loses the assignment time, so a merge on user_id is the safer choice"
+    }
+   ]
+  },
+  "co_drops_both": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "transform(\"nunique\") == 1"
+    }
+   ]
+  },
+  "co_first_assignment": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "[\"assigned_at\"].min()"
+    }
+   ]
+  },
+  "co_order_window": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "joined[\"ordered_at\"] >= joined[\"assigned_at\"]"
+    }
+   ]
+  },
+  "co_users_once": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "[\"ordered_after\"].any()"
+    }
+   ]
+  },
+  "cq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "in_one_variant = first.groupby"
+    }
+   ]
+  },
+  "cq_vectorised": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "first.merge(orders[[\"user_id\", \"ordered_at\"]], on=\"user_id\", how=\"left\")"
+    }
+   ]
+  },
+  "cq_no_input_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "The inputs are never modified."
+    }
+   ]
+  },
+  "cx_states_cost": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "roughly n log n overall"
+    }
+   ]
+  },
+  "cx_memory": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "The merge is the memory cost"
+    }
+   ]
+  },
+  "te_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "The visible tests were run 1 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "te_own_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "ordering between the two assignments, should still count as converted"
+    }
+   ]
+  },
+  "te_edge_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "a user put in control and then treatment, who placed an order, must not appear"
+    }
+   ]
+  },
+  "cm_explains_while_coding": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "First the groupby with min on assigned_at"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "not_assessed"
+  },
+  "cm_summarises": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "counting a user once from their first assignment"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

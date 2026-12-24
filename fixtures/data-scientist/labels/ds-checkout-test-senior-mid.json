@@ -1,0 +1,140 @@
+{
+ "signals": {
+  "fr_goal": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "What's the goal of the new checkout?"
+    }
+   ]
+  },
+  "fr_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "conversion at checkout as the main metric"
+    }
+   ]
+  },
+  "fr_metric_definition": {
+   "answer": "absent",
+   "reason": "The candidate never said whether conversion is counted per user or per visit."
+  },
+  "de_unit": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "randomise users, half and half, so nobody sees both"
+    }
+   ]
+  },
+  "de_sample_size": {
+   "answer": "absent",
+   "reason": "The candidate said two weeks should be plenty without working out how many users the test needs."
+  },
+  "de_full_weeks": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "two weeks to cover both weekends"
+    }
+   ]
+  },
+  "de_guardrails": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "watch the average order value"
+    }
+   ]
+  },
+  "de_decide_first": {
+   "answer": "absent",
+   "reason": "The candidate set no rule for shipping before the results."
+  },
+  "de_risks": {
+   "answer": "absent",
+   "reason": "The candidate named no way the test itself could go wrong."
+  },
+  "an_lift": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "treatment is up 1 point"
+    }
+   ]
+  },
+  "an_chance": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "a point is well beyond noise"
+    }
+   ]
+  },
+  "an_sample_ratio": {
+   "answer": "absent",
+   "reason": "After the first hint the candidate called 40,000 and 41,200 about the same size and did not question the split."
+  },
+  "an_novelty": {
+   "answer": "absent",
+   "reason": "The candidate never asked how the rate moved over the two weeks."
+  },
+  "an_guardrail_read": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "Complaints going from 3.2% to 4.1% worries me"
+    }
+   ]
+  },
+  "an_segments": {
+   "answer": "absent",
+   "reason": "The candidate never asked about the web and the app separately."
+  },
+  "dc_decision": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "I'd ship it, but keep an eye on complaints"
+    }
+   ]
+  },
+  "dc_next_step": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "look into why complaints rose"
+    }
+   ]
+  },
+  "dc_target": {
+   "answer": "absent",
+   "reason": "The candidate never compared the 1 point lift with the 2 points the team needs."
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "set the metric, design the test, then look at results"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "absent",
+   "reason": "The summary covered the result and the decision but not the design."
+  }
+ },
+ "unscored_strengths": []
+}

@@ -1,0 +1,78 @@
+{
+ "signals": {
+  "ps_clarifies_edges": {
+   "answer": "absent",
+   "reason": "The candidate asked nothing about users with no lessons or with several lessons."
+  },
+  "ps_states_plan": {
+   "answer": "absent",
+   "reason": "Asked how the query would work, the candidate said they would work it out as they went."
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate never weighed two ways to write the query."
+  },
+  "co_keeps_users_without_lessons": {
+   "answer": "absent",
+   "reason": "The final query uses an inner join, so users with no lessons are not counted."
+  },
+  "co_day_window": {
+   "answer": "absent",
+   "reason": "The final query counts any lesson after day 7, not only days 7 to 13."
+  },
+  "co_counts_users_once": {
+   "answer": "absent",
+   "reason": "The final query counts lessons, not users."
+  },
+  "co_monday_weeks": {
+   "answer": "absent",
+   "reason": "The final query groups by the signup day, not by the week."
+  },
+  "co_rate_fraction": {
+   "answer": "absent",
+   "reason": "The final query's rate is not rounded to 2 places and counts lessons over joined rows."
+  },
+  "qq_steps": {
+   "answer": "absent",
+   "reason": "The final query is one select with no named steps."
+  },
+  "qq_names": {
+   "answer": "absent",
+   "reason": "Three of the final query's four columns have no name of their own."
+  },
+  "qq_no_repeat": {
+   "answer": "absent",
+   "reason": "The final query writes count(l.user_id) and count(u.user_id) twice each."
+  },
+  "ch_runs_tests": {
+   "answer": "absent",
+   "reason": "No run of the visible tests was recorded."
+  },
+  "ch_by_hand": {
+   "answer": "absent",
+   "reason": "The candidate said the query was right because it ran without an error, and checked no number."
+  },
+  "ch_edge_case": {
+   "answer": "absent",
+   "reason": "The candidate checked no edge case."
+  },
+  "sc_join_cost": {
+   "answer": "not_assessed"
+  },
+  "sc_remedy": {
+   "answer": "not_assessed"
+  },
+  "cm_explains": {
+   "answer": "absent",
+   "reason": "The candidate wrote both queries without saying what they were doing."
+  },
+  "cm_uses_hint_well": {
+   "answer": "absent",
+   "reason": "After three hints the candidate never said how any of them changed the query."
+  },
+  "cm_summarises": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

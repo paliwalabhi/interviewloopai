@@ -1,0 +1,166 @@
+{
+ "meta": {
+  "problem_id": "ds-second-week",
+  "interview_type": "sql",
+  "started_at": "2026-12-24T13:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A language-learning app wants to know how many new users come back in their second week.\n\nThe tables are `users`, one row per user with `user_id`, `signed_up_on` (a date) and `country`, and `lessons`, one row per lesson started with `user_id` and `started_on` (a date). The day a user signs up is their day 0.\n\nWrite a query that returns one row per signup week, oldest first, with these columns:\n- `signup_week`: the Monday of the week the users signed up in\n- `signed_up`: the number of users who signed up that week\n- `came_back`: how many of them started at least one lesson from day 7 to day 13\n- `return_rate`: `came_back` divided by `signed_up`, rounded to 2 decimal places Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, I'll just start writing.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Is there anything about the tables you would like to ask first?",
+   "at_ms": 40000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, it looks simple enough.",
+   "at_ms": 49200
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "plan",
+   "at_ms": 59200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How will the query work?",
+   "at_ms": 64200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll figure it out as I go.",
+   "at_ms": 70950
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "query",
+   "at_ms": 81750
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select u.signed_up_on, count(u.user_id), count(l.user_id)\nfrom users u join lessons l on u.user_id = l.user_id\ngroup by u.signed_up_on;\n",
+   "at_ms": 86750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What does this give you so far?",
+   "at_ms": 149750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Counts for each day.",
+   "at_ms": 157200
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Which users would a plain join to lessons leave out?",
+   "at_ms": 166800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm not sure what you mean.",
+   "at_ms": 181800
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Work out for each user whether they came back before you count anything per week.",
+   "at_ms": 192200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK.",
+   "at_ms": 207200
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select u.signed_up_on, count(u.user_id), count(l.user_id), count(l.user_id) / count(u.user_id)\nfrom users u join lessons l on u.user_id = l.user_id\nwhere l.started_on > u.signed_up_on + 7\ngroup by u.signed_up_on\norder by u.signed_up_on;\n",
+   "at_ms": 215600
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Find the users with a lesson from day 7 to day 13 in one step, then left join that list to users, group by the Monday of the signup week and count.",
+   "at_ms": 280600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll leave it like this. I'm out of ideas.",
+   "at_ms": 295600
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 307200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How do you know the numbers are right?",
+   "at_ms": 312200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It runs without an error, so I think it's right.",
+   "at_ms": 320000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 332000
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 17,
+   "passed": 0,
+   "failed": 11,
+   "failures": [
+    "test_one_row_per_signup_week_oldest_first",
+    "test_the_whole_result",
+    "test_a_sunday_signup_belongs_to_the_week_that_began_on_monday",
+    "test_a_user_with_no_lessons_counts_as_signed_up",
+    "test_day_7_and_day_13_are_the_second_week",
+    "test_day_5_is_not_the_second_week",
+    "test_day_14_is_not_the_second_week",
+    "test_a_user_with_several_second_week_lessons_counts_once",
+    "test_lessons_from_unknown_users_are_ignored",
+    "test_a_week_with_no_returns_shows_zero",
+    "test_return_rate_is_a_fraction_rounded_to_two_places"
+   ],
+   "provenance": "browser",
+   "at_ms": 339100
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "If a user is assigned twice, which time counts?"
+    }
+   ]
+  },
+  "ps_states_approach": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "merge assignments with orders, flag orders after the assignment"
+    }
+   ]
+  },
+  "ps_names_edge_cases": {
+   "answer": "absent",
+   "reason": "The candidate named one edge case, a user with no orders."
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate never weighed two ways to do a step."
+  },
+  "co_drops_both": {
+   "answer": "absent",
+   "reason": "The final code keeps users who were put in both variants and counts them in each."
+  },
+  "co_first_assignment": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "[\"assigned_at\"].min()"
+    }
+   ]
+  },
+  "co_order_window": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "merged[\"ordered_at\"] >= merged[\"assigned_at\"]"
+    }
+   ]
+  },
+  "co_users_once": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "[\"converted\"].any()"
+    }
+   ]
+  },
+  "co_dropped_users_note": {
+   "answer": "absent",
+   "reason": "The candidate never discussed users who were in both variants."
+  },
+  "cq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "per_user = merged.groupby"
+    }
+   ]
+  },
+  "cq_vectorised": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "firsts.merge(orders, on=\"user_id\", how=\"left\")"
+    }
+   ]
+  },
+  "cq_no_input_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "so the inputs stay as they were"
+    }
+   ]
+  },
+  "cx_states_cost": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "about linear in rows"
+    }
+   ]
+  },
+  "cx_memory": {
+   "answer": "absent",
+   "reason": "The candidate gave the time cost but said nothing about memory."
+  },
+  "cx_significance": {
+   "answer": "absent",
+   "reason": "Asked how to judge the gap, the candidate said only to see which rate is bigger."
+  },
+  "te_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 11,
+     "quote": "The visible tests were run 2 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "te_own_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "a user with two orders after the assignment"
+    }
+   ]
+  },
+  "te_edge_case": {
+   "answer": "absent",
+   "reason": "The candidate's own test was a user with two orders, not a user in both variants, a repeat assignment or an early order."
+  },
+  "cm_explains_while_coding": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "Now the merge, and then a boolean column"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "reduce to one row per user and variant with the earliest time"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate said what the function returns but named no limit."
+  }
+ },
+ "unscored_strengths": []
+}
