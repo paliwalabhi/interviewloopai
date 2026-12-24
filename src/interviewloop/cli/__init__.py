@@ -26,6 +26,7 @@ from interviewloop.cli.common import Connection as Connection
 from interviewloop.cli.evaluate import _evaluate
 from interviewloop.cli.mock import _mock
 from interviewloop.cli.review import _review_command
+from interviewloop.cli.review_args import LEVEL, LIMITS, RUNS_DIR
 from interviewloop.cli.serve import RunServer, SpeechSource, _run_uvicorn, _serve
 from interviewloop.cli.serve import _providers as _providers
 from interviewloop.cli.simulate import _simulate
@@ -160,7 +161,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="write three planted sessions for the folder's rubric to fixtures/generated/",
     )
-    rv.add_argument("--level", choices=("mid", "senior"), default="senior", help="for --generate")
+    rv.add_argument("--level", choices=("mid", "senior"), default=LEVEL, help="for --generate")
     rv.add_argument("--writer", default=None, help="provider:model that writes")
     rv.add_argument("--verifier", default=None, help="provider:model that labels them blind")
     rv.add_argument("--third", default=None, help="provider:model that decides disputes")
@@ -168,8 +169,8 @@ def _parser() -> argparse.ArgumentParser:
         "--label", type=Path, default=None, help="label this fixture set blind and compare"
     )
     rv.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR, help="used by --faults")
-    rv.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
-    rv.add_argument("--limits", type=Path, default=Path("check_limits.toml"))
+    rv.add_argument("--runs-dir", type=Path, default=RUNS_DIR)
+    rv.add_argument("--limits", type=Path, default=LIMITS)
     return parser
 
 
@@ -235,7 +236,7 @@ def main(
         if args.command == "export":
             return _export(args)
         if args.command == "review":
-            return _review_command(args, connect_exact)
+            return _review_command(args, connect_exact, PROBLEMS_DIR)
         if args.command == "doctor":
             return asyncio.run(_doctor(args, http))
         if args.command == "serve":

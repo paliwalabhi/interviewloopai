@@ -179,13 +179,13 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 
 A flag left at its default counts as not given.
 
-- [ ] Depends on: RF3c
-- [ ] Edits: `src/interviewloop/cli/`, `tests/review/`, `docs/cli.md`, `docs/content-review.md`, `CHANGELOG.md`
-- [ ] Builds: arguments are parsed once into one type per mode. Any other flag exits 1 with a message naming it, before a model is connected
-- [ ] Result: `review --label X --verifier m --critic c` exits 1 and names `--critic`
-- [ ] Unit: red first, one case for each refused pair, and one for each valid mode
-- [ ] Live: run each valid mode up to its first model call, and each refused pair. Pass when valid modes behave as on `main` and refused pairs name the flag
-- [ ] Perf: as RF3a
+- [x] Depends on: RF3c. Evidence: branched from `36e649e` (#209), RF3c's merge
+- [x] Edits: `src/interviewloop/cli/`, `tests/review/`, `tests/test_cli.py` (two refusal messages it pins change), `docs/cli.md`, `docs/content-review.md`, `CHANGELOG.md`. Evidence: `git diff --stat origin/main` lists only these and this plan. `tests/test_cli.py` was added to the list in `143fa1f`
+- [x] Builds: arguments are parsed once into one type per mode. Any other flag exits 1 with a message naming it, before a model is connected. Evidence: `ec5d252`: `cli/review_args.py` returns one of `Rules`, `Critic`, `Revise`, `Generate` and `Label`, and `tests/review/test_flags.py` asserts that a refused run connects no model
+- [x] Result: `review --label X --verifier m --critic c` exits 1 and names `--critic`. Evidence: `test_flags.py`, case `--label---critic`, and the live box
+- [x] Unit: red first, one case for each refused pair, and one for each valid mode. Evidence: `tests/review/test_flags.py`. At `143fa1f` 28 tests failed (26 refused cases and the 2 re-pinned messages in `tests/test_cli.py`). `scripts/task.sh check` on `ec5d252` gave 1816 passed and 270 web tests
+- [x] Live: run each valid mode up to its first model call, and each refused pair. Pass when valid modes behave as on `main` and refused pairs name the flag. Evidence: `research-notes/rf4/rf4_live.py` (not committed) against `origin/main` at `36e649e`, with no key. 12 valid runs gave the same stdout, stderr, exit code and created files on both, up to the model connection. 25 refused runs on the branch each exited 1 with the one message and created nothing
+- [x] Perf: as RF3a. Evidence: one machine, 8 cores, 10 alternating runs of `interviewloop --help`: median 0.60 s on `36e649e` and 0.61 s on the branch, under the 0.75 s bar
 
 ## RF5a: Pin the conductor's failure paths
 
