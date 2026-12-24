@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- A web page on another site can no longer use the local server while `interviewloop serve` runs. Before, a page could use DNS rebinding to read every saved interview with its transcript, start paid model calls up to the monthly cap, and open the voice socket. Now a request whose `Host` header is not `localhost` or a loopback address gets 400 `bad_host`, a request whose `Origin` is another site gets 403 `bad_origin`, and such a voice socket is refused before it opens. Open the app at `http://127.0.0.1:8000` or `http://localhost:8000` as before; the Vite dev server keeps working through its proxy (`docs/api.md`, "Who may call").
 - The web app's dependencies no longer include versions of `nanoid`, `dompurify`, `lodash-es` or `katex` with published vulnerabilities, so `npm audit` in `web/` reports none. `package.json` overrides what Excalidraw and Monaco ask for (`docs/web.md`). Monaco's own built-in copy of DOMPurify 3.4.17 is not changed by this; the known faults are in an option (`SAFE_FOR_TEMPLATES`) that Monaco does not use. (#219)
 - A settings error, such as a missing API key, no longer prints the keys that are set. Before, `interviewloop serve`, `simulate` and some `review` modes could print them in full. If you shared such an error, rotate the key. (#206)
 

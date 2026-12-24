@@ -95,7 +95,7 @@ Each problem has a "Spoken interview" button beside Start. It opens a notice to 
 - **Corrections**: a spoken turn of the candidate's in the chat is a button. Clicking it opens its words to edit, and Save sends `POST .../corrections`. The chat shows the newest words in place of the old ones, once. Typed turns cannot be corrected.
 - Events and the state the socket sends go into the chat and the clock as the HTTP routes' do. Typing, code and the drawing work as in a typed interview.
 
-In development the Vite proxy carries the voice socket to the server (`ws: true`) and keeps the `Host` header, so the server sees its own origin.
+In development the Vite proxy carries the voice socket to the server (`ws: true`) and keeps the `Host` header, so the server sees its own origin. The server answers only a `Host` that names this machine (`docs/api.md`, "Who may call"), so open the dev server as `http://localhost:5173` or `http://127.0.0.1:5173`, not by a network address.
 
 ## The code editor
 
