@@ -65,6 +65,7 @@ from interviewloop.models.factory import build_chain, build_provider, new_client
 from interviewloop.models.spend import PriceTable
 from interviewloop.review import Finding, review_folder
 from interviewloop.review.agreement import agreement_report, label_all
+from interviewloop.review.critic import PROMPT_HASH as CRITIC_PROMPT_HASH
 from interviewloop.review.families import require_different
 from interviewloop.review.faults import Fault, apply_fault, load_faults
 from interviewloop.review.generate import (
@@ -76,6 +77,15 @@ from interviewloop.review.generate import (
     write_set,
 )
 from interviewloop.review.plans import TIERS
+from interviewloop.review.revise import (
+    MAX_ROUNDS,
+    WRITER_PROMPT_HASH,
+    Trial,
+    describe,
+    revise,
+    run_trials,
+    trials_report,
+)
 from interviewloop.review.run import (
     Failed,
     faults_report,
@@ -230,12 +240,17 @@ def _parser() -> argparse.ArgumentParser:
     rv.add_argument("--faults", type=Path, default=None, help="measure the critic on these faults")
     rv.add_argument("--yes-spend", action="store_true", help="allow a paid model")
     rv.add_argument(
+        "--revise",
+        action="store_true",
+        help="have --writer revise a copy of the folder until --critic finds no error",
+    )
+    rv.add_argument(
         "--generate",
         action="store_true",
         help="write three planted sessions for the folder's rubric to fixtures/generated/",
     )
     rv.add_argument("--level", choices=("mid", "senior"), default="senior", help="for --generate")
-    rv.add_argument("--writer", default=None, help="provider:model that writes the sessions")
+    rv.add_argument("--writer", default=None, help="provider:model that writes")
     rv.add_argument("--verifier", default=None, help="provider:model that labels them blind")
     rv.add_argument("--third", default=None, help="provider:model that decides disputes")
     rv.add_argument(
@@ -506,12 +521,81 @@ async def _label(args: argparse.Namespace, connect_exact: Connect) -> int:
     return 0 if passed else 1
 
 
+async def _revise(args: argparse.Namespace, connect_exact: Connect) -> int:
+    """The writer-critic loop on one folder, or on a faulted copy for each planted fault."""
+    with tempfile.TemporaryDirectory() as scratch:
+        try:
+            require_different([args.writer, args.critic])
+            faults: tuple[Fault, ...] = ()
+            if args.faults is None:
+                review_folder(args.problem_folder)
+                folders = {args.problem_folder.resolve().name: args.problem_folder}
+            else:
+                faults = load_faults(args.faults)
+                folders = {
+                    f.id: apply_fault(f, args.problems_dir, Path(scratch) / f.id) for f in faults
+                }
+            # One critic call more for each fault, to judge a last revision that no round read.
+            units = {
+                args.writer: MAX_ROUNDS * len(folders),
+                args.critic: (MAX_ROUNDS + bool(faults)) * len(folders),
+            }
+            trials: tuple[Trial, ...] = ()
+            async with _named_models(args, connect_exact, units) as named:
+                writer = named.providers[args.writer]
+                critic = named.providers[args.critic]
+                out = _review_run(args)
+                if faults:
+                    trials = await run_trials(
+                        faults,
+                        folders,
+                        out,
+                        writer=writer,
+                        critic=critic,
+                        calls=lambda: named.calls,
+                    )
+                else:
+                    revision = await revise(
+                        args.problem_folder, out / "draft", writer=writer, critic=critic
+                    )
+        except (ValueError, OSError, ProviderError) as exc:  # families, content, preflight, key
+            _complain(str(exc))
+            return 1
+
+    name = "planted faults" if faults else args.problem_folder.resolve().name
+    head = [
+        f"# Revision of {name}",
+        "",
+        f"- Writer: {args.writer}, prompt {WRITER_PROMPT_HASH}",
+        f"- Critic: {args.critic}, prompt {CRITIC_PROMPT_HASH}",
+        f"- Model calls: {named.calls}",
+        f"- {named.spend_line}",
+    ]
+    if faults:
+        body = [f"- Faults file: {args.faults}", *trials_report(trials, len(faults))]
+        code = 0 if len(trials) == len(faults) and all(t.scored for t in trials) else 1
+    else:
+        body = describe(revision)
+        code = 0 if revision.clean else 1
+    _save_report(out, "\n".join([*head, *body]) + "\n")
+    return code
+
+
 def _review_command(args: argparse.Namespace, connect_exact: Connect) -> int:
-    """One of: the rules, the critic, the critic on faults, generation and blind labelling."""
+    """One of: the rules, the critic, the critic on faults, revision, generation and blind
+    labelling."""
     given = [args.problem_folder is not None, args.faults is not None, args.label is not None]
     if sum(given) != 1:
         _complain("give one of a problem folder, --faults or --label")
         return 1
+    if args.revise:
+        if args.writer is None or args.critic is None:
+            _complain("--revise needs --writer and --critic")
+            return 1
+        if args.generate or args.label or args.verifier or args.third:
+            _complain("--revise takes a problem folder or --faults, --writer and --critic")
+            return 1
+        return asyncio.run(_revise(args, connect_exact))
     if args.label is not None:
         if args.verifier is None:
             _complain("--label needs --verifier")
@@ -523,7 +607,7 @@ def _review_command(args: argparse.Namespace, connect_exact: Connect) -> int:
             return 1
         return asyncio.run(_generate(args, connect_exact))
     if args.writer or args.verifier or args.third:
-        _complain("--writer, --verifier and --third need --generate")
+        _complain("--writer needs --generate or --revise, --verifier and --third need --generate")
         return 1
     if args.critic is not None:
         return asyncio.run(_critic(args, connect_exact))

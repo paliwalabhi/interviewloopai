@@ -21,6 +21,10 @@ Kind = Literal[
     "hint-gives-away",
 ]
 
+RUBRIC_FILES = (RUBRIC_FILE, "rubric-mid.toml", "rubric-senior.toml")
+# Everything a fault or a revision may change.
+CONTENT_FILES = (PROBLEM_FILE, *RUBRIC_FILES)
+
 # The rules that name what a fault of each kind is. A finding under any other rule saw something
 # else in the right place.
 _RULES: dict[Kind, frozenset[RuleName]] = {
@@ -84,13 +88,19 @@ def load_faults(path: Path) -> tuple[Fault, ...]:
     return data.faults
 
 
+def copy_content(source: Path, into: Path) -> None:
+    """The problem's TOML files into the new folder ``into``. Nothing else is copied, so no test
+    or solution goes with them."""
+    into.mkdir(parents=True)
+    for name in CONTENT_FILES:
+        if (source / name).is_file():
+            shutil.copyfile(source / name, into / name)
+
+
 def apply_fault(fault: Fault, problems_dir: Path, into: Path) -> Path:
     """A changed copy of the problem's TOML files in ``into``. Nothing else is copied."""
     source = problems_dir / fault.problem
-    into.mkdir(parents=True)
-    for name in (PROBLEM_FILE, RUBRIC_FILE, "rubric-mid.toml", "rubric-senior.toml"):
-        if (source / name).is_file():
-            shutil.copyfile(source / name, into / name)
+    copy_content(source, into)
     target = into / fault.file
     if not target.is_file():
         raise FaultError(f"{fault.id}: {source / fault.file} does not exist")

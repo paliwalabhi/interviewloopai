@@ -20,6 +20,8 @@ interviewloop serve [--model <provider:model>] [--port 8000] [--host 127.0.0.1] 
 ```text
 interviewloop review <problem-folder> [--critic <provider:model>] [--yes-spend]
 interviewloop review --faults <file> --critic <provider:model> [--yes-spend] [--problems-dir PATH]
+interviewloop review <problem-folder> --revise --writer <spec> --critic <spec> [--yes-spend]
+interviewloop review --faults <file> --revise --writer <spec> --critic <spec> [--yes-spend] [--problems-dir PATH]
 interviewloop review <problem-folder> --generate --writer <spec> --verifier <spec> --third <spec> [--level mid|senior] [--yes-spend]
 interviewloop review --label <fixtures-dir> --verifier <spec> [--yes-spend]
 ```
@@ -78,6 +80,8 @@ It exits 0 when every run passes, and 1 when a run fails, errors, or the spend l
 Checks a problem folder against the content rules, with no model and no key ([content-review.md](content-review.md)). It exits 0 when there is no error, and 1 on any error or a folder that does not load.
 
 `--critic <provider:model>` also has that model read the problem and its rubrics, one call per folder, and saves a report under `check-runs/review/`. `--faults <file>` with `--critic` measures the critic on faults planted in copies of real content, and exits 0 when every call succeeded, whatever the score. A paid model needs `--yes-spend`. `--runs-dir` (default `check-runs`) and `--limits` (default `check_limits.toml`) work as for `check`.
+
+`--revise` has `--writer` fix what the rules and `--critic` find, on a copy under `check-runs/review/`, for at most three rounds ([content-review.md](content-review.md#revision)). The folder itself is not changed. It refuses models of one family before any call. It exits 0 when a round found no error, and 1 otherwise. With `--faults`, it revises a faulted copy for each fault and counts how many it clears, and exits 0 when every run succeeded.
 
 `--generate` writes three planted sessions for the rubric of `--level` (default `senior`) to `fixtures/generated/`, and `--label <dir>` labels a labelled fixture set blind and reports the agreement ([planted-sessions.md](planted-sessions.md#generated-sessions)). Both use the named models only, print each model's planned calls and worst-case cost, and save a report under `check-runs/review/`. `--generate` exits 1 when the set is blocked, and refuses models of one family and rounds other than case and behavioural before any call.
 

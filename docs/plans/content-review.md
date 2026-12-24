@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: CR1, CR2, CR3 and CR5 are merged. CR2's critic met its bar on Claude Haiku. CR3 and CR5 have not run on a real model. CR4 and CR6 are not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
+Status: CR1, CR2, CR3 and CR5 are merged. CR2's critic met its bar on Claude Haiku. CR4 is built, and its live and perf bars are open. CR3, CR4 and CR5 have not run on a real model. CR6 is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 
@@ -90,13 +90,13 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 
 ## CR4: Writer-critic loop
 
-- [ ] Depends on: CR2 with its live bar met
-- [ ] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `CHANGELOG.md`, this plan
-- [ ] Builds: `review --revise --writer <provider:model> --critic <provider:model>`. A round runs the rules, then the critic, then the writer on their findings. It stops with no errors or after three rounds. The draft, the findings of each round and the items still open go to `check-runs/review/<run-id>/`. It never writes `content/`, `fixtures/` or a threshold. A changed rubric gets a higher `version`. The writer and critic must be different model families
-- [ ] Result: a draft folder that loads, and a list of what is still open
-- [ ] Unit: fakes for a loop that converges, one that reaches three rounds, a draft that does not load, and a writer that drops a flagged signal, which is reported as a removal
-- [ ] Live (key): revise the 10 tuning faults from CR2. Pass when at least 7 drafts clear the fault and no draft removes a signal the fault did not touch
-- [ ] Perf: model calls per run. Fails above 7, which is three critic calls, three writer calls and one retry
+- [x] Depends on: CR2 with its live bar met. Evidence: `docs/reports/2026-12-24-critic-haiku-held.md`, 7 of 10
+- [x] Edits: `src/interviewloop/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `CHANGELOG.md`, this plan. Added while building: `docs/cli.md` and `README.md` (a new option). Evidence: `git diff --stat 3c628ef` lists only these
+- [x] Builds: `review --revise --writer <provider:model> --critic <provider:model>`. A round runs the rules, then the critic, then the writer on their findings. It stops with no errors or after three rounds. The draft, the findings of each round and the items still open go to `check-runs/review/<run-id>/`. It never writes `content/`, `fixtures/` or a threshold. A changed rubric gets a higher `version`. The writer and critic must be different model families. The critic does not read the third round's change, to stay inside the Perf bar, and the report says so. `--faults` with `--revise` was added for the Live box. Evidence: `tests/review/test_revise.py`
+- [x] Result: a draft folder that loads, and a list of what is still open. Evidence: `test_the_loop_stops_when_no_error_is_left` and `test_the_loop_ends_after_three_rounds_and_lists_what_is_open`, with fake models
+- [x] Unit: fakes for a loop that converges, one that reaches three rounds, a draft that does not load, and a writer that drops a flagged signal, which is reported as a removal. Evidence: `tests/review/test_revise.py`, and `scripts/task.sh check` passed
+- [x] Live (key): revise the 10 tuning faults from CR2. Pass when at least 7 drafts clear the fault and no draft removes a signal the fault did not touch. Evidence: `docs/reports/2026-12-24-loop-tune-scoped.md`: 9 of 10 cleared, no draft removed a signal the fault did not touch, and every change is in a part an error names. An earlier run (`docs/reports/2026-12-24-loop-tune.md`) let the writer change other parts and weakened them. Inside a named part a draft can still narrow a range or lower a bar, and it turns level 3 hints into questions, because the critic calls a strong hint an error. CR6 needs both settled before it accepts a draft
+- [x] Perf: model calls per run. Fails above 7, which is three critic calls, three writer calls and one retry. Evidence: `docs/reports/2026-12-24-loop-tune-scoped.md`: at most 5 calls in one run, $0.0277 in all
 
 ## CR5: Dry-run interviews
 
@@ -118,6 +118,27 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 - [ ] Unit: a passing folder, a failing one, a missing result, a changed file after a pass, and an auditor from the same family as the writer, which is refused
 - [ ] Live (key): run the gate on copies of one problem, each with a new fault that CR2 never used. Pass when it blocks at least 7 of 10 and passes the unchanged copy
 - [ ] Perf: dollars for a full gate on one problem with two rubrics, from the result file. Fails above 1.50 dollars
+
+## Next steps
+
+As of 2026-12-24. CR1, CR2, CR3 and CR5 are merged. CR4 is in #198.
+
+Decide first:
+
+1. May a level 3 hint state the approach? The critic calls a direct one an error, so the loop turns it into a vague question. Recommended: yes, because it is the last resort and already caps the score. The critic would flag only a hint that gives the whole solution. A changed critic prompt needs new held-out faults and a new run (CR2).
+
+Then, in order:
+
+2. Stop a draft from narrowing a reference range or lowering a bar inside a named part. Both happened in `docs/reports/2026-12-24-loop-tune-scoped.md`.
+3. Settle how deletable signals are found, or generated sessions cannot pass the deletion check.
+4. Run CR3 live: blind labelling, then generated sessions. It needs Gemini, Anthropic and Groq keys. Commands are in #190.
+5. Run CR5 live: dry runs on the product manager problems. It needs an Anthropic key. The command is in #191.
+6. Build CR6, the gate and the new review rule. Until it merges, the owner reviews all new content.
+
+Outside the plan, found while building it:
+
+- The spend ledger path is relative to the folder a command runs from (`./interviewloop-spend.db`), so each folder has its own ledger and its own monthly cap.
+- The critic missed both unprovable-signal faults in the held-out set.
 
 ## Limits
 
