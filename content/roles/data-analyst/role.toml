@@ -1,0 +1,14 @@
+id = "data-analyst"
+title = "Data Analyst"
+version = "1"
+interviewer = "an experienced data analyst"
+position = "a data analyst role"
+levels = ["mid", "senior"]
+
+[[rounds]]
+name = "SQL"
+problem = "da-store-revenue"
+
+[[rounds]]
+name = "Metrics case"
+problem = "da-order-value"
