@@ -304,7 +304,7 @@ class Conductor:
             asyncio.create_task(self._ticks()),
             asyncio.create_task(self._prepare_fixed_lines()),
         ]
-        self._listen()
+        self.listen()
         try:
             await self._receive_all(ws)
             # The browser has gone. What it reported before leaving is still carried out, and
@@ -315,8 +315,7 @@ class Conductor:
             nudging = [self._nudging] if self._nudging is not None else []
             for task in [*workers, *self._tasks, *self._drafting.values(), *nudging]:
                 task.cancel()
-            if self._listening is not None:
-                self._listening.cancel()
+            self.stop()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await asyncio.gather(*workers, return_exceptions=True)
 
@@ -330,8 +329,7 @@ class Conductor:
                 return
             data = message.get("bytes")
             if data is not None:
-                if not self._muted:
-                    await self._send_audio(data)
+                await self.send_audio(data)
                 continue
             text = message.get("text")
             if text is not None:
@@ -344,12 +342,7 @@ class Conductor:
             logger.info("voice frame refused session_id=%s", self._sid)
             return
         if isinstance(frame, MuteIn):
-            self._muted = True
-            logger.info("voice muted session_id=%s", self._sid)
-            self._held = None
-            self._interim, self._speaking = "", False
-            if self._listening is not None:
-                self._listening.cancel()
+            self.mute()
         elif isinstance(frame, PlayedIn):
             await self._inputs.put(PlaybackEnded(frame.utterance_id, frame.ms, frame.done))
         elif isinstance(frame, TalkedOverIn):
@@ -361,10 +354,8 @@ class Conductor:
                 "unknown" if frame.level is None else f"{frame.level:.4f}",
             )
             await self._inputs.put(TalkedOver(frame.utterance_id, frame.ms))
-        elif isinstance(frame, UnmuteIn) and self._muted:
-            self._muted = False
-            logger.info("voice unmuted session_id=%s", self._sid)
-            self._listen()
+        elif isinstance(frame, UnmuteIn):
+            self.unmute()
 
     def _send(self, frame: BaseModel) -> None:
         self._outbox.put_nowait(frame.model_dump_json())
@@ -398,7 +389,26 @@ class Conductor:
 
     # -- listening -----------------------------------------------------------------------------
 
-    async def _send_audio(self, data: bytes) -> None:
+    def mute(self) -> None:
+        self._muted = True
+        logger.info("voice muted session_id=%s", self._sid)
+        self._held = None
+        self._interim, self._speaking = "", False
+        self.stop()
+
+    def unmute(self) -> None:
+        if self._muted:
+            self._muted = False
+            logger.info("voice unmuted session_id=%s", self._sid)
+            self.listen()
+
+    def stop(self) -> None:
+        if self._listening is not None:
+            self._listening.cancel()
+
+    async def send_audio(self, data: bytes) -> None:
+        if self._muted:
+            return
         if self._transcription is None:
             self._hold(data)
             return
@@ -406,8 +416,7 @@ class Conductor:
             await self._transcription.send(data)
         except SpeechError as exc:
             # The reader may not have noticed, so it is stopped and the loss handled here.
-            if self._listening is not None:
-                self._listening.cancel()
+            self.stop()
             self._transcription = None
             self._held = deque([data])
             self._listening = asyncio.create_task(self._hear(lost=exc))
@@ -418,7 +427,7 @@ class Conductor:
             while sum(map(len, self._held)) > HELD_BYTES and len(self._held) > 1:
                 self._held.popleft()
 
-    def _listen(self) -> None:
+    def listen(self) -> None:
         if self._listening is None or self._listening.done():
             self._listening = asyncio.create_task(self._hear())
 
