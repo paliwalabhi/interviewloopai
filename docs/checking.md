@@ -22,6 +22,12 @@ interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/spoke
 interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/product-manager --run-id pm-1 --yes-spend
 ```
 
+`--fixtures fixtures/data-scientist` does the same for the 18 data scientist sessions. It is also 138 units, 414 calls.
+
+```bash
+interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/data-scientist --run-id ds-1 --yes-spend
+```
+
 ## The checks
 
 One unit is one evaluation of one version of one session: three scoring runs, so three calls, or up to six when a bad quote forces a retry.

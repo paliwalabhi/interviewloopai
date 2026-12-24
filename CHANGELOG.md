@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- 18 planted data scientist sessions with hand labels (`docs/planted-sessions.md`): a weak, a mid and a strong session for each of the six rubrics, with code and test runs in the SQL and coding rounds, checked by `interviewloop check --fixtures fixtures/data-scientist` (`docs/checking.md`). The labels need the owner's review before a paid run. (#186)
 - The data scientist role (`docs/content-format.md`), at mid-level and senior: an SQL question on DuckDB, an A/B test case and a pandas coding question, each with a rubric per level. The problem list shows the role with a choice of level. The rubrics have no planted sessions yet, so the evaluator checks have not run on them. (#185)
 - `interviewloop review <problem-folder>` checks every rubric and hint of a problem against fixed rules, with no model call (`docs/content-review.md`, `docs/cli.md`). It prints one line per finding and exits 1 on a vague word or an unobservable verb in a signal, two near-identical questions or a hint that holds rubric text, and on a folder that does not load. A question that asks two things, or a dimension count outside 5 to 8, is a warning. (#184)
 - `docs/plans/content-review.md`, the plan to replace the owner's review of problems, rubrics and planted labels with automated gates. It is not built, and the review rule does not change until the gate passes its bars. (#182)

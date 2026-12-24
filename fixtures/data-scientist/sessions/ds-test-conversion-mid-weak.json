@@ -1,0 +1,165 @@
+{
+ "meta": {
+  "problem_id": "ds-test-conversion",
+  "interview_type": "coding",
+  "started_at": "2026-12-24T18:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: An online shop ran an A/B test on its checkout page. You get two pandas DataFrames:\n- `assignments`: one row each time a user was put in a variant, with `user_id`, `variant` (\"control\" or \"treatment\") and `assigned_at`, a timestamp.\n- `orders`: one row per order, with `user_id`, `ordered_at`, a timestamp, and `amount`.\n\nWrite `conversion_by_variant(assignments, orders)`. It returns a DataFrame with one row per variant, indexed by the variant's name in alphabetical order, and these columns in this order:\n- `users`: the users in the variant\n- `converted`: how many of them placed at least one order at or after their first assignment\n- `rate`: `converted` divided by `users`\n\nRules:\n- A user who was put in both variants is left out of the result.\n- A user put in the same variant more than once counts once, from their first assignment.\n- An order placed before the user's first assignment does not count.\n- Do not change the input DataFrames. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Looks clear. I'll start.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything about the rules you would like to check first?",
+   "at_ms": 39600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No, I think I get it.",
+   "at_ms": 48100
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "approach",
+   "at_ms": 58500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What steps will you take?",
+   "at_ms": 63500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll just start coding and see.",
+   "at_ms": 70250
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "code",
+   "at_ms": 80650
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "import pandas as pd\n\n\ndef conversion_by_variant(assignments, orders):\n    rows = []\n    for v in [\"control\", \"treatment\"]:\n        a = assignments[assignments[\"variant\"] == v]\n        c = len(orders[orders[\"user_id\"].isin(a[\"user_id\"])])\n        rows.append({\"variant\": v, \"users\": len(a), \"converted\": c, \"rate\": c / len(a)})\n    return pd.DataFrame(rows).set_index(\"variant\")\n",
+   "at_ms": 85650
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How does this handle a user who appears more than once?",
+   "at_ms": 155650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Hmm, I don't know.",
+   "at_ms": 164500
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "What should happen to a user who has more than one row in assignments?",
+   "at_ms": 174100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm still not sure.",
+   "at_ms": 189100
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Reduce assignments to one row per user and variant first, with the earliest time, then decide which users to keep.",
+   "at_ms": 198700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, I'll try drop_duplicates.",
+   "at_ms": 213700
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "import pandas as pd\n\n\ndef conversion_by_variant(assignments, orders):\n    assignments.drop_duplicates(\"user_id\", inplace=True)\n    rows = []\n    for v in [\"control\", \"treatment\"]:\n        a = assignments[assignments[\"variant\"] == v]\n        c = len(orders[orders[\"user_id\"].isin(a[\"user_id\"])])\n        rows.append({\"variant\": v, \"users\": len(a), \"converted\": c, \"rate\": c / len(a)})\n    return pd.DataFrame(rows).set_index(\"variant\")\n",
+   "at_ms": 223300
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Take each user's first assignment per variant, drop users with two variants, left join their orders, mark orders at or after the assignment, and group by variant.",
+   "at_ms": 294300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I still don't get the timing part.",
+   "at_ms": 309300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "test",
+   "at_ms": 320100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you test any cases of your own?",
+   "at_ms": 325100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I don't have time to write more tests.",
+   "at_ms": 332900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 344100
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 17,
+   "passed": 2,
+   "failed": 10,
+   "failures": [
+    "test_rate_is_a_fraction",
+    "test_a_user_in_both_variants_is_left_out",
+    "test_a_repeat_assignment_counts_once",
+    "test_the_first_assignment_starts_the_window",
+    "test_an_order_before_the_assignment_does_not_count",
+    "test_an_order_at_the_assignment_time_counts",
+    "test_several_orders_count_as_one_conversion",
+    "test_a_user_with_no_orders_counts_in_users",
+    "test_orders_from_users_not_in_the_test_are_ignored",
+    "test_the_inputs_are_not_changed"
+   ],
+   "provenance": "browser",
+   "at_ms": 351200
+  }
+ ]
+}

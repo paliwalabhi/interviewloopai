@@ -1,0 +1,175 @@
+{
+ "meta": {
+  "problem_id": "ds-test-conversion",
+  "interview_type": "coding",
+  "started_at": "2026-12-24T14:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: An online shop ran an A/B test on its checkout page. You get two pandas DataFrames:\n- `assignments`: one row each time a user was put in a variant, with `user_id`, `variant` (\"control\" or \"treatment\") and `assigned_at`, a timestamp.\n- `orders`: one row per order, with `user_id`, `ordered_at`, a timestamp, and `amount`.\n\nWrite `conversion_by_variant(assignments, orders)`. It returns a DataFrame with one row per variant, indexed by the variant's name in alphabetical order, and these columns in this order:\n- `users`: the users in the variant\n- `converted`: how many of them placed at least one order at or after their first assignment\n- `rate`: `converted` divided by `users`\n\nRules:\n- A user who was put in both variants is left out of the result.\n- A user put in the same variant more than once counts once, from their first assignment.\n- An order placed before the user's first assignment does not count.\n- Do not change the input DataFrames. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two questions before I start. If a user was put in control twice, do I take the earlier time? And a user who shows up in both control and treatment is dropped from both, not just one?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes to both. The first assignment counts, and a user in both variants is left out.",
+   "at_ms": 52800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Edge cases I'll watch: a user with no orders, an order placed before the assignment, and an orders table with no rows at all.",
+   "at_ms": 63400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "approach",
+   "at_ms": 81000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My steps: reduce assignments to each user's first time per variant, drop users with two variants, left join their orders, mark orders at or after the assignment, then group by variant.",
+   "at_ms": 86000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I could instead filter orders with a set of buyer ids, but that loses the assignment time, so a merge on user_id is the safer choice.",
+   "at_ms": 106400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Go ahead.",
+   "at_ms": 124800
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "code",
+   "at_ms": 130500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "First the groupby with min on assigned_at, then a transform with nunique to find users in one variant only.",
+   "at_ms": 135500
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "import pandas as pd\n\n\ndef conversion_by_variant(assignments: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Users, converted users and conversion rate for each variant of the test.\"\"\"\n    # One row per user and variant, at the earliest assignment. The inputs are never modified.\n    first = assignments.groupby([\"user_id\", \"variant\"], as_index=False)[\"assigned_at\"].min()\n    in_one_variant = first.groupby(\"user_id\")[\"variant\"].transform(\"nunique\") == 1\n    first = first[in_one_variant]\n\n    joined = first.merge(orders[[\"user_id\", \"ordered_at\"]], on=\"user_id\", how=\"left\")\n    joined[\"ordered_after\"] = joined[\"ordered_at\"] >= joined[\"assigned_at\"]\n    converted_per_user = joined.groupby([\"variant\", \"user_id\"])[\"ordered_after\"].any()\n\n    summary = converted_per_user.groupby(level=\"variant\").agg(users=\"size\", converted=\"sum\")\n    summary[\"converted\"] = summary[\"converted\"].astype(int)\n    summary[\"rate\"] = summary[\"converted\"] / summary[\"users\"]\n    return summary.sort_index()\n",
+   "at_ms": 151100
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 12,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 229100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "All three visible tests pass.",
+   "at_ms": 234100
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "test",
+   "at_ms": 244100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll add my own case: user 1 in control twice, ordering between the two assignments, should still count as converted from the first one.",
+   "at_ms": 249100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And an edge case: a user put in control and then treatment, who placed an order, must not appear in either row. I ran it and both rows show zero converted.",
+   "at_ms": 266700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "If time remains: how would you tell whether the gap between the two rates is more than chance?",
+   "at_ms": 287100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "With these counts I'd use a two-proportion z-test, or give an interval for the difference in rates. If the interval for treatment minus control leaves out zero, the gap is unlikely to be chance.",
+   "at_ms": 298400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 320000
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 12,
+   "passed": 12,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 325000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What does it cost for millions of rows?",
+   "at_ms": 330000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The groupby and the merge each sort or hash every row once, so roughly n log n overall.",
+   "at_ms": 337800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The merge is the memory cost: it makes one row per user and order, so with many orders per user it can be several times the size of assignments.",
+   "at_ms": 353000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 372600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It returns users, converted users and the rate for each variant, counting a user once from their first assignment. Its limit is that it says nothing about order size or whether the gap is real.",
+   "at_ms": 379000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 401000
+  }
+ ]
+}

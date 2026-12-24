@@ -35,8 +35,10 @@ def run(solution: Path, tests: Path) -> dict[str, Any]:
     return result
 
 
-def run_source(solution_source: str, tests: Path) -> dict[str, Any]:
-    return _runner.run_suite(solution_source, tests.read_text("utf-8"))
+def run_source(
+    solution_source: str, tests: Path, language: str = "python", data_sql: str = ""
+) -> dict[str, Any]:
+    return _runner.run_suite(solution_source, tests.read_text("utf-8"), language, data_sql)
 
 
 def run_sql_problem(folder: Path, query_file: str, tests_file: str) -> dict[str, Any]:

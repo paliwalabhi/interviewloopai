@@ -1,0 +1,86 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "absent",
+   "reason": "The candidate asked nothing about repeat assignments or users in both variants."
+  },
+  "ps_states_approach": {
+   "answer": "absent",
+   "reason": "Asked for the steps, the candidate said they would start coding and see."
+  },
+  "ps_names_edge_cases": {
+   "answer": "absent",
+   "reason": "The candidate named no edge case."
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate never weighed two ways to do a step."
+  },
+  "co_drops_both": {
+   "answer": "absent",
+   "reason": "The final code keeps a user in both variants in whichever variant drop_duplicates leaves."
+  },
+  "co_first_assignment": {
+   "answer": "absent",
+   "reason": "The final code keeps whichever row drop_duplicates finds first, not the earliest time."
+  },
+  "co_order_window": {
+   "answer": "absent",
+   "reason": "The final code counts every order, including those before the assignment."
+  },
+  "co_users_once": {
+   "answer": "absent",
+   "reason": "The final code counts orders, so a user with three orders counts three times."
+  },
+  "co_dropped_users_note": {
+   "answer": "absent",
+   "reason": "The candidate never discussed users who were in both variants."
+  },
+  "cq_names": {
+   "answer": "absent",
+   "reason": "The final code names its variables v, a and c."
+  },
+  "cq_vectorised": {
+   "answer": "absent",
+   "reason": "The final code loops over the variants in Python and builds rows by hand."
+  },
+  "cq_no_input_change": {
+   "answer": "absent",
+   "reason": "The final code calls drop_duplicates with inplace=True on the caller's assignments."
+  },
+  "cx_states_cost": {
+   "answer": "not_assessed"
+  },
+  "cx_memory": {
+   "answer": "not_assessed"
+  },
+  "cx_significance": {
+   "answer": "absent",
+   "reason": "The candidate never said how to judge whether the gap is more than chance."
+  },
+  "te_runs_tests": {
+   "answer": "absent",
+   "reason": "No run of the visible tests was recorded."
+  },
+  "te_own_case": {
+   "answer": "absent",
+   "reason": "The candidate wrote and described no test case."
+  },
+  "te_edge_case": {
+   "answer": "absent",
+   "reason": "The candidate tested no edge case."
+  },
+  "cm_explains_while_coding": {
+   "answer": "absent",
+   "reason": "The candidate wrote both versions without saying what they were doing."
+  },
+  "cm_uses_hint_well": {
+   "answer": "absent",
+   "reason": "After three hints the candidate never said how any of them changed the code."
+  },
+  "cm_summarises": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

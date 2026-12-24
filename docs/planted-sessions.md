@@ -74,6 +74,26 @@ python -m interviewloop.evaluator.score fixtures/product-manager/sessions/pm-say
 
 The owner signed off the questions and rubrics on 2026-12-23, before these sessions were written. The labels still need the owner's review before any model is run against them.
 
+## Data scientist sessions
+
+`fixtures/data-scientist/` holds the 18 sessions of the data scientist role (`docs/plans/roles.md`, R9), with the same layout and names as the product manager set, such as `ds-second-week-senior-mid`. `fixtures/data-scientist/make_sessions.py` writes them from stories in the same way (`uv run python fixtures/data-scientist/make_sessions.py`).
+
+The SQL and coding rounds also hold code and test runs. A story's code snapshot names the signals its code shows and the passage for each, and every such passage comes from the final snapshot, because the questions ask about the final code. A test run is not typed in: the script runs the problem's own tests on the latest snapshot with `tools/problem_runner/run_suite.py` and records what they give. The signal that code answers from the test runs is labelled as code labels it. The hint signal is not assessed when no hint was given, as in the Phase 1 coding sessions.
+
+| Tier | Planted behaviour, at both levels |
+|---|---|
+| weak | Starts with no plan and asks little. In the SQL and coding rounds, needs all three hints and passes under half of the hidden tests; in the case, needs two hints. The interview ends before the last stage |
+| mid | Reaches every stage, with one hint, and misses some signals: a user counted once per lesson (SQL), users in both variants kept (coding), or the uneven split and the fading lift (case). Its hidden tests pass at 9 of 11 (SQL) and 11 of 12 (coding) |
+| strong | Shows every signal of its rubric, including the senior-only ones (incomplete recent weeks, the bias of leaving users out, a test of the gap, risks to the test itself, web against app), with no hint, and passes every test |
+
+18 signals are deletable: one in each mid session, one or two in each strong one, and the weak case's decision. `tests/fixtures/test_ds_planted.py` checks the same as the product manager tests, and also that code evidence quotes the final snapshot, that each recorded test run is what the problem's tests give for that code, that the computed signal is what code computes, and the hidden pass rate of each tier.
+
+```text
+python -m interviewloop.evaluator.score fixtures/data-scientist/sessions/ds-second-week-mid-mid.json fixtures/data-scientist/labels/ds-second-week-mid-mid.json content/problems/ds-second-week
+```
+
+The owner signed off the questions and rubrics on 2026-12-24, before these sessions were written. The labels still need the owner's review before any model is run against them.
+
 ## What this does not show
 
 Passing here means the sessions can be told apart and the labels agree with the rubric. It does not show that the evaluator is right. That is the next step. It also does not show that a human interviewer would agree, which is Phase 8.

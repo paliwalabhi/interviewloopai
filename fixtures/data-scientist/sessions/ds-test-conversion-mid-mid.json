@@ -1,0 +1,187 @@
+{
+ "meta": {
+  "problem_id": "ds-test-conversion",
+  "interview_type": "coding",
+  "started_at": "2026-12-24T16:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: An online shop ran an A/B test on its checkout page. You get two pandas DataFrames:\n- `assignments`: one row each time a user was put in a variant, with `user_id`, `variant` (\"control\" or \"treatment\") and `assigned_at`, a timestamp.\n- `orders`: one row per order, with `user_id`, `ordered_at`, a timestamp, and `amount`.\n\nWrite `conversion_by_variant(assignments, orders)`. It returns a DataFrame with one row per variant, indexed by the variant's name in alphabetical order, and these columns in this order:\n- `users`: the users in the variant\n- `converted`: how many of them placed at least one order at or after their first assignment\n- `rate`: `converted` divided by `users`\n\nRules:\n- A user who was put in both variants is left out of the result.\n- A user put in the same variant more than once counts once, from their first assignment.\n- An order placed before the user's first assignment does not count.\n- Do not change the input DataFrames. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "If a user is assigned twice, which time counts?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The first assignment counts.",
+   "at_ms": 41600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A user with no orders should still count in users.",
+   "at_ms": 48000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "approach",
+   "at_ms": 60000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll merge assignments with orders, flag orders after the assignment, and group by variant.",
+   "at_ms": 65000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "code",
+   "at_ms": 78600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Now the merge, and then a boolean column for orders after the assignment.",
+   "at_ms": 83600
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "import pandas as pd\n\n\ndef conversion_by_variant(assignments, orders):\n    merged = assignments.merge(orders, on=\"user_id\", how=\"left\")\n    merged[\"converted\"] = merged[\"ordered_at\"] >= merged[\"assigned_at\"]\n    per_user = merged.groupby([\"variant\", \"user_id\"])[\"converted\"].any().reset_index()\n    result = per_user.groupby(\"variant\").agg(users=(\"user_id\", \"count\"), converted=(\"converted\", \"sum\"))\n    result[\"rate\"] = result[\"converted\"] / result[\"users\"]\n    return result.sort_index()\n",
+   "at_ms": 96800
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 10,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 166800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The visible tests pass, but I'm not sure about the repeat rows. Can I have a hint?",
+   "at_ms": 171800
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "What should happen to a user who has more than one row in assignments?",
+   "at_ms": 186600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So I should first reduce to one row per user and variant with the earliest time, then merge.",
+   "at_ms": 201600
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "import pandas as pd\n\n\ndef conversion_by_variant(assignments, orders):\n    firsts = assignments.groupby([\"user_id\", \"variant\"], as_index=False)[\"assigned_at\"].min()\n    merged = firsts.merge(orders, on=\"user_id\", how=\"left\")\n    merged[\"converted\"] = merged[\"ordered_at\"] >= merged[\"assigned_at\"]\n    per_user = merged.groupby([\"variant\", \"user_id\"])[\"converted\"].any().reset_index()\n    result = per_user.groupby(\"variant\").agg(users=(\"user_id\", \"count\"), converted=(\"converted\", \"sum\"))\n    result[\"converted\"] = result[\"converted\"].astype(int)\n    result[\"rate\"] = result[\"converted\"] / result[\"users\"]\n    return result.sort_index()\n",
+   "at_ms": 216800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The merge gives back a new frame, so the inputs stay as they were.",
+   "at_ms": 288800
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 15,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 302400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "test",
+   "at_ms": 307400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll try a user with two orders after the assignment. They should count once, and they do.",
+   "at_ms": 312400
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "If time remains: how would you tell whether the gap between the two rates is more than chance?",
+   "at_ms": 327200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd compare the two rates and see which one is bigger.",
+   "at_ms": 338500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 350900
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 15,
+   "passed": 11,
+   "failed": 1,
+   "failures": [
+    "test_a_user_in_both_variants_is_left_out"
+   ],
+   "provenance": "browser",
+   "at_ms": 355900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What does it cost for millions of rows?",
+   "at_ms": 360900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It's about linear in rows for the merge and the groupby.",
+   "at_ms": 368700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 381100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It gives users, converted users and the rate for each variant.",
+   "at_ms": 387500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 399900
+  }
+ ]
+}

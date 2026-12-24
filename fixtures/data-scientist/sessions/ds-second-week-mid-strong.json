@@ -1,0 +1,181 @@
+{
+ "meta": {
+  "problem_id": "ds-second-week",
+  "interview_type": "sql",
+  "started_at": "2026-12-24T08:00:00Z",
+  "job_level": "mid"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A language-learning app wants to know how many new users come back in their second week.\n\nThe tables are `users`, one row per user with `user_id`, `signed_up_on` (a date) and `country`, and `lessons`, one row per lesson started with `user_id` and `started_on` (a date). The day a user signs up is their day 0.\n\nWrite a query that returns one row per signup week, oldest first, with these columns:\n- `signup_week`: the Monday of the week the users signed up in\n- `signed_up`: the number of users who signed up that week\n- `came_back`: how many of them started at least one lesson from day 7 to day 13\n- `return_rate`: `came_back` divided by `signed_up`, rounded to 2 decimal places Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Before I write anything: a user with no lessons still counts in signed_up and just doesn't count as came back, and a user with three lessons in their second week counts once. Is that right?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes, both of those are right.",
+   "at_ms": 52000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And weeks start on Monday, so a Sunday signup belongs to the week that began six days before?",
+   "at_ms": 59100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes, weeks start on Monday.",
+   "at_ms": 74300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "plan",
+   "at_ms": 81050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My plan has two steps. First a CTE that finds every user with a lesson from day 7 to day 13. Then I start from users, left join that list, group by the Monday of the signup week, and count.",
+   "at_ms": 86050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I could also use an exists subquery for each user, but the CTE reads more clearly and the database only scans lessons once, so I'll use the CTE.",
+   "at_ms": 110050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Sounds good. Go ahead.",
+   "at_ms": 129250
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "query",
+   "at_ms": 135650
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm starting the CTE with distinct user ids from lessons joined to users, filtered on the day window.",
+   "at_ms": 140650
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "with second_week as (\n    -- users who started a lesson from day 7 to day 13\n    select distinct l.user_id\n    from lessons as l\n    join users as u on u.user_id = l.user_id\n    where l.started_on between u.signed_up_on + 7 and u.signed_up_on + 13\n)\nselect\n    date_trunc('week', u.signed_up_on)::date as signup_week,\n    count(*) as signed_up,\n    count(s.user_id) as came_back,\n    round(count(s.user_id) / count(*), 2) as return_rate\nfrom users as u\nleft join second_week as s on s.user_id = u.user_id\ngroup by signup_week\norder by signup_week;\n",
+   "at_ms": 155850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I put the day window in one place, inside the CTE, so the condition is written once and the outer query only counts.",
+   "at_ms": 231850
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 13,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 249050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The three visible tests pass.",
+   "at_ms": 254050
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 264050
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How do you know the numbers are right?",
+   "at_ms": 269050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Let me check the first week by hand. Users 1 to 6 signed up between 2 and 8 March. User 1 came back on day 8, user 2 on days 8 and 10, user 5 on day 7. That's 3 of 6, so 0.5, which matches the first row.",
+   "at_ms": 276850
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Now an edge case: user 3's only later lesson is on day 14, and user 6 has no lessons at all. Neither is in came_back, and both are in signed_up, which is what I want.",
+   "at_ms": 304450
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 326450
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 13,
+   "passed": 11,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 331450
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Lessons could have a billion rows. How would this behave?",
+   "at_ms": 336450
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The join from lessons to users in the CTE is the expensive part, because it touches every lesson ever started.",
+   "at_ms": 344950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd filter lessons to the date range the cohorts need before joining, and at that size I'd want the table partitioned by started_on so that filter skips most of the data.",
+   "at_ms": 360950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 381350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It returns one row per signup week with the users who signed up and the share who started a lesson on days 7 to 13. Its limit is that it says whether they came back, not how often.",
+   "at_ms": 387750
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 410950
+  }
+ ]
+}

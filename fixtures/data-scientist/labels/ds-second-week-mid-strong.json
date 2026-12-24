@@ -1,0 +1,171 @@
+{
+ "signals": {
+  "ps_clarifies_edges": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "a user with no lessons still counts in signed_up"
+    }
+   ]
+  },
+  "ps_states_plan": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "First a CTE that finds every user with a lesson from day 7 to day 13"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "the CTE reads more clearly and the database only scans lessons once"
+    }
+   ]
+  },
+  "co_keeps_users_without_lessons": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "left join second_week as s on s.user_id = u.user_id"
+    }
+   ]
+  },
+  "co_day_window": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "between u.signed_up_on + 7 and u.signed_up_on + 13"
+    }
+   ]
+  },
+  "co_counts_users_once": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "select distinct l.user_id"
+    }
+   ]
+  },
+  "co_monday_weeks": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "date_trunc('week', u.signed_up_on)::date as signup_week"
+    }
+   ]
+  },
+  "co_rate_fraction": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "round(count(s.user_id) / count(*), 2) as return_rate"
+    }
+   ]
+  },
+  "qq_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "with second_week as ("
+    }
+   ]
+  },
+  "qq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "count(s.user_id) as came_back"
+    }
+   ]
+  },
+  "qq_no_repeat": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "so the condition is written once"
+    }
+   ]
+  },
+  "ch_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "The visible tests were run 1 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "ch_by_hand": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "That's 3 of 6, so 0.5, which matches the first row"
+    }
+   ]
+  },
+  "ch_edge_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "user 3's only later lesson is on day 14"
+    }
+   ]
+  },
+  "sc_join_cost": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "The join from lessons to users in the CTE is the expensive part"
+    }
+   ]
+  },
+  "sc_remedy": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "I'd filter lessons to the date range the cohorts need before joining"
+    }
+   ]
+  },
+  "cm_explains": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "I'm starting the CTE with distinct user ids"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "not_assessed"
+  },
+  "cm_summarises": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "one row per signup week with the users who signed up"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

@@ -1,0 +1,191 @@
+{
+ "meta": {
+  "problem_id": "ds-second-week",
+  "interview_type": "sql",
+  "started_at": "2026-12-24T11:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A language-learning app wants to know how many new users come back in their second week.\n\nThe tables are `users`, one row per user with `user_id`, `signed_up_on` (a date) and `country`, and `lessons`, one row per lesson started with `user_id` and `started_on` (a date). The day a user signs up is their day 0.\n\nWrite a query that returns one row per signup week, oldest first, with these columns:\n- `signup_week`: the Monday of the week the users signed up in\n- `signed_up`: the number of users who signed up that week\n- `came_back`: how many of them started at least one lesson from day 7 to day 13\n- `return_rate`: `came_back` divided by `signed_up`, rounded to 2 decimal places Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So I need one row per signup week. Do users with no lessons count in signed_up?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes, every user who signed up counts in signed_up.",
+   "at_ms": 44400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "plan",
+   "at_ms": 52550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll start from users, join lessons, and count per week with a case expression for the day window.",
+   "at_ms": 57550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "OK.",
+   "at_ms": 72750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "query",
+   "at_ms": 78100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Writing the join now, and I'm using date_trunc to get the Monday of each week.",
+   "at_ms": 83100
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select\n    date_trunc('week', u.signed_up_on)::date as signup_week,\n    count(distinct u.user_id) as signed_up\nfrom users u\njoin lessons l on l.user_id = u.user_id\ngroup by signup_week\norder by signup_week;\n",
+   "at_ms": 97100
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 10,
+   "passed": 1,
+   "failed": 2,
+   "failures": [
+    "test_each_row_has_four_columns",
+    "test_every_user_is_counted_in_a_week"
+   ],
+   "provenance": "browser",
+   "at_ms": 164100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Two visible tests fail. I only have two columns so far, and the signed_up total is 9, not 11.",
+   "at_ms": 169100
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Which users would a plain join to lessons leave out?",
+   "at_ms": 184700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Right, the inner join drops anyone with no lessons, so I'll switch to a left join and count distinct users for signed_up.",
+   "at_ms": 199700
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "select\n    date_trunc('week', u.signed_up_on)::date as signup_week,\n    count(distinct u.user_id) as signed_up,\n    count(case when l.started_on between u.signed_up_on + 7 and u.signed_up_on + 13 then 1 end) as came_back,\n    round(count(case when l.started_on between u.signed_up_on + 7 and u.signed_up_on + 13 then 1 end) / count(distinct u.user_id), 2) as return_rate\nfrom users u\nleft join lessons l on l.user_id = u.user_id\ngroup by signup_week\norder by signup_week;\n",
+   "at_ms": 216500
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 15,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 285500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "All three visible tests pass now.",
+   "at_ms": 290500
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 300900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How do you know the numbers are right?",
+   "at_ms": 305900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The second week has users 7, 8 and 9, and the query says 2 came back. User 7's lesson was on day 6, so that's right.",
+   "at_ms": 313700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 332100
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 15,
+   "passed": 9,
+   "failed": 2,
+   "failures": [
+    "test_the_whole_result",
+    "test_a_user_with_several_second_week_lessons_counts_once"
+   ],
+   "provenance": "browser",
+   "at_ms": 337100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Lessons could have a billion rows. How would this behave?",
+   "at_ms": 342100
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The left join from users to every lesson would be slow, since it makes a row for each lesson.",
+   "at_ms": 350600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm not sure what I'd change. Maybe run it on a bigger warehouse.",
+   "at_ms": 366200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 379400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It gives the weekly signups and how many of them came back in their second week.",
+   "at_ms": 385800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 400200
+  }
+ ]
+}

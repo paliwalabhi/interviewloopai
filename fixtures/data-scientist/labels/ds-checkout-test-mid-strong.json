@@ -1,0 +1,167 @@
+{
+ "signals": {
+  "fr_goal": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "What is the one-page checkout meant to fix"
+    }
+   ]
+  },
+  "fr_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 6,
+     "quote": "the share of people who reach checkout and place an order"
+    }
+   ]
+  },
+  "fr_metric_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "I'd count it per user, not per visit"
+    }
+   ]
+  },
+  "de_unit": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "I'd split by user id, so each person always sees the same checkout"
+    }
+   ]
+  },
+  "de_sample_size": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "about 8,400 users per group"
+    }
+   ]
+  },
+  "de_full_weeks": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "two whole weeks, so every weekday and weekend"
+    }
+   ]
+  },
+  "de_guardrails": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "Guardrails: delivery problems"
+    }
+   ]
+  },
+  "de_decide_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 17,
+     "quote": "ship if the lift is at least 2 points and significant"
+    }
+   ]
+  },
+  "an_lift": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "That's 30.0% against 31.0%, a lift of 1 point"
+    }
+   ]
+  },
+  "an_chance": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "1 point is about three standard errors"
+    }
+   ]
+  },
+  "an_sample_ratio": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "1,200 extra in treatment is far too many for chance"
+    }
+   ]
+  },
+  "an_novelty": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 28,
+     "quote": "the early lead was mostly novelty"
+    }
+   ]
+  },
+  "an_guardrail_read": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 31,
+     "quote": "almost a third more late-delivery complaints"
+    }
+   ]
+  },
+  "dc_decision": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 34,
+     "quote": "don't ship, and run the test again"
+    }
+   ]
+  },
+  "dc_next_step": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 36,
+     "quote": "fix the reload bug so a user is assigned once"
+    }
+   ]
+  },
+  "dc_target": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 35,
+     "quote": "half of the 2 points the team needs"
+    }
+   ]
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "then design the test, then read the results and decide"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 39,
+     "quote": "The results are untrustworthy because of the uneven split"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

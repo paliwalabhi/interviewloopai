@@ -1,0 +1,144 @@
+{
+ "meta": {
+  "problem_id": "ds-checkout-test",
+  "interview_type": "case",
+  "started_at": "2026-12-23T19:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A grocery delivery app wants to replace its three-step checkout with a one-page checkout. First, design the A/B test that would tell the team whether to make the change. Then the interviewer will share what the test found, and you will say whether to ship it. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd just ship it. A one-page checkout is obviously better.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What would the change be for?",
+   "at_ms": 42000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It looks nicer.",
+   "at_ms": 49100
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you know whether it works?",
+   "at_ms": 58300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "We'd see if people like it.",
+   "at_ms": 65750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "design",
+   "at_ms": 76150
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you set up the test?",
+   "at_ms": 81150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Show the new page to some people for a few days and compare.",
+   "at_ms": 88600
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "results",
+   "at_ms": 101800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The test has run. What would you like to know?",
+   "at_ms": 106800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Did more people buy?",
+   "at_ms": 115300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Control had 40,000 users and 12,000 orders. Treatment had 41,200 users and 12,772 orders.",
+   "at_ms": 124900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Treatment had 12,772 orders and control 12,000, so treatment won by 772 orders.",
+   "at_ms": 134800
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Before you look at the difference between the groups, check that the groups themselves look the way you planned.",
+   "at_ms": 148000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "The groups look fine to me.",
+   "at_ms": 163000
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Compare how many users each group had with the split you planned, and look at whether the effect stayed the same over the two weeks.",
+   "at_ms": 173400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, 41,200 and 40,000, so treatment just had more people. That's fine.",
+   "at_ms": 188400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "decision",
+   "at_ms": 201200
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Should the team ship it?",
+   "at_ms": 206200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Yes, ship it, it got more orders.",
+   "at_ms": 212950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 223750
+  }
+ ]
+}

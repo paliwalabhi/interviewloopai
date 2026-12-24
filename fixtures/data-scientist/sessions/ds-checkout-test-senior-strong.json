@@ -1,0 +1,257 @@
+{
+ "meta": {
+  "problem_id": "ds-checkout-test",
+  "interview_type": "case",
+  "started_at": "2026-12-23T15:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A grocery delivery app wants to replace its three-step checkout with a one-page checkout. First, design the A/B test that would tell the team whether to make the change. Then the interviewer will share what the test found, and you will say whether to ship it. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll start with what the change is for and how we count success today, then design the test, then read the results and decide.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What is the one-page checkout meant to fix, and for which customers?",
+   "at_ms": 47600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Fewer people giving up at checkout, on the web and in the app.",
+   "at_ms": 60400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Then my main metric is the share of people who reach checkout and place an order.",
+   "at_ms": 69950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd count it per user, not per visit, over the test window, so someone who comes back three times doesn't count three times.",
+   "at_ms": 84350
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "design",
+   "at_ms": 101550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How many people reach checkout, and what is the order rate today?",
+   "at_ms": 106550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "About 40,000 people reach checkout each week, and today 30% of them place an order.",
+   "at_ms": 119350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What's the smallest lift worth shipping?",
+   "at_ms": 129600
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The team would ship the change only if it raises that rate by at least 2 percentage points.",
+   "at_ms": 140000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd split by user id, so each person always sees the same checkout, rather than by visit, where one person could see both.",
+   "at_ms": 151300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "For 30% to 32% at 5% significance and 80% power, that's roughly 16 times 0.21 over 0.02 squared, about 8,400 users per group, so one week of traffic is enough.",
+   "at_ms": 168500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd still run it for two whole weeks, so every weekday and weekend is in both groups.",
+   "at_ms": 188500
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Guardrails: delivery problems, because I'd expect the time picker to move, and the average order value.",
+   "at_ms": 203300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Before we see anything, my rule is to ship if the lift is at least 2 points and significant and no guardrail gets worse.",
+   "at_ms": 217700
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And I'd watch the test itself: if an error reloads the page and assigns people again, someone could be counted twice or see both versions.",
+   "at_ms": 235300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "results",
+   "at_ms": 253300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "The test has run. What would you like to know?",
+   "at_ms": 258300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How many users and orders did each group have?",
+   "at_ms": 266800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Control had 40,000 users and 12,000 orders. Treatment had 41,200 users and 12,772 orders.",
+   "at_ms": 278400
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "That's 30.0% against 31.0%, a lift of 1 point.",
+   "at_ms": 288300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "With about 40,000 per group the standard error of the difference is about 0.3 points, so 1 point is about three standard errors and unlikely to be chance on its own.",
+   "at_ms": 299900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "But a 50/50 split of 81,200 should give about 40,600 each, and 1,200 extra in treatment is far too many for chance. Until we know why, I don't trust these numbers. How were users assigned?",
+   "at_ms": 320300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Some app users who saw an error and reloaded the page were assigned again, and counted twice, in treatment.",
+   "at_ms": 342300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "How did the rate move over the two weeks?",
+   "at_ms": 353950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "In the test's first three days treatment's order rate was 33%. In its last four days it was 30.5%.",
+   "at_ms": 365550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "So the early lead was mostly novelty, and by the end treatment is barely above control's 30%.",
+   "at_ms": 377200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "What happened to delivery problems?",
+   "at_ms": 392000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Late-delivery complaints were 3.2% of orders in control and 4.1% in treatment.",
+   "at_ms": 402000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "That's a real cost. The small lift in orders comes with almost a third more late-delivery complaints, which fits the time picker being lower on the page.",
+   "at_ms": 411200
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'd also split by web and app, since the double assignment only hit the app. If the web alone shows no lift, that tells us a lot.",
+   "at_ms": 430000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "decision",
+   "at_ms": 448800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Should the team ship it?",
+   "at_ms": 453800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "My decision is: don't ship, and run the test again.",
+   "at_ms": 460550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Even taken at face value the lift is 1 point, half of the 2 points the team needs.",
+   "at_ms": 472550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Next: fix the reload bug so a user is assigned once, move the time picker back up, and rerun for two full weeks with complaints as a guardrail.",
+   "at_ms": 487750
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 506950
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Please sum up.",
+   "at_ms": 511950
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "In short, it's a test on the order rate per user, split by user id, with delivery guardrails. The results are untrustworthy because of the uneven split, the lift fades and complaints rise, so we fix the assignment and rerun.",
+   "at_ms": 518000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 542000
+  }
+ ]
+}
