@@ -22,7 +22,7 @@ class AppParts:
     files: Mapping[str, CandidateFiles] = field(default_factory=dict)
     # Finds the numbers a design candidate states. None turns it off, as in tests with no model.
     numbers: StatedNumberExtractor | None = None
-    # Scores sessions that end. None means the routes answer 503 scoring_unavailable.
+    # Scores an ended session when asked. None means the routes answer 503 scoring_unavailable.
     scoring: Scoring | None = None
     # Spoken interviews. None means the voice socket refuses every connection.
     voice: VoiceParts | None = None

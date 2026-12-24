@@ -10,9 +10,10 @@ export function quoteHref(sessionId: string, seq: number): string {
   return `?${new URLSearchParams({ session: sessionId, seq: String(seq) }).toString()}`;
 }
 
-/** Whether to keep polling or to read the scorecard. */
-export function pollStep(evaluation: Evaluation): "wait" | "show" {
-  return evaluation.status === "evaluated" || evaluation.status === "failed" ? "show" : "wait";
+/** Whether to offer an evaluation, wait for the running one, or read the scorecard. */
+export function pollStep(evaluation: Evaluation): "offer" | "wait" | "show" {
+  if (evaluation.status === "not_started") return "offer";
+  return evaluation.status === "running" ? "wait" : "show";
 }
 
 export function levelText(level: number | null): string {

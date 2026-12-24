@@ -46,7 +46,7 @@ To stop the server, press Ctrl+C in its terminal. Your interviews stay in `inter
 Prices and free limits were checked on 2026-12-18 (`docs/scope.md`). They change, so check the provider's own page before relying on them.
 
 - **Gemini** (`GEMINI_API_KEY`): get one from the API keys page of [Google AI Studio](https://aistudio.google.com/apikey), signed in with a Google account. Use a key from a project without billing, so it stays on the free tier. The free tier runs typed interviews and speech. `gemini-3.1-flash-lite` allows about 15 requests a minute and 500 a day. Google does not publish free limits for its live speech models. In the European Economic Area, Switzerland and the United Kingdom, Google's terms require the paid service ([pricing](https://ai.google.dev/gemini-api/docs/pricing)).
-- **Anthropic** (`ANTHROPIC_API_KEY`): get one from the API keys page of the [Claude Console](https://platform.claude.com/), which needs a payment method. Claude Haiku 5.5 scores every interview, runs the interviewer of a spoken one, and takes over a typed one when the Gemini free quota runs out. It costs 0.10 US dollars per million input tokens and 0.50 per million output tokens ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)), roughly 0.05 to 0.10 dollars an interview. There is no free tier.
+- **Anthropic** (`ANTHROPIC_API_KEY`): get one from the API keys page of the [Claude Console](https://platform.claude.com/), which needs a payment method. Claude Haiku 5.5 scores the interviews you ask it to ("Evaluate now"), runs the interviewer of a spoken one, and takes over a typed one when the Gemini free quota runs out. It costs 0.10 US dollars per million input tokens and 0.50 per million output tokens ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)), roughly 0.05 to 0.10 dollars an interview. There is no free tier.
 - **The spending cap**: the server stops paid calls once the month's paid spend reaches `INTERVIEWLOOP_SPEND_CAP_USD`, 30 dollars unless you change it. `0` allows free tiers only.
 
 Without an Anthropic key, set `INTERVIEWLOOP_FALLBACK_MODEL=none` and `INTERVIEWLOOP_EVALUATOR_MODEL=gemini:gemini-3.1-flash-lite` in `.env`: typed interviews then run on the Gemini free tier alone, and spoken interviews stay off. The free model has not passed the scoring checks, so read its scores with care.
@@ -57,7 +57,7 @@ On Gemini's free tier, Google uses your prompts, responses and audio to improve 
 
 ## Sending feedback
 
-After an interview, the scorecard has a feedback box. To send the owner everything at once, open "Your interviews" and press Export. It writes one file, `interviewloop-export.json`, with each interview's problem, levels, disputes and your feedback. What you said is in it only if you tick "Include what was said in each interview". It never holds a key. `uv run interviewloop export --out FILE` writes the same file.
+After an interview, the page has a feedback box. To send the owner everything at once, open "Your interviews" and press Export. It writes one file, `interviewloop-export.json`, with each interview's problem, levels, disputes and your feedback. What you said is in it only if you tick "Include what was said in each interview". It never holds a key. `uv run interviewloop export --out FILE` writes the same file.
 
 ## When something goes wrong
 
