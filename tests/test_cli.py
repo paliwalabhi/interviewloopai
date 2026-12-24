@@ -1,6 +1,11 @@
 import argparse
 import json
+import os
 import re
+import shutil
+import sqlite3
+import subprocess
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,9 +15,13 @@ import pytest
 from fake_model import PROBLEM_DIR, SESSION_FILE, FakeModel, load_fixture, with_quote
 
 from interviewloop.cli import Connection, _parser, main
-from interviewloop.models.base import Provider
+from interviewloop.models.base import MissingKeyError, Provider
 
 FIX = load_fixture()
+ROOT = Path(__file__).parents[1]
+GEMINI = "gemini:gemini-3.1-flash-lite"
+HAIKU = "anthropic:claude-haiku-5-5"
+GPT_OSS = "groq:openai/gpt-oss-120b"
 
 
 def connect_with(model: FakeModel):  # type: ignore[no-untyped-def]
@@ -128,6 +137,185 @@ def test_a_missing_problem_folder_exits_1(
     args[args.index("--problem-dir") + 1] = str(tmp_path / "nope")
     assert main(args, connect=connect_with(FakeModel())) == 1
     assert "problem.toml" in capsys.readouterr().err
+
+
+@pytest.fixture
+def bare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An empty working folder and no settings, so no .env or key reaches the command."""
+    for name in list(os.environ):
+        if name.startswith("INTERVIEWLOOP_") or name.endswith(("_API_KEY", "_BASE_URL")):
+            monkeypatch.delenv(name)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.setenv(name, "not-a-key")
+
+
+@asynccontextmanager
+async def no_key(spec: str) -> AsyncIterator[Connection]:
+    raise MissingKeyError("no API key is set for gemini")
+    yield  # pragma: no cover
+
+
+def failed(capsys: pytest.CaptureFixture[str], argv: list[str], **seams: Any) -> str:
+    assert main(argv, **seams) == 1
+    return capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (
+            ["review", "x", "--revise", "--writer", "w", "--critic", "c", "--third", "t"],
+            "--revise takes a problem folder or --faults, --writer and --critic",
+        ),
+        (["review", "--label", "x"], "--label needs --verifier"),
+        (
+            ["review", "x", "--generate", "--writer", "w"],
+            "--generate needs a problem folder, --writer, --verifier and --third",
+        ),
+        (
+            ["review", "x", "--writer", "w"],
+            "--writer needs --generate or --revise, --verifier and --third need --generate",
+        ),
+        (["review", "--faults", "x"], "--faults needs --critic"),
+        (["review", "--label", "nope", "--verifier", GEMINI], "no session files in nope/sessions"),
+        (["export", "--db", "nope.db", "--out", "out.json"], "no database at nope.db"),
+        (["check", "--model", GEMINI, "--fixtures", "nope"], "no session files in nope/sessions"),
+    ],
+)
+def test_a_refused_command_says_why(
+    bare: Path, capsys: pytest.CaptureFixture[str], argv: list[str], message: str
+) -> None:
+    assert failed(capsys, argv) == message + "\n"
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (
+            ["--model", GEMINI, "--concurrency", "0"],
+            "--concurrency must be at least 1",
+        ),
+        (
+            ["--model", "nocolon"],
+            "model spec must look like provider:model, got 'nocolon'",
+        ),
+        (
+            ["--model", HAIKU],
+            f"{HAIKU} is a paid model. Worst case $",
+        ),
+    ],
+)
+def test_check_refuses_before_any_call(
+    bare: Path, capsys: pytest.CaptureFixture[str], argv: list[str], message: str
+) -> None:
+    (bare / "content").symlink_to(ROOT / "content")
+    err = failed(capsys, ["check", *argv, "--fixtures", str(ROOT / "fixtures")])
+    assert err.startswith(message) and err.count("\n") == 1
+
+
+def test_a_critic_with_no_key_says_so(bare: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    argv = ["review", str(ROOT / "content/problems/token-budget"), "--critic", GEMINI]
+    argv += ["--limits", str(ROOT / "check_limits.toml")]
+    assert failed(capsys, argv, connect_exact=no_key) == "no API key is set for gemini\n"
+
+
+def test_generate_refuses_a_level_with_no_rubric(
+    bare: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = bare / "pm-saying-no"
+    shutil.copytree(ROOT / "content/problems/pm-saying-no", folder)
+    (folder / "rubric-mid.toml").unlink()
+    argv = ["review", str(folder), "--generate", "--level", "mid"]
+    argv += ["--writer", GEMINI, "--verifier", HAIKU, "--third", GPT_OSS]
+    assert failed(capsys, argv) == "pm-saying-no has no mid rubric\n"
+
+
+def test_serve_refuses_a_folder_with_no_problems(
+    bare: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keys(monkeypatch)
+
+    def no_speech() -> Any:
+        raise MissingKeyError("no API key is set for speech")
+
+    err = failed(
+        capsys,
+        ["serve", "--problems-dir", "nope"],
+        connect=connect_with(FakeModel()),
+        speech=no_speech,
+    )
+    assert err == "no problems found in nope\n"
+
+
+def test_simulate_refuses_a_bad_model_spec(
+    bare: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keys(monkeypatch)
+    err = failed(capsys, ["simulate", "--model", "nocolon"])
+    assert err == "model spec must look like provider:model, got 'nocolon'\n"
+
+
+def test_an_interrupted_mock_interview_is_still_saved(
+    bare: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    async def interrupted(timeout_s: float) -> str | None:
+        raise KeyboardInterrupt
+
+    argv = ["mock", "token-budget", "--model", GEMINI, "--db", "m.db", "--no-score"]
+    argv += ["--problems-dir", str(ROOT / "content/problems")]
+    code = main(argv, connect_exact=connect_with(FakeModel()), next_line=interrupted)
+    captured = capsys.readouterr()
+    assert (code, captured.err) == (0, "")
+    assert re.search(r"\nSession [0-9a-f]{32} is saved\.\n", captured.out)
+
+
+def test_evaluate_refuses_a_damaged_log(bare: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    session_id, db = imported(bare, capsys)
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO events VALUES (?, 999, 'turn', '{}')", (session_id,))
+    conn.close()
+    err = failed(capsys, evaluate_args(session_id, db))
+    assert err == f"session {session_id}, seq 999: stored event is invalid\n"
+
+
+def test_evaluate_refuses_a_level_with_no_rubric(
+    bare: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = json.loads(SESSION_FILE.read_text())
+    session["meta"]["job_level"] = "mid"
+    (bare / "mid.json").write_text(json.dumps(session))
+    assert main(["import", "mid.json", "--db", "t.db"]) == 0
+    session_id = capsys.readouterr().out.strip()
+    err = failed(capsys, evaluate_args(session_id, Path("t.db")))
+    assert err == f"{FIX.problem.id} has no mid rubric, the session's job level\n"
+
+
+def test_evaluate_refuses_a_bad_model_spec(bare: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    session_id, db = imported(bare, capsys)
+    args = evaluate_args(session_id, db)
+    args[args.index("--model") + 1] = "nocolon"
+    err = failed(capsys, args)
+    assert err == "model spec must look like provider:model, got 'nocolon'\n"
+
+
+def test_a_missing_key_is_reported_as_a_settings_error(
+    bare: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session_id, db = imported(bare, capsys)
+    assert failed(capsys, evaluate_args(session_id, db)) == (
+        f"settings error: Value error, no API key is set for gemini (needed by model {GEMINI})\n"
+    )
+
+
+def test_the_module_runs_with_dash_m(bare: Path) -> None:
+    argv = [sys.executable, "-m", "interviewloop.cli", "export", "--db", "nope.db", "--out", "o"]
+    done = subprocess.run(argv, capture_output=True, text=True, timeout=60)  # noqa: S603
+    assert (done.returncode, done.stdout, done.stderr) == (1, "", "no database at nope.db\n")
 
 
 # What each command accepts, read from the parser and not from --help, whose layout differs between
