@@ -50,7 +50,7 @@ def agreement_report(
     for name, case in context.cases.items():
         given = labelled[name]
         if isinstance(given, Unlabelled):
-            failures.append(f"failed {name}: {'; '.join(given.reasons)}")
+            failures.append(f"- failed {name}: {'; '.join(given.reasons)}")
             continue
         for signal in case.rubric.signals:
             if signal.computed is not None:
@@ -73,15 +73,15 @@ def agreement_report(
     text = [
         "# Blind labelling of labelled sessions",
         "",
-        f"Sessions: {len(context.cases)} from {source}",
-        f"Model: {model}",
-        f"Model calls: {calls}",
-        spend_line,
-        f"Core labels matched: {score}",
-        f"Bar: {CORE_MATCH_BAR:.0%} ({'met' if passed else 'not met'})",
+        f"- Sessions: {len(context.cases)} from {source}",
+        f"- Model: {model}",
+        f"- Model calls: {calls}",
+        f"- {spend_line}",
+        f"- Core labels matched: {score}",
+        f"- Bar: {CORE_MATCH_BAR:.0%} ({'met' if passed else 'not met'})",
         *failures,
         "",
         "## Differences",
-        *(differences or ["none"]),
+        *(differences or ["- none"]),
     ]
     return "\n".join(text) + "\n", passed
