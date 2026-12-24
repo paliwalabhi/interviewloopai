@@ -40,10 +40,15 @@ PROBLEMS = ROOT / "content" / "problems"
 HINT_SIGNAL = "cm_uses_hint_well"
 
 
+class StoryError(ValueError):
+    """A story and its rubric do not agree."""
+
+
 def _load_runner() -> Any:
     path = ROOT / "tools" / "problem_runner" / "run_suite.py"
     spec = importlib.util.spec_from_file_location("run_suite", path)
-    assert spec is not None and spec.loader is not None
+    if spec is None or spec.loader is None:
+        raise StoryError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -113,10 +118,6 @@ class Story:
     @property
     def name(self) -> str:
         return f"{self.problem}-{self.job_level}-{self.tier}"
-
-
-class StoryError(ValueError):
-    """A story and its rubric do not agree."""
 
 
 def _duration_ms(step: Step) -> int:
@@ -191,7 +192,8 @@ def build(story: Story) -> tuple[dict[str, object], dict[str, object]]:
             if last_code is None:
                 raise StoryError(f"{story.name}: a test run before any code")
             tests = files.visible_tests if step.suite == "visible" else files.hidden_tests
-            assert tests is not None
+            if tests is None:
+                raise StoryError(f"{story.name}: the problem has no {step.suite} tests")
             result = RUNNER.run_suite(last_code[1], tests, language, files.data_sql or "")
             if result["error"] is not None:
                 raise StoryError(f"{story.name}: the code does not load: {result['error']}")
