@@ -225,7 +225,7 @@ def test_a_spoken_reply_is_asked_for_in_two_sentences_with_no_lists_or_symbols()
     assert "two sentences" in SPOKEN_NOTE and "symbols" in SPOKEN_NOTE
 
 
-def test_the_system_prompt_for_the_ai_engineering_role_is_the_text_used_before_role_files() -> None:
-    before = (Path(__file__).parent / "system_prompt_ai_engineering.txt").read_text()
+def test_the_system_prompt_for_the_ai_engineering_role_is_the_pinned_text() -> None:
+    pinned = (Path(__file__).parent / "system_prompt_ai_engineering.txt").read_text()
     for problem_id in PROBLEMS:
-        assert system_prompt(ROLES[problem_id]) == before
+        assert system_prompt(ROLES[problem_id]) == pinned
