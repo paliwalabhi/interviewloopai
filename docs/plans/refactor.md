@@ -243,7 +243,7 @@ Pinned, not fixed. These are on `main` today and were seen with scripted speech,
 - [ ] Depends on: RF5b
 - [ ] Edits: `src/interviewloop/voice/`, `docs/voice.md`
 - [ ] Builds: one object owns the outbox, audio streaming, the voice lock, fixed lines and the stopped and finished utterances. The floor loop and every log write stay in the conductor. `floor.py` is not touched
-- [ ] Result: no change. The conductor is under 450 lines
+- [ ] Result: no change
 - [ ] Unit: as RF5b
 - [ ] Live: as RF5b, and the server log shows `voice line ended ... reason=played`
 - [ ] Live (key, owner): one spoken interview with a reply talked over and one ended by the button. Pass when captions, the cut line and the end look as before
