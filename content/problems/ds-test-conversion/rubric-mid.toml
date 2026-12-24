@@ -49,7 +49,7 @@ weight = "core"
 [[signals]]
 id = "ps_compares_options"
 dimension = "problem_solving"
-question = "Did the candidate compare two ways to do a step, such as a merge or a filter on a set of users, and say why they chose one?"
+question = "Did the candidate give a reason for choosing between two ways to do a step, such as a merge or a filter on a set of users?"
 weight = "strong"
 
 [[signals]]

@@ -43,7 +43,7 @@ weight = "core"
 [[signals]]
 id = "ps_compares_options"
 dimension = "problem_solving"
-question = "Did the candidate compare two ways to write the query, such as a join or a subquery, and say why they chose one?"
+question = "Did the candidate give a reason for choosing between two ways to write the query, such as a join or a subquery?"
 weight = "strong"
 
 [[signals]]

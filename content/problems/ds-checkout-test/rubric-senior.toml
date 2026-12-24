@@ -45,7 +45,7 @@ weight = "core"
 [[signals]]
 id = "de_unit"
 dimension = "design"
-question = "Did the candidate say what is split between the groups, such as users rather than visits, and why?"
+question = "Did the candidate say what is split between the groups, such as users rather than visits?"
 weight = "core"
 stage = "design"
 
@@ -101,14 +101,14 @@ stage = "results"
 [[signals]]
 id = "an_sample_ratio"
 dimension = "analysis"
-question = "Did the candidate notice that treatment has more users than a 50/50 split should give, and say the results cannot be trusted until that is explained?"
+question = "Did the candidate treat the uneven split, with more users in treatment than 50/50 should give, as a reason not to trust the results yet?"
 weight = "core"
 stage = "results"
 
 [[signals]]
 id = "an_novelty"
 dimension = "analysis"
-question = "Did the candidate notice that treatment's lead shrank over the two weeks and say why that matters?"
+question = "Did the candidate notice that treatment's lead shrank over the two weeks?"
 weight = "strong"
 stage = "results"
 
@@ -122,7 +122,7 @@ stage = "results"
 [[signals]]
 id = "an_segments"
 dimension = "analysis"
-question = "Did the candidate ask whether the effect differs between the web and the app, and say what they would do if it did?"
+question = "Did the candidate ask whether the effect differs between the web and the app?"
 weight = "strong"
 stage = "results"
 

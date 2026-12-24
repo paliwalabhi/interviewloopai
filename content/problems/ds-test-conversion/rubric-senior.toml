@@ -49,7 +49,7 @@ weight = "core"
 [[signals]]
 id = "ps_compares_options"
 dimension = "problem_solving"
-question = "Did the candidate compare two ways to do a step, such as a merge or a filter on a set of users, and say why they chose one?"
+question = "Did the candidate give a reason for choosing between two ways to do a step, such as a merge or a filter on a set of users?"
 weight = "strong"
 
 [[signals]]
@@ -79,7 +79,7 @@ weight = "core"
 [[signals]]
 id = "co_dropped_users_note"
 dimension = "correctness"
-question = "Did the candidate say that dropping users who were in both variants can bias the result, and suggest counting how many were dropped?"
+question = "Did the candidate say that leaving out users who were in both variants could bias the result?"
 weight = "strong"
 
 [[signals]]
