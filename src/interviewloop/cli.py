@@ -566,13 +566,13 @@ async def _revise(args: argparse.Namespace, connect_exact: Connect) -> int:
     head = [
         f"# Revision of {name}",
         "",
-        f"Writer: {args.writer}, prompt {WRITER_PROMPT_HASH}",
-        f"Critic: {args.critic}, prompt {CRITIC_PROMPT_HASH}",
-        f"Model calls: {named.calls}",
-        named.spend_line,
+        f"- Writer: {args.writer}, prompt {WRITER_PROMPT_HASH}",
+        f"- Critic: {args.critic}, prompt {CRITIC_PROMPT_HASH}",
+        f"- Model calls: {named.calls}",
+        f"- {named.spend_line}",
     ]
     if faults:
-        body = [f"Faults file: {args.faults}", *trials_report(trials, len(faults))]
+        body = [f"- Faults file: {args.faults}", *trials_report(trials, len(faults))]
         code = 0 if len(trials) == len(faults) and all(t.scored for t in trials) else 1
     else:
         body = describe(revision)

@@ -270,21 +270,25 @@ def _status(revision: Revision) -> str:
     return "no errors left" if revision.clean else f"errors open after {MAX_ROUNDS} rounds"
 
 
+def _bullets(findings: Sequence[Finding]) -> list[str]:
+    return [f"- {line(f)}" for f in findings] or ["- no findings"]
+
+
 def describe(revision: Revision) -> list[str]:
-    text = [f"Result: {_status(revision)}", f"Draft: {revision.draft}"]
+    text = [f"- Result: {_status(revision)}", f"- Draft: {revision.draft}"]
     for number, done in enumerate(revision.rounds, start=1):
-        text += ["", f"## Round {number}", *([line(f) for f in done.findings] or ["no findings"])]
-        text += [f"Dropped finding (no such file or target): {d}" for d in done.dropped]
+        text += ["", f"## Round {number}", *_bullets(done.findings)]
+        text += [f"- Dropped finding (no such file or target): {d}" for d in done.dropped]
         if done.writer:
-            text.append(f"Writer: {done.writer}")
+            text.append(f"- Writer: {done.writer}")
     text += ["", "## Still open"]
     if revision.unread:
         text.append(
-            "The critic did not read the last revision. Its findings here are from before it."
+            "- The critic did not read the last revision. Its findings here are from before it."
         )
-    text += [line(f) for f in revision.open] or ["no findings"]
-    text += ["", f"Removed signals: {len(revision.removed)}"]
-    text += [f"- removed {file} {signal}" for file, signal in revision.removed]
+    text += _bullets(revision.open)
+    text += ["", f"- Removed signals: {len(revision.removed)}"]
+    text += [f"  - removed {file} {signal}" for file, signal in revision.removed]
     return text
 
 
@@ -369,13 +373,13 @@ def trials_report(trials: Sequence[Trial], total: int) -> list[str]:
     """``total`` counts the faults asked for, of which ``trials`` may hold fewer."""
     failed = total - sum(t.scored for t in trials)
     if failed:
-        text = [f"Faults cleared: not scored. Runs that failed or did not run: {failed}"]
+        text = [f"- Faults cleared: not scored. Runs that failed or did not run: {failed}"]
     else:
         text = [
-            f"Faults cleared: {sum(t.cleared for t in trials)} of {total}",
-            "Drafts that removed a signal the fault did not touch: "
+            f"- Faults cleared: {sum(t.cleared for t in trials)} of {total}",
+            "- Drafts that removed a signal the fault did not touch: "
             f"{sum(bool(t.untouched_removals) for t in trials)}",
-            f"Most model calls in one run: {max(t.calls for t in trials)}",
+            f"- Most model calls in one run: {max(t.calls for t in trials)}",
         ]
     text += ["", "## Faults"]
     for trial in trials:
@@ -383,7 +387,7 @@ def trials_report(trials: Sequence[Trial], total: int) -> list[str]:
         if not trial.scored:
             verdict = "failed"
         left = "still there" if trial.planted_text_left else "gone"
-        text.append(f"{verdict} {trial.fault.id} ({trial.fault.kind}), planted text {left}")
+        text.append(f"- {verdict} {trial.fault.id} ({trial.fault.kind}), planted text {left}")
     for trial in trials:
         text += ["", f"# {trial.fault.id}", *describe(trial.revision)]
     return text
