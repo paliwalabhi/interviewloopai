@@ -143,3 +143,12 @@ The command stops before any model call when:
 - a target is not in `file` of the changed folder (see the table of targets above)
 
 A test also requires that the fixed rules report the same findings on the changed folder as on the unchanged one, so that no fault is one the rules already catch.
+
+## Measured results
+
+| Faults | Model | Prompt | Caught | Findings per unchanged rubric | Report |
+|---|---|---|---|---|---|
+| tune | `anthropic:claude-haiku-5-5` | 18b8939df9bb | 10 of 10 | 0.38 | [report](reports/2026-12-24-critic-haiku-tune.md) |
+| held-out | `anthropic:claude-haiku-5-5` | 18b8939df9bb | 7 of 10 | 0.43 | [report](reports/2026-12-24-critic-haiku-held.md) |
+
+One run each, on 10 faults, so the counts are point estimates with no interval. The held-out file has now been used: a changed prompt or model needs new held-out faults.

@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: CR1, CR2, CR3 and CR5 are merged. CR2's critic has not run on its held-out faults, so its bar is not met. CR3 and CR5 have not run on a real model. CR4 and CR6 are not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
+Status: CR1, CR2, CR3 and CR5 are merged. CR2's critic met its bar on Claude Haiku. CR3 and CR5 have not run on a real model. CR4 and CR6 are not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 
@@ -73,10 +73,10 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 - [x] Depends on: CR1. Evidence: commit da8711b (#184) is on main
 - [x] Edits: `src/interviewloop/review/`, `fixtures/review/`, `src/interviewloop/cli.py`, `src/interviewloop/checks/preflight.py`, `tests/review/`, `docs/content-review.md`, `docs/cli.md`, `CHANGELOG.md`, `README.md`, this plan. `preflight.py` (one call per unit), `docs/cli.md` and `README.md` were added while building. Evidence: `git diff --stat origin/main` lists only these
 - [x] Builds: 20 faults applied to copies of real content, each naming the file, the change and the signal or field at fault. They cover a wrong reference range, a signal no quote could prove, a mid rubric stricter than the senior one, two signals asking one thing in different words, facts that contradict the statement, and a hint that gives the answer away. `review --critic <provider:model>` asks the model for findings in the CR1 shape, each naming a target and a rule, of rubric-guide.md or of the fault kinds it does not cover. Code drops a finding whose target does not exist, and counts it. `review --critic ... --faults <file>` reports faults caught and findings on unchanged content. Half the faults are used to tune the prompt, in `fixtures/review/faults-tune.toml`, and the other half only to measure, in `fixtures/review/faults-held.toml`, written by someone who has not read the prompt. Evidence: `tests/review/test_critic.py` checks both fault files, and `faults-held.toml` is commit 3622b33
-- [ ] Result: a report with faults caught out of 10 held-out, false findings per unchanged rubric, the model, the prompt hash and the spend
+- [x] Result: a report with faults caught out of 10 held-out, false findings per unchanged rubric, the model, the prompt hash and the spend. Evidence: `docs/reports/2026-12-24-critic-haiku-held.md`
 - [x] Unit: fake critic tests for the report's counts, the dropped target and a fault that fails to apply. Evidence: `tests/review/test_critic.py`, and `scripts/task.sh check` passed
-- [ ] Live (key): the held-out faults run on one model that did not write the content. Pass when it catches at least 7 of the 10 held-out faults with at most 3 false findings per unchanged rubric. If it fails, CR4 and CR6 do not start. Change the model or prompt and measure on new held-out faults
-- [ ] Perf: model calls and dollars per problem folder, from the report. Fails above 0.10 dollars
+- [x] Live (key): the held-out faults run on one model that did not write the content. Pass when it catches at least 7 of the 10 held-out faults with at most 3 false findings per unchanged rubric. If it fails, CR4 and CR6 do not start. Change the model or prompt and measure on new held-out faults. Evidence: `docs/reports/2026-12-24-critic-haiku-held.md`, on `anthropic:claude-haiku-5-5`, prompt 18b8939df9bb: 7 of 10 caught, 0.43 findings per unchanged rubric. It passes with no margin. Both unprovable-signal faults were missed. Which model wrote the content is not recorded, so it may share the author's blind spots
+- [x] Perf: model calls and dollars per problem folder, from the report. Fails above 0.10 dollars. Evidence: `docs/reports/2026-12-24-critic-haiku-held.md`, $0.0216 for 18 calls
 
 ## CR3: Generated planted sessions
 
