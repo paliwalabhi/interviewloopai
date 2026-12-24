@@ -1,0 +1,123 @@
+id = "da-order-value-senior"
+problem_id = "da-order-value"
+interview_type = "case"
+job_level = "senior"
+version = "1"
+
+[[dimensions]]
+id = "clarify"
+name = "Clarifying the metric"
+
+[[dimensions]]
+id = "data_quality"
+name = "Checking the data"
+
+[[dimensions]]
+id = "breakdown"
+name = "Breaking down the rise"
+
+[[dimensions]]
+id = "explanation"
+name = "Explanation"
+
+[[dimensions]]
+id = "recommendation"
+name = "Recommendation"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "cl_definition"
+dimension = "clarify"
+question = "Did the candidate ask or state how average order value is counted, such as whether discounts or delivery fees are in it?"
+weight = "core"
+
+[[signals]]
+id = "cl_period"
+dimension = "clarify"
+question = "Did the candidate ask which periods are being compared?"
+weight = "strong"
+
+[[signals]]
+id = "dq_recording"
+dimension = "data_quality"
+question = "Did the candidate ask whether anything changed in how orders are recorded or counted this month?"
+weight = "core"
+
+[[signals]]
+id = "dq_volume"
+dimension = "data_quality"
+question = "Did the candidate look at the number of orders alongside the average?"
+weight = "strong"
+
+[[signals]]
+id = "bd_two_cuts"
+dimension = "breakdown"
+question = "Did the candidate split the rise in at least two ways, such as by city, order size or customer type?"
+weight = "core"
+
+[[signals]]
+id = "bd_order_size"
+dimension = "breakdown"
+question = "Did the candidate look at how the mix of small and large orders changed?"
+weight = "strong"
+
+[[signals]]
+id = "ex_mix_shift"
+dimension = "explanation"
+question = "Did the candidate explain that the average rose because there were fewer small orders, not because customers spent more on each order?"
+weight = "core"
+
+[[signals]]
+id = "ex_threshold"
+dimension = "explanation"
+question = "Did the candidate connect the rise to the higher free-delivery minimum, once they knew of it?"
+weight = "core"
+
+[[signals]]
+id = "ex_campaign"
+dimension = "explanation"
+question = "Did the candidate check whether the campaign's start date fits the timing of the rise?"
+weight = "strong"
+
+[[signals]]
+id = "ex_compare_cities"
+dimension = "explanation"
+question = "Did the candidate compare the cities where the minimum went up with the cities where it did not?"
+weight = "core"
+
+[[signals]]
+id = "re_better_metric"
+dimension = "recommendation"
+question = "Did the candidate suggest a metric to watch with or instead of the average, such as total revenue or orders per customer?"
+weight = "core"
+stage = "recommend"
+
+[[signals]]
+id = "re_next_step"
+dimension = "recommendation"
+question = "Did the candidate name one analysis they would run next to confirm the cause?"
+weight = "strong"
+stage = "recommend"
+
+[[signals]]
+id = "re_campaign_credit"
+dimension = "recommendation"
+question = "Did the candidate say how much of the rise the campaign should be credited with?"
+weight = "core"
+stage = "recommend"
+
+[[signals]]
+id = "cm_plan_first"
+dimension = "communication"
+question = "Did the candidate say how they would work through the problem before starting?"
+weight = "core"
+
+[[signals]]
+id = "cm_summary"
+dimension = "communication"
+question = "Did the candidate sum up the cause of the rise at the end?"
+weight = "strong"
+stage = "wrap_up"

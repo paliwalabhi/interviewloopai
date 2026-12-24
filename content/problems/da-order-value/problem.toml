@@ -1,0 +1,68 @@
+id = "da-order-value"
+title = "Why did the average order go up?"
+interview_type = "case"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+vocabulary = ["average order value", "dashboard", "free delivery", "minimum order", "campaign", "lapsed customers", "order mix", "segment"]
+statement = """
+A food delivery company's dashboard shows that the average order value rose 12% this month. The marketing lead wants to credit a new campaign for it. Find out whether the rise is real, what is behind it, and what the team should look at instead or as well.
+"""
+facts = [
+    "Average order value rose from 21.40 dollars last month to 24.00 dollars this month.",
+    "Average order value counts the food total after discounts, without delivery fees or tips.",
+    "Nothing changed this month in how orders are recorded or counted.",
+    "The number of orders fell 9% this month, and total revenue rose about 2%.",
+    "The campaign, 10% off for customers who had not ordered in three months, started on the 15th.",
+    "On the 1st, the minimum order for free delivery went up from 15 to 25 dollars in two of the four cities.",
+    "In those two cities, orders under 25 dollars fell by about a third. In the other two cities the average order value barely moved.",
+    "Customers who came back through the campaign spent about the same per order as before they stopped ordering.",
+]
+
+[[stages]]
+id = "clarify"
+name = "Clarify the metric"
+minutes = 5
+goal = "Let the candidate ask how the average is counted and which periods are compared. Give a fact you hold only when they ask about it."
+
+[[stages]]
+id = "check"
+name = "Check the data"
+minutes = 8
+goal = "The candidate checks whether the rise is real before explaining it, for example whether anything changed in the data and how the number of orders moved."
+
+[[stages]]
+id = "split"
+name = "Split the rise"
+minutes = 12
+goal = "The candidate breaks the rise down, for example by city, order size or customer type, before naming causes."
+
+[[stages]]
+id = "explain"
+name = "Explain it"
+minutes = 10
+goal = "The candidate says what caused the rise and whether the campaign did, and what would confirm it."
+
+[[stages]]
+id = "recommend"
+name = "Recommend"
+minutes = 6
+goal = "Ask what the team should look at instead of or as well as the average, and what to tell the marketing lead."
+
+[[stages]]
+id = "wrap_up"
+name = "Wrap-up"
+minutes = 4
+goal = "Ask the candidate to sum up what they found and what they would tell the team."
+
+[[hints]]
+level = 1
+text = "Is everyone spending more per order, or has the set of orders changed?"
+
+[[hints]]
+level = 2
+text = "Look at how many orders there were of each size, and whether anything changed for small orders this month."
+
+[[hints]]
+level = 3
+text = "Compare the cities where the free-delivery minimum went up with the cities where it did not, before and after the 1st."

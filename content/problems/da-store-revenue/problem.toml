@@ -1,0 +1,62 @@
+id = "da-store-revenue"
+title = "Monthly net revenue for each store"
+interview_type = "sql"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+packages = ["duckdb"]
+hidden_tests_stage = "check"
+vocabulary = ["net revenue", "refunds", "ordered_on", "refunded_on", "net_revenue", "window function", "lag", "date_trunc", "left join", "DuckDB"]
+statement = """
+A chain of bakeries wants to see how each store's takings change from month to month, after refunds.
+
+The tables are `orders`, one row per order with `order_id`, `store`, `ordered_on` (a date) and `amount`, and `refunds`, one row per refund with `order_id`, `refunded_on` (a date) and `amount`. An order can have more than one refund, and a refund counts in the month of its order, whenever it was paid.
+
+Write a query that returns one row for each store and each month in which the store had orders, ordered by store and then month, with these columns:
+- `store`
+- `month`: the first day of the month
+- `net_revenue`: the month's orders minus their refunds, rounded to 2 decimal places
+- `change`: `net_revenue` minus the store's `net_revenue` in the calendar month before, or empty if the store had no orders that month
+"""
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Let the candidate ask about the tables and the edge cases, such as orders refunded twice or months with no orders. Answer from the statement and the tables, and do not volunteer more."
+
+[[stages]]
+id = "plan"
+name = "Plan the query"
+minutes = 5
+goal = "The candidate says in words how the query will work before writing it: how refunds are joined, how months are grouped and how the month before is found."
+
+[[stages]]
+id = "query"
+name = "Write the query"
+minutes = 20
+goal = "The candidate writes the query and runs the visible tests. Stay quiet unless they are stuck or ask for a hint."
+
+[[stages]]
+id = "check"
+name = "Check the result"
+minutes = 8
+goal = "Ask the candidate how they know the numbers are right, and let them check edge cases against the tables."
+
+[[stages]]
+id = "wrap_up"
+name = "Present and wrap-up"
+minutes = 7
+goal = "Ask how they would show these numbers to store managers on a dashboard. Then ask them to sum up what the query does and its limits."
+
+[[hints]]
+level = 1
+text = "What happens to an order's amount when you join it to a table that has two rows for that order?"
+
+[[hints]]
+level = 2
+text = "Add up each order's refunds first, then join that total to the orders. For the month before, look at the month as well as the value."
+
+[[hints]]
+level = 3
+text = "Sum refunds per order in one step, left join them to orders and group by store and month. Then use lag over each store's months, and keep the change only when the earlier month is exactly one month before."
