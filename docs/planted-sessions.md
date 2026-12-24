@@ -94,6 +94,47 @@ python -m interviewloop.evaluator.score fixtures/data-scientist/sessions/ds-seco
 
 The owner signed off the questions and rubrics on 2026-12-24, before these sessions were written. The labels still need the owner's review before any model is run against them.
 
+## Generated sessions
+
+`interviewloop review --generate` writes a weak, a mid and a strong session for one rubric and labels them with no hand work. It covers case and behavioural rounds, which need no code or test runs, and refuses the others. No real model has run it yet.
+
+```text
+interviewloop review <problem-folder> --generate [--level mid|senior] \
+  --writer <provider:model> --verifier <provider:model> --third <provider:model> [--yes-spend]
+```
+
+**The plan.** Code decides what each session shows, the same way every time (`review/plans.py`):
+
+| Tier | Plan |
+|---|---|
+| weak | Stops before the last two stages, takes two hints, shows one reachable core signal in five and no strong one |
+| mid | Reaches every stage with no hint, misses one core signal in four and every strong one |
+| strong | Reaches every stage with no hint and shows every signal |
+
+A signal whose stage the session does not reach is not assessed. Code sets that, as it does in a real interview.
+
+**The writer** turns a plan into turns, stage by stage. Code writes the opening question, the stage changes and the hint texts. A session with other stages, another number of hints or fewer than 40 or more than 80 events is sent back once, then the run fails.
+
+**The labels.** The verifier gets the evaluator's own prompt for one scoring run and never sees the plan. Its quotes pass the same quote check, with one more try. Where its answer differs from the plan, the third model labels the session the same way, also without the plan, and only its answers for the disputed signals are used. Two of the three answers (plan, verifier, third) decide the label. With three different answers the signal is flagged for rewriting.
+
+The writer, the verifier and the third model must be of different families. The family is read from the model name, not the provider, and a name it does not know is refused (`review/families.py`).
+
+**Output.** A set with no flagged signal and no failed call goes to `fixtures/generated/`, in the layout of the other sets: `sessions/`, `labels/` and `deletable.json`, with sessions named `<problem>-<job level>-<tier>`. Other rubrics already there are kept. Nothing writes to the hand-labelled sets. A blocked set writes nothing there and exits 1. The report and the drafted sessions are under `check-runs/review/<time>/`. The report lists each disputed and flagged signal, the share that needed the third model and whether the mean levels rise from weak to strong.
+
+`deletable.json` lists no signal for a generated session, because nothing shows that a signal rests on one turn alone. So the deletion check does not pass on a generated set. Run the other five:
+
+```text
+interviewloop check --fixtures fixtures/generated --model <provider:model> --only planted padding injection quotes stability
+```
+
+**Labelling a set that has labels.** This measures the verifier against existing labels, for coding and design sessions too:
+
+```text
+interviewloop review --label <fixtures-dir> --verifier <provider:model> [--yes-spend]
+```
+
+It labels each session blind, compares the answers on core signals with the labels, lists every difference and writes no fixture. It exits 0 when at least 90% of core labels match, and 1 below that or when any call failed.
+
 ## What this does not show
 
 Passing here means the sessions can be told apart and the labels agree with the rubric. It does not show that the evaluator is right. That is the next step. It also does not show that a human interviewer would agree, which is Phase 8.

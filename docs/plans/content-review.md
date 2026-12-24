@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: CR1 is merged (#184). CR2's code and faults are built and not merged. It has not run on a real model, so its bar is not met. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
+Status: CR1 is merged (#184). CR2's code and faults are built and not merged. It has not run on a real model, so its bar is not met. CR3's code is built and has not run on a real model either. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 
@@ -80,11 +80,11 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 
 ## CR3: Generated planted sessions
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/review/`, `fixtures/generated/`, `src/interviewloop/cli.py`, `tests/review/`, `tests/fixtures/`, `docs/planted-sessions.md`, `CHANGELOG.md`, this plan
-- [ ] Builds: code picks which signals a weak, mid and strong session shows. A writer model turns that list into a session. A verifier model from another family labels the session without the list, and `check_quotes` checks its quotes. Where the two disagree, a third model from another family labels that signal blind, and two of the three answers decide. With no such result the signal is flagged for rewriting and the rubric is blocked. Case and behavioural rounds first, because they need no code or test runs
+- [x] Depends on: none. Evidence: it uses nothing from CR2's critic. The branch is stacked on CR2 only to share `cli.py`
+- [x] Edits: `src/interviewloop/review/`, `fixtures/generated/`, `src/interviewloop/cli.py`, `tests/review/`, `tests/fixtures/`, `docs/planted-sessions.md`, `CHANGELOG.md`, this plan. Added while building: `docs/cli.md`, `docs/content-review.md` and `README.md` (a new command), `src/interviewloop/evaluator/evaluate.py` (`retry_message` is now public, so the labeller retries as the evaluator does) and `src/interviewloop/checks/planted.py` (`mean_level` is now public, for the report's ranking). Evidence: `git diff --stat feat/content-review-critic` lists only these
+- [x] Builds: code picks which signals a weak, mid and strong session shows. A writer model turns that list into a session. A verifier model from another family labels the session without the list, and `check_quotes` checks its quotes. Where the two disagree, a third model from another family labels that signal blind, and two of the three answers decide. With no such result the signal is flagged for rewriting and the rubric is blocked. Case and behavioural rounds first, because they need no code or test runs. Evidence: `tests/review/test_generate.py`, `tests/review/test_label.py`
 - [ ] Result: three sessions and their labels for one rubric, with a list of the flagged signals
-- [ ] Unit: fake models for agreement, a two-to-one decision, no decision, an invented quote and a session outside 40 to 80 events
+- [x] Unit: fake models for agreement, a two-to-one decision, no decision, an invented quote and a session outside 40 to 80 events. Evidence: `tests/review/test_generate.py`, and `scripts/task.sh check` passed
 - [ ] Live (key): first the verifier labels the six owner-labelled sessions blind. Pass when it matches at least 90% of core labels. Then it labels the 18 product manager sessions in `fixtures/product-manager/` blind, which replaces the owner review of their labels that roles.md leaves open. Then generate the three sessions for `pm-sharing-drop` senior. Pass when at most 10% of signals need the third model, none is left undecided and the labels rank weak below mid below strong
 - [ ] Perf: dollars per rubric for three sessions, from the report. Fails above 0.50 dollars
 
