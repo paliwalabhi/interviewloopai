@@ -26,6 +26,7 @@ from interviewloop.cli.mock import _mock
 from interviewloop.cli.review import _review_command
 from interviewloop.cli.serve import RunServer, SpeechSource, _run_uvicorn, _serve
 from interviewloop.cli.serve import _providers as _providers
+from interviewloop.cli.simulate import _simulate
 from interviewloop.content_format import (
     ContentError,
     load_problem_rubrics,
@@ -53,14 +54,7 @@ from interviewloop.session import (
     SystemClock,
     import_session,
 )
-from interviewloop.settings import InterviewSettings, Settings, SpeechSettings
-from interviewloop.simulate.command import (
-    SimulationSetupError,
-    SimulationStoppedError,
-    new_run_id,
-    run_simulation,
-)
-from interviewloop.simulate.runner import render_report
+from interviewloop.settings import Settings, SpeechSettings
 from interviewloop.speech.base import SpeechToText, Voice
 from interviewloop.speech.factory import build_speech
 
@@ -232,41 +226,6 @@ def _export(args: argparse.Namespace) -> int:
     included = "with" if args.transcripts else "without"
     _say(f"Wrote {len(out.sessions)} interviews {included} transcripts to {args.out}.")
     return 0
-
-
-async def _simulate(args: argparse.Namespace, connect: Connect) -> int:
-    try:
-        settings = Settings()
-        spec = args.model or settings.interviewer_model
-        parse_spec(spec)
-    except ValueError as exc:
-        _complain(str(exc))
-        return 1
-    run_id = args.run_id or new_run_id()
-    async with connect(spec) as connection:
-        try:
-            report = await run_simulation(
-                connection.provider,
-                model=spec,
-                runs=20 if args.runs is None else args.runs,
-                sessions=args.sessions,
-                run_id=run_id,
-                out_dir=args.runs_dir,
-                scripts_dir=args.scripts_dir,
-                problems_dir=args.problems_dir,
-                settings=InterviewSettings(),
-                month_spend_usd=connection.month_spend_usd,
-                max_spend_usd=args.max_spend_usd,
-                say=_say,
-            )
-        except SimulationSetupError as exc:
-            _complain(str(exc))
-            return 1
-        except SimulationStoppedError as exc:
-            _say(f"Spend limit reached: {exc}. Resume with --run-id {run_id}.")
-            return 1
-    _say(render_report(report))
-    return 0 if report.passed else 1
 
 
 async def _evaluate(args: argparse.Namespace, connect: Connect) -> int:
