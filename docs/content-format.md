@@ -26,7 +26,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `id`, `version` | Required. Version every rubric |
 | `problem_id`, `interview_type` | Must match the problem in the same folder |
 | `job_level` | Optional, `senior` (default) or `mid`. It must match the file's name, below |
-| `[[dimensions]]` | At least one. `id` (unique) and `name`. Each needs at least one core signal |
+| `[[dimensions]]` | At least one. `id` (unique) and `name`. Each needs at least one core signal, and should have a strong one too, because level 4 needs an assessed strong signal (`docs/scoring.md`) |
 | `[[signals]]` | `id` (unique), `dimension` (must exist), a yes/no `question`, `weight` (`core` or `strong`), and an optional `stage` (a stage id of the problem). If the interview never reaches that stage, code sets the signal to `not_assessed` and ignores the model's answer. An optional `computed` (`visible_tests_run`) names a fact that code uses to answer the signal. The model is not asked about it |
 | `[[caps]]` | `id`, `dimension`, `max_level` (1 to 4) and exactly one condition: `hint_level_at_least` (1 to 3) or `hidden_pass_rate_below` (above 0, up to 1). Applied after the level rule |
 
