@@ -158,3 +158,24 @@ def test_each_wrong_coding_solution_fails_exactly_the_listed_tests(name: str) ->
     result = run(CODING / "wrong" / f"{name}.py", CODING / "tests_hidden.py")
     assert result["error"] is None
     assert sorted(result["failures"]) == sorted(CODING_WRONG_FAILS[name])
+
+
+HINT_SIGNAL = "cm_uses_hint_well"
+
+
+def test_a_candidate_with_no_hint_can_still_reach_every_level() -> None:
+    """The hint signal is not assessed when no hint was given, so it is never core, or a strong
+    candidate would stop at level 2. Level 4 needs a strong signal that was assessed, so every
+    dimension has a strong signal other than the hint signal."""
+    for round_ in _role().rounds:
+        _, rubrics = load_problem_rubrics(PROBLEMS / round_.problem)
+        for level, rubric in rubrics.items():
+            where = f"{round_.problem} {level}"
+            assert all(s.weight != "core" for s in rubric.signals if s.id == HINT_SIGNAL), where
+            for dimension in rubric.dimensions:
+                strong = [
+                    s.id
+                    for s in rubric.signals
+                    if s.dimension == dimension.id and s.weight == "strong" and s.id != HINT_SIGNAL
+                ]
+                assert strong, f"{where}: {dimension.id} has no strong signal"
