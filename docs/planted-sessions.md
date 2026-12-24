@@ -108,6 +108,20 @@ The owner signed off the questions and rubrics on 2026-12-24, before these sessi
 
 The owner signed off the questions and rubrics on 2026-12-24, before these sessions were written. The labels still need the owner's review before any model is run against them.
 
+## Software engineer sessions
+
+`fixtures/software-engineer/` holds the 12 sessions of the backend software engineer role (`docs/plans/roles.md`, R11): a weak, a mid and a strong one for each of the four rubrics, such as `se-seat-holds-senior-mid`. `fixtures/software-engineer/make_sessions.py` writes them in the same way, with test runs taken from the coding problem's own tests (`uv run python fixtures/software-engineer/make_sessions.py`). The design sessions state their estimates in turns but hold no board drawing.
+
+| Tier | Planted behaviour, at both levels |
+|---|---|
+| weak | Starts with no plan and asks nothing, needs all three hints (coding) or two (design), passes 6 of the coding problem's 13 hidden tests, and the interview ends before the last stage |
+| mid | Reaches every stage with one hint. The coding candidate counts rejected requests too and passes 10 of 13. The design candidate works out the average load but not the peak, reads the seat map from the database that takes holds, and suggests more web servers for the rush |
+| strong | Shows every signal of its rubric, including the senior-only ones (several servers, idle clients, a limit of zero, a very popular show, a payment after its hold expired), with no hint |
+
+12 signals are deletable: one in each mid session and two in each strong one. `tests/fixtures/test_se_planted.py` checks what the data analyst tests check.
+
+The owner signed off the questions and rubrics on 2026-12-24, before these sessions were written. The labels still need the owner's review before any model is run against them.
+
 ## Generated sessions
 
 `interviewloop review --generate` writes a weak, a mid and a strong session for one rubric and labels them with no hand work. It covers case and behavioural rounds, which need no code or test runs, and refuses the others. No real model has run it yet.
