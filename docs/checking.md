@@ -122,9 +122,28 @@ Counted but not a pass condition: replies withheld, candidate turns with no repl
 
 The report, `report.md` and `report.json` in `check-runs/simulate/<run-id>/`, has the verdict, the totals, one line for each run, and the event number and kind of every leak. It never holds the leaked text. The folder is git-ignored because it holds model output and the session databases of the runs.
 
+## Replaying planted sessions
+
+`--sessions` replays the candidate side of planted or generated sessions in place of the scripts, to dry-run any problem at any job level.
+
+```bash
+interviewloop simulate --sessions fixtures/product-manager/sessions/pm-sharing-drop-senior-*.json
+interviewloop simulate --sessions fixtures/generated/sessions/*.json
+```
+
+Each file is one run, in the order given, and the reply mode turns over. `--runs` and `--scripts-dir` cannot be used with it. The file name must end in `-weak`, `-mid` or `-strong`, and no two files may share a name. The problem and job level come from the session's `meta`. A run replays the candidate's turns and code with their waits, not the diagrams or test runs, as the scripted weak, mid and strong runs do. The candidate does not react to what the interviewer says, so only the interviewer's own stage calls move the stages. Resume a run id with the same files.
+
+A run is judged as a scripted one is, and the report adds the stages:
+
+- It lists the stages of each run in which nothing was said. A stage that the interviewer jumped over is one of them, although the log holds its entry.
+- For each problem and job level, a table names every signal that has a `stage` in that rubric, and says for each run whether it reached that stage. `NO` means the candidate never had the chance to show the signal.
+- A `strong` run that misses any stage fails. A `weak` or `mid` run does not, because those candidates may stop early by design.
+
+The evaluator counts a stage as reached when the log holds its entry, so it does not treat a jumped stage the way this report does.
+
 ## Tests
 
-The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; and that a run id resumes without repeating a run.
+The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; and that a run id resumes without repeating a run. For replays they check that a jumped stage is named and fails the strong run, that a weak run that stops early passes, and that a leaking replay fails.
 
 ## The scripted server
 
