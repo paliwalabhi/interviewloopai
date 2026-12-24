@@ -23,6 +23,7 @@ from interviewloop.voice.floor import (
     CodeChanged,
     CommitSaid,
     DropDraft,
+    EchoDropped,
     Ending,
     Heard,
     Input,
@@ -278,6 +279,7 @@ def test_the_interviewers_own_voice_heard_back_is_dropped(interims: bool) -> Non
     turns = [a.text for _, a in kinds(actions, RecordTurn)]  # type: ignore[union-attr]
     assert reply not in " ".join(turns)
     assert all(reply not in c.newest for _, c in kinds(actions, Check))  # type: ignore[union-attr]
+    assert [a for _, a in kinds(actions, EchoDropped)] == [EchoDropped(len(reply.split()))]
 
 
 @INTERIMS
