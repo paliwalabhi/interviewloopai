@@ -135,15 +135,18 @@ def test_the_loop_stops_when_no_error_is_left(tmp_path: Path) -> None:
     assert "Removed signals: 0" in text
 
 
+def mid_steps(prompt: str) -> str:
+    """The number of steps the mid rubric asks for, as the writer's prompt shows it."""
+    mid = prompt.split("## rubric-mid.toml")[1].split("## rubric-senior.toml")[0]
+    (found,) = re.findall(r"at least \w+ steps", mid)
+    return str(found)
+
+
 def test_the_loop_ends_after_three_rounds_and_lists_what_is_open(tmp_path: Path) -> None:
     folder = folder_copy(tmp_path)
     words = iter(["eight", "seven", "six"])
     reader = critic(lambda prompt: [finding("ow_steps")])
-    reviser = writer(
-        lambda prompt: [
-            edit(re.findall(r"at least \w+ steps", prompt)[-1], f"at least {next(words)} steps")
-        ]
-    )
+    reviser = writer(lambda prompt: [edit(mid_steps(prompt), f"at least {next(words)} steps")])
 
     code = run(tmp_path, reader, reviser, str(folder))
 
@@ -342,11 +345,7 @@ def test_a_third_revision_is_read_once_more_to_judge_the_fault(tmp_path: Path) -
     )
     words = iter(["eight", "seven", "two"])
     reader = critic(lambda prompt: [] if "two steps" in prompt else [finding("ow_steps")])
-    reviser = writer(
-        lambda prompt: [
-            edit(re.findall(r"at least \w+ steps", prompt)[-1], f"at least {next(words)} steps")
-        ]
-    )
+    reviser = writer(lambda prompt: [edit(mid_steps(prompt), f"at least {next(words)} steps")])
 
     run(tmp_path, reader, reviser, *args)
 
