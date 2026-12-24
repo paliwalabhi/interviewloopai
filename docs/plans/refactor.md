@@ -1,6 +1,6 @@
 # Plan: code cleanup
 
-Status: RF1 (#200), RF2 (#201), RF3a (#203), RF5a (#204), RF7 (#205) and RF8 (#202) are merged. RF3b and RF5b are being built. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+Status: RF1 (#200), RF2 (#201), RF3a (#203), RF3b (#208), RF5a (#204), RF5b (#207), RF7 (#205) and RF8 (#202) are merged. RF3c is in review. The rest is not merged. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
 
 ## Goal
 
