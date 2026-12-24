@@ -1,0 +1,89 @@
+{
+ "signals": {
+  "rq_asks_scale": {
+   "answer": "absent",
+   "reason": "Asked whether they wanted to know the scale, the candidate said no."
+  },
+  "rq_states_assumptions": {
+   "answer": "absent",
+   "reason": "The candidate stated no assumption."
+  },
+  "rq_must_vs_nice": {
+   "answer": "absent",
+   "reason": "The candidate never separated must-have needs from nice-to-have ones."
+  },
+  "es_load": {
+   "answer": "absent",
+   "reason": "Asked for an estimate, the candidate said only that it is a lot of traffic."
+  },
+  "es_peak": {
+   "answer": "absent",
+   "reason": "The candidate never looked at the rush when sales open."
+  },
+  "es_orders": {
+   "answer": "absent",
+   "reason": "The candidate never worked out orders per second."
+  },
+  "id_hold_record": {
+   "answer": "absent",
+   "reason": "The candidate never said what a hold records."
+  },
+  "id_api": {
+   "answer": "absent",
+   "reason": "The candidate named one buy endpoint, not the calls for the map, holds and payment."
+  },
+  "id_idempotency": {
+   "answer": "absent",
+   "reason": "The candidate never said what happens when the payment provider calls back twice."
+  },
+  "ar_components": {
+   "answer": "absent",
+   "reason": "The candidate named a buy service and the database, not the parts for the seat map, holds or payment."
+  },
+  "ar_no_double_sale": {
+   "answer": "absent",
+   "reason": "After two hints the candidate said to check the seat and then write it, which two buyers can both pass."
+  },
+  "ar_read_path": {
+   "answer": "absent",
+   "reason": "The candidate never separated reading the seat map from taking holds."
+  },
+  "ar_hot_show": {
+   "answer": "absent",
+   "reason": "The candidate never said how one very popular show is kept from overloading the database."
+  },
+  "de_one_deep_dive": {
+   "answer": "absent",
+   "reason": "Asked to go deeper, the candidate named a language and framework, not a mechanism."
+  },
+  "de_hold_expiry": {
+   "answer": "absent",
+   "reason": "The candidate never said how expired holds go back on sale."
+  },
+  "de_paid_after_expiry": {
+   "answer": "absent",
+   "reason": "The candidate never said what happens when a payment succeeds after its hold expired."
+  },
+  "tf_alternative": {
+   "answer": "not_assessed"
+  },
+  "tf_failure_modes": {
+   "answer": "not_assessed"
+  },
+  "tf_waiting_room": {
+   "answer": "not_assessed"
+  },
+  "cm_structure": {
+   "answer": "absent",
+   "reason": "The candidate started with microservices and never set out how they would work through the design."
+  },
+  "cm_responds_to_probes": {
+   "answer": "absent",
+   "reason": "Asked what stops a double sale, the candidate said the database would handle it, without saying how."
+  },
+  "cm_summarises": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}

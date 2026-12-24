@@ -1,0 +1,162 @@
+{
+ "meta": {
+  "problem_id": "se-rate-limit",
+  "interview_type": "coding",
+  "started_at": "2026-12-24T13:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: An API gateway lets each client make at most `limit` requests in any `window` seconds.\n\nWrite `admit(requests, limit, window)`. `requests` is a list of `(client_id, time)` pairs in time order, with `time` in whole seconds. It returns a list of booleans, one per request, `True` if the request is let through.\n\nRules:\n- A request is let through if fewer than `limit` of the same client's earlier let-through requests have a time `t` with `time - window < t <= time`.\n- A rejected request does not count against the limit.\n- Each client has its own limit.\n- Several requests can have the same time.\n- Do not change the input list. Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Seems simple. I'll start.",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Anything about the rules you'd like to check?",
+   "at_ms": 39600
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "No.",
+   "at_ms": 47400
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "approach",
+   "at_ms": 55800
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What approach will you take?",
+   "at_ms": 60800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'll just start and see.",
+   "at_ms": 67550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "code",
+   "at_ms": 77550
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "def admit(requests, limit, window):\n    return [True for r in requests]\n",
+   "at_ms": 82550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "What happens when a client goes over the limit?",
+   "at_ms": 144550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm not sure.",
+   "at_ms": 152700
+  },
+  {
+   "kind": "hint",
+   "level": 1,
+   "text": "Which of a client's earlier requests still matter when a new one arrives?",
+   "at_ms": 161900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Hmm.",
+   "at_ms": 176900
+  },
+  {
+   "kind": "hint",
+   "level": 2,
+   "text": "Keep, for each client, the times of the requests you let through, and drop the ones that have left the window.",
+   "at_ms": 185300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "OK, I'll add a counter.",
+   "at_ms": 200300
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "python",
+   "code": "def admit(requests, limit, window):\n    requests.sort()\n    out = []\n    count = 0\n    for c, t in requests:\n        if count < limit:\n            out.append(True)\n        else:\n            out.append(False)\n        count += 1\n    return out\n",
+   "at_ms": 210300
+  },
+  {
+   "kind": "hint",
+   "level": 3,
+   "text": "Use a dictionary from client to a queue of let-through times. For each request, pop times at or before time minus window from the front, compare the queue's length with the limit, and append the time only if you let it through.",
+   "at_ms": 281300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I don't really see how the time fits in.",
+   "at_ms": 296300
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "test",
+   "at_ms": 307900
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you test a case of your own?",
+   "at_ms": 312900
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I don't have time.",
+   "at_ms": 320700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "We're out of time. Thank you.",
+   "at_ms": 330300
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 17,
+   "passed": 6,
+   "failed": 7,
+   "failures": [
+    "test_a_request_exactly_one_window_later_passes",
+    "test_rejected_requests_do_not_count",
+    "test_each_client_has_its_own_limit",
+    "test_the_window_moves_forward",
+    "test_a_long_run_lets_through_the_right_number",
+    "test_clients_far_apart_do_not_share_a_window",
+    "test_the_input_is_not_changed"
+   ],
+   "provenance": "browser",
+   "at_ms": 337400
+  }
+ ]
+}

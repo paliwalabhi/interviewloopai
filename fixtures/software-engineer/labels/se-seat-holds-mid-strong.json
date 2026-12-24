@@ -1,0 +1,185 @@
+{
+ "signals": {
+  "rq_asks_scale": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "How many seats does a big show have"
+    }
+   ]
+  },
+  "rq_states_assumptions": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "I'll assume one show at a time is the hot one"
+    }
+   ]
+  },
+  "rq_must_vs_nice": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "The must-have is that no seat is ever sold twice"
+    }
+   ]
+  },
+  "es_load": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "about 5,000 a second on average"
+    }
+   ]
+  },
+  "es_peak": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "about 25,000 a second at the peak"
+    }
+   ]
+  },
+  "es_orders": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "about 13 a second, which one database can take"
+    }
+   ]
+  },
+  "id_hold_record": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "the holder and the hold's expiry time"
+    }
+   ]
+  },
+  "id_api": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "get the seat map for a show, hold a list of seats, and pay for a hold"
+    }
+   ]
+  },
+  "id_idempotency": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 24,
+     "quote": "a second callback for the same payment does nothing"
+    }
+   ]
+  },
+  "ar_components": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 26,
+     "quote": "a seat map service behind a cache, a hold service"
+    }
+   ]
+  },
+  "ar_no_double_sale": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 29,
+     "quote": "Only one update matches, and the second buyer gets zero rows"
+    }
+   ]
+  },
+  "ar_read_path": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "never touch the database that takes holds"
+    }
+   ]
+  },
+  "de_one_deep_dive": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 32,
+     "quote": "an order holds all its seats or none"
+    }
+   ]
+  },
+  "de_hold_expiry": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 33,
+     "quote": "treats an expired hold as free"
+    }
+   ]
+  },
+  "tf_alternative": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 36,
+     "quote": "a conditional update over a distributed lock"
+    }
+   ]
+  },
+  "tf_failure_modes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 37,
+     "quote": "the payment provider times out"
+    }
+   ]
+  },
+  "tf_waiting_room": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 38,
+     "quote": "add a waiting room that lets people in at a steady rate"
+    }
+   ]
+  },
+  "cm_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "requirements, numbers, the API and data, the architecture"
+    }
+   ]
+  },
+  "cm_responds_to_probes": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 40,
+     "quote": "the map can be a second out of date"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 41,
+     "quote": "a conditional update makes double sales impossible"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

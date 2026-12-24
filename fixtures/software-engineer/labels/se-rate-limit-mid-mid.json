@@ -1,0 +1,151 @@
+{
+ "signals": {
+  "ps_clarifies_rules": {
+   "answer": "absent",
+   "reason": "The candidate asked nothing about whether rejected requests count."
+  },
+  "ps_states_approach": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "keep the recent times for each client in a list"
+    }
+   ]
+  },
+  "ps_names_edge_cases": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 5,
+     "quote": "requests at the same second and an empty list"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "absent",
+   "reason": "The candidate asked which window to use and never weighed one against the other."
+  },
+  "co_sliding": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "q.popleft()"
+    }
+   ]
+  },
+  "co_boundary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "q[0] <= t - window"
+    }
+   ]
+  },
+  "co_rejected_free": {
+   "answer": "absent",
+   "reason": "The final code appends every request's time, rejected ones too."
+  },
+  "co_per_client": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "times.setdefault(client, deque())"
+    }
+   ]
+  },
+  "cq_names": {
+   "answer": "absent",
+   "reason": "The final code names its queue q and its time t."
+  },
+  "cq_structure": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "times = {}"
+    }
+   ]
+  },
+  "cq_no_input_change": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 15,
+     "quote": "I only read the input list"
+    }
+   ]
+  },
+  "cx_states_time": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "It's linear in requests"
+    }
+   ]
+  },
+  "cx_states_space": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 23,
+     "quote": "Memory grows with the number of clients and the limit"
+    }
+   ]
+  },
+  "cx_amortised": {
+   "answer": "absent",
+   "reason": "The candidate gave the total cost but not the cost per request."
+  },
+  "te_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "The visible tests were run 1 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "te_own_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "client a three times in a row with a limit of two"
+    }
+   ]
+  },
+  "te_boundary": {
+   "answer": "absent",
+   "reason": "The candidate's own test was three requests at different seconds, not the window's edge or one second."
+  },
+  "cm_explains": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "Now the dictionary of queues and the loop"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "only the requests from the last window seconds matter"
+    }
+   ]
+  },
+  "cm_summarises": {
+   "answer": "absent",
+   "reason": "The candidate said what the function returns but named no limit."
+  }
+ },
+ "unscored_strengths": []
+}
