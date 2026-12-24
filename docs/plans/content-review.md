@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: CR1 is built and not yet merged. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
+Status: CR1 is merged (#184). CR2's code and tuning faults are built and not merged. Its held-out faults are not written and it has not run on a real model, so its bar is not met. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 
@@ -70,12 +70,12 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 
 ## CR2: Planted faults and the model critic
 
-- [ ] Depends on: CR1
-- [ ] Edits: `src/interviewloop/review/`, `fixtures/review/`, `src/interviewloop/cli.py`, `tests/review/`, `docs/content-review.md`, `CHANGELOG.md`, this plan
-- [ ] Builds: `fixtures/review/faults.toml`, 20 faults applied to copies of real content, each naming the file, the change and the signal or field at fault. They cover a wrong reference range, a signal no quote could prove, a mid rubric stricter than the senior one, two signals asking one thing in different words, facts that contradict the statement, and a hint that gives the answer away. `review --critic <provider:model>` asks the model for findings in the CR1 shape, each naming a target and the rule of rubric-guide.md it breaks. Code drops a finding whose target does not exist, and counts it. `review --critic ... --faults` reports faults caught and findings on unchanged content. Half the faults are used to tune the prompt, and the other half only to measure
+- [x] Depends on: CR1. Evidence: commit da8711b (#184) is on main
+- [x] Edits: `src/interviewloop/review/`, `fixtures/review/`, `src/interviewloop/cli.py`, `src/interviewloop/checks/preflight.py`, `tests/review/`, `docs/content-review.md`, `docs/cli.md`, `CHANGELOG.md`, `README.md`, this plan. `preflight.py` (one call per unit), `docs/cli.md` and `README.md` were added while building. Evidence: `git diff --stat origin/main` lists only these
+- [ ] Builds: 20 faults applied to copies of real content, each naming the file, the change and the signal or field at fault. They cover a wrong reference range, a signal no quote could prove, a mid rubric stricter than the senior one, two signals asking one thing in different words, facts that contradict the statement, and a hint that gives the answer away. `review --critic <provider:model>` asks the model for findings in the CR1 shape, each naming a target and a rule, of rubric-guide.md or of the fault kinds it does not cover. Code drops a finding whose target does not exist, and counts it. `review --critic ... --faults <file>` reports faults caught and findings on unchanged content. Half the faults are used to tune the prompt, in `fixtures/review/faults-tune.toml`, and the other half only to measure, in `fixtures/review/faults-held.toml`, written by someone who has not read the prompt. Built except `faults-held.toml`
 - [ ] Result: a report with faults caught out of 10 held-out, false findings per unchanged rubric, the model, the prompt hash and the spend
-- [ ] Unit: fake critic tests for the report's counts, the dropped target and a fault that fails to apply
-- [ ] Live (key): the faults run on one model that did not write the content. Pass when it catches at least 7 of the 10 held-out faults with at most 3 false findings per unchanged rubric. If it fails, CR4 and CR6 do not start. Change the model or prompt and measure on new held-out faults
+- [x] Unit: fake critic tests for the report's counts, the dropped target and a fault that fails to apply. Evidence: `tests/review/test_critic.py`, and `scripts/task.sh check` passed
+- [ ] Live (key): the held-out faults run on one model that did not write the content. Pass when it catches at least 7 of the 10 held-out faults with at most 3 false findings per unchanged rubric. If it fails, CR4 and CR6 do not start. Change the model or prompt and measure on new held-out faults
 - [ ] Perf: model calls and dollars per problem folder, from the report. Fails above 0.10 dollars
 
 ## CR3: Generated planted sessions

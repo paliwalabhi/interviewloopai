@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import logging
 import sys
+import tempfile
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import (
     AbstractAsyncContextManager,
@@ -22,6 +23,7 @@ from pydantic import ValidationError
 from interviewloop.api.export import build_export
 from interviewloop.checks.context import load_context
 from interviewloop.checks.limits import load_limits
+from interviewloop.checks.pacing import PacedProvider, Pacer
 from interviewloop.checks.preflight import PreflightError, make_plan
 from interviewloop.checks.report import render as render_check_report
 from interviewloop.checks.runner import plan_units, run_checks, select
@@ -57,10 +59,18 @@ from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.main import create_app
 from interviewloop.mock import MockInterview, NextLine, StdinLines
-from interviewloop.models.base import MissingKeyError, Provider, parse_spec
+from interviewloop.models.base import MissingKeyError, Provider, ProviderError, parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
-from interviewloop.review import review_folder
+from interviewloop.review import Finding, review_folder
+from interviewloop.review.faults import Fault, apply_fault, load_faults
+from interviewloop.review.run import (
+    Failed,
+    faults_report,
+    folder_report,
+    line,
+    read_folders,
+)
 from interviewloop.server import ServerSetupError, build_parts, check_host
 from interviewloop.session import (
     Clock,
@@ -192,7 +202,13 @@ def _parser() -> argparse.ArgumentParser:
     chk.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
     chk.add_argument("--limits", type=Path, default=Path("check_limits.toml"))
     rv = commands.add_parser("review", help="check a problem folder against the content rules")
-    rv.add_argument("problem_folder", type=Path)
+    rv.add_argument("problem_folder", type=Path, nargs="?")
+    rv.add_argument("--critic", default=None, help="provider:model that reads the content")
+    rv.add_argument("--faults", type=Path, default=None, help="measure the critic on these faults")
+    rv.add_argument("--yes-spend", action="store_true", help="allow a paid model")
+    rv.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR, help="used by --faults")
+    rv.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
+    rv.add_argument("--limits", type=Path, default=Path("check_limits.toml"))
     return parser
 
 
@@ -230,8 +246,99 @@ def _review(args: argparse.Namespace) -> int:
         _complain(str(exc))
         return 1
     for f in findings:
-        _say(f"{f.severity} {f.rule} {f.file} {f.target}: {f.message}")
+        _say(line(f))
     return 1 if any(f.severity == "error" for f in findings) else 0
+
+
+async def _critic(args: argparse.Namespace, connect_exact: Connect) -> int:
+    """The critic on one folder, or on each fault and each unchanged folder the faults use."""
+    with tempfile.TemporaryDirectory() as scratch:
+        try:
+            # Everything is applied and loaded before the first call, so nothing is paid for a
+            # run that cannot finish.
+            parse_spec(args.critic)
+            faults: tuple[Fault, ...] = ()
+            rules: list[Finding] = []
+            changed: dict[str, Path] = {}
+            if args.faults is None:
+                rules = review_folder(args.problem_folder)
+                unchanged = {args.problem_folder.resolve().name: args.problem_folder}
+            else:
+                faults = load_faults(args.faults)
+                unchanged = {f.problem: args.problems_dir / f.problem for f in faults}
+                changed = {
+                    f.id: apply_fault(f, args.problems_dir, Path(scratch) / f.id) for f in faults
+                }
+            rubrics = {n: len(load_problem_rubrics(d)[1]) for n, d in unchanged.items()}
+            ledger = DayLedger(args.runs_dir / "calls-by-day.json")
+            plan = make_plan(
+                args.critic,
+                len(unchanged) + len(changed),
+                limit=load_limits(args.limits).get(args.critic),
+                used_today=ledger.used_today(args.critic),
+                prices=PriceTable.load(),
+                yes_spend=args.yes_spend,
+                calls_per_unit=1,
+                if_over_quota="use fewer faults" if args.faults else "use another model",
+            )
+        except (ValueError, OSError) as exc:  # a fault, the content, the spec or the preflight
+            _complain(str(exc))
+            return 1
+        _say(plan.describe())
+
+        calls = 0
+
+        def on_call() -> None:
+            nonlocal calls
+            calls += 1
+            ledger.add(args.critic, 1)
+
+        try:
+            async with connect_exact(args.critic) as connection:
+                provider = PacedProvider(connection.provider, Pacer(plan.pace_seconds))
+                before = connection.month_spend_usd()
+                base = await read_folders(provider, unchanged, on_call)
+                seen = await read_folders(provider, changed, on_call)
+                after = connection.month_spend_usd()
+                cap = connection.cap_usd
+        except ProviderError as exc:  # no key, or an unknown provider
+            _complain(str(exc))
+            return 1
+
+    spend_line = (
+        f"Paid spend this run ${after - before:.4f}. Month so far ${after:.4f} of ${cap:.2f}."
+    )
+    failed = any(isinstance(o, Failed) for o in [*base.values(), *seen.values()])
+    if args.faults is None:
+        (outcome,) = base.values()
+        text = folder_report(
+            args.problem_folder,
+            rules,
+            outcome,
+            model=args.critic,
+            calls=calls,
+            spend_line=spend_line,
+        )
+        errors = [*rules, *([] if isinstance(outcome, Failed) else outcome.findings)]
+        code = 1 if failed or any(f.severity == "error" for f in errors) else 0
+    else:
+        text = faults_report(
+            faults,
+            seen,
+            base,
+            rubrics,
+            source=args.faults,
+            model=args.critic,
+            calls=calls,
+            spend_line=spend_line,
+        )
+        code = 1 if failed else 0
+    out = args.runs_dir / "review" / datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+    out.mkdir(parents=True)
+    (out / "report.md").write_text(text, encoding="utf-8")
+    _say(text)
+    _say(f"Saved to {out / 'report.md'}.")
+    return code
 
 
 async def _doctor(args: argparse.Namespace, http: HttpClient) -> int:
@@ -574,6 +681,14 @@ def main(
         if args.command == "export":
             return _export(args)
         if args.command == "review":
+            if (args.problem_folder is None) == (args.faults is None):
+                _complain("give a problem folder or --faults, not both")
+                return 1
+            if args.critic is not None:
+                return asyncio.run(_critic(args, connect_exact))
+            if args.faults is not None:
+                _complain("--faults needs --critic")
+                return 1
             return _review(args)
         if args.command == "doctor":
             return asyncio.run(_doctor(args, http))
