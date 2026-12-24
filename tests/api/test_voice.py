@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import sqlite3
 import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -16,7 +17,16 @@ from starlette.websockets import WebSocketDisconnect
 
 from interviewloop.api.parts import AppParts
 from interviewloop.content_format import load_candidate_files, roles_by_problem
-from interviewloop.events import EventStore, Hint, PhaseEntered, Probe, SessionId, Turn
+from interviewloop.events import Event as Stored
+from interviewloop.events import (
+    EventStore,
+    Hint,
+    PhaseEntered,
+    Probe,
+    SessionId,
+    Turn,
+    TurnSource,
+)
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.listener import Listener
 from interviewloop.interviewer.reply import ModelInterviewer
@@ -611,3 +621,34 @@ def test_a_line_that_stops_before_all_its_audio_arrived_is_logged_as_a_gap(
             {"type": "played", "utterance_id": say["utterance_id"], "ms": 100, "done": True}
         )
         assert "reason=audio_gap" in logged(caplog, "voice line ended")
+
+
+def test_a_failed_final_write_is_logged_and_the_interview_still_ends(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, ["Who are the users of this system?"])
+    write = rig.service.candidate_turn
+
+    def disk_full_on_the_last_words(
+        sid: SessionId, text: str, source: TurnSource = "typed"
+    ) -> Stored:
+        if text == "and the refunds":
+            raise sqlite3.OperationalError("database or disk is full")
+        return write(sid, text, source)
+
+    monkeypatch.setattr(rig.service, "candidate_turn", disk_full_on_the_last_words)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        frame(ws, "say")
+        talk(ws, "and the refunds")  # heard while the line plays: written only at the end
+        ended = rig.client.post(f"/api/sessions/{sid}/end")
+        assert ended.status_code == 200 and ended.json()["ended"] is True
+        failed = logged(caplog, "voice step failed")
+        # The conductor is still running, so the browser is told that the interview ended.
+        while not frame(ws, "state")["state"]["ended"]:
+            pass
+    assert failed == f"voice step failed session_id={sid} type=OperationalError"
