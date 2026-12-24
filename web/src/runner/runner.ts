@@ -2,7 +2,7 @@
 // ending the worker and starting a new one (decision D6: no SharedArrayBuffer, no special headers).
 
 import { DecodeError, decode } from "../api/decode";
-import { type RunRequest, workerReplyDecoder } from "./protocol";
+import { type QueryPreview, type RunRequest, workerReplyDecoder } from "./protocol";
 
 export const RUN_TIMEOUT_MS = 5000;
 
@@ -17,6 +17,15 @@ export interface WorkerLike {
   terminate(): void;
 }
 
+/** What a run needs besides the code and the tests. */
+export interface RunOptions {
+  /** Pyodide packages to load first, such as duckdb. */
+  packages?: readonly string[];
+  /** "sql" runs the code as a query on DuckDB, on `dataSql`. */
+  language?: "python" | "sql";
+  dataSql?: string;
+}
+
 export type RunOutcome =
   | {
       kind: "result";
@@ -26,6 +35,8 @@ export type RunOutcome =
       error: string | null;
       loadMs: number;
       runMs: number;
+      /** An SQL run's first rows or its error. Absent for Python. */
+      preview?: QueryPreview;
     }
   | { kind: "timeout" }
   | { kind: "error"; message: string };
@@ -60,7 +71,14 @@ export class TestRunner {
     return this.pending !== null;
   }
 
-  run(code: string, tests: string, packages: readonly string[] = []): Promise<RunOutcome> {
+  run(code: string, tests: string, options: RunOptions = {}): Promise<RunOutcome> {
+    const request = {
+      code,
+      tests,
+      packages: options.packages ?? [],
+      language: options.language ?? "python",
+      data_sql: options.dataSql ?? "",
+    };
     if (this.pending) throw new Error("A run is already going.");
     const id = this.nextId++;
     return new Promise<RunOutcome>((resolve) => {
@@ -69,7 +87,7 @@ export class TestRunner {
         this.finish(id, { kind: "error", message: "Python took too long to load." });
       }, this.loadTimeoutMs);
       this.pending = { id, resolve, timer };
-      this.worker.postMessage({ id, code, tests, packages });
+      this.worker.postMessage({ id, ...request });
     });
   }
 
@@ -133,6 +151,7 @@ export class TestRunner {
       error: reply.error,
       loadMs: reply.load_ms,
       runMs: reply.run_ms,
+      ...(reply.preview ? { preview: reply.preview } : {}),
     });
   }
 

@@ -5,7 +5,7 @@
 
 import runSuiteSource from "../../../tools/problem_runner/run_suite.py?raw";
 
-import type { RunRequest, WorkerReply } from "./protocol";
+import type { QueryPreview, RunRequest, WorkerReply } from "./protocol";
 
 interface PyProxy {
   toJs(options: { dict_converter: (entries: Iterable<[string, unknown]>) => unknown }): unknown;
@@ -14,7 +14,7 @@ interface PyProxy {
 
 interface Pyodide {
   toPy(value: Record<string, string>): {
-    get(name: string): (code: string, tests: string) => PyProxy;
+    get(name: string): RunSuite;
   };
   runPython(code: string, options: { globals: unknown }): unknown;
   loadPackage(names: string[]): Promise<unknown>;
@@ -30,9 +30,11 @@ const scope = globalThis as unknown as {
   onmessage: ((e: MessageEvent<RunRequest>) => void) | null;
 };
 
+type RunSuite = (code: string, tests: string, language: string, dataSql: string) => PyProxy;
+
 interface Loaded {
   pyodide: Pyodide;
-  run: (code: string, tests: string) => PyProxy;
+  run: RunSuite;
 }
 
 let loading: Promise<Loaded> | null = null;
@@ -53,8 +55,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** An SQL run's preview as JSON: Python's None arrives as undefined, which becomes null. */
+function previewOf(value: unknown): QueryPreview | null {
+  if (!isRecord(value)) return null;
+  const rows = Array.isArray(value.rows) ? (value.rows as (string | undefined)[][]) : [];
+  return {
+    columns: value.columns as string[],
+    rows: rows.map((row) => row.map((cell) => cell ?? null)),
+    truncated: value.truncated as boolean,
+    error: (value.error ?? null) as string | null,
+  };
+}
+
 scope.onmessage = (e) => {
-  const { id, code, tests, packages } = e.data;
+  const { id, code, tests, packages, language, data_sql: dataSql } = e.data;
   void (async () => {
     const loadStart = performance.now();
     const missing = packages.filter((name) => !loadedPackages.has(name));
@@ -88,7 +102,7 @@ scope.onmessage = (e) => {
     const loadMs = firstLoad ? performance.now() - loadStart : 0;
     scope.postMessage({ kind: "started", id });
     const runStart = performance.now();
-    const proxy = run(code, tests);
+    const proxy = run(code, tests, language, dataSql);
     const result = proxy.toJs({ dict_converter: Object.fromEntries });
     proxy.destroy();
     const runMs = performance.now() - runStart;
@@ -102,6 +116,7 @@ scope.onmessage = (e) => {
       error: (r.error ?? null) as string | null,
       load_ms: Math.round(loadMs),
       run_ms: Math.round(runMs),
+      preview: previewOf(r.preview),
     });
   })();
 };

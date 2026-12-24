@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { RunOutcome } from "./runner";
+import type { RunOptions, RunOutcome } from "./runner";
 import { SessionTests, type SuiteSource } from "./suites";
 
 const pass: RunOutcome = {
@@ -14,13 +14,13 @@ const pass: RunOutcome = {
 };
 
 class FakeRunner {
-  runs: { code: string; tests: string; packages: readonly string[] }[] = [];
+  runs: { code: string; tests: string; options: RunOptions }[] = [];
   disposed = false;
   private readonly waiting: ((o: RunOutcome) => void)[] = [];
 
-  run(code: string, tests: string, packages: readonly string[]): Promise<RunOutcome> {
+  run(code: string, tests: string, options: RunOptions): Promise<RunOutcome> {
     if (this.waiting.length > 0) throw new Error("A run is already going.");
-    this.runs.push({ code, tests, packages });
+    this.runs.push({ code, tests, options });
     return new Promise((resolve) => this.waiting.push(resolve));
   }
 
@@ -66,7 +66,13 @@ describe("SessionTests", () => {
     const { tests, runner, recorded } = rig();
     const done = tests.run("hidden", { code: "x = 1", seq: 7 });
     await settle();
-    expect(runner.runs).toEqual([{ code: "x = 1", tests: "HIDDEN", packages: [] }]);
+    expect(runner.runs).toEqual([
+      {
+        code: "x = 1",
+        tests: "HIDDEN",
+        options: { packages: [], language: "python", dataSql: "" },
+      },
+    ]);
     runner.finish();
     expect(await done).toEqual(pass);
     expect(recorded).toEqual([
@@ -76,12 +82,30 @@ describe("SessionTests", () => {
 
   it("runs with the packages the problem needs, once they are known", async () => {
     const { tests, runner } = rig();
-    tests.setPackages(["duckdb"]);
+    tests.setProblem({ interview_type: "coding", packages: ["duckdb"], data_sql: null });
     const done = tests.run("visible", { code: "import duckdb", seq: 3 });
     await settle();
     expect(runner.runs).toEqual([
-      { code: "import duckdb", tests: "VISIBLE", packages: ["duckdb"] },
+      {
+        code: "import duckdb",
+        tests: "VISIBLE",
+        options: { packages: ["duckdb"], language: "python", dataSql: "" },
+      },
     ]);
+    runner.finish();
+    await done;
+  });
+
+  it("runs an SQL problem's query in SQL on its tables", async () => {
+    const { tests, runner } = rig();
+    tests.setProblem({ interview_type: "sql", packages: ["duckdb"], data_sql: "create table t;" });
+    const done = tests.run("visible", { code: "select 1", seq: 4 });
+    await settle();
+    expect(runner.runs[0]?.options).toEqual({
+      packages: ["duckdb"],
+      language: "sql",
+      dataSql: "create table t;",
+    });
     runner.finish();
     await done;
   });

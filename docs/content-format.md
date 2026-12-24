@@ -10,7 +10,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 |---|---|
 | `id`, `title`, `version`, `statement` | Required, not empty. `id` is lower case letters, digits, `-` or `_` |
 | `facts` | Optional. Facts the candidate has to ask for. The interviewer holds them and gives one only when asked. Never shown to the candidate |
-| `interview_type` | `coding`, `design`, `case` or `behavioural`, a round type below |
+| `interview_type` | `coding`, `design`, `case`, `behavioural` or `sql`, a round type below |
 | `source`, `licence` | Required. Every problem records where it came from and under what licence |
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
 | `[[hints]]` | Optional. `level` 1 to 3, unique and rising, with `text` |
@@ -42,10 +42,13 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `design` | No | Yes | Yes | a system design interview |
 | `case` | No | Yes | No | a case interview |
 | `behavioural` | No | No | No | a behavioural interview |
+| `sql` | Yes, in SQL | No | No | an SQL interview |
 
 A case round is a conversation with the board open, for product, metrics and analytics questions. Its problem holds facts the candidate has to ask for, as a design problem does, and has no reference ranges: the stated number check reads system design turns, so a case problem with `[[reference_ranges]]` fails to load. A sample is in `tests/content_format/sample_case/`.
 
 A behavioural round is talk only: the interviewer asks for one past situation at a time and follows up on what the candidate did and what came of it. A sample is in `tests/content_format/sample_behavioural/`.
+
+An SQL round has the editor in SQL, the problem's tables beside it, and Run tests, which runs the query on DuckDB in the browser. Its problem must name `packages = ["duckdb"]`, or it fails to load. Its folder has `starter.sql` in place of `starter.py`, and `data.sql`, which creates the tables and their rows and which the candidate sees. The tests stay Python files: they get `query`, the candidate's SQL, and `run_sql(sql)`, which runs SQL on a new in-memory DuckDB built from `data.sql` and returns the rows as tuples, so a test reads `assert run_sql(query) == [("ana", 3)]`. A visible run also shows the query's first 20 rows, or the error it raised. A sample is in `tests/content_format/sample_sql/`, and no problem in `content/` uses the round yet.
 
 No rubric of any round type may ask how a candidate sounds: a signal whose question names tone, confidence, enthusiasm, emotion, accent or charisma fails to load, because version 1 scores what a candidate said and did, never how they sound.
 
@@ -94,7 +97,7 @@ It prints the problem, the rubric version, and the core and strong signal count 
 
 ## Coding problem folders
 
-A coding problem adds files next to the two TOML files. The server never imports any of them. It reads `starter.py` and `tests_visible.py` as UTF-8 text, with `\n` line ends, and sends that text to the browser (`docs/api.md`). It never sends `solution.py`, `tests_hidden.py` or `wrong/`. A coding problem must have `starter.py` (at most 100,000 characters) and `tests_visible.py` (at most 200,000), and a design problem must have neither. The server refuses to start otherwise.
+A coding problem adds files next to the two TOML files. An SQL problem has the same files with `starter.sql` and `solution.sql` in place of the Python ones, and `data.sql` beside them (at most 200,000 characters). A folder that holds another round's files, such as `starter.py` in an SQL problem or `data.sql` in a coding one, fails to load. The server never imports any of them. It reads `starter.py` and `tests_visible.py` as UTF-8 text, with `\n` line ends, and sends that text to the browser (`docs/api.md`). It never sends `solution.py`, `tests_hidden.py` or `wrong/`. A coding problem must have `starter.py` (at most 100,000 characters) and `tests_visible.py` (at most 200,000), and a design problem must have neither. The server refuses to start otherwise.
 
 ```text
 content/problems/<id>/
@@ -108,7 +111,7 @@ content/problems/<id>/
 
 Tests are plain Python: functions named `test_*` that use `assert`, with no imports. They run in the same namespace as the solution, so they use its names directly. They use no threads, network, clock or randomness, so they give the same result in CPython and in Pyodide.
 
-`tools/problem_runner/run_suite.py` runs one solution against one test file and prints `{"passed", "failed", "failures", "error"}`. `tools/pyodide/run.mjs` runs the same cases in Pyodide. Both are trusted code that executes the files it is given, so they run only on our own content.
+`tools/problem_runner/run_suite.py` runs one solution against one test file and prints `{"passed", "failed", "failures", "error"}`. With `--sql DATA.sql` it runs a query instead, and adds `preview`: the query's columns, its first 20 rows as text, whether there were more, and its error, if any. `tools/pyodide/run.mjs` runs the same cases in Pyodide. Both are trusted code that executes the files it is given, so they run only on our own content.
 
 ```text
 scripts/task.sh install        also installs Pyodide (tools/pyodide, version pinned by its lockfile)

@@ -22,11 +22,13 @@ interface Stage {
 interface Problem {
   id: string;
   title: string;
-  interview_type: "coding" | "design";
+  interview_type: "coding" | "design" | "sql";
   statement: string;
   stages: Stage[];
   starter_code: string | null;
   hidden_tests_stage: string | null;
+  packages?: string[];
+  data_sql?: string | null;
 }
 
 type EventBody = { kind: string; at_ms: number } & Record<string, unknown>;
@@ -78,6 +80,11 @@ const STARTER = read("starter.py");
 const VISIBLE_TESTS = read("tests_visible.py");
 const HIDDEN_TESTS = read("tests_hidden.py");
 
+// The sample SQL problem's files, so the browser tests run a query on DuckDB in Pyodide.
+const SQL_CONTENT = join(import.meta.dirname, "..", "..", "tests", "content_format", "sample_sql");
+const readSql = (name: string): string =>
+  readFileSync(join(SQL_CONTENT, name), "utf8").replace(/\r\n/g, "\n");
+
 const PROBLEMS: Problem[] = [
   {
     id: "token-budget",
@@ -111,9 +118,31 @@ const PROBLEMS: Problem[] = [
     starter_code: null,
     hidden_tests_stage: null,
   },
+  {
+    id: "sample-sql",
+    title: "Count each member's loans",
+    interview_type: "sql",
+    statement: "List each member's name and how many books they have borrowed.",
+    stages: [
+      { id: "clarify", name: "Clarify", minutes: 5 },
+      { id: "query", name: "Write the query", minutes: 15 },
+      { id: "wrap_up", name: "Wrap-up", minutes: 5 },
+    ],
+    starter_code: readSql("starter.sql"),
+    hidden_tests_stage: "query",
+    packages: ["duckdb"],
+    data_sql: readSql("data.sql"),
+  },
 ];
 
-// The one role the content folder has, with a round for each problem above.
+/** Each problem's visible and hidden tests. */
+const TESTS: Record<string, { visible: string; hidden: string }> = {
+  "token-budget": { visible: VISIBLE_TESTS, hidden: HIDDEN_TESTS },
+  "sample-sql": { visible: readSql("tests_visible.py"), hidden: readSql("tests_hidden.py") },
+};
+
+// The one role the content folder has, with a round for each problem above, and a sample role
+// for the SQL round, which no content problem uses yet.
 const ROLES = [
   {
     id: "ai-engineering",
@@ -123,6 +152,12 @@ const ROLES = [
       { name: "Coding", problem_id: "token-budget" },
       { name: "System design", problem_id: "shared-case" },
     ],
+  },
+  {
+    id: "data-sample",
+    title: "Data (sample)",
+    levels: ["senior"],
+    rounds: [{ name: "SQL", problem_id: "sample-sql" }],
   },
 ];
 
@@ -861,10 +896,12 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       return;
     case "visible-tests":
       allow("GET");
-      if (s.problem.interview_type !== "coding") {
-        throw new HttpError(404, "no_tests", "This problem has no tests.");
-      }
-      send(res, 200, { suite: "visible", language: "python", source: VISIBLE_TESTS });
+      if (!TESTS[s.problem.id]) throw new HttpError(404, "no_tests", "This problem has no tests.");
+      send(res, 200, {
+        suite: "visible",
+        language: "python",
+        source: TESTS[s.problem.id]?.visible,
+      });
       return;
     case "test-runs": {
       allow("POST");
@@ -935,7 +972,7 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       tick(s);
       if (!hiddenReleased(s))
         throw new HttpError(403, "hidden_tests_locked", "The hidden tests are not open yet.");
-      send(res, 200, { suite: "hidden", language: "python", source: HIDDEN_TESTS });
+      send(res, 200, { suite: "hidden", language: "python", source: TESTS[s.problem.id]?.hidden });
       return;
     default:
       throw new HttpError(404, "not_found", "No such route.");

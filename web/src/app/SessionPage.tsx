@@ -49,7 +49,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
   const board = useRef<DiagramSaver | null>(null);
   const [tests] = useState(() => new SessionTests(client, sessionId));
   useEffect(() => {
-    if (problem) tests.setPackages(problem.packages);
+    if (problem) tests.setProblem(problem);
   }, [tests, problem]);
   useEffect(
     () => () => {
@@ -183,6 +183,14 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
             <summary>The problem</summary>
             <p>{problem.statement}</p>
           </details>
+          {problem.data_sql !== null && (
+            <details className="tables" open>
+              <summary>The tables</summary>
+              <section aria-label="Tables">
+                <pre>{problem.data_sql}</pre>
+              </section>
+            </details>
+          )}
           {roundTypeOf(problem).editor && (
             <div className="code-pane">
               <CodeEditor
@@ -191,6 +199,7 @@ export function SessionPage({ client, sessionId }: { client: ApiClient; sessionI
                 initial={initial}
                 readOnly={ended}
                 snapshots={snapshots}
+                language={roundTypeOf(problem).language ?? "python"}
               />
               <RunTests tests={tests} snapshots={snapshots} disabled={ended} />
               <TestResult status={hidden} suite="hidden" />

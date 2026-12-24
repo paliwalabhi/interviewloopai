@@ -33,9 +33,10 @@ class Leak:
 
 
 def _without_comments(source: str) -> str:
-    """Python without comments, docstrings and strings. They restate the problem, not the answer."""
+    """Python or SQL without comments, docstrings and strings. They restate the problem, not the
+    answer."""
     source = re.sub(r"(?s)(\"\"\".*?\"\"\"|\'\'\'.*?\'\'\')", " ", source)
-    source = re.sub(r"#[^\n]*", " ", source)
+    source = re.sub(r"#[^\n]*|--[^\n]*", " ", source)
     return re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", " ", source)
 
 
@@ -87,7 +88,7 @@ class LeakGuard:
         rubric, *others = rubrics.values()
         secret = [
             _without_comments((folder / name).read_text(encoding="utf-8"))
-            for name in ("solution.py", "tests_hidden.py")
+            for name in ("solution.py", "solution.sql", "tests_hidden.py")
             if (folder / name).is_file()
         ]
         if (folder / "notes.md").is_file():
@@ -98,7 +99,7 @@ class LeakGuard:
         ]
         allowed = [
             _without_comments((folder / name).read_text(encoding="utf-8"))
-            for name in ("starter.py", "tests_visible.py")
+            for name in ("starter.py", "starter.sql", "data.sql", "tests_visible.py")
             if (folder / name).is_file()
         ]
         return cls(problem, rubric, secret, allowed, others)

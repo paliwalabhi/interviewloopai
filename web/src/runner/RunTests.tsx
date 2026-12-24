@@ -5,6 +5,7 @@ import { type RefObject, useState } from "react";
 
 import { ApiError } from "../api/client";
 import type { SnapshotScheduler } from "../editor/snapshots";
+import type { QueryPreview } from "./protocol";
 import type { RunOutcome } from "./runner";
 import type { SessionTests } from "./suites";
 
@@ -120,6 +121,43 @@ export function TestResult({ status, suite }: { status: Status; suite: "visible"
           ))}
         </ul>
       )}
+      {suite === "visible" && outcome.preview && <QueryResult preview={outcome.preview} />}
+    </div>
+  );
+}
+
+/** The first rows an SQL query returned on the problem's tables, or why it did not run. */
+function QueryResult({ preview }: { preview: QueryPreview }) {
+  if (preview.error !== null) {
+    return (
+      <div className="query-result">
+        <p>Your query didn't run:</p>
+        <pre>{preview.error}</pre>
+      </div>
+    );
+  }
+  return (
+    <div className="query-result">
+      <table aria-label="Query result">
+        <thead>
+          <tr>
+            {preview.columns.map((name, i) => (
+              <th key={i}>{name}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {preview.rows.map((row, r) => (
+            <tr key={r}>
+              {row.map((cell, c) => (
+                <td key={c}>{cell ?? "NULL"}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {preview.rows.length === 0 && <p>The query returned no rows.</p>}
+      {preview.truncated && <p>Only the first 20 rows are shown.</p>}
     </div>
   );
 }

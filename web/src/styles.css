@@ -1166,3 +1166,39 @@ main.session {
     animation: none;
   }
 }
+
+/* An SQL problem's tables, beside the statement, and the rows a query returned. */
+.tables {
+  margin: 0;
+  flex: none;
+  max-height: 22vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+}
+
+.tables pre {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+}
+
+.query-result {
+  margin-top: 0.5rem;
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.query-result table {
+  border-collapse: collapse;
+  font-family: monospace;
+  font-size: 0.875rem;
+}
+
+.query-result th,
+.query-result td {
+  border: 1px solid var(--border);
+  padding: 0.2rem 0.5rem;
+  text-align: left;
+}

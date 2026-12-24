@@ -5,7 +5,13 @@ import { ROUND_TYPES, roundTypeOf } from "./roundTypes";
 
 describe("round types", () => {
   it("has an entry for each interview type the server sends", () => {
-    expect(Object.keys(ROUND_TYPES).sort()).toEqual(["behavioural", "case", "coding", "design"]);
+    expect(Object.keys(ROUND_TYPES).sort()).toEqual([
+      "behavioural",
+      "case",
+      "coding",
+      "design",
+      "sql",
+    ]);
   });
 
   it("gives coding the editor and design the board", () => {
@@ -18,6 +24,7 @@ describe("round types", () => {
       label: "Case interview",
       editor: false,
       board: true,
+      language: null,
     });
   });
 
@@ -26,7 +33,18 @@ describe("round types", () => {
       label: "Behavioural interview",
       editor: false,
       board: false,
+      language: null,
     });
+  });
+
+  it("gives an SQL round the editor in SQL, and coding the editor in Python", () => {
+    expect(roundTypeOf({ interview_type: "sql" })).toEqual({
+      label: "SQL interview",
+      editor: true,
+      board: false,
+      language: "sql",
+    });
+    expect(roundTypeOf(codingProblem).language).toBe("python");
   });
 
   it("names each type as the problem list shows it", () => {

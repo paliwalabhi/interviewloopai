@@ -87,7 +87,7 @@ export type Stage = Decoded<typeof stageDecoder>;
 export const problemDecoder = object({
   id: str,
   title: str,
-  interview_type: literal("coding", "design", "case", "behavioural"),
+  interview_type: literal("coding", "design", "case", "behavioural", "sql"),
   statement: str,
   stages: array(stageDecoder),
   /** The problem's starter.py with \n line ends, or null for a design problem. */
@@ -96,6 +96,8 @@ export const problemDecoder = object({
   hidden_tests_stage: nullable(str),
   /** Pyodide packages the code and the tests load, such as duckdb. Most problems have none. */
   packages: withDefault(array(str), []),
+  /** The tables and rows an SQL problem's query runs on, as SQL. Null for other rounds. */
+  data_sql: withDefault(nullable(str), null),
 });
 export type Problem = Decoded<typeof problemDecoder>;
 

@@ -45,7 +45,14 @@ describe("TestRunner", () => {
     const outcome = runner.run("def f(): pass", "def test_a(): assert True");
     const worker = workers[0];
     expect(worker?.sent).toEqual([
-      { id: 1, code: "def f(): pass", tests: "def test_a(): assert True", packages: [] },
+      {
+        id: 1,
+        code: "def f(): pass",
+        tests: "def test_a(): assert True",
+        packages: [],
+        language: "python",
+        data_sql: "",
+      },
     ]);
     worker?.reply({
       id: 1,
@@ -70,10 +77,43 @@ describe("TestRunner", () => {
 
   it("asks the worker to load the packages a problem needs", () => {
     const { runner, workers } = rig();
-    void runner.run("import duckdb", "def test_a(): pass", ["duckdb"]);
+    void runner.run("import duckdb", "def test_a(): pass", { packages: ["duckdb"] });
     expect(workers[0]?.sent).toEqual([
-      { id: 1, code: "import duckdb", tests: "def test_a(): pass", packages: ["duckdb"] },
+      {
+        id: 1,
+        code: "import duckdb",
+        tests: "def test_a(): pass",
+        packages: ["duckdb"],
+        language: "python",
+        data_sql: "",
+      },
     ]);
+  });
+
+  it("runs an SQL query on the problem's tables and returns its first rows", async () => {
+    const { runner, workers } = rig();
+    const outcome = runner.run("select 1", "def test_a(): pass", {
+      packages: ["duckdb"],
+      language: "sql",
+      dataSql: "create table t (a int);",
+    });
+    expect(workers[0]?.sent[0]).toMatchObject({
+      language: "sql",
+      data_sql: "create table t (a int);",
+    });
+    const preview = { columns: ["a"], rows: [["1"]], truncated: false, error: null };
+    workers[0]?.reply({
+      id: 1,
+      kind: "result",
+      passed: 1,
+      failed: 0,
+      failures: [],
+      error: null,
+      load_ms: 0,
+      run_ms: 3,
+      preview,
+    });
+    await expect(outcome).resolves.toMatchObject({ kind: "result", passed: 1, preview });
   });
 
   it("stops an endless loop after 5 seconds and starts a new worker", async () => {

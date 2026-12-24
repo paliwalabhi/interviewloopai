@@ -10,7 +10,13 @@ RUNNER = ROOT / "tools" / "problem_runner" / "run_suite.py"
 
 
 class _Runner(Protocol):
-    def run_suite(self, solution_source: str, tests_source: str) -> dict[str, Any]: ...
+    def run_suite(
+        self,
+        solution_source: str,
+        tests_source: str,
+        language: str = "python",
+        data_sql: str = "",
+    ) -> dict[str, Any]: ...
 
 
 def _load_runner() -> _Runner:
@@ -31,6 +37,16 @@ def run(solution: Path, tests: Path) -> dict[str, Any]:
 
 def run_source(solution_source: str, tests: Path) -> dict[str, Any]:
     return _runner.run_suite(solution_source, tests.read_text("utf-8"))
+
+
+def run_sql_problem(folder: Path, query_file: str, tests_file: str) -> dict[str, Any]:
+    """Run an SQL problem's tests on a query, on the tables in its data.sql."""
+    return _runner.run_suite(
+        (folder / query_file).read_text("utf-8"),
+        (folder / tests_file).read_text("utf-8"),
+        "sql",
+        (folder / "data.sql").read_text("utf-8"),
+    )
 
 
 def wrong_solutions() -> list[Path]:

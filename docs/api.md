@@ -201,12 +201,13 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 |---|---|
 | `id` | string |
 | `title` | string |
-| `interview_type` | `coding`, `design`, `case` or `behavioural` (`docs/content-format.md`, "Round types") |
+| `interview_type` | `coding`, `design`, `case`, `behavioural` or `sql` (`docs/content-format.md`, "Round types") |
 | `statement` | string |
 | `stages` | list of `StageOut`, in order |
-| `starter_code` | string, or `null` for a design problem. The text of the problem's `starter.py` with `\n` line ends. The editor opens on it, so a candidate who changes nothing matches it exactly |
+| `starter_code` | string, or `null` for a round with no code. The text of the problem's `starter.py`, or `starter.sql` for an SQL problem, with `\n` line ends. The editor opens on it, so a candidate who changes nothing matches it exactly |
 | `hidden_tests_stage` | string, a stage id, or `null` when the problem has no hidden tests. The hidden tests open when the session leaves this stage, or ends |
 | `packages` | list of strings: the Pyodide packages the browser loads before it runs the code or the tests, such as `duckdb`. Empty for most problems (`docs/content-format.md`) |
+| `data_sql` | string, or `null` for any round but SQL. The problem's `data.sql`: the tables and rows the candidate's query runs on, shown beside the editor |
 
 The tests are not in this model. Read them from `GET /api/sessions/{session_id}/visible-tests` and, once released, `GET /api/sessions/{session_id}/hidden-tests`.
 
@@ -221,7 +222,8 @@ Example in `GET /api/problems` (text shortened):
   "stages": [{"id": "clarify", "name": "Clarify", "minutes": 5}],
   "starter_code": "from collections.abc import Callable\nfrom dataclasses import dataclass\n...",
   "hidden_tests_stage": "test",
-  "packages": []
+  "packages": [],
+  "data_sql": null
 }
 ```
 
