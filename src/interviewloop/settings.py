@@ -16,7 +16,12 @@ NO_FALLBACK = "none"
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+        env_ignore_empty=True,
+        # An error must never repeat what was loaded: it holds the keys.
+        hide_input_in_errors=True,
     )
 
     anthropic_api_key: SecretStr | None = Field(None, validation_alias="ANTHROPIC_API_KEY")
@@ -82,7 +87,12 @@ class SpeechSettings(BaseSettings):
     """Speech to text and the voice. No key is needed until a spoken interview starts."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+        env_ignore_empty=True,
+        # An error must never repeat what was loaded: it holds the keys.
+        hide_input_in_errors=True,
     )
 
     gemini_api_key: SecretStr | None = Field(None, validation_alias="GEMINI_API_KEY")
@@ -108,7 +118,12 @@ class StorageSettings(BaseSettings):
     """Where the session database is. It needs no model keys, so ``import`` works without them."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+        env_ignore_empty=True,
+        # An error must never repeat what was loaded: it holds the keys.
+        hide_input_in_errors=True,
     )
 
     db_path: Path = Field(Path("./interviewloop.db"), validation_alias="INTERVIEWLOOP_DB_PATH")
@@ -121,7 +136,12 @@ class InterviewSettings(BaseSettings):
     """How an interview behaves. It needs no model keys."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+        env_ignore_empty=True,
+        # An error must never repeat what was loaded: it holds the keys.
+        hide_input_in_errors=True,
     )
 
     reply_mode: ReplyMode = Field("checked", validation_alias="INTERVIEWLOOP_REPLY_MODE")

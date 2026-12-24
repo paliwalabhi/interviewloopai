@@ -28,6 +28,8 @@ interviewloop review --label <fixtures-dir> --verifier <spec> [--yes-spend]
 
 `--db` defaults to `INTERVIEWLOOP_DB_PATH`. `--problem-dir` defaults to `content/problems/<problem_id>`.
 
+A command that cannot load its settings says which key is missing or which value is wrong. It never prints the values that were loaded.
+
 ## doctor
 
 Checks a local install (`docs/install.md`). For each key the chosen models need, it says whether it is set and whether its provider accepts it, and what uses it: the interviewer, the evaluator, the fallback model and spoken interviews. It checks a key by asking the provider for its list of models, which costs nothing, with the key in a header, and never prints a key. A provider that does not answer is reported as "could not check", not as refused. It also says whether the web app is built in `--web-dir` (default `web/dist`). `--offline` asks no provider and checks only that keys are set. It exits 0 when everything is set, accepted and built, and 1 otherwise.
