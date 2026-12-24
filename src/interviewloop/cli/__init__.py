@@ -84,7 +84,6 @@ from interviewloop.speech.factory import build_speech
 logger = logging.getLogger(__name__)
 
 PROBLEMS_DIR = Path("content/problems")
-# Gemini's free tier allows 15 requests a minute.
 
 LOG_NAME = "interviewloop.log"
 LOG_BYTES = 5_000_000
