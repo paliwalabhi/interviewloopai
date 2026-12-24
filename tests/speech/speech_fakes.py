@@ -17,6 +17,8 @@ _STUB = re.compile(r"^<base64, (\d+) chars>$")
 WAIT_AUDIO = "__wait_audio__"
 # A step that holds the script until the socket is closed.
 WAIT_CLOSED = "__wait_closed__"
+# A step that delays the next message by so many seconds.
+SLEEP = "__sleep__"
 
 
 def unstub(message: Any) -> Any:
@@ -64,6 +66,10 @@ class FakeSocket:
                     async with self._changed:
                         await self._changed.wait()
                     continue
+                self._script.pop(0)
+                continue
+            if isinstance(step, dict) and SLEEP in step:
+                await asyncio.sleep(step[SLEEP])
                 self._script.pop(0)
                 continue
             if step == WAIT_CLOSED:
