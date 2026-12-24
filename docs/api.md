@@ -4,6 +4,14 @@ The contract between the browser and the server. Code is in `src/interviewloop/m
 
 Phase 2 runs on the owner's machine only. The API has no sign-in, so the server binds to `127.0.0.1`. Hosting waits for Phase 3.
 
+## Who may call
+
+Only pages that this server serves may use it. The code is in `src/interviewloop/api/origin.py`.
+
+- Every request, the web app's files and the voice socket included, must name this machine in its `Host` header: `localhost`, `127.0.0.1` or another loopback address such as `[::1]`, with any port. Any other name gets 400 `bad_host`, and a voice socket is refused before it opens. A web page on another site could otherwise use DNS rebinding, pointing its own name at `127.0.0.1`, to read saved interviews, start paid model calls or open the voice socket.
+- A request with an `Origin` header must come from this server's own origin, which is `http://` and the `Host` header. Browsers send `Origin` on writes and on every request from another site, so a form or `fetch` from another page gets 403 `bad_origin`. A same-origin `GET` carries no `Origin` and is answered.
+- The Vite dev server and `vite preview` pass their own `Host` header through their proxy (`docs/web.md`), so the page they serve, such as `http://localhost:5173`, counts as the server's own origin.
+
 - Everything is under `/api`. Bodies are JSON. Times are milliseconds. `elapsed_ms` and every `at_ms` count from the start of the session on the server's clock, so the browser never needs its own clock for deadlines.
 - Request bodies reject unknown fields.
 - The response never holds the rubric, a hint before it is given, a stage goal, or a key.
@@ -69,13 +77,15 @@ Every error has this body, with an HTTP status that goes with the code. No error
 | `invalid_request` | 422 | The body does not fit the model. The message lists field paths and reasons only |
 | `not_found` | 404 | No such route |
 | `method_not_allowed` | 405 | The route does not take that method |
+| `bad_host` | 400 | The `Host` header does not name this machine. See "Who may call" |
+| `bad_origin` | 403 | The `Origin` header names another site. See "Who may call" |
 | `http_error` | 4xx | Any other HTTP level refusal |
 | `interviewer_failed` | in a stream | The interviewer could not answer. The candidate's turn is kept. See "Reply stream" |
 | `internal` | 500 | An unexpected error. The message is always the same |
 
 ## Voice
 
-`WS /api/sessions/{session_id}/voice` carries a spoken interview (`docs/voice.md`). The session must have been started with `mode` `voice`. Browsers do not apply CORS to WebSockets, so the server checks the `Origin` header itself: it must be this server's own origin (the scheme and the `Host` header), or one listed in `INTERVIEWLOOP_VOICE_ORIGINS`. A wrong origin, an unknown session, a text session, an ended session or a second connection to the same session is refused before the socket opens (HTTP 403). One connection per session. A reconnect rebuilds where the interview stands from the log.
+`WS /api/sessions/{session_id}/voice` carries a spoken interview (`docs/voice.md`). The session must have been started with `mode` `voice`. Browsers do not apply CORS to WebSockets, so the server checks the `Origin` header itself: it must be this server's own origin (the scheme and the `Host` header), or one listed in `INTERVIEWLOOP_VOICE_ORIGINS`. Either way the `Host` header must name this machine (see "Who may call"), because after DNS rebinding a foreign page's `Host` and `Origin` agree with each other. A wrong origin, an unknown session, a text session, an ended session or a second connection to the same session is refused before the socket opens (HTTP 403). One connection per session. A reconnect rebuilds where the interview stands from the log.
 
 Typed turns, code, drawings and the end still use the HTTP routes. Before `POST .../end` ends a spoken session, any words heard and not yet written are written, and the same happens when the clock ends it or the socket closes. Events written by any route are sent on the socket too.
 

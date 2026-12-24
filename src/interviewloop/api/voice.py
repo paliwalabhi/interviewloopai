@@ -5,6 +5,7 @@ import logging
 from fastapi import APIRouter, WebSocket
 from fastapi.concurrency import run_in_threadpool
 
+from interviewloop.api.origin import REFUSED, own_origin
 from interviewloop.api.parts import AppParts
 from interviewloop.events import SessionId, UnknownSessionError
 from interviewloop.voice.conductor import Conductor
@@ -13,17 +14,17 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# Closed before the socket opens: the browser sees an HTTP 403.
-REFUSED = 1008
-
 
 def origin_allowed(websocket: WebSocket, listed: tuple[str, ...]) -> bool:
-    """Browsers do not apply CORS to WebSockets, so the page's origin is checked here."""
+    """Browsers do not apply CORS to WebSockets, so the page's origin is checked here.
+
+    The `Host` must name this machine first, even for a listed origin: after DNS rebinding a
+    foreign page's Host and Origin agree with each other, so comparing them alone proves nothing.
+    """
     origin = websocket.headers.get("origin")
-    if not origin:
+    own = own_origin(websocket.url.scheme, websocket.headers.get("host", ""))
+    if not origin or own is None:
         return False
-    scheme = "https" if websocket.url.scheme == "wss" else "http"
-    own = f"{scheme}://{websocket.headers.get('host', '')}"
     return origin == own or origin in listed
 
 

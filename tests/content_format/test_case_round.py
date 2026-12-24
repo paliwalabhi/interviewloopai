@@ -47,7 +47,7 @@ def test_a_case_interview_runs_end_to_end_with_a_scripted_interviewer(tmp_path: 
         interviewer=ScriptedInterviewer(["Where did the drop happen?"]),
         files={problem.id: load_candidate_files(SAMPLE, "case")},
     )
-    client = TestClient(create_app(parts))
+    client = TestClient(create_app(parts), base_url="http://127.0.0.1")
     started = client.post("/api/sessions", json={"problem_id": problem.id})
     assert started.status_code == 201
     body = started.json()

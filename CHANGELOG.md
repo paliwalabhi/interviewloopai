@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- A web page on another site can no longer use the local server while `interviewloop serve` runs. Before, a page could use DNS rebinding to read every saved interview with its transcript, start paid model calls up to the monthly cap, and open the voice socket. Now a request whose `Host` header is not `localhost` or a loopback address gets 400 `bad_host`, a request whose `Origin` is another site gets 403 `bad_origin`, and such a voice socket is refused before it opens. Open the app at `http://127.0.0.1:8000` or `http://localhost:8000` as before; the Vite dev server keeps working through its proxy (`docs/api.md`, "Who may call"). (#221)
+- The web app's dependencies no longer include versions of `nanoid`, `dompurify`, `lodash-es` or `katex` with published vulnerabilities, so `npm audit` in `web/` reports none. `package.json` overrides what Excalidraw and Monaco ask for (`docs/web.md`). Monaco's own built-in copy of DOMPurify 3.4.17 is not changed by this; the known faults are in an option (`SAFE_FOR_TEMPLATES`) that Monaco does not use. (#219)
 - A settings error, such as a missing API key, no longer prints the keys that are set. Before, `interviewloop serve`, `simulate` and some `review` modes could print them in full. If you shared such an error, rotate the key. (#206)
 
 ### Changed
@@ -108,6 +110,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- In a spoken interview, a noise with no words after you speak, such as a cough or a key press, no longer loses the interviewer's answer. The answer is held and said once the noise is over, and real words after it still replace it. A sound that never stops counts as a noise after 5 s with no words, if the speech engine sends interim text (`docs/voice.md`). (#218)
 - The interviewer is told that its stage goals are a private plan and that only the candidate's own words show what they asked, so that it does not claim they asked something they did not. If it cannot find the question a candidate refers to, it asks them to repeat it (`docs/interviewer.md`). The rule is an instruction to the model, and no code enforces it. (#217)
 - `interviewloop serve`, `simulate` and `review --revise`, `--generate` and `--label` report a missing key or a bad setting as the same one `settings error:` line as the other commands, where they printed pydantic's multi-line text. For a bad value, every command's line now names the variable, such as `INTERVIEWLOOP_SPEND_CAP_USD`. They still exit 1 (`docs/cli.md`). (#216)
 - The listener of a spoken interview is told that a question to the interviewer counts as a question even when it is about a side detail, so that it is answered. Before, it could be judged a detour, which gets silence. No real model has been run on the new wording. The log now gives each judgement as `listener verdict`, with none of the words (`docs/voice.md`, `docs/interviewer.md`). (#213)

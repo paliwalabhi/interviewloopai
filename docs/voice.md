@@ -26,7 +26,7 @@ In a spoken interview the microphone stays open and there is no button to press.
 | `Stop(utterance)` | Stop the line playing now |
 | `CommitSaid(utterance, text, kind, played_ms, done, log)` | Playback ended: write the line, cut to what the candidate heard. An `ask` or a `cut_in` is written as a probe with topic `redirect` |
 
-The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `InterviewerSpeaking(utterance)`. Interim text is optional: every rule works on finals alone, because a local engine sends none.
+The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `InterviewerSpeaking(utterance)`. Interim text is optional: every rule but one works on finals alone, because a local engine sends none. The exception is a sound that never stops: with finals alone it cannot be told from a long answer, so the floor waits for the sound to stop or for words.
 
 ## The rules
 
@@ -35,7 +35,9 @@ The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `Interviewer
 | Rule | Value |
 |---|---|
 | Listener check | After 45 new words, counting interim words already sent once, and at each final followed by 1 s of silence. One in flight. Only a check made in a pause drafts a reply at the same time. When every word was already checked while it was spoken, the pause drafts on that judgement instead |
-| Reply to a question | As soon as the judgement and the draft are both back, with no further wait |
+| Reply to a question | As soon as the judgement and the draft are both back, and at least 1 s after the last sound |
+| A noise | A sound with no words keeps the reply being drafted and starts the silence again. Only words drop the reply |
+| A sound that never stops | After 5 s with no new words it counts as a noise, and the floor is free again. This needs an engine that sends interim text |
 | Reply to a finished point | After 2 s of silence in total |
 | Unfinished thought | After 5 s of silence |
 | "Give me a minute" | Quiet for 90 s or until the candidate speaks. If 90 s pass in silence, "Take your time." once |
@@ -51,7 +53,7 @@ The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `Interviewer
 | Five minutes left | "We have about five minutes left." once, at the next pause |
 | Announcement | At a pause of 1 s, after any redirect question, and never over a line playing |
 
-A flagged passage (a detour or a misread) gets no ordinary reply. When the candidate starts speaking again while a reply is being drafted, the draft is dropped and nothing is written. When the session ends mid-sentence, the words heard so far, interim included, are written, and a line still playing is stopped.
+A flagged passage (a detour or a misread) gets no ordinary reply. When words are heard while a reply is being drafted, the draft is dropped, nothing is written yet, and the next pause is checked again, also when the words never get a final. When the session ends mid-sentence, the words heard so far, interim included, are written, and a line still playing is stopped.
 
 The tests run one timeline for each rule, each with and without interim text, through a small simulator in `tests/voice/voice_sim.py` that answers the listener, drafts and playback by rule.
 
@@ -77,7 +79,7 @@ The tests run one timeline for each rule, each with and without interim text, th
 - **How the listener judged a passage** is logged. `listener verdict` gives the `assessment`, `finished`, and `redirect_kept`, which is true when a redirect question passed the leak guard. It holds neither the listener's reason, nor the redirect, nor any words. A failed call has no verdict line. It logs `listener call failed` or `listener failed` instead. To trace a silence, read the verdict first: `detour` and `misread` get no ordinary reply, and `wants_time` gets 90 s of quiet.
 - **Failure**: if speech cannot start, or all three tries after a loss fail, the browser gets `fallback` and the candidate types through the HTTP routes. If the voice fails partway through a line, the line counts as said, since its text was shown.
 
-Every service call runs in a worker thread, and events written by anyone (typed turns, code, the end) are sent to the browser at the next tick. A spoken session uses `INTERVIEWLOOP_VOICE_INTERVIEW_MODEL` for the interviewer and the listener, and the socket accepts pages from `INTERVIEWLOOP_VOICE_ORIGINS` besides the server's own. `interviewloop serve` turns spoken interviews on only when speech can be built and that model has a key, and says so when it starts.
+Every service call runs in a worker thread, and events written by anyone (typed turns, code, the end) are sent to the browser at the next tick. A spoken session uses `INTERVIEWLOOP_VOICE_INTERVIEW_MODEL` for the interviewer and the listener, and the socket accepts pages from `INTERVIEWLOOP_VOICE_ORIGINS` besides the server's own, as long as the request names this machine in its `Host` header (`docs/api.md`, "Who may call"). `interviewloop serve` turns spoken interviews on only when speech can be built and that model has a key, and says so when it starts.
 
 One voice connection is shared by every spoken session on a server, so only one session should speak at a time. That suits one person practising on their own machine.
 

@@ -57,6 +57,7 @@ from interviewloop.speech.base import (
     Interim,
     SpeechEvent,
     SpeechStarted,
+    SpeechStopped,
     SpeechToText,
     SpeechUnavailable,
 )
@@ -64,7 +65,7 @@ from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInT
 from interviewloop.voice import policy
 from interviewloop.voice.conductor import HELD_BYTES, RECONNECT_DELAYS_S, VoiceParts
 
-ORIGIN = {"origin": "http://testserver"}
+ORIGIN = {"origin": "http://127.0.0.1"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
 TIMING = HintTiming(stuck_after_ms=180_000, offer_after_ms=360_000)
 
@@ -161,7 +162,9 @@ class VoiceRig:
                 reconnect_delays=reconnect_delays,
             ),
         )
-        self.client = TestClient(create_app(parts), raise_server_exceptions=False)
+        self.client = TestClient(
+            create_app(parts), raise_server_exceptions=False, base_url="http://127.0.0.1"
+        )
 
     def start(self, mode: str = "voice") -> str:
         response = self.client.post(
@@ -172,7 +175,8 @@ class VoiceRig:
 
     def connect(self, sid: str, headers: dict[str, str] | None = None) -> Any:
         return self.client.websocket_connect(
-            f"/api/sessions/{sid}/voice", headers=ORIGIN if headers is None else headers
+            f"ws://127.0.0.1/api/sessions/{sid}/voice",
+            headers=ORIGIN if headers is None else headers,
         )
 
     def events(self, sid: str) -> list[Any]:
@@ -341,6 +345,37 @@ def test_a_listed_origin_is_allowed(tmp_path: Path) -> None:
     rig = VoiceRig(tmp_path, origins=("http://localhost:5173",))
     sid = rig.start()
     with rig.connect(sid, {"origin": "http://localhost:5173"}) as ws:
+        assert frame(ws, "ready")["type"] == "ready"
+
+
+def test_a_rebound_page_cannot_open_the_voice_socket(tmp_path: Path) -> None:
+    """DNS rebinding (security review 2026-12-24, H1): the page's name now points at this machine,
+    so its Host and Origin agree with each other, and neither is this server's."""
+    rig = VoiceRig(tmp_path, origins=("http://localhost:5173",))
+    sid = rig.start()
+    url = f"ws://evil.example:8770/api/sessions/{sid}/voice"
+    for origin in ("http://evil.example:8770", "http://localhost:5173"):
+        with (
+            pytest.raises(WebSocketDisconnect),
+            rig.client.websocket_connect(url, headers={"origin": origin}),
+        ):
+            pass
+    assert rig.voice.lines == []
+    # The refused attempts did not hold the session: the app can still open it.
+    with rig.connect(sid) as ws:
+        assert frame(ws, "ready")["type"] == "ready"
+
+
+@pytest.mark.parametrize(
+    "base", ["ws://127.0.0.1:8000", "ws://localhost:8000", "ws://[::1]:8000", "ws://localhost:5173"]
+)
+def test_the_app_on_a_local_address_opens_the_voice_socket(tmp_path: Path, base: str) -> None:
+    """`serve` on any loopback name, or the Vite dev server, which passes its own Host through."""
+    rig = VoiceRig(tmp_path)
+    sid = rig.start()
+    origin = base.replace("ws://", "http://")
+    url = f"{base}/api/sessions/{sid}/voice"
+    with rig.client.websocket_connect(url, headers={"origin": origin}) as ws:
         assert frame(ws, "ready")["type"] == "ready"
 
 
@@ -682,6 +717,37 @@ def test_a_failed_final_write_is_logged_and_the_interview_still_ends(
     assert failed == f"voice step failed session_id={sid} type=OperationalError"
 
 
+class Noisy(TextInTranscription):
+    """``NOISE`` is a sound that speech to text hears no words in."""
+
+    async def send(self, pcm: bytes) -> None:
+        if pcm == b"NOISE":
+            for event in (SpeechStarted(), SpeechStopped()):
+                await self._heard.put(event)
+            return
+        await super().send(pcm)
+
+
+class NoisySpeech:
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[Noisy]:
+        yield Noisy()
+
+
+def test_a_noise_before_the_reply_does_not_leave_the_candidate_in_silence(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=NoisySpeech())
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        assert frame(ws, "caption")["final"] is True
+        pause(rig, 1_500)  # the reply is drafted, and waits for 2 s of silence
+        ws.send_bytes(b"NOISE")
+        pause(rig, 4_000)
+        eventually(lambda: "Who are the users?" in rig.voice.lines, "the reply is spoken")
+    assert rig.voice.lines.count("Who are the users?") == 1
+
+
 def eventually(condition: Callable[[], bool], what: str) -> None:
     for _ in range(300):
         if condition():
@@ -759,7 +825,7 @@ def test_muting_mid_sentence_leaves_the_interviewer_waiting_and_drops_the_half_s
     tmp_path: Path,
 ) -> None:
     # Pinned, odd: the turn-taking core is not told that speech stopped, so while muted it
-    # still thinks the candidate is talking. It writes and answers nothing until they speak again.
+    # still thinks the candidate is talking. It writes and answers nothing until 5 s with no words.
     speech = GatedSpeech()
     rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
     sid = rig.start()

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from interviewloop.api.errors import install_error_handlers
+from interviewloop.api.origin import LocalOnlyMiddleware
 from interviewloop.api.parts import AppParts
 from interviewloop.api.routes import router
 
@@ -19,6 +20,8 @@ def create_app(parts: AppParts, web_dir: Path | None = None) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     app.state.parts = parts
+    # Before anything else answers, static files included: only pages from this server get in.
+    app.add_middleware(LocalOnlyMiddleware)
     app.include_router(router)
     install_error_handlers(app)
     if web_dir is not None and web_dir.is_dir():

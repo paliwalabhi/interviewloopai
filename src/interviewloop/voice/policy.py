@@ -20,6 +20,9 @@ REPLY_SILENCE_MS = 2_000  # a finished point
 UNFINISHED_SILENCE_MS = 5_000  # a thought that stopped partway
 THINK_MS = 90_000  # "give me a minute"
 ASK_PAUSE_MS = 1_000  # a redirect question waits for a pause this long
+# A sound that has not stopped, with no words for this long, is a noise. In real speech the first
+# words came within 0.9 s and an update every 0.44 s (docs/plans/phase-3.md).
+NO_WORDS_MS = 5_000
 # Drift: checks flagged in a row before asking, and before cutting in.
 DETOUR_ASK = 3
 DETOUR_CUT = 6

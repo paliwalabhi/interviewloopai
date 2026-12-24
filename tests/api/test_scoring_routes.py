@@ -85,7 +85,9 @@ class Rig:
             else None,
         )
         # Entered, so one event loop serves every request and a background job outlives its request.
-        self.client = TestClient(create_app(parts), raise_server_exceptions=False)
+        self.client = TestClient(
+            create_app(parts), raise_server_exceptions=False, base_url="http://127.0.0.1"
+        )
         self.client.__enter__()
         OPEN.append(self)
         self.sid = str(import_session(self.store, SESSION_FILE))

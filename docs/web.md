@@ -95,6 +95,8 @@ Every interview starts at the chosen level. The session page shows the level bes
 
 The choices are in the page address: `/?role=<role id>` on the level step and `/?role=<role id>&level=mid` or `senior` on the last one. So the browser's Back goes back one step, also from an interview to its role's interviews, a reload stays on the step and a link opens it. An address with a role that is not there asks for a role, and one with a level the role does not offer asks for the level again (or uses the role's only level). Above the level and interview steps, "Your choices" shows the role and level so far, with "Change role" and "Change level" to go back to that step. When the step changes, focus moves to its heading, so a screen reader reads where it is.
 
+A role with more than one round also offers "Start all rounds": one interview that asks every round's problem as a question, in the role's order, with their minutes added up, at the level chosen for the role. It starts with `problem_ids` (`docs/api.md`). It is typed. A spoken one, and a choice of rounds, wait for the new first page.
+
 ## Spoken interviews
 
 On the interview step, each problem has a "Spoken interview" button beside Start. It opens a notice to read first: with a free Gemini key, Google uses the audio to improve its products and people may listen; headphones keep the interviewer from hearing itself; this app does not store audio. "Begin speaking" starts a session with `mode` `voice`. The turn-taking is the server's (`docs/voice.md`); the page only captures, plays and shows.
@@ -107,7 +109,7 @@ On the interview step, each problem has a "Spoken interview" button beside Start
 - **Corrections**: a spoken turn of the candidate's in the chat is a button. Clicking it opens its words to edit, and Save sends `POST .../corrections`. The chat shows the newest words in place of the old ones, once. Typed turns cannot be corrected.
 - Events and the state the socket sends go into the chat and the clock as the HTTP routes' do. Typing, code and the drawing work as in a typed interview.
 
-In development the Vite proxy carries the voice socket to the server (`ws: true`) and keeps the `Host` header, so the server sees its own origin.
+In development the Vite proxy carries the voice socket to the server (`ws: true`) and keeps the `Host` header, so the server sees its own origin. The server answers only a `Host` that names this machine (`docs/api.md`, "Who may call"), so open the dev server as `http://localhost:5173` or `http://127.0.0.1:5173`, not by a network address.
 
 ## The code editor
 
@@ -152,6 +154,7 @@ A design interview shows a drawing board, Excalidraw (`@excalidraw/excalidraw`),
 - **Size:** the server refuses a scene over 1 MB, measured as the bytes of Python's `json.dumps`. The board measures the same way, sends nothing over the limit, and tells the candidate to remove some of the drawing.
 - **Reload and end:** a reload opens the board on the last saved drawing. After the end the board is read-only.
 - **Fonts:** Excalidraw loads its fonts from this site's own `/excalidraw/fonts/`, copied from `node_modules` at build and served from there in development, never from a CDN.
+- **Pinned versions of what it depends on:** `web/package.json` has `overrides` for `dompurify`, `katex`, `lodash-es` and `nanoid`, because the newest Excalidraw and Monaco releases still ask for versions with known vulnerabilities. Some overrides are outside the range the parent asks for, so after changing one, or upgrading Excalidraw, try "Mermaid to Excalidraw" (under "More tools") on the board with a flowchart that has a `$$` math label and with a sequence diagram. Monaco also carries its own copy of DOMPurify in its source, which an override cannot replace.
 - **Browser tests:** `web/e2e/board.spec.ts` draws three labelled boxes and two arrows, then runs the evaluator's own `diagram_parts` on the saved scene through `uv`, so the web job needs the Python environment.
 
 ## The scorecard
