@@ -1,0 +1,254 @@
+# Plan: code cleanup
+
+Status: RF1 is built and not merged. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+
+## Goal
+
+Fix a voice stall and a silent logging gap, then make the two largest files safe to change. Behavior stays the same except where a PR says otherwise.
+
+## Order
+
+| PR | Change | Depends on | Branches from | Owner reviews behavior |
+|---|---|---|---|---|
+| RF1 | Time out a silent voice | none | `main` | yes |
+| RF2 | Log a failed final write in a spoken interview | none | `main` | no |
+| RF3a | Pin the command parser and make `cli` a package | none | `main` | no |
+| RF3b | Move `review` out of the package entry | RF3a | parent | no |
+| RF3c | Move the other commands out | RF3b | parent | no |
+| RF4 | Refuse `review` flags that a mode ignores | RF3c | parent | yes |
+| RF5a | Pin the conductor's failure paths | RF1, RF2 | `main` after both merge | no |
+| RF5b | Extract listening from the conductor | RF5a | parent | no |
+| RF5c | Extract playback from the conductor | RF5b | parent | yes, a spoken interview |
+| RF6 | Build the turn context in one place | RF5c | parent | no |
+| RF7 | Split the Gemini speech adapter | RF1 | `main` after it merges | no |
+| RF8 | Check the web decoders against the server's models | none | `main` | no |
+
+RF1, RF2, RF3a and RF8 are independent. RF1 and RF2 both add to `tests/api/test_voice.py` and `CHANGELOG.md`, so the second to merge resolves a small conflict.
+
+```mermaid
+graph LR
+  RF1 --> RF5a
+  RF2 --> RF5a
+  RF5a --> RF5b --> RF5c --> RF6
+  RF1 --> RF7
+  RF3a --> RF3b --> RF3c --> RF4
+  RF8
+```
+
+## Worktrees and PRs
+
+Each PR has its own branch and worktree beside the repo, in `../interviewloopai-wt/<id>`. RF0 is this plan on its own, and merges first, so that every later PR can tick its boxes without carrying the file.
+
+| Wave | PR | Branch | Based on | PR title | Can start when |
+|---|---|---|---|---|---|
+| 0 | RF0 | `docs/refactor-plan` | `main` | `docs: plan the code cleanup` | now |
+| 1 | RF1 | `fix/voice-speak-timeout` | `main` | `fix(speech): give up on a voice that stops answering` | built |
+| 1 | RF2 | `fix/voice-final-write-log` | `main` | `fix(voice): log a failed final write` | now |
+| 1 | RF3a | `refactor/cli-package` | `main` | `refactor(cli): make cli a package` | now |
+| 1 | RF8 | `test/web-contract` | `main` | `test(web): check decoders against the server models` | now |
+| 2 | RF3b | `refactor/cli-review` | RF3a | `refactor(cli): move review to its own module` | RF3a is pushed |
+| 2 | RF3c | `refactor/cli-commands` | RF3b | `refactor(cli): move each command out` | RF3b is pushed |
+| 2 | RF4 | `fix/review-flags` | RF3c | `fix(review)!: refuse flags a mode ignores` | RF3c is pushed |
+| 2 | RF7 | `refactor/speech-split` | `main` | `refactor(speech): split the Gemini adapter` | RF1 is merged |
+| 2 | RF5a | `test/conductor-failures` | `main` | `test(voice): pin the conductor's failure paths` | RF1 and RF2 are merged |
+| 3 | RF5b | `refactor/voice-listening` | RF5a | `refactor(voice): extract listening` | RF5a is pushed |
+| 3 | RF5c | `refactor/voice-playback` | RF5b | `refactor(voice): extract playback` | RF5b is pushed |
+| 3 | RF6 | `refactor/turn-context` | RF5c | `refactor(interviewer): build the turn context once` | RF5c is pushed |
+
+### Start a worktree
+
+```bash
+git fetch origin
+git worktree add ../interviewloopai-wt/rf2 -b fix/voice-final-write-log origin/main
+cd ../interviewloopai-wt/rf2
+scripts/task.sh install
+```
+
+A stacked PR names its parent branch in place of `origin/main`.
+
+For a live box that needs a key, link the settings file without reading it, and send spend to the one ledger the cap counts:
+
+```bash
+ln -s ../../interviewloopai/.env .env
+export INTERVIEWLOOP_SPEND_DB_PATH=../../interviewloopai/interviewloop-spend.db
+```
+
+### Raise the PR
+
+1. Run `scripts/task.sh check` and the PR's live and perf boxes.
+2. Push the branch and open the PR with `gh pr create --base <parent or main>`, filling in the template. A stacked PR names its parent. No AI credit.
+3. Add the PR number to the changelog entry in one more commit.
+4. The owner merges. An agent never does.
+5. After a parent is squash merged, merge `origin/main` into the child, set its base to `main` and check CI. Never rebase a pushed branch.
+6. Remove the worktree once its PR is merged. First look for ignored files worth keeping, such as a spend ledger or `check-runs/`.
+
+### What cannot run side by side
+
+- Browser tests. `web/playwright.config.ts` fixes ports 8765 and 4173, so one worktree runs them at a time.
+- Perf measurements and calls to real speech. Both skew when they share the machine or the rate limit.
+- `CHANGELOG.md` (RF1, RF2, RF4) and `tests/api/test_voice.py` (RF1, RF2, RF5a) are shared. The later PR merges `main` and resolves it.
+
+## Every PR
+
+- [ ] The failing test, or the characterization test, is its own first commit.
+- [ ] `scripts/task.sh check` passes.
+- [ ] A move is cut and paste. No rename or cleanup in the same commit as a move.
+- [ ] Live boxes run in the PR's own worktree. There is no project verify skill, so each drives the real command or server as written below.
+- [ ] A refactor with no visible change gets the `skip-changelog` label with that reason. A PR with no doc change gets `skip-docs` the same way.
+- [ ] Each PR may also edit this plan, to tick its boxes with evidence.
+
+Tools for live boxes: `tools/e2e_server.py` is the real server with scripted speech and a scripted model. It needs no key. Throwaway probe scripts go in `research-notes/`.
+
+## RF1: Time out a silent voice
+
+`GeminiVoice.speak` waits without limit for the next message. The fixed lines and every reply then queue behind it.
+
+One limit for every message would cut off healthy lines. Gemini sends all the audio, then `generationComplete`, then waits about as long as the audio takes to play before `turnComplete`. Measured on the free tier on 2026-12-24 with 45 scripted lines, on one machine:
+
+| Wait | Seen |
+|---|---|
+| Any message up to `generationComplete` | at most 0.72 s (1,323 waits) |
+| From `generationComplete` to `turnComplete` | 0.77 to 1.09 times the audio length (45 lines) |
+
+A separate 12.4 s line waited 10.8 s after `generationComplete`. So the limit is 10 s up to that message, and the audio length plus 10 s after it. The probe and its logs are in `research-notes/`, which is not committed.
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/speech/gemini.py`, `tests/speech/test_gemini_voice.py`, `tests/speech/speech_fakes.py`, `tests/api/test_voice.py`, `docs/speech.md`, `CHANGELOG.md`
+- [ ] Builds: a `reply_timeout_s` argument to `GeminiVoice`, default 10. Each `recv()` in `speak` runs under it until `generationComplete` arrives, and under it plus the audio received so far after that. `speak` still reads to `turnComplete`, so nothing is left in the connection for the next line. A timeout raises `SpeechUnavailable`. The `yield` is outside the timeout. The dropped connection is closed, as on any early stop
+- [ ] Result: with a voice that goes silent, the log shows `fixed line not prepared ... error=SpeechUnavailable` or `voice failed ... error=SpeechUnavailable`, and later captions and state arrive
+- [ ] Unit: red first, a fake socket that completes setup and then waits (`WAIT_CLOSED`) makes `speak` raise. A line longer than the limit, whose `turnComplete` comes after a wait as long as its audio, still succeeds. A conductor test that a voice raising mid-line still ends the line and delivers the next frame
+- [ ] Live: start a local WebSocket server that completes setup and then says nothing. Run the real app with `GeminiVoice` connected to it through the real `websocket_connect`, and open the voice socket. Pass when the `fixed line not prepared` line appears within 15 s. On `main` it does not appear within 30 s
+- [ ] Live (key, owner, at most $0.50): `tools/live_checks/speech.py --max-usd 0.50 --runs 3`. Pass when no line ends with `SpeechUnavailable`. Include one line over 20 s, which the check does not have today
+- [ ] Perf: seconds from connect to the log line in the first live box. Trunk baseline: never, as above. Fails above 11 s
+
+Not solved here. `speak` returns only at `turnComplete`, so from reading the code, a healthy line holds `_voice_lock` and the outbox for about as long as it plays, and later captions and state wait behind it. That is on `main` today and has not been checked in a browser. Ending a line at `generationComplete` would need the leftover messages drained. A stalled line now blocks for 10 s, or its audio length plus 10 s. RF5c moves playback and keeps that order. Changing it is a separate decision. A line that times out is written as fully heard, as any voice failure is today.
+
+## RF2: Log a failed final write
+
+`Conductor._run_floor` catches and logs a failed step, but the branch that writes the last words only has `try/finally`. A failure there ends the floor task with no log line.
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/voice/conductor.py`, `tests/api/test_voice.py`, `CHANGELOG.md`
+- [ ] Builds: the final branch logs `voice step failed session_id=... type=...` and the loop keeps running
+- [ ] Result: a failing final write leaves that log line, and ending the interview still answers 200
+- [ ] Unit: red first, a session service that raises during the final write
+- [ ] Live: run the real app with that fault injected, speak one scripted line, then end. Pass when the log line appears and the end request returns 200
+- [ ] Perf: time of the end request. Trunk baseline measured first, 5 runs. Fails above baseline plus 100 ms
+
+## RF3a: Pin the parser and make `cli` a package
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/cli.py` (becomes `src/interviewloop/cli/__init__.py` and `__main__.py`), `tests/test_cli.py`, `AGENTS.md` (the layout line)
+- [ ] Builds: first commit, a test listing every command with its options, defaults, choices and help strings, read from the parser object and not from `--help` text. Then pin the exit code and stderr of each uncovered error path. Last commit, the move
+- [ ] Result: `interviewloop --help` and every command behave as before. `from interviewloop.cli import Connection, main, _providers` still works
+- [ ] Unit: the pin tests pass before and after the move, unchanged
+- [ ] Live: a script runs the commands that need no key (`--help` for each, `doctor --offline`, `review` on each content folder, `export`, `import`, `evaluate` with an unknown id) on `main` and on the branch. Pass when stdout, stderr and exit codes match, ignoring timestamps and temporary paths
+- [ ] Perf: median of 10 runs of `interviewloop --help`. Trunk baseline 0.65 s on 8 cores. Fails above 0.75 s
+
+## RF3b: Move `review`
+
+- [ ] Depends on: RF3a
+- [ ] Edits: `src/interviewloop/cli/`
+- [ ] Builds: `cli/review.py` holds `_review`, `_critic`, `_generate`, `_label`, `_revise`, `_review_command` and their helpers. Shared parts (`Connection`, `_say`, `_complain`) go to `cli/common.py`
+- [ ] Result: as RF3a
+- [ ] Unit: `tests/review/` and `tests/test_cli.py` pass unchanged
+- [ ] Live: the RF3a script
+- [ ] Perf: as RF3a
+
+## RF3c: Move the other commands
+
+- [ ] Depends on: RF3b
+- [ ] Edits: `src/interviewloop/cli/`, `tests/test_cli.py`
+- [ ] Builds: one commit for each of `serve`, `mock`, `simulate`, `check` and `evaluate`, then one that replaces the four copies of the spend line with one function. A test pins that line first. The stray Gemini comment above `LOG_NAME` goes
+- [ ] Result: as RF3a. No module in `cli/` is over 350 lines
+- [ ] Unit: existing tests pass unchanged
+- [ ] Live: the RF3a script, plus `serve` on the branch answering `/api/health` with 200
+- [ ] Perf: as RF3a
+
+## RF4: Refuse ignored `review` flags
+
+`review --label ... --critic ...` accepts `--critic` and never uses it.
+
+| Mode | Picked by | Also takes |
+|---|---|---|
+| Rules | a folder alone | nothing else |
+| Critic | `--critic` with a folder or `--faults` | `--problems-dir`, `--yes-spend`, `--runs-dir`, `--limits` |
+| Revise | `--revise` with a folder or `--faults` | `--writer`, `--critic`, and the critic's four |
+| Generate | `--generate` with a folder | `--level`, `--writer`, `--verifier`, `--third`, `--yes-spend`, `--runs-dir`, `--limits` |
+| Label | `--label` | `--verifier`, `--problems-dir`, `--yes-spend`, `--runs-dir`, `--limits` |
+
+A flag left at its default counts as not given.
+
+- [ ] Depends on: RF3c
+- [ ] Edits: `src/interviewloop/cli/`, `tests/review/`, `docs/cli.md`, `docs/content-review.md`, `CHANGELOG.md`
+- [ ] Builds: arguments are parsed once into one type per mode. Any other flag exits 1 with a message naming it, before a model is connected
+- [ ] Result: `review --label X --verifier m --critic c` exits 1 and names `--critic`
+- [ ] Unit: red first, one case for each refused pair, and one for each valid mode
+- [ ] Live: run each valid mode up to its first model call, and each refused pair. Pass when valid modes behave as on `main` and refused pairs name the flag
+- [ ] Perf: as RF3a
+
+## RF5a: Pin the conductor's failure paths
+
+- [ ] Depends on: RF1, RF2
+- [ ] Edits: `tests/api/test_voice.py`
+- [ ] Builds: tests for unmute after mute, a browser frame that does not parse, preparing the fixed lines failing, speech lost while audio is being sent, a turn or line refused by the session service, and a listener or nudge that raises. No source change. Odd behavior is pinned and noted, not fixed
+- [ ] Result: `coverage` on `voice/conductor.py` rises from 85%
+- [ ] Unit: each new test fails when the behavior it pins is broken by hand. Record the edit and the failure
+- [ ] Live: none, no behavior changes. Evidence is the line above
+- [ ] Perf: wall time of `tests/api/test_voice.py`. Fails above 1.5 times trunk, 5 runs
+
+## RF5b: Extract listening
+
+- [ ] Depends on: RF5a
+- [ ] Edits: `src/interviewloop/voice/`, `docs/voice.md`
+- [ ] Builds: one object owns the transcription, reconnects, held audio, interim words and mute. It reports only by putting inputs on the conductor's queue and frames on its outbox
+- [ ] Result: no change
+- [ ] Unit: `tests/api/test_voice.py` passes with no assertion edited
+- [ ] Live: `npx playwright test real-voice` against `tools/e2e_server.py`. Pass when 3 of 3 pass
+- [ ] Perf: duration of each `real-voice` test, 5 runs on trunk first. One run gave 12.3 s, 5.3 s and 5.7 s. Fails when a median is over 1.2 times trunk
+
+## RF5c: Extract playback
+
+- [ ] Depends on: RF5b
+- [ ] Edits: `src/interviewloop/voice/`, `docs/voice.md`
+- [ ] Builds: one object owns the outbox, audio streaming, the voice lock, fixed lines and the stopped and finished utterances. The floor loop and every log write stay in the conductor. `floor.py` is not touched
+- [ ] Result: no change. The conductor is under 450 lines
+- [ ] Unit: as RF5b
+- [ ] Live: as RF5b, and the server log shows `voice line ended ... reason=played`
+- [ ] Live (key, owner): one spoken interview with a reply talked over and one ended by the button. Pass when captions, the cut line and the end look as before
+- [ ] Perf: as RF5b
+
+## RF6: One turn context
+
+- [ ] Depends on: RF5c
+- [ ] Edits: `src/interviewloop/interviewer/`, `src/interviewloop/api/routes.py`, `src/interviewloop/voice/`, `src/interviewloop/mock.py`, `tests/`
+- [ ] Builds: one function reads events, state and elapsed time and returns `TurnContext`, with `mode` and `spoken` as arguments. It serves both routes, the conductor and `mock.py`. `tools/live_checks/replay.py` is left, as it also runs against older checkouts
+- [ ] Result: no change
+- [ ] Unit: first commit pins the context each of the four callers hands a fake interviewer
+- [ ] Live: `real-server` with `--test-routes`, and `real-voice` without. Pass when 2 of 2 and 3 of 3 pass
+- [ ] Perf: duration of each `real-server` test, 5 runs on trunk first. Fails when a median is over 1.2 times trunk
+
+## RF7: Split the Gemini adapter
+
+- [ ] Depends on: RF1
+- [ ] Edits: `src/interviewloop/speech/`, `tests/speech/`, `docs/speech.md`
+- [ ] Builds: first commit pins closing while a hand-over is still opening, and a setup failure in `speak`. Then socket and messages, transcription, and voice move to separate files under `speech/`
+- [ ] Result: no change
+- [ ] Unit: `tests/speech/` passes with no assertion edited
+- [ ] Live: the local WebSocket server from RF1, now also answering with the recorded messages in `tests/speech/gemini_messages.json`, driven through the real `websocket_connect`. Pass when transcription and speech both complete. `real-voice` is not evidence here, as it uses scripted speech
+- [ ] Live (key, owner, at most $0.50): the speech live check on `main` and on the branch. Pass when no line ends with `SpeechUnavailable` and the branch reads no fewer lines as written than `main`. The check's own `result: PASS` is not the bar: the last recorded run read 41 of 45 lines against a bar of 45 (`check-runs/live/S1-speech.log`, not committed). One run each is a point estimate
+- [ ] Perf: in the local server run, seconds to first audio, 10 runs on trunk first. Fails above 1.2 times trunk
+
+## RF8: Web decoders against server models
+
+- [ ] Depends on: none
+- [ ] Edits: `tests/api/`, `web/src/api/`, `web/src/test/`
+- [ ] Builds: a Python test builds one example of each response model, with optional fields filled, and compares it with a committed JSON file. A Vitest test decodes each entry with its decoder. No new dependency. Decoders ignore extra fields, so this catches a missing, renamed or retyped field, not an added one
+- [ ] Result: renaming a response field fails a test
+- [ ] Unit: the two tests
+- [ ] Live: in a throwaway worktree rename one field of `StateOut`. Pass when `scripts/task.sh test` fails. Separately, decode every GET response of a running `e2e_server.py` with the same decoders
+- [ ] Perf: Vitest duration. Trunk baseline 2.2 s, one run. Fails above 3.5 s
+
+## Not in this plan
+
+`api/routes.py`, `session/service.py`, `voice/floor.py`, `tools/live_checks/` and the web page components stay as they are. Add web unit tests when a component next changes.
