@@ -127,12 +127,12 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 
 `Conductor._run_floor` catches and logs a failed step, but the branch that writes the last words only has `try/finally`. A failure there ends the floor task with no log line.
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/voice/conductor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
-- [ ] Builds: the final branch logs `voice step failed session_id=... type=...` and the loop keeps running
-- [ ] Result: a failing final write leaves that log line, and ending the interview still answers 200
-- [ ] Unit: red first, a session service that raises during the final write
-- [ ] Live: run the real app with that fault injected, speak one scripted line, then end. Pass when the log line appears and the end request returns 200
+- [x] Depends on: none. Branched from `8f6079c`, without RF1
+- [x] Edits: `src/interviewloop/voice/conductor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`. Commits `7971159` and `734dc58` touch only these, besides this plan
+- [x] Builds: the final branch logs `voice step failed session_id=... type=...` and the loop keeps running. `734dc58`. Both branches of the loop now share one handler
+- [x] Result: a failing final write leaves that log line, and ending the interview still answers 200. Seen in the live run below
+- [x] Unit: red first, a session service that raises during the final write. `test_a_failed_final_write_is_logged_and_the_interview_still_ends`: red on `7971159` with `nothing logged 'voice step failed'`, green on `734dc58`
+- [x] Live: run the real app with that fault injected, speak one scripted line, then end. Pass when the log line appears and the end request returns 200. Run on port 8802: `end: 200 ended=True`, `voice step failed ... type=OperationalError`, and the ended state arrived on the socket. With the conductor of `8f6079c`: 200, no log line, no ended state within 5 s
 - [ ] Perf: time of the end request. Trunk baseline measured first, 5 runs. Fails above baseline plus 100 ms
 
 ## RF3a: Pin the parser and make `cli` a package
