@@ -104,6 +104,7 @@ def faults_report(
     failed = sum(isinstance(o, Failed) for o in outcomes)
     results: list[str] = []
     caught = 0
+    misnamed = 0
     for fault in faults:
         outcome = changed[fault.id]
         about = f"{fault.id} ({fault.kind}) {fault.problem}/{fault.file} {', '.join(fault.targets)}"
@@ -111,6 +112,7 @@ def faults_report(
             results.append(f"failed {fault.id}: {outcome.reason}")
             continue
         if not any(fault.caught_by(f) for f in outcome.findings):
+            misnamed += any(fault.named_by(f) for f in outcome.findings)
             results.append(f"missed {about}")
         else:
             caught += 1
@@ -129,6 +131,7 @@ def faults_report(
         total = sum(rubrics.values())
         scores = [
             f"Faults caught: {caught} of {len(faults)}",
+            f"Target named under another rule: {misnamed}",
             f"Findings on unchanged content: {count} over {total} rubrics "
             f"({count / total:.2f} per rubric)",
         ]

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `interviewloop review --faults` counts a planted fault as caught only when the finding's rule fits the fault's kind, and reports how many targets were named under another rule (`docs/content-review.md`).
+
 ### Added
 
 - `interviewloop simulate --sessions <file>...` replays the candidate side of planted or generated sessions for any problem and job level, and the report names each signal tied to a stage and whether the run reached it (`docs/checking.md`). A strong run that misses a stage fails, and a weak or mid run does not. A session file it cannot use exits 1. (#191)
