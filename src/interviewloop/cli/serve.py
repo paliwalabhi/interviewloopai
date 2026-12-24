@@ -14,7 +14,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 
-from interviewloop.cli.common import Connect, _complain, _db_path, _say
+from interviewloop.cli.common import Connect, _complain, _db_path, _load, _say
 from interviewloop.evaluator.job import ProviderSource
 from interviewloop.events import EventStore
 from interviewloop.main import create_app
@@ -72,8 +72,8 @@ async def _serve(
 ) -> int:
     try:
         host = check_host(args.host)
-        settings = Settings()
-        speech_settings = SpeechSettings()
+        settings = _load(Settings)
+        speech_settings = _load(SpeechSettings)
         spec = args.model or settings.interviewer_model
         parse_spec(spec)
         parse_spec(settings.evaluator_model)
@@ -91,7 +91,7 @@ async def _serve(
                 problems_dir=args.problems_dir,
                 store=EventStore(_db_path(args.db)),
                 clock=clock,
-                settings=InterviewSettings(),
+                settings=_load(InterviewSettings),
                 db_path=_db_path(args.db),
                 scoring_source=_providers(connect),
                 scoring_model=settings.evaluator_model,

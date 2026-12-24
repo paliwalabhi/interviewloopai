@@ -2,7 +2,7 @@
 
 import argparse
 
-from interviewloop.cli.common import Connect, _complain, _db_path, _say, _score, _write
+from interviewloop.cli.common import Connect, _complain, _db_path, _load, _say, _score, _write
 from interviewloop.content_format import (
     ContentError,
     find_role,
@@ -39,7 +39,7 @@ async def _mock(
     except (ContentError, ValueError, OSError) as exc:
         _complain(str(exc))
         return 1
-    settings = InterviewSettings()
+    settings = _load(InterviewSettings)
     store = EventStore(_db_path(args.db))
     service = SessionService(store, clock, {problem.id: problem})
     timings: dict[InterviewType, HintTiming] = settings.hint_timings()
