@@ -32,6 +32,8 @@ ERROR_CODES = (
     "not_found",
     "method_not_allowed",
     "http_error",
+    "bad_host",
+    "bad_origin",
     "interviewer_failed",
     "internal",
 )
