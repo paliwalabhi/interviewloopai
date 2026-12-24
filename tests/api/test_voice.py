@@ -51,6 +51,7 @@ from interviewloop.session import (
     HintTiming,
     SessionClosedError,
     SessionService,
+    state_from_events,
 )
 from interviewloop.speech.base import (
     Interim,
@@ -1272,3 +1273,71 @@ def test_words_dropped_as_the_interviewers_echo_are_logged(
         ignored = logged(caplog, "speech ignored")
     assert ignored == f"speech ignored session_id={sid} reason=echo words=15"
     assert not any("users" in r.getMessage() for r in caplog.records)
+
+
+class Recording:
+    """Keeps the context it is handed and says nothing."""
+
+    def __init__(self) -> None:
+        self.replies: list[TurnContext] = []
+        self.nudges: list[TurnContext] = []
+
+    async def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        self.replies.append(ctx)
+        return
+        yield  # pragma: no cover
+
+    async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        self.nudges.append(ctx)
+        return
+        yield  # pragma: no cover
+
+
+def spoken_context(
+    sid: str, logged: list[Stored], events: list[Stored], now_ms: int
+) -> TurnContext:
+    """What a spoken interview hands the interviewer. ``events`` may hold words not yet logged."""
+    problem = PROBLEMS["shared-case"]
+    return TurnContext(
+        session_id=SessionId(sid),
+        problem=problem,
+        events=events,
+        state=state_from_events(logged, problem, now_ms),
+        mode="checked",
+        elapsed_ms=now_ms,
+        spoken=True,
+    )
+
+
+def test_the_context_of_a_spoken_reply_holds_the_words_not_yet_written(tmp_path: Path) -> None:
+    interviewer = Recording()
+    rig = VoiceRig(tmp_path, interviewer=interviewer)
+    sid = rig.start()
+    rig.clock.advance(90_000)
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        frame(ws, "caption")
+        time.sleep(0.2)  # the words reach turn-taking before the silence begins
+        logged = rig.store.read(SessionId(sid))
+        rig.clock.advance(2_000)  # enough to draft, too short to write the turn
+        eventually(lambda: bool(interviewer.replies), "a reply being drafted")
+    turn = Turn(
+        at_ms=92_000, speaker="candidate", text="Several agents share one case.", source="speech"
+    )
+    unwritten = Stored(seq=logged[-1].seq + 1, event=turn)
+    assert interviewer.replies[0] == spoken_context(sid, logged, [*logged, unwritten], 92_000)
+
+
+def test_the_context_of_a_spoken_nudge_holds_the_log(tmp_path: Path) -> None:
+    interviewer = Recording()
+    rig = VoiceRig(tmp_path, interviewer=interviewer, nudge_every_ms=500)
+    sid = rig.start()
+    rig.clock.advance(90_000)
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        time.sleep(0.2)  # the connection has read its start time
+        rig.clock.advance(500)
+        eventually(lambda: bool(interviewer.nudges), "the interviewer being asked for a nudge")
+    logged = rig.store.read(SessionId(sid))
+    assert interviewer.nudges == [spoken_context(sid, logged, logged, 90_500)]

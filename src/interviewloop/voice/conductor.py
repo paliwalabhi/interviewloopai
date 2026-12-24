@@ -46,6 +46,7 @@ from interviewloop.events import (
 )
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
+from interviewloop.interviewer.context import turn_context
 from interviewloop.interviewer.listener import ON_TRACK, Listener
 from interviewloop.interviewer.numbers import StatedNumberExtractor, record_stated_numbers
 from interviewloop.session import (
@@ -448,16 +449,14 @@ class Conductor:
         await self._inputs.put(Judged(check.check, judgement))
 
     async def _context(self, events: list[Event]) -> iv.TurnContext:
-        state = await self._call(self._service.state, self._sid)
-        now = await self._call(self._service.elapsed_ms, self._sid)
-        return iv.TurnContext(
-            session_id=self._sid,
-            problem=self._problem,
-            events=events,
-            state=state,
+        return await asyncio.to_thread(
+            turn_context,
+            self._service,
+            self._sid,
+            self._problem,
             mode="checked",
-            elapsed_ms=now,
             spoken=True,
+            events=events,
         )
 
     async def _draft(self, draft: Draft) -> None:

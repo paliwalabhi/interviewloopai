@@ -1,6 +1,6 @@
 # Plan: code cleanup
 
-Status: RF1 (#200), RF2 (#201), RF3a (#203), RF3b (#208), RF5a (#204), RF5b (#207), RF7 (#205) and RF8 (#202) are merged. RF3c is in review. The rest is not merged. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+Status: RF1 (#200), RF2 (#201), RF3a (#203), RF3b (#208), RF3c (#209), RF4 (#210), RF5a (#204), RF5b (#207), RF5c (#211), RF7 (#205) and RF8 (#202) are merged. RF6, the last step, is built and not merged. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
 
 ## Goal
 
@@ -251,13 +251,13 @@ Pinned, not fixed. These are on `main` today and were seen with scripted speech,
 
 ## RF6: One turn context
 
-- [ ] Depends on: RF5c
-- [ ] Edits: `src/interviewloop/interviewer/`, `src/interviewloop/api/routes.py`, `src/interviewloop/voice/`, `src/interviewloop/mock.py`, `tests/`
-- [ ] Builds: one function reads events, state and elapsed time and returns `TurnContext`, with `mode` and `spoken` as arguments. It serves both routes, the conductor and `mock.py`. `tools/live_checks/replay.py` is left, as it also runs against older checkouts
-- [ ] Result: no change
-- [ ] Unit: first commit pins the context each of the four callers hands a fake interviewer
-- [ ] Live: `real-server` with `--test-routes`, and `real-voice` without. Pass when 2 of 2 and 3 of 3 pass
-- [ ] Perf: duration of each `real-server` test, 5 runs on trunk first. Fails when a median is over 1.2 times trunk
+- [x] Depends on: RF5c. Evidence: `3135048` (#211) is on `main`
+- [x] Edits: `src/interviewloop/interviewer/`, `src/interviewloop/api/routes.py`, `src/interviewloop/voice/`, `src/interviewloop/mock.py`, `tests/`. Evidence: `git diff --stat origin/main` lists only these and this plan
+- [x] Builds: one function reads events, state and elapsed time and returns `TurnContext`, with `mode` and `spoken` as arguments. It serves both routes, the conductor and `mock.py`. `tools/live_checks/replay.py` is left, as it also runs against older checkouts. Evidence: `d7026ce`, `interviewer/context.py`. A caller that has already read the state or the events passes them in: the nudge route its state, the conductor its events, which hold words not yet written. A probe of the session reads and their threads, before and after, differs in one place: the turn route now reads the session's metadata before its state. The metadata never changes and is cached by then. The reads inside one call now share one worker thread hop
+- [x] Result: no change. Evidence: the pins below, which were written against the old code and are unedited
+- [x] Unit: first commit pins the context each of the four callers hands a fake interviewer. Evidence: `a76c1c6`, six tests. 38 hand breaks of the old code, one field of one caller at a time, each failed its pin (`research-notes/rf6/break_pins.py`, not committed). `scripts/task.sh check` after merging #213: exit 0, 1831 pytest and 270 Vitest passed
+- [x] Live: `real-server` with `--test-routes`, and `real-voice` without. Pass when 2 of 2 and 3 of 3 pass. Evidence: 2026-12-24, scripted model and speech, port 8770, a new server each run, the branch with `b3cbdd2` merged. `real-server` 2 of 2 in each of 10 runs, `real-voice` 3 of 3 in each of 5 runs
+- [x] Perf: duration of each `real-server` test, 5 runs on trunk first. Fails when a median is over 1.2 times trunk. Evidence: 2026-12-24, one machine of 8 cores, shared with other sessions' tests. The first series, 5 runs of `main` at `52d6b18` and then 5 of the branch, failed on the coding test: medians 9.04 s (8.14 to 10.65) and 11.30 s (7.96 to 13.31), a ratio of 1.25. The design test gave 12.74 s and 13.82 s. The ranges overlap widely, so it was measured again with the two sides back to back, the first side alternating, 10 runs each, `main` at `b3cbdd2`. Coding: 10.64 s (9.49 to 11.73) and 11.03 s (9.75 to 12.22), a ratio of 1.04. Design: 13.61 s (13.23 to 14.35) and 13.54 s (13.17 to 14.16). The branch was slower on the coding test in 8 of the 10 pairs. These are point estimates, with no interval. The cause of the first result is not known. A third series on the idle machine, 10 alternating pairs against `b3cbdd2`: medians 10.06 s against 10.14 s and 13.42 s against 13.38 s (ratios 0.99 and 1.00), all runs passed
 
 ## RF7: Split the Gemini adapter
 
