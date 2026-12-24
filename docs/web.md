@@ -140,6 +140,7 @@ A design interview shows a drawing board, Excalidraw (`@excalidraw/excalidraw`),
 - **Size:** the server refuses a scene over 1 MB, measured as the bytes of Python's `json.dumps`. The board measures the same way, sends nothing over the limit, and tells the candidate to remove some of the drawing.
 - **Reload and end:** a reload opens the board on the last saved drawing. After the end the board is read-only.
 - **Fonts:** Excalidraw loads its fonts from this site's own `/excalidraw/fonts/`, copied from `node_modules` at build and served from there in development, never from a CDN.
+- **Pinned versions of what it depends on:** `web/package.json` has `overrides` for `dompurify`, `katex`, `lodash-es` and `nanoid`, because the newest Excalidraw and Monaco releases still ask for versions with known vulnerabilities. Some overrides are outside the range the parent asks for, so after changing one, or upgrading Excalidraw, try "Mermaid to Excalidraw" (under "More tools") on the board with a flowchart that has a `$$` math label and with a sequence diagram. Monaco also carries its own copy of DOMPurify in its source, which an override cannot replace.
 - **Browser tests:** `web/e2e/board.spec.ts` draws three labelled boxes and two arrows, then runs the evaluator's own `diagram_parts` on the saved scene through `uv`, so the web job needs the Python environment.
 
 ## The scorecard
