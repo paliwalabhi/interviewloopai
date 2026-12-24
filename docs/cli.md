@@ -65,13 +65,13 @@ Runs the HTTP API ([api.md](api.md)) with the real interviewer, and serves the b
 
 ## simulate
 
-Runs scripted candidates against the real interviewer on a fake clock and writes a report. See [checking.md](checking.md#simulated-runs).
+Runs scripted candidates against the real interviewer on a fake clock and writes a report. See [checking.md](checking.md#simulated-runs). With `--sessions <file>...` it replays planted or generated sessions instead, once each, and reports the stages each run reached ([checking.md](checking.md#replaying-planted-sessions)).
 
 ```text
-interviewloop simulate [--runs 20] [--model <provider:model>] [--run-id ID] [--max-spend-usd 1] [--scripts-dir PATH] [--problems-dir PATH] [--runs-dir check-runs/simulate]
+interviewloop simulate [--runs 20] [--model <provider:model>] [--run-id ID] [--max-spend-usd 1] [--scripts-dir PATH | --sessions FILE...] [--problems-dir PATH] [--runs-dir check-runs/simulate]
 ```
 
-It exits 0 when every run passes, and 1 when a run fails, errors, or the spend limit stops it.
+It exits 0 when every run passes, and 1 when a run fails, errors, or the spend limit stops it. It also exits 1 on a session file it cannot use, and 2 when `--sessions` is given with `--runs` or `--scripts-dir`.
 
 ## review
 

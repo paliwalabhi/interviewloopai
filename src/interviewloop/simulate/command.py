@@ -1,6 +1,6 @@
 """``interviewloop simulate``: run the scripted candidates and write the report."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -13,13 +13,20 @@ from interviewloop.content_format import (
     roles_dir_for,
 )
 from interviewloop.content_format.models import InterviewType
+from interviewloop.evaluator.session_file import SessionFileError
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.models.base import Provider
 from interviewloop.session import HintTiming
 from interviewloop.settings import InterviewSettings
-from interviewloop.simulate.runner import Report, make_plan, render_report, simulate
+from interviewloop.simulate.runner import (
+    Report,
+    make_plan,
+    make_replay_plan,
+    render_report,
+    simulate,
+)
 from interviewloop.simulate.scripts import ScriptError, load_scripts
 
 
@@ -44,11 +51,19 @@ async def run_simulation(
     month_spend_usd: Callable[[], float],
     max_spend_usd: float,
     say: Callable[[str], None],
+    sessions: Sequence[Path] = (),
 ) -> Report:
-    """Run, save and return the report. A run id that exists resumes: finished runs are kept."""
+    """Run, save and return the report. A run id that exists resumes: finished runs are kept.
+
+    With ``sessions``, each file is replayed once and ``runs`` and ``scripts_dir`` are not used."""
     try:
-        scripts = load_scripts(scripts_dir)
-        plans = make_plan(scripts, runs)
+        if sessions:
+            plans = make_replay_plan(sessions, problems_dir)
+            source = f"{len(plans)} session replays"
+        else:
+            scripts = load_scripts(scripts_dir)
+            plans = make_plan(scripts, runs)
+            source = f"{len(plans)} runs of {len(scripts)} scripts"
         problems: dict[str, Problem] = {}
         guards: dict[str, LeakGuard] = {}
         roles: dict[str, Role] = {}
@@ -57,7 +72,7 @@ async def run_simulation(
             problems[problem_id] = load_pair(folder)[0]
             guards[problem_id] = LeakGuard.from_folder(folder)
             roles[problem_id] = find_role(roles_dir_for(problems_dir), problem_id)
-    except (ScriptError, ContentError, OSError) as exc:
+    except (ScriptError, SessionFileError, ContentError, OSError) as exc:
         raise SimulationSetupError(str(exc)) from exc
     timings: dict[InterviewType, HintTiming] = settings.hint_timings()
     interviewers = {
@@ -66,17 +81,20 @@ async def run_simulation(
     }
     before = month_spend_usd()
     run_dir = out_dir / run_id
-    say(f"Run {run_id}: {len(plans)} runs of {len(scripts)} scripts, results in {run_dir}.")
-    records = await simulate(
-        plans,
-        problems=problems,
-        guards=guards,
-        interviewer_for=lambda pid: interviewers[pid],
-        extractor=StatedNumberExtractor(provider),
-        out_dir=run_dir,
-        say=say,
-        stop_now=lambda: month_spend_usd() - before >= max_spend_usd,
-    )
+    say(f"Run {run_id}: {source}, results in {run_dir}.")
+    try:
+        records = await simulate(
+            plans,
+            problems=problems,
+            guards=guards,
+            interviewer_for=lambda pid: interviewers[pid],
+            extractor=StatedNumberExtractor(provider),
+            out_dir=run_dir,
+            say=say,
+            stop_now=lambda: month_spend_usd() - before >= max_spend_usd,
+        )
+    except ScriptError as exc:
+        raise SimulationSetupError(str(exc)) from exc
     spent = month_spend_usd() - before
     report = Report(
         run_id=run_id,

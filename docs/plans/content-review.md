@@ -1,6 +1,6 @@
 # Plan: automated content review
 
-Status: CR1 is merged (#184). CR2's code and faults are built and not merged. It has not run on a real model, so its bar is not met. CR3's code is built and has not run on a real model either. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
+Status: CR1 is merged (#184). CR2's code and faults are built and not merged. It has not run on a real model, so its bar is not met. CR3's code is built and has not run on a real model either. CR5's code is built and has not run on a real model. The rest is not started. The owner decided on 2026-12-24 that automated gates replace human review of content. Rules: [AGENTS.md](../../AGENTS.md). Scope: [scope.md](../scope.md). The owner gave the go to start.
 
 ## Goal
 
@@ -101,10 +101,10 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 ## CR5: Dry-run interviews
 
 - [ ] Depends on: CR3
-- [ ] Edits: `src/interviewloop/simulate/`, `tests/simulate/`, `docs/checking.md`, `CHANGELOG.md`, this plan
-- [ ] Builds: `simulate` replays the candidate side of a generated session for any problem. It reports, for each signal with a `stage`, whether the run reached that stage, along with the existing leak, time and injection results
-- [ ] Result: a report that names each signal a candidate never had the chance to show
-- [ ] Unit: a scripted interviewer that skips a stage, and one that leaks
+- [x] Edits: `src/interviewloop/simulate/`, `tests/simulate/`, `docs/checking.md`, `CHANGELOG.md`, this plan. Added while building: `src/interviewloop/cli.py` (the `--sessions` option) and `docs/cli.md`. Evidence: `git diff --stat feat/content-review-sessions` lists only these
+- [x] Builds: `simulate --sessions <file>...` replays the candidate side of a planted or generated session for any problem and job level. It reports, for each signal with a `stage`, whether the run reached that stage, along with the existing leak, time and injection results. A stage is reached when something was said in it, so a jumped stage is not. Evidence: `tests/simulate/test_simulate_replay.py`, and three sessions written by `review --generate` with fake models replay with 3 of 3 runs passing
+- [x] Result: a report that names each signal a candidate never had the chance to show. Evidence: `test_a_skipped_stage_is_named_and_fails_the_strong_run` and `test_a_weak_replay_that_stops_early_is_shown_and_does_not_fail`
+- [x] Unit: a scripted interviewer that skips a stage, and one that leaks. Evidence: `test_a_skipped_stage_is_named_and_fails_the_strong_run`, `test_a_leaking_replay_fails`, and `scripts/task.sh check` passed
 - [ ] Live (key): weak, mid and strong replays for the three product manager problems. Pass when no run leaks, all stay in time and the strong run reaches every stage
 - [ ] Perf: dollars for one problem's runs, held under `simulate --max-spend-usd`. Fails above 0.25 dollars
 
