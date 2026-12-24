@@ -220,13 +220,13 @@ R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23
 
 ## R8: pandas
 
-- [ ] Depends on: R7 (#179)
-- [ ] Edits: `src/interviewloop/content_format/models.py`, `tools/pyodide/packages.json`, `pyproject.toml`, `uv.lock`, `tests/content_format/`, `tests/content/`, `web/e2e/pyodide-packages.spec.ts`, `docs/content-format.md`, `docs/web.md`, `AGENTS.md`, `CHANGELOG.md`, this plan
-- [ ] Builds: `pandas` joins the list of packages a problem may name, so the install fetches it and what it depends on (numpy, python-dateutil, pytz and six) from the same release files, checked against Pyodide's lock, and the app serves them. A problem loads pandas only when it names it. CPython gets pandas as a dev dependency for the problem tests: 3.0.2 with numpy 2.4.6, the versions in Pyodide, on Python 3.11 to 3.14, and 3.1.2 with numpy 2.5 on 3.15, the first releases with wheels for it
-- [ ] Result: the built app serves pandas and its four dependencies under `/pyodide/` with the hashes in Pyodide's lock (the browser test), and a sample problem that uses pandas gives the same test results in Pyodide and CPython. No problem in `content/` uses pandas yet; R9 adds the data scientist's coding question
-- [ ] Unit: `tests/content_format/test_packages.py`, `tests/content/test_pyodide_packages.py` and `e2e/pyodide-packages.spec.ts`
-- [ ] Live: none
-- [ ] Perf: none. Loading pandas counts as loading time, never as the candidate's 5 seconds
+- [x] Depends on: R7 (#179), merged
+- [x] Edits: `src/interviewloop/content_format/models.py`, `tools/pyodide/packages.json`, `pyproject.toml`, `uv.lock`, `tests/content_format/`, `tests/content/`, `web/e2e/pyodide-packages.spec.ts`, `docs/content-format.md`, `docs/web.md`, `AGENTS.md`, `CHANGELOG.md`, this plan
+- [x] Builds: `pandas` joins the list of packages a problem may name, so the install fetches it and what it depends on (numpy, python-dateutil, pytz and six) from the same release files, checked against Pyodide's lock, and the app serves them. A problem loads pandas only when it names it. CPython gets pandas as a dev dependency for the problem tests: 3.0.2 with numpy 2.4.6, the versions in Pyodide, on Python 3.11 to 3.14, and 3.1.2 with numpy 2.5 on 3.15, the first releases with wheels for it
+- [x] Result: the built app serves pandas and its four dependencies under `/pyodide/` with the hashes in Pyodide's lock (the browser test), and a sample problem that uses pandas gives the same test results in Pyodide and CPython. No problem in `content/` uses pandas yet; R9 adds the data scientist's coding question
+- [x] Unit: `tests/content_format/test_packages.py`, `tests/content/test_pyodide_packages.py` and `e2e/pyodide-packages.spec.ts`; red on f76d198 (2 failed), green on CI for #181, where the install logged `sha256 matches pyodide-lock.json` for pandas and its four dependencies and the browser test passed
+- [x] Live: none
+- [x] Perf: none. Loading pandas counts as loading time, never as the candidate's 5 seconds
 
 ## R9 to R13
 
