@@ -343,8 +343,8 @@ def test_a_third_revision_is_read_once_more_to_judge_the_fault(tmp_path: Path) -
     args = faults_args(
         tmp_path, fault("slow", "at least two steps", "at least nine steps", "ow_steps")
     )
-    words = iter(["eight", "seven", "two"])
-    reader = critic(lambda prompt: [] if "two steps" in prompt else [finding("ow_steps")])
+    words = iter(["eight", "seven", "six"])
+    reader = critic(lambda prompt: [] if "six steps" in prompt else [finding("ow_steps")])
     reviser = writer(lambda prompt: [edit(mid_steps(prompt), f"at least {next(words)} steps")])
 
     run(tmp_path, reader, reviser, *args)
