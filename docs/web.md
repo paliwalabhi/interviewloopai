@@ -10,7 +10,7 @@ web/
   index.html, vite.config.ts, tsconfig.json, tsconfig.node.json, eslint.config.js
   src/
     api/      the typed client, checked decoders for every model, event and frame, the stream reader
-    app/      the problem list, the session page, the clock
+    app/      the problem list (role, level, interview), the session page, the clock
     chat/     the conversation and the reply stream
     editor/   the code editor, code snapshots, paste and focus-loss signals
     history/  the list of past interviews
@@ -40,7 +40,7 @@ Node 26, as `.nvmrc` says. In development, `/api` goes to `http://127.0.0.1:8000
 
 - Every response is `unknown` until a decoder in `src/api/` checks it. A response out of contract becomes an error with the code `bad_response`, never a half-filled object. Fields the server adds later are ignored, so an additive change to the contract does not break the page.
 - Errors keep the server's `code` and `message`. The browser adds three codes of its own: `network` (no answer), `bad_response` (an answer out of contract) and `stream_ended` (a reply stream that stopped before `done`).
-- The session id is in the page address (`/?session=<id>`), so a reload or a shared link opens the same interview.
+- The session id is in the page address (`/?session=<id>`), so a reload or a shared link opens the same interview. The first page's role and level are there too, before an interview starts ("Problem list" below).
 
 ## The interview screen
 
@@ -85,13 +85,19 @@ In a spoken interview the voice server makes hint offers itself, so the page doe
 
 ## Problem list
 
-The first page lists the interviews under their roles, from `GET /api/problems` and `GET /api/roles`: the role's title, then each round's name above its problem, in the role's order. A role that offers more than one job level shows a choice of "Mid-level" or "Senior" under its title, on senior until changed, and Start uses it. The session page shows the level beside the title, and history beside typed or spoken. A problem that no role names is listed last with no heading, which the server does not allow, so only a test sees it.
+The first page asks one thing at a time, from `GET /api/problems` and `GET /api/roles`. It does not list every role's interviews at once.
 
-A role with more than one round also offers "Start all rounds": one interview that asks every round's problem as a question, in the role's order, with their minutes added up, at the level chosen for the role. It starts with `problem_ids` (`docs/api.md`). It is typed. A spoken one, and a choice of rounds, wait for the new first page.
+1. **Choose a role:** one button for each role, in the server's order, each described by its number of rounds and its levels, such as "2 rounds, Mid-level or Senior". A role whose problems the server did not send is left out. Problems that no role names would be one more choice, "Other interviews", at senior; the server does not allow such problems, so only a test sees it.
+2. **Choose your level:** a button for each level the role's rubrics support ("Mid-level", "Senior"). A role with one level skips this step and says so on the next one, as "Senior, the only level for this role".
+3. **Choose an interview:** the role's rounds, in the role's order, each with its round name, its problem, its type and minutes, Start and "Spoken interview". After them, for a role with more than one round, "Start all rounds": one interview that asks every round's problem as a question, in the role's order, with their minutes added up. It starts with `problem_ids` (`docs/api.md`) and is typed. A spoken one, and a choice of some rounds, are not offered yet.
+
+Every interview starts at the chosen level. The session page shows the level beside the title, and history beside typed or spoken.
+
+The choices are in the page address: `/?role=<role id>` on the level step and `/?role=<role id>&level=mid` or `senior` on the last one. So the browser's Back goes back one step, also from an interview to its role's interviews, a reload stays on the step and a link opens it. An address with a role that is not there asks for a role, and one with a level the role does not offer asks for the level again (or uses the role's only level). Above the level and interview steps, "Your choices" shows the role and level so far, with "Change role" and "Change level" to go back to that step. When the step changes, focus moves to its heading, so a screen reader reads where it is.
 
 ## Spoken interviews
 
-Each problem has a "Spoken interview" button beside Start. It opens a notice to read first: with a free Gemini key, Google uses the audio to improve its products and people may listen; headphones keep the interviewer from hearing itself; this app does not store audio. "Begin speaking" starts a session with `mode` `voice`. The turn-taking is the server's (`docs/voice.md`); the page only captures, plays and shows.
+On the interview step, each problem has a "Spoken interview" button beside Start. It opens a notice to read first: with a free Gemini key, Google uses the audio to improve its products and people may listen; headphones keep the interviewer from hearing itself; this app does not store audio. "Begin speaking" starts a session with `mode` `voice`. The turn-taking is the server's (`docs/voice.md`); the page only captures, plays and shows.
 
 - **Microphone**: `getUserMedia` with echo cancellation, noise suppression and automatic gain. An AudioWorklet (`voice/capture.worklet.ts`) brings it down to 16 kHz and hands the page 100 ms frames with their loudness, which go to the voice socket as binary frames (`docs/api.md`, "Voice").
 - **Speaker**: each `say` frame starts a line, and the binary frames after it are scheduled back to back at 24 kHz. A line is over 250 ms after its last audio has played, and the page then sends `played` with `done`.
