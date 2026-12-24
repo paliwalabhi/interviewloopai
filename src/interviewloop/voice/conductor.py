@@ -522,19 +522,16 @@ class Conductor:
     async def _run_floor(self) -> None:
         while True:
             item = await self._inputs.get()
-            if isinstance(item, _Finish):
-                try:
-                    await self._handle(Ending())
-                finally:
-                    if not item.done.done():
-                        item.done.set_result(None)
-                continue
+            done = item.done if isinstance(item, _Finish) else None
             try:
-                await self._handle(item)
+                await self._handle(Ending() if isinstance(item, _Finish) else item)
             except Exception as exc:  # one bad step must not end the interview
                 logger.error(
                     "voice step failed session_id=%s type=%s", self._sid, type(exc).__name__
                 )
+            finally:
+                if done is not None and not done.done():
+                    done.set_result(None)
 
     async def _handle(self, item: Input) -> None:
         now = await self._call(self._service.elapsed_ms, self._sid)

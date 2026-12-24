@@ -71,6 +71,8 @@ CHARS_PER_SECOND = 14
 OVERRUN_MARGIN = 1.3
 OVERRUN_EXTRA_S = 1.0
 SETUP_TIMEOUT_S = 10.0
+# The longest the voice waits for its next message, before the allowance in `speak`.
+REPLY_TIMEOUT_S = 10.0
 FORCED_MOVE_S = 40.0
 # How long an old connection may still deliver its last words after the audio moved away.
 DRAIN_S = 2.0
@@ -164,6 +166,7 @@ class _Content(_Model):
     interim_input_transcription: _Text | None = None
     input_transcription: _Text | None = None
     model_turn: _Turn | None = None
+    generation_complete: bool = False
     turn_complete: bool = False
 
 
@@ -489,6 +492,7 @@ class GeminiVoice:
         meter: SpeechMeter | None = None,
         on_usage: Callable[[Usage], None] | None = None,
         setup_timeout_s: float = SETUP_TIMEOUT_S,
+        reply_timeout_s: float = REPLY_TIMEOUT_S,
     ) -> None:
         self._model = model
         self._key = api_key
@@ -496,6 +500,7 @@ class GeminiVoice:
         self._meter = meter
         self._on_usage = on_usage
         self._setup_timeout_s = setup_timeout_s
+        self._reply_timeout_s = reply_timeout_s
         self._open: tuple[AbstractAsyncContextManager[Socket], Socket] | None = None
 
     def _setup_message(self) -> dict[str, object]:
@@ -545,10 +550,16 @@ class GeminiVoice:
         socket = await self._socket()
         played = 0
         done = False
+        generated = False
         try:
             await socket.send(json.dumps({"realtimeInput": {"text": speak_frame(text)}}))
             while not done:
-                message = _parse(await socket.recv())
+                # Once all the audio is sent, the model ends its turn only after about as long
+                # as the audio takes to play.
+                allowance = played / SPEAK_BYTES_PER_SECOND if generated else 0.0
+                async with asyncio.timeout(self._reply_timeout_s + allowance):
+                    raw = await socket.recv()
+                message = _parse(raw)
                 self._count(message)
                 content = message.server_content
                 if content is None:
@@ -568,15 +579,18 @@ class GeminiVoice:
                         raise VoiceOverrun("the voice ran past its line")
                     played += len(audio)
                     yield audio
+                generated = generated or content.generation_complete
                 done = content.turn_complete
         except SocketClosed:
             raise SpeechUnavailable("the voice connection closed") from None
+        except TimeoutError:
+            raise SpeechUnavailable("the voice stopped answering") from None
         finally:
             if self._meter is not None:
                 self._meter.audio_out(played / SPEAK_BYTES_PER_SECOND)
             if not done:
-                # Stopped early, by an overrun, a closed connection or the candidate talking
-                # over it. The model may still be speaking into this connection, so drop it.
+                # Stopped early, by an overrun, a timeout, a closed connection or the candidate
+                # talking over it. The model may still be speaking into this connection, so drop it.
                 await self._drop()
 
     async def aclose(self) -> None:
