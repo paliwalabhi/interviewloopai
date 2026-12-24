@@ -13,6 +13,8 @@ from interviewloop.events import Event
 from interviewloop.models.base import Provider
 from interviewloop.settings import StorageSettings
 
+PROBLEMS_DIR = Path("content/problems")
+
 
 class Connection:
     """A provider, and a way to read this month's paid spend."""
