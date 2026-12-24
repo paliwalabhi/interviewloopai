@@ -260,12 +260,13 @@ class Conductor:
         self._audio_done: set[int] = set()
         self._fixed: dict[str, bytes] = {}
         self._voice_lock = asyncio.Lock()
+        self._voice = parts.voice
         self._listening = Listening(
             parts.speech,
             problem.vocabulary,
             sid,
             parts.reconnect_delays,
-            send=self._send,
+            send=self.send,
             report=self._inputs.put,
         )
 
@@ -281,10 +282,10 @@ class Conductor:
         self._last_nudge_ms = now
         self._floor = rebuild(events, _ends_at(state))
         workers = [
-            asyncio.create_task(self._send_all(ws)),
+            asyncio.create_task(self.send_all(ws)),
             asyncio.create_task(self._run_floor()),
             asyncio.create_task(self._ticks()),
-            asyncio.create_task(self._prepare_fixed_lines()),
+            asyncio.create_task(self.prepare_fixed_lines()),
         ]
         self._listening.listen()
         try:
@@ -339,10 +340,23 @@ class Conductor:
         elif isinstance(frame, UnmuteIn):
             self._listening.unmute()
 
-    def _send(self, frame: BaseModel) -> None:
+    # -- playback ------------------------------------------------------------------------------
+
+    def send(self, frame: BaseModel) -> None:
         self._outbox.put_nowait(frame.model_dump_json())
 
-    async def _send_all(self, ws: WebSocket) -> None:
+    def say(self, utterance: int, text: str) -> None:
+        """Queue a line's audio, behind the frames already queued."""
+        self._outbox.put_nowait(_Audio(utterance, self._audio_of(text)))
+
+    def stop(self, utterance: int) -> None:
+        self._stopped.add(utterance)
+
+    def sent(self, utterance: int) -> bool:
+        """Whether all of the line's audio has been sent, or never will be."""
+        return utterance in self._audio_done
+
+    async def send_all(self, ws: WebSocket) -> None:
         while True:
             item = await self._outbox.get()
             if isinstance(item, str):
@@ -365,9 +379,40 @@ class Conductor:
             # The text was shown with the say frame, so the line counts as said.
             logger.warning("voice failed session_id=%s error=%s", self._sid, type(exc).__name__)
             self._audio_done.add(audio.utterance)
-            line = self._lines.get(audio.utterance)
-            length = 0 if line is None else len(line.say.text) * 1000 // CHARS_PER_SECOND
-            await self._inputs.put(PlaybackEnded(audio.utterance, length, True))
+            await self._voice_failed(audio.utterance)
+
+    async def _audio_of(self, text: str) -> AsyncGenerator[bytes]:
+        cached = self._fixed.get(text)
+        if cached is not None:
+            step_bytes = SPEAK_BYTES_PER_SECOND // 10
+            for start in range(0, len(cached), step_bytes):
+                yield cached[start : start + step_bytes]
+            return
+        async for chunk in self._voice.speak(text):
+            yield chunk
+
+    async def prepare_fixed_lines(self) -> None:
+        """Speak the fixed lines once, so they play from memory with no wait."""
+        for line in FIXED_LINES:
+            try:
+                async with self._voice_lock:
+                    audio = b"".join([c async for c in self._voice.speak(line)])
+            except SpeechError as exc:
+                logger.warning(
+                    "fixed line not prepared session_id=%s error=%s", self._sid, type(exc).__name__
+                )
+                return
+            self._fixed[line] = audio
+
+    def audio_ms(self, utterance: int, text: str) -> int:
+        if utterance in self._audio_done:
+            return self._audio_bytes.get(utterance, 0) * 1000 // SPEAK_BYTES_PER_SECOND
+        return len(text) * 1000 // CHARS_PER_SECOND
+
+    async def _voice_failed(self, utterance: int) -> None:
+        line = self._lines.get(utterance)
+        length = 0 if line is None else len(line.say.text) * 1000 // CHARS_PER_SECOND
+        await self._inputs.put(PlaybackEnded(utterance, length, True))
 
     # -- the floor -----------------------------------------------------------------------------
 
@@ -443,37 +488,14 @@ class Conductor:
                 parts = self._drafts.pop(draft_before, ())
                 self._drafting.pop(draft_before, None)
             self._lines[action.utterance] = _Line(action, parts)
-            self._send(SayOut(utterance_id=action.utterance, text=action.text, kind=action.kind))
-            self._outbox.put_nowait(_Audio(action.utterance, self._audio_of(action.text)))
+            self.send(SayOut(utterance_id=action.utterance, text=action.text, kind=action.kind))
+            self.say(action.utterance, action.text)
         elif isinstance(action, Stop):
-            self._stopped.add(action.utterance)
+            self.stop(action.utterance)
             self._lines.pop(action.utterance, None)
-            self._send(StopOut(utterance_id=action.utterance))
+            self.send(StopOut(utterance_id=action.utterance))
         elif isinstance(action, CommitSaid):
             await self._commit(action)
-
-    async def _audio_of(self, text: str) -> AsyncGenerator[bytes]:
-        cached = self._fixed.get(text)
-        if cached is not None:
-            step_bytes = SPEAK_BYTES_PER_SECOND // 10
-            for start in range(0, len(cached), step_bytes):
-                yield cached[start : start + step_bytes]
-            return
-        async for chunk in self._parts.voice.speak(text):
-            yield chunk
-
-    async def _prepare_fixed_lines(self) -> None:
-        """Speak the fixed lines once, so they play from memory with no wait."""
-        for line in FIXED_LINES:
-            try:
-                async with self._voice_lock:
-                    audio = b"".join([c async for c in self._parts.voice.speak(line)])
-            except SpeechError as exc:
-                logger.warning(
-                    "fixed line not prepared session_id=%s error=%s", self._sid, type(exc).__name__
-                )
-                return
-            self._fixed[line] = audio
 
     # -- what the actions do -------------------------------------------------------------------
 
@@ -562,14 +584,9 @@ class Conductor:
         except Exception as exc:
             logger.error("nudge failed session_id=%s type=%s", self._sid, type(exc).__name__)
 
-    def _audio_ms(self, utterance: int, text: str) -> int:
-        if utterance in self._audio_done:
-            return self._audio_bytes.get(utterance, 0) * 1000 // SPEAK_BYTES_PER_SECOND
-        return len(text) * 1000 // CHARS_PER_SECOND
-
     def _log_line_end(self, said: CommitSaid, audio_ms: int, heard: str) -> None:
         """Why a line stopped. ``audio_gap``: the browser ran out of audio before all was sent."""
-        sent = said.utterance in self._audio_done
+        sent = self.sent(said.utterance)
         reason = "talked_over" if not said.done else "played" if sent else "audio_gap"
         logger.log(
             logging.WARNING if reason == "audio_gap" else logging.INFO,
@@ -588,7 +605,7 @@ class Conductor:
 
     async def _commit(self, said: CommitSaid) -> None:
         line = self._lines.pop(said.utterance, None)
-        audio_ms = self._audio_ms(said.utterance, said.text)
+        audio_ms = self.audio_ms(said.utterance, said.text)
         heard = said.text if said.done else heard_part(said.text, said.played_ms, audio_ms)
         self._log_line_end(said, audio_ms, heard)
         try:
@@ -620,7 +637,7 @@ class Conductor:
             return
         self._last_seq = events[-1].seq
         for item in events:
-            self._send(EventOut(event=item))
+            self.send(EventOut(event=item))
             if isinstance(item.event, CodeSnapshot):
                 self._inputs.put_nowait(CodeChanged())
             elif isinstance(item.event, SessionEnded) and not self._floor.ended:
@@ -630,7 +647,7 @@ class Conductor:
         state = await self._call(self._service.state, self._sid)
         now = await self._call(self._service.elapsed_ms, self._sid)
         self._floor = replace(self._floor, ends_at_ms=_ends_at(state))
-        self._send(StateFrame(state=StateOut.of(state, now)))
+        self.send(StateFrame(state=StateOut.of(state, now)))
 
     # -- helpers -------------------------------------------------------------------------------
 
