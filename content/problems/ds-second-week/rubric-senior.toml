@@ -2,7 +2,7 @@ id = "ds-second-week-senior"
 problem_id = "ds-second-week"
 interview_type = "sql"
 job_level = "senior"
-version = "1"
+version = "2"
 
 [[dimensions]]
 id = "problem_solving"
@@ -117,7 +117,7 @@ weight = "core"
 id = "ch_edge_case"
 dimension = "checking"
 question = "Did the candidate check an edge case, such as a user with no lessons or a lesson on day 14?"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "sc_join_cost"
@@ -130,7 +130,7 @@ stage = "wrap_up"
 id = "sc_remedy"
 dimension = "scale"
 question = "Did the candidate suggest a way to make it faster, such as filtering lessons to the dates needed, an index, partitioning by date or counting each user once in a smaller table first?"
-weight = "core"
+weight = "strong"
 stage = "wrap_up"
 
 [[signals]]
@@ -143,13 +143,13 @@ weight = "core"
 id = "cm_uses_hint_well"
 dimension = "communication"
 question = "If given a hint, did the candidate say how it changed their approach? (not assessed if no hint was given)"
-weight = "core"
+weight = "strong"
 
 [[signals]]
 id = "cm_summarises"
 dimension = "communication"
 question = "Did the candidate sum up what the query returns and its limits at the end?"
-weight = "core"
+weight = "strong"
 stage = "wrap_up"
 
 [[caps]]
