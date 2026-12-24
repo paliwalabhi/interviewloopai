@@ -1,6 +1,6 @@
 # Content review
 
-`interviewloop review` checks a problem folder while content is written: against fixed rules, which call no model and need no key, and with `--critic`, by a model. The server never imports it.
+`interviewloop review` checks a problem folder while content is written: against fixed rules, which call no model and need no key, and with `--critic`, by a model. With `--revise`, a second model [revises a copy](#revision) until no error is found. The server never imports it.
 
 Passing the rules or the critic does not mean the content is good. The rules catch plain mistakes, the critic's accuracy is not yet measured, and the owner still reviews each problem and rubric. The [plan](plans/content-review.md) adds the gates that replace that review.
 
@@ -9,6 +9,8 @@ Generating planted sessions and labelling them blind are also under `review` ([p
 ```text
 interviewloop review <problem-folder> [--critic <provider:model>] [--yes-spend]
 interviewloop review --faults <file> --critic <provider:model> [--yes-spend]
+interviewloop review <problem-folder> --revise --writer <provider:model> --critic <provider:model> [--yes-spend]
+interviewloop review --faults <file> --revise --writer <provider:model> --critic <provider:model> [--yes-spend]
 ```
 
 The folder is loaded as the server loads it ([content-format.md](content-format.md)), and every rubric in it is checked, mid and senior. Each finding is one line:
@@ -76,6 +78,39 @@ Each finding names one rule. The model picks the rule, and code sets the severit
 | `hint-gives-away` | error | A hint states the answer |
 
 The first seven come from [rubric-guide.md](rubric-guide.md).
+
+## Revision
+
+`--revise` has a writer model fix what the rules and the critic find, on a copy of the folder. The two models must be of different families. It uses the named models only, prints each one's planned calls and worst-case cost, and needs `--yes-spend` for a paid one.
+
+A round is the rules, then the critic, then the writer on their findings. It stops when a round has no error, or after three rounds. Warnings do not keep it going, and the writer sees them with the errors.
+
+The writer gets `problem.toml`, the rubric files and the findings, and nothing else: no planted session, label or fault file. It answers with replacements, each an `old` text that occurs exactly once in one of those files and its `new` text. It has no way to change the critic's prompt or a rule. A round's replacements are kept together or not at all. They are not kept, and the report says why, when one does not apply, when they change nothing or when the changed folder does not load. The next round then tells the writer why, and does not ask the critic again about a draft that did not change.
+
+Code sets the version of a changed rubric to one above the folder's, whatever the writer wrote. The version of `problem.toml` is not changed.
+
+The output is under `check-runs/review/<time>/`, which git ignores:
+
+| Path | Holds |
+|---|---|
+| `draft/` | `problem.toml` and the rubric files, revised. No test, solution or data file |
+| `report.md` | Each round's findings and what became of the writer's answer, the items still open, each signal the draft no longer has, the models, prompt hashes, calls and spend |
+
+Nothing is written to the folder itself. Read the draft before you copy it back, because the report lists removed signals but no other change.
+
+The critic does not read what the writer changes in the third round. The report says so, and the open items then hold the rules' findings on the draft and the critic's findings from before that change.
+
+It exits 0 when a round found no error. It exits 1 when errors may still be open, when a call fails or when the folder does not load.
+
+A run makes at most 7 model calls: three by the critic, three by the writer, and one more try for a reply that does not fit the schema. Retries of a provider error inside the model layer are not counted.
+
+### Revision on planted faults
+
+`--faults <file> --revise` runs the loop once on a faulted copy for each fault, with each draft under `<time>/<fault id>/draft/`. A fault is **cleared** when the draft changed, the critic's reading of the final draft does not catch it, and either a round named it or the planted `new` text is gone. The last part stops a fault the critic never saw from counting. When the third round changed the draft, one more critic call reads it, outside the run's 7.
+
+The report gives faults cleared, the drafts that removed a signal other than the fault's `targets`, and the most calls in one run. If any run fails, no score is reported, and the later runs do not start. It exits 0 when every run succeeded, whatever the score.
+
+A cleared fault is one model's one reading, not proof that the text is now right. Use `faults-tune.toml`: the writer never reads the file, but a held-out file should be kept for measuring the critic.
 
 ## Planted faults
 

@@ -202,8 +202,14 @@ def _prompt(found: list[Part]) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
-async def criticise(provider: Provider, folder: Path, on_call: Callable[[], None]) -> Reading:
-    """One call for the folder, with one more try if the reply does not fit the schema."""
+async def criticise(
+    provider: Provider,
+    folder: Path,
+    on_call: Callable[[], None],
+    may_retry: Callable[[], bool] = lambda: True,
+) -> Reading:
+    """One call for the folder, with one more try if the reply does not fit the schema and
+    ``may_retry`` allows it."""
     found = parts(folder)
     request = ModelRequest(
         system=SYSTEM_PROMPT,
@@ -215,6 +221,8 @@ async def criticise(provider: Provider, folder: Path, on_call: Callable[[], None
     try:
         completion = await provider.complete_json(request, _Reply)
     except InvalidModelOutput:
+        if not may_retry():
+            raise
         on_call()
         completion = await provider.complete_json(request, _Reply)
 
