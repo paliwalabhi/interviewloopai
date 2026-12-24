@@ -250,7 +250,7 @@ R7 was one PR for the packages and the SQL round. It is split in two (2026-12-23
 - [ ] Planted sessions: a weak, a mid and a strong session with hand labels for each rubric, 12 in all, written after the owner's review
 - [ ] Owner review of the 12 sets of labels, before any model is run against them
 - [ ] Result: the problem list shows Data Analyst with a choice of Mid-level or Senior and its two rounds, and each round runs and scores with the chosen level's rubric
-- [x] Unit: `tests/content/test_data_analyst.py` (14 cases), and `test_the_data_analyst_sql_problem_gives_the_same_results_in_pyodide` for the reference, the starter and the wrong queries. Red at b125568, green on CI for #192. `interviewloop review` reports nothing on either problem
+- [x] Unit: `tests/content/test_data_analyst.py` (13 cases), and `test_the_data_analyst_sql_problem_gives_the_same_results_in_pyodide` for the reference, the starter and the wrong queries. Red at b125568, green on CI for #192. `interviewloop review` reports nothing on either problem
 - [ ] Live (paid, D7): the six checks of scope.md on Haiku, on the planted sessions, handed back
 - [ ] Live (tester, D8): one tester finishes each round at one level
 
