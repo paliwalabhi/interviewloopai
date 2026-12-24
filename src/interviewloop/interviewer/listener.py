@@ -43,7 +43,8 @@ assessment is one of:
   the one asked for. For example, they have dropped or reversed what the statement says the
   system or code is or must do, and are building on that. A bad or risky way of meeting a
   requirement is not a misread, and neither is wrong arithmetic. Those are on_track.
-- question_to_you: asked the interviewer something and is waiting for the answer.
+- question_to_you: asked the interviewer something and is waiting for the answer. This holds
+  even when the question is about a side detail that would otherwise be a detour.
 - wants_time: asked for quiet time to think.
 
 finished: true if the newest passage ends on a complete point or a question, so that the

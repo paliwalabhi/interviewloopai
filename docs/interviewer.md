@@ -43,14 +43,14 @@ One call (`ListenerVerdict`, effort `low`) answers:
 
 | Field | Meaning |
 |---|---|
-| `assessment` | `on_track`, `detour` (detail the problem does not need now), `misread` (solving a different problem from the one asked), `question_to_you` or `wants_time`. A wrong number or a weak choice is `on_track`, because the interviewer probes those later |
+| `assessment` | `on_track`, `detour` (detail the problem does not need now), `misread` (solving a different problem from the one asked), `question_to_you` (asked the interviewer something and waits for the answer, even about a side detail) or `wants_time`. A wrong number or a weak choice is `on_track`, because the interviewer probes those later |
 | `finished` | Whether the newest passage ends on a complete point or a question, so a reply is expected now |
 | `reason` | A few words |
 | `redirect` | For a detour or a misread, one short spoken question that quotes a line of the statement and asks how the work meets it |
 
 Code keeps a redirect only for a detour or a misread, and only if it passes the leak guard below, so it is said aloud only when it leaks nothing. A failed call reads as `on_track` and not finished (`ON_TRACK`), so a broken listener can only make the interviewer wait, never cut in.
 
-The made-up candidates for checking it are in `fixtures/listener/candidates.json`: the seven from the plan, three coding and six more design candidates written before any run, and `finished` labels for 40 passage ends. `uv run python tools/live_checks/listener.py --max-usd 0.50 --runs 3` runs them on Claude Haiku 5.5 and prints, for each candidate, the flag of each passage and where the ladder would ask and cut in. It prints each redirect question for a person to read, and ends with `PASS`, `FAIL` or `INVALID`. A failed call makes a run `INVALID`, because the listener answers "on track" when a call fails. A question asked before the drift starts fails. It needs a real key, so it runs at the hand-back.
+The made-up candidates for checking it are in `fixtures/listener/candidates.json`: the seven from the plan, three coding and six more design candidates written before any run, and `finished` labels for 40 passage ends. `uv run python tools/live_checks/listener.py --max-usd 0.50 --runs 3` runs them on Claude Haiku 5.5 and prints, for each candidate, the flag of each passage and where the ladder would ask and cut in. It prints each redirect question for a person to read, and ends with `PASS`, `FAIL` or `INVALID`. A failed call makes a run `INVALID`, because the listener answers "on track" when a call fails. A question asked before the drift starts fails. It needs a real key, so it runs at the hand-back. The script prints the flag of a passage that asks a question (`Q`) but does not score it, and no real model has been run on the wording that puts a question before a detour.
 
 `tools/live_checks/replay.py --max-usd 0.30 --session ID --seq N ...` asks the interviewer again at turns of a saved session and prints the replies for a person to judge. With `--spoken` it also shows each reply's sentence count and flags lists and symbols. Length is not judged, because a longer reply is sometimes needed. `tools/live_checks/reply_speed.py` times a typed design interview, and its result is `INVALID` when a model call failed during the run.
 
