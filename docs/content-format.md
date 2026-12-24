@@ -72,6 +72,7 @@ When the server starts, every round must name a loaded problem, and every proble
 | `ai-engineering` | Coding: `token-budget`. System design: `shared-case` |
 | `product-manager` | Product sense: `pm-lapsed-members`. Metrics: `pm-sharing-drop`. Behavioural: `pm-saying-no`. Mid-level and senior |
 | `data-scientist` | SQL: `ds-second-week`. Experiment: `ds-checkout-test`. Coding: `ds-test-conversion`. Mid-level and senior |
+| `data-analyst` | SQL: `da-store-revenue`. Metrics case: `da-order-value`. Mid-level and senior |
 
 ## Views
 
@@ -133,3 +134,5 @@ scripts/task.sh test-content   runs tests/content, and fails if Pyodide is missi
 | `ds-second-week` | sql | A language-learning app's second-week return rate for each signup week, on DuckDB. Mid-level and senior rubrics |
 | `ds-checkout-test` | case | Design an A/B test of a one-page checkout, then read results with a broken split, a fading lift and more complaints, and decide. Mid-level and senior rubrics |
 | `ds-test-conversion` | coding | Conversion by variant from raw assignments and orders, with pandas. Mid-level and senior rubrics |
+| `da-store-revenue` | sql | A bakery chain's net revenue per store and month after refunds, and the change from the month before, on DuckDB. Mid-level and senior rubrics |
+| `da-order-value` | case | The average order value rose 12%: check it, split it, find that a higher free-delivery minimum caused it, and say what to watch instead. Mid-level and senior rubrics |
