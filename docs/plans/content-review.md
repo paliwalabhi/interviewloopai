@@ -119,6 +119,27 @@ A throwaway rule script, run on 2026-12-24 over the eight rubrics at commit 5b48
 - [ ] Live (key): run the gate on copies of one problem, each with a new fault that CR2 never used. Pass when it blocks at least 7 of 10 and passes the unchanged copy
 - [ ] Perf: dollars for a full gate on one problem with two rubrics, from the result file. Fails above 1.50 dollars
 
+## Next steps
+
+As of 2026-12-24. CR1, CR2, CR3 and CR5 are merged. CR4 is in #198.
+
+Decide first:
+
+1. May a level 3 hint state the approach? The critic calls a direct one an error, so the loop turns it into a vague question. Recommended: yes, because it is the last resort and already caps the score. The critic would flag only a hint that gives the whole solution. A changed critic prompt needs new held-out faults and a new run (CR2).
+
+Then, in order:
+
+2. Stop a draft from narrowing a reference range or lowering a bar inside a named part. Both happened in `docs/reports/2026-12-24-loop-tune-scoped.md`.
+3. Settle how deletable signals are found, or generated sessions cannot pass the deletion check.
+4. Run CR3 live: blind labelling, then generated sessions. It needs Gemini, Anthropic and Groq keys. Commands are in #190.
+5. Run CR5 live: dry runs on the product manager problems. It needs an Anthropic key. The command is in #191.
+6. Build CR6, the gate and the new review rule. Until it merges, the owner reviews all new content.
+
+Outside the plan, found while building it:
+
+- The spend ledger path is relative to the folder a command runs from (`./interviewloop-spend.db`), so each folder has its own ledger and its own monthly cap.
+- The critic missed both unprovable-signal faults in the held-out set.
+
 ## Limits
 
 - Passing these gates shows that content is well formed and that the evaluator follows it consistently. It does not show that a human interviewer would agree. That is Phase 8, and every score keeps its "not yet validated" label.
