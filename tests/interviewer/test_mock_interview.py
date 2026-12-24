@@ -13,7 +13,7 @@ from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
 from interviewloop.mock import MockInterview, NextLine
 from interviewloop.models.base import InvalidModelOutput
-from interviewloop.session import FakeClock, SessionService
+from interviewloop.session import FakeClock, SessionService, state_from_events
 from interviewloop.settings import ReplyMode
 
 HINTS = PROBLEMS["token-budget"].hints
@@ -242,6 +242,46 @@ def test_the_prompt_is_not_shown_again_because_time_passed(tmp_path: Path) -> No
 
     asyncio.run(rig.mock.run(next_line))
     assert rig.text.count("you> ") == 1
+
+
+class Recording:
+    """Keeps the context it is handed and says nothing."""
+
+    def __init__(self) -> None:
+        self.given: list[iv.TurnContext] = []
+
+    async def reply(self, ctx: iv.TurnContext) -> AsyncIterator[iv.ReplyPart]:
+        self.given.append(ctx)
+        return
+        yield  # pragma: no cover
+
+    async def nudge(self, ctx: iv.TurnContext) -> AsyncIterator[iv.ReplyPart]:
+        self.given.append(ctx)
+        return
+        yield  # pragma: no cover
+
+
+@pytest.mark.parametrize("quiet", [False, True], ids=["reply", "nudge"])
+def test_the_context_the_mock_hands_the_interviewer(tmp_path: Path, quiet: bool) -> None:
+    interviewer = Recording()
+    rig = Rig(tmp_path, "token-budget", mode="streamed", interviewer=interviewer)
+    rig.clock.advance(90_000)
+    if quiet:
+        asyncio.run(rig.mock.idle())
+    else:
+        handle(rig, "Can the budget be zero?")
+    logged = rig.events()
+    assert interviewer.given == [
+        iv.TurnContext(
+            session_id=rig.sid,
+            problem=rig.problem,
+            events=logged,
+            state=state_from_events(logged, rig.problem, 90_000),
+            mode="streamed",
+            elapsed_ms=90_000,
+            spoken=False,
+        )
+    ]
 
 
 # -- the command ----------------------------------------------------------------------------------

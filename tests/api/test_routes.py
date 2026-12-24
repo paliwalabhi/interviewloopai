@@ -1,4 +1,5 @@
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
@@ -9,9 +10,12 @@ from interviewloop.interviewer.types import (
     Delta,
     GiveHint,
     OfferHint,
+    ReplyPart,
     Said,
+    TurnContext,
     Withheld,
 )
+from interviewloop.session import state_from_events
 
 MIN = 60_000
 
@@ -551,3 +555,46 @@ def test_a_correction_of_the_interviewer_or_an_unknown_turn_or_after_the_end_is_
         f"/api/sessions/{sid}/corrections", json={"seq": said.seq, "text": "hello there"}
     )
     assert late.status_code == 409 and late.json()["error"]["code"] == "session_closed"
+
+
+class _Recording:
+    """Keeps the context it is handed and says nothing."""
+
+    def __init__(self) -> None:
+        self.given: list[TurnContext] = []
+
+    async def reply(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        self.given.append(ctx)
+        return
+        yield  # pragma: no cover
+
+    async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        self.given.append(ctx)
+        return
+        yield  # pragma: no cover
+
+
+@pytest.mark.parametrize(
+    "path, body", [("turn", {"text": "Hello there"}), ("nudge", None)], ids=["turn", "nudge"]
+)
+def test_the_context_a_route_hands_the_interviewer(
+    tmp_path: Path, path: str, body: dict[str, str] | None
+) -> None:
+    interviewer = _Recording()
+    rig = Rig(tmp_path, mode="streamed", interviewer=interviewer)
+    sid = SessionId(rig.start())
+    rig.clock.advance(90_000)
+    assert rig.client.post(f"/api/sessions/{sid}/{path}", json=body).status_code == 200
+    logged = rig.store.read(sid)
+    problem = PROBLEMS["shared-case"]
+    assert interviewer.given == [
+        TurnContext(
+            session_id=sid,
+            problem=problem,
+            events=logged,
+            state=state_from_events(logged, problem, 90_000),
+            mode="streamed",
+            elapsed_ms=90_000,
+            spoken=False,
+        )
+    ]
