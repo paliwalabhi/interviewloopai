@@ -92,7 +92,7 @@ There are two files, so that the prompt is not fitted to the faults that measure
 | File | Use | Written by |
 |---|---|---|
 | `fixtures/review/faults-tune.toml` | Change the prompt until it catches these | Whoever writes the prompt |
-| `fixtures/review/faults-held.toml` | Measure, once the prompt is fixed | Someone who has not read `src/interviewloop/review/critic.py`. Not written yet |
+| `fixtures/review/faults-held.toml` | Measure, once the prompt is fixed | Someone who has not read `src/interviewloop/review/critic.py` |
 
 The prompt's author does not read the held-out file or its report. If the prompt or the model changes after a held-out run, that file is spent: write new faults.
 
