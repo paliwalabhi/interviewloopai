@@ -1,6 +1,6 @@
 // Shared test data that follows docs/api.md.
 
-import type { LogEvent, Problem, SessionState } from "../api/schemas";
+import type { LogEvent, Problem, QuestionScore, SessionState } from "../api/schemas";
 
 export const designProblem: Problem = {
   id: "shared-case",
@@ -44,6 +44,9 @@ export function makeState(over: Partial<SessionState> = {}): SessionState {
     hint_offer_open: false,
     hidden_tests_released: false,
     ended: false,
+    question_index: 0,
+    question_count: 1,
+    question_ends_ms: 1_560_000,
     ...over,
   };
 }
@@ -140,6 +143,7 @@ export const scorecard = {
   ],
   integrity: { paste_count: 1, focus_loss_count: 2 },
   redirects: [] as { seq: number; text: string }[],
+  questions: [] as QuestionScore[],
 };
 
 export const failedScorecard = {

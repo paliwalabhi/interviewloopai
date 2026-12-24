@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, type ApiClient } from "../api/client";
-import type { JobLevel, LogEvent, Problem, SessionState } from "../api/schemas";
+import type { JobLevel, LogEvent, Problem, Question, SessionState } from "../api/schemas";
 import { NUDGE_MS, nudgeDue } from "./nudge";
 import {
   addEvents,
@@ -25,7 +25,12 @@ export interface ServerState {
 }
 
 export interface SessionView {
+  /** The problem of the question open now, or of the last one after the end. */
   problem: Problem | null;
+  /** The question `problem` belongs to, from 0. */
+  questionIndex: number;
+  /** Every question of the session, in order. One for most sessions. */
+  questions: Question[];
   /** How the interview is held. A spoken one gets its hint offers from the voice server. */
   mode: "text" | "voice";
   jobLevel: JobLevel;
@@ -39,6 +44,8 @@ export interface SessionView {
   send: (text: string) => Promise<void>;
   /** Ends the interview. `beforeEnd` runs first, such as saving the last code. */
   end: (beforeEnd?: () => Promise<unknown>) => Promise<void>;
+  /** Leaves the open question for the next one. `beforeNext` runs first, as for the end. */
+  nextQuestion: (beforeNext?: () => Promise<unknown>) => Promise<void>;
   /** Shows a line in the conversation, such as a signal that could not be recorded. */
   notice: (text: string) => void;
   /** An event or the state sent on the voice socket. */
@@ -54,6 +61,8 @@ function message(err: unknown): string {
 
 export function useSession(client: ApiClient, sessionId: string): SessionView {
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [questions, setQuestions] = useState<Question[]>([]);
   const [mode, setMode] = useState<"text" | "voice">("text");
   const [jobLevel, setJobLevel] = useState<JobLevel>("senior");
   const [server, setServer] = useState<ServerState | null>(null);
@@ -88,6 +97,8 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
         const events = await client.getEvents(sessionId, 0);
         if (run.cancelled) return;
         setProblem(session.problem);
+        setQuestionIndex(session.state.question_index);
+        setQuestions(session.questions);
         setMode(session.mode);
         setJobLevel(session.job_level);
         keepState(session.state);
@@ -116,7 +127,12 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
           const state = await client.getState(sessionId);
           keepState(state);
           setConnectionError(null);
-          if (state.stage !== before?.stage || state.ended !== before.ended) await refreshEvents();
+          if (
+            state.stage !== before?.stage ||
+            state.ended !== before.ended ||
+            state.question_index !== before.question_index
+          )
+            await refreshEvents();
         } catch (err) {
           setConnectionError(message(err));
         } finally {
@@ -128,6 +144,29 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
       clearInterval(timer);
     };
   }, [client, sessionId, loaded, ended, keepState, refreshEvents]);
+
+  // When another question opens, by the candidate or by the clock, read its problem.
+  const serverQuestion = server?.state.question_index ?? 0;
+  useEffect(() => {
+    if (!loaded || serverQuestion === questionIndex) return;
+    const run = { cancelled: false };
+    void (async () => {
+      try {
+        const session = await client.getSession(sessionId);
+        if (run.cancelled) return;
+        setProblem(session.problem);
+        setQuestionIndex(session.state.question_index);
+        setQuestions(session.questions);
+        keepState(session.state);
+        await refreshEvents();
+      } catch (err) {
+        if (!run.cancelled) setConnectionError(message(err));
+      }
+    })();
+    return () => {
+      run.cancelled = true;
+    };
+  }, [client, sessionId, loaded, serverQuestion, questionIndex, keepState, refreshEvents]);
 
   // Nudge the interviewer while the candidate is quiet, so a hint offer can come after the offer
   // time. A failed nudge is tried again at the next one and shows nothing.
@@ -196,6 +235,15 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
     [act, client, sessionId],
   );
 
+  const nextQuestion = useCallback(
+    (beforeNext?: () => Promise<unknown>) =>
+      act(async () => {
+        await beforeNext?.();
+        return client.nextQuestion(sessionId, questionIndex);
+      }),
+    [act, client, sessionId, questionIndex],
+  );
+
   const notice = useCallback((text: string) => {
     setChat((c) => addNotice(c, text));
   }, []);
@@ -218,6 +266,9 @@ export function useSession(client: ApiClient, sessionId: string): SessionView {
 
   return {
     problem,
+    questionIndex,
+    questions,
+    nextQuestion,
     server,
     chat,
     sending,

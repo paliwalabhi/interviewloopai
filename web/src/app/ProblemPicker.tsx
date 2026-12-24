@@ -108,12 +108,13 @@ export function ProblemPicker({
 
   const levelOf = (role: Role | null): JobLevel => (role && levels[role.id]) ?? defaultLevel(role);
 
+  /** `id` is one problem, or several asked one after another in one interview. */
   const start = async (
-    id: string,
+    id: string | readonly string[],
     role: Role | null,
     mode: "text" | "voice" = "text",
   ): Promise<void> => {
-    setStarting(id);
+    setStarting(typeof id === "string" ? id : allRoundsKey(role));
     try {
       onStarted((await client.createSession(id, mode, levelOf(role))).session_id);
     } catch (err) {
@@ -175,10 +176,57 @@ export function ProblemPicker({
               </li>
             ))}
           </ul>
+          {group.role && (
+            <AllRounds
+              group={group}
+              starting={starting}
+              onStart={(ids) => void start(ids, group.role)}
+            />
+          )}
         </section>
       ))}
     </main>
   );
+}
+
+/** One interview of every round of a role, one question after another. Shown for a role with
+ * more than one round. */
+export function AllRounds({
+  group,
+  starting,
+  onStart,
+}: {
+  group: RoleGroup;
+  starting: string | null;
+  onStart: (problemIds: string[]) => void;
+}) {
+  if (group.rounds.length < 2) return null;
+  const minutes = group.rounds.reduce(
+    (sum, r) => sum + r.problem.stages.reduce((m, s) => m + s.minutes, 0),
+    0,
+  );
+  return (
+    <div className="all-rounds">
+      <p className="problem-meta">
+        All {group.rounds.length} rounds in one interview, one question after another, {minutes}{" "}
+        minutes
+      </p>
+      <button
+        type="button"
+        disabled={starting !== null}
+        onClick={() => {
+          onStart(group.rounds.map((r) => r.problem.id));
+        }}
+      >
+        {starting === allRoundsKey(group.role) ? "Starting" : "Start all rounds"}
+      </button>
+    </div>
+  );
+}
+
+/** What `starting` holds while a role's all-rounds interview starts. */
+function allRoundsKey(role: Role | null): string {
+  return `all-rounds:${role?.id ?? ""}`;
 }
 
 /** Read before a spoken interview begins. */

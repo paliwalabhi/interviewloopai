@@ -12,14 +12,17 @@ export function elapsedNow(state: SessionState, msSinceRead: number): number {
 }
 
 export interface TimerView {
-  /** Time left in the interview, never below zero. Null after the end. */
+  /** Time left in the interview, or in the open question when there are several, never below
+   * zero. Null after the end. */
   leftMs: number | null;
   /** True in the last five minutes. */
   ending: boolean;
 }
 
 export function timerView(state: SessionState, now: number): TimerView {
-  const leftMs = state.session_ends_ms === null ? null : Math.max(0, state.session_ends_ms - now);
+  // With several questions the open one moves on by itself at its own end, so that is shown.
+  const ends = state.question_count > 1 ? state.question_ends_ms : state.session_ends_ms;
+  const leftMs = ends === null ? null : Math.max(0, ends - now);
   return { leftMs, ending: !state.ended && leftMs !== null && leftMs <= ENDING_MS };
 }
 

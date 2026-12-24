@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 
-import type { DimensionScore, EvaluatedScorecard, Scorecard } from "../api/schemas";
+import type { DimensionScore, EvaluatedScorecard, QuestionScore, Scorecard } from "../api/schemas";
 import { levelText, plural, quoteHref, readOpen, saveOpen } from "./view";
 
 /** A level as four steps. The words beside it say the same, so colour is never the only cue. */
@@ -120,6 +120,133 @@ function Dimension({
   );
 }
 
+/** The areas of one rubric, each closed to one line. ``prefix`` keeps the open areas of two
+ * questions apart. */
+function Areas({
+  sessionId,
+  dimensions,
+  prefix,
+  open,
+  keep,
+}: {
+  sessionId: string;
+  dimensions: readonly DimensionScore[];
+  prefix: string;
+  open: ReadonlySet<string>;
+  keep: (next: ReadonlySet<string>) => void;
+}) {
+  const keyOf = (d: DimensionScore): string => `${prefix}${d.id}`;
+  const allOpen = dimensions.every((d) => open.has(keyOf(d)));
+  return (
+    <section className="areas" aria-label={prefix === "" ? "Areas" : `Areas, ${prefix}`}>
+      <div className="areas-bar">
+        <h3>By area</h3>
+        <button
+          type="button"
+          onClick={() => {
+            const next = new Set(open);
+            for (const d of dimensions) {
+              if (allOpen) next.delete(keyOf(d));
+              else next.add(keyOf(d));
+            }
+            keep(next);
+          }}
+        >
+          {allOpen ? "Close all" : "Open all"}
+        </button>
+      </div>
+      {dimensions.map((d) => (
+        <Dimension
+          key={d.id}
+          sessionId={sessionId}
+          d={d}
+          open={open.has(keyOf(d))}
+          onToggle={(now) => {
+            if (now === open.has(keyOf(d))) return;
+            const next = new Set(open);
+            if (now) next.add(keyOf(d));
+            else next.delete(keyOf(d));
+            keep(next);
+          }}
+        />
+      ))}
+    </section>
+  );
+}
+
+function Strengths({
+  sessionId,
+  strengths,
+}: {
+  sessionId: string;
+  strengths: EvaluatedScorecard["unscored_strengths"];
+}) {
+  if (strengths.length === 0) return null;
+  return (
+    <section className="strengths" aria-label="Other strengths">
+      <h3>Other strengths, not scored</h3>
+      <ul>
+        {strengths.map((s) => (
+          <li key={s.text}>
+            {s.text}
+            <ul className="quotes">
+              {s.evidence.map((e) => (
+                <Quote key={`${String(e.seq)}:${e.quote}`} sessionId={sessionId} {...e} />
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One question of a session with several: its own level, areas and strengths. */
+function QuestionPart({
+  sessionId,
+  q,
+  open,
+  keep,
+}: {
+  sessionId: string;
+  q: QuestionScore;
+  open: ReadonlySet<string>;
+  keep: (next: ReadonlySet<string>) => void;
+}) {
+  const name = `Question ${String(q.index + 1)}`;
+  return (
+    <section
+      className="question-score"
+      aria-label={`${name}: ${q.title}`}
+      data-question={q.index}
+      data-level={q.overall.level ?? "none"}
+    >
+      <h3>
+        {name}: {q.title}
+      </h3>
+      {q.reached ? (
+        <>
+          <p>
+            <span className="level">{levelText(q.overall.level)}</span>{" "}
+            <Meter level={q.overall.level} /> {q.overall.areas_reached} of {q.overall.areas} areas
+            reached.
+          </p>
+          <Areas
+            sessionId={sessionId}
+            dimensions={q.dimensions}
+            prefix={`q${String(q.index)}:`}
+            open={open}
+            keep={keep}
+          />
+          <Strengths sessionId={sessionId} strengths={q.unscored_strengths} />
+        </>
+      ) : (
+        <p>Not reached: the interview ended before this question. It counts as level 1 overall.</p>
+      )}
+    </section>
+  );
+}
+
 function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScorecard }) {
   const { paste_count: pastes, focus_loss_count: losses } = card.integrity;
   // Which areas are open is kept for this tab, so it is the same after a look at the replay.
@@ -128,7 +255,7 @@ function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScor
     saveOpen(sessionId, next);
     setOpen(next);
   };
-  const allOpen = card.dimensions.every((d) => open.has(d.id));
+  const several = card.questions.length > 0;
   return (
     <>
       <section className="overall" aria-label="Overall" data-level={card.overall.level ?? "none"}>
@@ -136,55 +263,33 @@ function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScor
           Overall: <span className="level">{levelText(card.overall.level)}</span>
         </h3>
         <Meter level={card.overall.level} />
-        <p>
-          {card.overall.areas_reached} of {card.overall.areas} areas reached. An area you did not
-          reach counts as level 1 here.
-        </p>
+        {several ? (
+          <p>
+            Each of the {card.questions.length} questions counts the same. An area you did not
+            reach, or a question you did not reach, counts as level 1 here.
+          </p>
+        ) : (
+          <p>
+            {card.overall.areas_reached} of {card.overall.areas} areas reached. An area you did not
+            reach counts as level 1 here.
+          </p>
+        )}
       </section>
-      <section className="areas" aria-label="Areas">
-        <div className="areas-bar">
-          <h3>By area</h3>
-          <button
-            type="button"
-            onClick={() => {
-              keep(new Set(allOpen ? [] : card.dimensions.map((d) => d.id)));
-            }}
-          >
-            {allOpen ? "Close all" : "Open all"}
-          </button>
-        </div>
-        {card.dimensions.map((d) => (
-          <Dimension
-            key={d.id}
+      {several ? (
+        card.questions.map((q) => (
+          <QuestionPart key={q.index} sessionId={sessionId} q={q} open={open} keep={keep} />
+        ))
+      ) : (
+        <>
+          <Areas
             sessionId={sessionId}
-            d={d}
-            open={open.has(d.id)}
-            onToggle={(now) => {
-              if (now === open.has(d.id)) return;
-              const next = new Set(open);
-              if (now) next.add(d.id);
-              else next.delete(d.id);
-              keep(next);
-            }}
+            dimensions={card.dimensions}
+            prefix=""
+            open={open}
+            keep={keep}
           />
-        ))}
-      </section>
-      {card.unscored_strengths.length > 0 && (
-        <section className="strengths" aria-label="Other strengths">
-          <h3>Other strengths, not scored</h3>
-          <ul>
-            {card.unscored_strengths.map((s) => (
-              <li key={s.text}>
-                {s.text}
-                <ul className="quotes">
-                  {s.evidence.map((e) => (
-                    <Quote key={`${String(e.seq)}:${e.quote}`} sessionId={sessionId} {...e} />
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <Strengths sessionId={sessionId} strengths={card.unscored_strengths} />
+        </>
       )}
       {card.redirects.length > 0 && (
         <section className="redirects" aria-label="Redirects">

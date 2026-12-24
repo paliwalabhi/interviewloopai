@@ -119,6 +119,7 @@ button:disabled {
 }
 
 .session-level,
+.session-question,
 .level-choice {
   color: var(--muted);
   font-size: 0.9rem;
@@ -1201,4 +1202,14 @@ main.session {
   border: 1px solid var(--border);
   padding: 0.2rem 0.5rem;
   text-align: left;
+}
+
+/* An interview of every round of a role, offered under the role's rounds. */
+.all-rounds {
+  margin-top: 0.75rem;
+}
+
+/* One question's part of a scorecard of several. */
+.question-score {
+  margin-top: 1.5rem;
 }
