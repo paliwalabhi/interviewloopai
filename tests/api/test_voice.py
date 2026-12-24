@@ -232,6 +232,25 @@ def test_the_reply_audio_follows_its_say_frame(tmp_path: Path) -> None:
         assert audio.get("bytes") and len(audio["bytes"]) > 0
 
 
+class DyingVoice(ScriptedVoice):
+    """A voice that plays a little of each line and then fails."""
+
+    async def speak(self, text: str) -> AsyncIterator[bytes]:
+        yield b"\x00" * 480
+        raise SpeechUnavailable("the voice stopped answering")
+
+
+def test_a_line_whose_voice_fails_is_written_and_later_frames_arrive(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users?"], voice=DyingVoice())
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        answered(rig, ws, "Several agents share one case.")
+        assert frame(ws, "event")["event"]["event"]["source"] == "speech"
+        assert frame(ws, "event")["event"]["event"]["text"] == "Who are the users?"
+        assert "stage" in frame(ws, "state")["state"]
+
+
 def test_a_line_talked_over_is_written_cut_to_what_was_heard(tmp_path: Path) -> None:
     line = "Who are the users of this system and what do they need from it today?"
     rig = VoiceRig(tmp_path, [line])
