@@ -14,11 +14,11 @@ import asyncio
 import contextlib
 import logging
 import threading
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from typing import TypeVar
 
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from interviewloop.api.models import (
@@ -56,12 +56,7 @@ from interviewloop.session import (
     SessionService,
     SessionState,
 )
-from interviewloop.speech.base import (
-    SPEAK_BYTES_PER_SECOND,
-    SpeechError,
-    SpeechToText,
-    Voice,
-)
+from interviewloop.speech.base import SpeechToText, Voice
 from interviewloop.voice import policy
 from interviewloop.voice.floor import (
     Action,
@@ -91,6 +86,7 @@ from interviewloop.voice.floor import (
 from interviewloop.voice.listening import HELD_BYTES as HELD_BYTES
 from interviewloop.voice.listening import RECONNECT_DELAYS_S as RECONNECT_DELAYS_S
 from interviewloop.voice.listening import Listening
+from interviewloop.voice.playback import CHARS_PER_SECOND, Playback
 
 logger = logging.getLogger(__name__)
 
@@ -103,14 +99,6 @@ END_AHEAD_MS = 1_000
 END_SETTLE_S = 0.05
 # Waiting for the conductor to write the last words before the session ends.
 FLUSH_TIMEOUT_S = 5.0
-# A line whose audio has not all arrived is taken to last this long per character.
-CHARS_PER_SECOND = 14
-FIXED_LINES = (
-    policy.GO_ON_LINE,
-    policy.TAKE_YOUR_TIME_LINE,
-    policy.FIVE_MINUTES_LINE,
-    HINT_OFFER_TEXT,
-)
 _BROWSER: TypeAdapter[MuteIn | UnmuteIn | PlayedIn | TalkedOverIn] = TypeAdapter(VoiceIn)
 
 
@@ -156,12 +144,6 @@ class VoiceParts:
     nudge_every_ms: int = 30_000
     reconnect_delays: tuple[float, ...] = RECONNECT_DELAYS_S
     hub: VoiceHub = field(default_factory=VoiceHub)
-
-
-@dataclass(frozen=True)
-class _Audio:
-    utterance: int
-    chunks: AsyncGenerator[bytes]
 
 
 @dataclass(frozen=True)
@@ -246,7 +228,6 @@ class Conductor:
         self._numbers = numbers
         self._loop: asyncio.AbstractEventLoop | None = None
         self._inputs: asyncio.Queue[Input | _Finish] = asyncio.Queue()
-        self._outbox: asyncio.Queue[str | _Audio] = asyncio.Queue()
         self._floor = initial(0)
         self._last_seq = 0
         self._last_nudge_ms = 0
@@ -255,17 +236,13 @@ class Conductor:
         self._drafting: dict[int, asyncio.Task[None]] = {}
         self._drafts: dict[int, tuple[iv.ReplyPart, ...]] = {}
         self._lines: dict[int, _Line] = {}
-        self._stopped: set[int] = set()
-        self._audio_bytes: dict[int, int] = {}
-        self._audio_done: set[int] = set()
-        self._fixed: dict[str, bytes] = {}
-        self._voice_lock = asyncio.Lock()
+        self._playback = Playback(parts.voice, sid, failed=self._voice_failed)
         self._listening = Listening(
             parts.speech,
             problem.vocabulary,
             sid,
             parts.reconnect_delays,
-            send=self._send,
+            send=self._playback.send,
             report=self._inputs.put,
         )
 
@@ -281,10 +258,10 @@ class Conductor:
         self._last_nudge_ms = now
         self._floor = rebuild(events, _ends_at(state))
         workers = [
-            asyncio.create_task(self._send_all(ws)),
+            asyncio.create_task(self._playback.send_all(ws)),
             asyncio.create_task(self._run_floor()),
             asyncio.create_task(self._ticks()),
-            asyncio.create_task(self._prepare_fixed_lines()),
+            asyncio.create_task(self._playback.prepare_fixed_lines()),
         ]
         self._listening.listen()
         try:
@@ -339,35 +316,10 @@ class Conductor:
         elif isinstance(frame, UnmuteIn):
             self._listening.unmute()
 
-    def _send(self, frame: BaseModel) -> None:
-        self._outbox.put_nowait(frame.model_dump_json())
-
-    async def _send_all(self, ws: WebSocket) -> None:
-        while True:
-            item = await self._outbox.get()
-            if isinstance(item, str):
-                await ws.send_text(item)
-            else:
-                await self._play(ws, item)
-
-    async def _play(self, ws: WebSocket, audio: _Audio) -> None:
-        sent = 0
-        try:
-            async with self._voice_lock, contextlib.aclosing(audio.chunks) as chunks:
-                async for chunk in chunks:
-                    if audio.utterance in self._stopped:
-                        return
-                    sent += len(chunk)
-                    self._audio_bytes[audio.utterance] = sent
-                    await ws.send_bytes(chunk)
-            self._audio_done.add(audio.utterance)
-        except SpeechError as exc:
-            # The text was shown with the say frame, so the line counts as said.
-            logger.warning("voice failed session_id=%s error=%s", self._sid, type(exc).__name__)
-            self._audio_done.add(audio.utterance)
-            line = self._lines.get(audio.utterance)
-            length = 0 if line is None else len(line.say.text) * 1000 // CHARS_PER_SECOND
-            await self._inputs.put(PlaybackEnded(audio.utterance, length, True))
+    async def _voice_failed(self, utterance: int) -> None:
+        line = self._lines.get(utterance)
+        length = 0 if line is None else len(line.say.text) * 1000 // CHARS_PER_SECOND
+        await self._inputs.put(PlaybackEnded(utterance, length, True))
 
     # -- the floor -----------------------------------------------------------------------------
 
@@ -443,37 +395,16 @@ class Conductor:
                 parts = self._drafts.pop(draft_before, ())
                 self._drafting.pop(draft_before, None)
             self._lines[action.utterance] = _Line(action, parts)
-            self._send(SayOut(utterance_id=action.utterance, text=action.text, kind=action.kind))
-            self._outbox.put_nowait(_Audio(action.utterance, self._audio_of(action.text)))
+            self._playback.send(
+                SayOut(utterance_id=action.utterance, text=action.text, kind=action.kind)
+            )
+            self._playback.say(action.utterance, action.text)
         elif isinstance(action, Stop):
-            self._stopped.add(action.utterance)
+            self._playback.stop(action.utterance)
             self._lines.pop(action.utterance, None)
-            self._send(StopOut(utterance_id=action.utterance))
+            self._playback.send(StopOut(utterance_id=action.utterance))
         elif isinstance(action, CommitSaid):
             await self._commit(action)
-
-    async def _audio_of(self, text: str) -> AsyncGenerator[bytes]:
-        cached = self._fixed.get(text)
-        if cached is not None:
-            step_bytes = SPEAK_BYTES_PER_SECOND // 10
-            for start in range(0, len(cached), step_bytes):
-                yield cached[start : start + step_bytes]
-            return
-        async for chunk in self._parts.voice.speak(text):
-            yield chunk
-
-    async def _prepare_fixed_lines(self) -> None:
-        """Speak the fixed lines once, so they play from memory with no wait."""
-        for line in FIXED_LINES:
-            try:
-                async with self._voice_lock:
-                    audio = b"".join([c async for c in self._parts.voice.speak(line)])
-            except SpeechError as exc:
-                logger.warning(
-                    "fixed line not prepared session_id=%s error=%s", self._sid, type(exc).__name__
-                )
-                return
-            self._fixed[line] = audio
 
     # -- what the actions do -------------------------------------------------------------------
 
@@ -562,14 +493,9 @@ class Conductor:
         except Exception as exc:
             logger.error("nudge failed session_id=%s type=%s", self._sid, type(exc).__name__)
 
-    def _audio_ms(self, utterance: int, text: str) -> int:
-        if utterance in self._audio_done:
-            return self._audio_bytes.get(utterance, 0) * 1000 // SPEAK_BYTES_PER_SECOND
-        return len(text) * 1000 // CHARS_PER_SECOND
-
     def _log_line_end(self, said: CommitSaid, audio_ms: int, heard: str) -> None:
         """Why a line stopped. ``audio_gap``: the browser ran out of audio before all was sent."""
-        sent = said.utterance in self._audio_done
+        sent = self._playback.sent(said.utterance)
         reason = "talked_over" if not said.done else "played" if sent else "audio_gap"
         logger.log(
             logging.WARNING if reason == "audio_gap" else logging.INFO,
@@ -588,7 +514,7 @@ class Conductor:
 
     async def _commit(self, said: CommitSaid) -> None:
         line = self._lines.pop(said.utterance, None)
-        audio_ms = self._audio_ms(said.utterance, said.text)
+        audio_ms = self._playback.audio_ms(said.utterance, said.text)
         heard = said.text if said.done else heard_part(said.text, said.played_ms, audio_ms)
         self._log_line_end(said, audio_ms, heard)
         try:
@@ -620,7 +546,7 @@ class Conductor:
             return
         self._last_seq = events[-1].seq
         for item in events:
-            self._send(EventOut(event=item))
+            self._playback.send(EventOut(event=item))
             if isinstance(item.event, CodeSnapshot):
                 self._inputs.put_nowait(CodeChanged())
             elif isinstance(item.event, SessionEnded) and not self._floor.ended:
@@ -630,7 +556,7 @@ class Conductor:
         state = await self._call(self._service.state, self._sid)
         now = await self._call(self._service.elapsed_ms, self._sid)
         self._floor = replace(self._floor, ends_at_ms=_ends_at(state))
-        self._send(StateFrame(state=StateOut.of(state, now)))
+        self._playback.send(StateFrame(state=StateOut.of(state, now)))
 
     # -- helpers -------------------------------------------------------------------------------
 
