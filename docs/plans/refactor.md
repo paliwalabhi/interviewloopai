@@ -1,6 +1,6 @@
 # Plan: code cleanup
 
-Status: RF1 is built and not merged. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+Status: RF1 is in review. RF2, RF3a and RF8 are being built. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
 
 ## Goal
 
@@ -112,14 +112,14 @@ One limit for every message would cut off healthy lines. Gemini sends all the au
 
 A separate 12.4 s line waited 10.8 s after `generationComplete`. So the limit is 10 s up to that message, and the audio length plus 10 s after it. The probe and its logs are in `research-notes/`, which is not committed.
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/speech/gemini.py`, `tests/speech/test_gemini_voice.py`, `tests/speech/speech_fakes.py`, `tests/api/test_voice.py`, `docs/speech.md`, `CHANGELOG.md`
-- [ ] Builds: a `reply_timeout_s` argument to `GeminiVoice`, default 10. Each `recv()` in `speak` runs under it until `generationComplete` arrives, and under it plus the audio received so far after that. `speak` still reads to `turnComplete`, so nothing is left in the connection for the next line. A timeout raises `SpeechUnavailable`. The `yield` is outside the timeout. The dropped connection is closed, as on any early stop
-- [ ] Result: with a voice that goes silent, the log shows `fixed line not prepared ... error=SpeechUnavailable` or `voice failed ... error=SpeechUnavailable`, and later captions and state arrive
-- [ ] Unit: red first, a fake socket that completes setup and then waits (`WAIT_CLOSED`) makes `speak` raise. A line longer than the limit, whose `turnComplete` comes after a wait as long as its audio, still succeeds. A conductor test that a voice raising mid-line still ends the line and delivers the next frame
-- [ ] Live: start a local WebSocket server that completes setup and then says nothing. Run the real app with `GeminiVoice` connected to it through the real `websocket_connect`, and open the voice socket. Pass when the `fixed line not prepared` line appears within 15 s. On `main` it does not appear within 30 s
-- [ ] Live (key, owner, at most $0.50): `tools/live_checks/speech.py --max-usd 0.50 --runs 3`. Pass when no line ends with `SpeechUnavailable`. Include one line over 20 s, which the check does not have today
-- [ ] Perf: seconds from connect to the log line in the first live box. Trunk baseline: never, as above. Fails above 11 s
+- [x] Depends on: none. Evidence: no parent PR
+- [x] Edits: `src/interviewloop/speech/gemini.py`, `tests/speech/test_gemini_voice.py`, `tests/speech/speech_fakes.py`, `tests/api/test_voice.py`, `docs/speech.md`, `CHANGELOG.md`. Evidence: `git diff --stat origin/main` lists only these and this plan
+- [x] Builds: a `reply_timeout_s` argument to `GeminiVoice`, default 10. Each `recv()` in `speak` runs under it until `generationComplete` arrives, and under it plus the audio received so far after that. `speak` still reads to `turnComplete`, so nothing is left in the connection for the next line. A timeout raises `SpeechUnavailable`. The `yield` is outside the timeout. The dropped connection is closed, as on any early stop. Evidence: `tests/speech/test_gemini_voice.py`
+- [x] Result: with a voice that goes silent, the log shows `fixed line not prepared ... error=SpeechUnavailable` or `voice failed ... error=SpeechUnavailable`, and later captions and state arrive. Evidence: the live box below
+- [x] Unit: red first, a fake socket that completes setup and then waits (`WAIT_CLOSED`) makes `speak` raise. A line longer than the limit, whose `turnComplete` comes after a wait as long as its audio, still succeeds. A conductor test that a voice raising mid-line still ends the line and delivers the next frame. Evidence: the three silent cases failed with `TimeoutError` before the fix, and `scripts/task.sh check` passed after it
+- [x] Live: start a local WebSocket server that completes setup and then says nothing. Run the real app with `GeminiVoice` connected to it through the real `websocket_connect`, and open the voice socket. Pass when the `fixed line not prepared` line appears within 15 s. On `main` it does not appear within 30 s. Evidence: 2026-12-24, `main` logged nothing in 30 s, the branch logged the line at 10.0 s
+- [x] Live (key, owner, at most $0.50): `tools/live_checks/speech.py --max-usd 0.50 --runs 3`. Pass when no line ends with `SpeechUnavailable`. Include one line over 20 s, which the check does not have today. Evidence: 2026-12-24, free tier. 45 lines, no `SpeechUnavailable`, 40 read as written (the misses are three `five` heard as `5`, one `case` as `K`, one dropped `first`). Four longer lines of 8.6 to 46.6 s all completed. On one of them a wait before `generationComplete` reached 5.3 s, so the 10 s limit has about twice the margin, not the fourteen times the first 45 lines suggested
+- [x] Perf: seconds from connect to the log line in the first live box. Trunk baseline: never, as above. Fails above 11 s. Evidence: 10.0 s
 
 Not solved here. `speak` returns only at `turnComplete`, so from reading the code, a healthy line holds `_voice_lock` and the outbox for about as long as it plays, and later captions and state wait behind it. That is on `main` today and has not been checked in a browser. Ending a line at `generationComplete` would need the leftover messages drained. A stalled line now blocks for 10 s, or its audio length plus 10 s. RF5c moves playback and keeps that order. Changing it is a separate decision. A line that times out is written as fully heard, as any voice failure is today.
 

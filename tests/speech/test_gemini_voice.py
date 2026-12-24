@@ -1,14 +1,15 @@
 """The voice on Gemini: each line read word for word, and stopped if it runs too long."""
 
+import asyncio
 import base64
 import logging
 
 import pytest
 from pydantic import SecretStr
-from speech_fakes import RECORDED, FakeConnect, FakeSocket, unstub
+from speech_fakes import RECORDED, SLEEP, WAIT_CLOSED, FakeConnect, FakeSocket, unstub
 
 from interviewloop.models.base import Usage
-from interviewloop.speech.base import SPEAK_BYTES_PER_SECOND, VoiceOverrun
+from interviewloop.speech.base import SPEAK_BYTES_PER_SECOND, SpeechUnavailable, VoiceOverrun
 from interviewloop.speech.gemini import KEY_HEADER, GeminiVoice, overrun_limit_s, speak_frame
 
 pytestmark = pytest.mark.anyio
@@ -108,3 +109,49 @@ async def test_the_voice_key_is_in_a_header_and_not_in_the_log(
     await speaker.aclose()
     assert connect.headers[0][KEY_HEADER] == KEY
     assert KEY not in connect.urls[0] and KEY not in caplog.text
+
+
+SETUP: dict[str, object] = {"setupComplete": {}}
+GENERATED = {"serverContent": {"generationComplete": True}}
+TURN_COMPLETE = {"serverContent": {"turnComplete": True}}
+REPLY_TIMEOUT_S = 0.1
+
+
+async def spoken(socket: FakeSocket) -> int:
+    """Speak one line with a short reply timeout, and give the bytes of audio played."""
+    speaker = GeminiVoice(
+        "gemini-3.8-live",
+        SecretStr(KEY),
+        connect=FakeConnect(socket),
+        reply_timeout_s=REPLY_TIMEOUT_S,
+    )
+
+    async def drain() -> int:
+        return sum([len(chunk) async for chunk in speaker.speak(LINE)])
+
+    try:
+        # The outer limit only stops a test from hanging when the voice has none.
+        return await asyncio.wait_for(drain(), 2)
+    finally:
+        await speaker.aclose()
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        pytest.param([SETUP, WAIT_CLOSED], id="no reply"),
+        pytest.param([SETUP, audio(3.0), WAIT_CLOSED], id="stops mid-audio"),
+        pytest.param([SETUP, audio(0.2), GENERATED, WAIT_CLOSED], id="turn never completes"),
+    ],
+)
+async def test_a_voice_that_goes_silent_is_unavailable_and_dropped(script: list[object]) -> None:
+    socket = FakeSocket(script)
+    with pytest.raises(SpeechUnavailable):
+        await spoken(socket)
+    assert socket.closed
+
+
+async def test_after_generation_completes_the_turn_may_take_as_long_as_the_audio() -> None:
+    wait = {SLEEP: 0.4}  # longer than the reply timeout, shorter than it plus the audio
+    socket = FakeSocket([SETUP, audio(0.5), GENERATED, wait, TURN_COMPLETE])
+    assert await spoken(socket) == int(0.5 * SPEAK_BYTES_PER_SECOND)
