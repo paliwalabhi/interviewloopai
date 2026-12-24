@@ -53,7 +53,9 @@ class Rig:
             },
         )
         self.app = create_app(parts)
-        self.client = TestClient(self.app, raise_server_exceptions=False)
+        self.client = TestClient(
+            self.app, raise_server_exceptions=False, base_url="http://127.0.0.1"
+        )
 
     def start(self, problem_id: str = "shared-case") -> str:
         response = self.client.post("/api/sessions", json={"problem_id": problem_id})

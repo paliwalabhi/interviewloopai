@@ -20,7 +20,7 @@ from interviewloop.session import FakeClock  # noqa: E402
 def client(tmp_path: Path) -> Iterator[TestClient]:
     clock = FakeClock(e2e_server.START_MS)
     app = e2e_server.build_app(clock=clock, db_path=tmp_path / "e.db", test_routes=True)
-    with TestClient(app, raise_server_exceptions=False) as c:
+    with TestClient(app, raise_server_exceptions=False, base_url="http://127.0.0.1") as c:
         yield c
 
 
@@ -146,7 +146,7 @@ def test_a_failing_scorer_gives_a_failed_scorecard_and_no_level(tmp_path: Path) 
     app = e2e_server.build_app(
         clock=FakeClock(e2e_server.START_MS), db_path=tmp_path / "f.db", scoring="fail"
     )
-    with TestClient(app, raise_server_exceptions=False) as c:
+    with TestClient(app, raise_server_exceptions=False, base_url="http://127.0.0.1") as c:
         sid = start(c, "shared-case")
         say(c, sid, "How many cases a day?")
         c.post(f"/api/sessions/{sid}/end")
@@ -160,14 +160,14 @@ def test_with_scoring_off_the_scoring_routes_answer_503(tmp_path: Path) -> None:
     app = e2e_server.build_app(
         clock=FakeClock(e2e_server.START_MS), db_path=tmp_path / "o.db", scoring="off"
     )
-    with TestClient(app, raise_server_exceptions=False) as c:
+    with TestClient(app, raise_server_exceptions=False, base_url="http://127.0.0.1") as c:
         sid = start(c, "shared-case")
         assert c.get(f"/api/sessions/{sid}/scorecard").status_code == 503
 
 
 def test_the_test_routes_exist_only_when_asked_for(tmp_path: Path) -> None:
     app = e2e_server.build_app(clock=FakeClock(e2e_server.START_MS), db_path=tmp_path / "t.db")
-    with TestClient(app, raise_server_exceptions=False) as c:
+    with TestClient(app, raise_server_exceptions=False, base_url="http://127.0.0.1") as c:
         assert c.post("/__test/advance", json={"minutes": 1}).status_code in (404, 405)
 
 
@@ -181,7 +181,7 @@ def test_the_built_web_app_is_served_and_the_test_route_still_answers(tmp_path: 
         test_routes=True,
         web_dir=web,
     )
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         assert "InterviewLoop" in c.get("/").text
         assert c.post("/__test/advance", json={"minutes": 1}).status_code == 200
 
@@ -197,5 +197,5 @@ def test_it_starts_with_no_key_in_the_environment(
     for name in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     app = e2e_server.build_app(clock=FakeClock(e2e_server.START_MS), db_path=tmp_path / "k.db")
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         assert c.get("/api/health").json() == {"status": "ok"}

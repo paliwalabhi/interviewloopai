@@ -110,7 +110,7 @@ def test_the_problem_list_shows_the_tables_of_an_sql_problem(tmp_path: Path) -> 
         interviewer=ScriptedInterviewer(["Go on."]),
         files={problem.id: files},
     )
-    client = TestClient(create_app(parts))
+    client = TestClient(create_app(parts), base_url="http://127.0.0.1")
     listed = client.get("/api/problems").json()["problems"][0]
     assert listed["interview_type"] == "sql"
     assert listed["data_sql"] == files.data_sql

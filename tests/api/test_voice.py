@@ -65,7 +65,7 @@ from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInT
 from interviewloop.voice import policy
 from interviewloop.voice.conductor import HELD_BYTES, RECONNECT_DELAYS_S, VoiceParts
 
-ORIGIN = {"origin": "http://testserver"}
+ORIGIN = {"origin": "http://127.0.0.1"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
 TIMING = HintTiming(stuck_after_ms=180_000, offer_after_ms=360_000)
 
@@ -162,7 +162,9 @@ class VoiceRig:
                 reconnect_delays=reconnect_delays,
             ),
         )
-        self.client = TestClient(create_app(parts), raise_server_exceptions=False)
+        self.client = TestClient(
+            create_app(parts), raise_server_exceptions=False, base_url="http://127.0.0.1"
+        )
 
     def start(self, mode: str = "voice") -> str:
         response = self.client.post(
@@ -173,7 +175,8 @@ class VoiceRig:
 
     def connect(self, sid: str, headers: dict[str, str] | None = None) -> Any:
         return self.client.websocket_connect(
-            f"/api/sessions/{sid}/voice", headers=ORIGIN if headers is None else headers
+            f"ws://127.0.0.1/api/sessions/{sid}/voice",
+            headers=ORIGIN if headers is None else headers,
         )
 
     def events(self, sid: str) -> list[Any]:

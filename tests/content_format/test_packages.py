@@ -88,6 +88,6 @@ def test_the_problem_list_says_which_packages_a_problem_loads(tmp_path: Path) ->
         interviewer=ScriptedInterviewer(["Go on."]),
         files={problem.id: load_candidate_files(SAMPLE, "coding")},
     )
-    client = TestClient(create_app(parts))
+    client = TestClient(create_app(parts), base_url="http://127.0.0.1")
     listed = client.get("/api/problems").json()["problems"]
     assert [p["packages"] for p in listed] == [["duckdb"]]

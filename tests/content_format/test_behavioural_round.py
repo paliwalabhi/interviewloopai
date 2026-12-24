@@ -59,7 +59,7 @@ def test_a_behavioural_interview_runs_end_to_end_with_a_scripted_interviewer(
         interviewer=ScriptedInterviewer(["What did you do first?"]),
         files={problem.id: load_candidate_files(SAMPLE, "behavioural")},
     )
-    client = TestClient(create_app(parts))
+    client = TestClient(create_app(parts), base_url="http://127.0.0.1")
     sid = client.post("/api/sessions", json={"problem_id": problem.id}).json()["session_id"]
     reply = client.post(
         f"/api/sessions/{sid}/turn", json={"text": "Last spring our launch slipped."}
