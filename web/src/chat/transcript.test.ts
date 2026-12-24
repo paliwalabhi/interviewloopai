@@ -24,6 +24,27 @@ describe("transcript", () => {
     ]);
   });
 
+  it("marks where the next question starts", () => {
+    const chat = addEvents(emptyChat, [
+      turn(1, "candidate", "Done with this one."),
+      {
+        seq: 2,
+        event: {
+          kind: "question_started",
+          at_ms: 2,
+          index: 1,
+          problem_id: "shared-case",
+          reason: "candidate",
+        },
+      },
+      phase(3, "requirements"),
+    ]);
+    expect(chatMessages(chat).map((m) => [m.role, m.text])).toEqual([
+      ["candidate", "Done with this one."],
+      ["notice", "Question 2 has started."],
+    ]);
+  });
+
   it("adds each event once, in seq order", () => {
     const chat = addEvents(addEvents(emptyChat, [turn(2, "interviewer", "b")]), [
       turn(1, "candidate", "a"),

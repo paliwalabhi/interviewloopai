@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Role } from "../api/schemas";
 import { codingProblem, designProblem } from "../test/fixtures";
-import { groupByRole, LevelChoice, RoleHeading } from "./ProblemPicker";
+import { AllRounds, groupByRole, LevelChoice, RoleHeading } from "./ProblemPicker";
 
 const role: Role = {
   id: "ai-engineering",
@@ -79,5 +79,29 @@ describe("LevelChoice", () => {
 
   it("shows nothing for a role with one level", () => {
     expect(html(["senior"])).toBe("");
+  });
+});
+
+describe("AllRounds", () => {
+  const [group] = groupByRole([codingProblem, designProblem], [role]);
+  if (!group) throw new Error("fixture");
+
+  it("offers every round of a role as one interview, with its total minutes", () => {
+    const minutes = [codingProblem, designProblem]
+      .flatMap((p) => p.stages)
+      .reduce((sum, s) => sum + s.minutes, 0);
+    const shown = renderToStaticMarkup(
+      <AllRounds group={group} starting={null} onStart={() => undefined} />,
+    );
+    expect(shown).toContain("All 2 rounds in one interview");
+    expect(shown).toContain(`${String(minutes)} minutes`);
+    expect(shown).toContain("Start all rounds");
+  });
+
+  it("is not offered for a role with one round", () => {
+    const one = { ...group, rounds: group.rounds.slice(0, 1) };
+    expect(
+      renderToStaticMarkup(<AllRounds group={one} starting={null} onStart={() => undefined} />),
+    ).toBe("");
   });
 });

@@ -18,6 +18,7 @@ function summary(over: Partial<SessionSummary> = {}): SessionSummary {
     replay_seq: 2,
     retry_of: null,
     job_level: "senior",
+    question_count: 1,
     ...over,
   };
 }
@@ -31,6 +32,14 @@ describe("historyFrom", () => {
 });
 
 describe("HistoryList", () => {
+  it("says how many more questions an interview of several asked", () => {
+    const html = (count: number): string =>
+      renderToStaticMarkup(<HistoryList sessions={[summary({ question_count: count })]} />);
+    expect(html(3)).toContain("Support agents sharing one customer case and 2 more questions");
+    expect(html(2)).toContain("and 1 more question<");
+    expect(html(1)).not.toContain("more question");
+  });
+
   it("lists each interview with links to open it, replay it and read its scorecard", () => {
     const html = renderToStaticMarkup(
       <HistoryList
