@@ -1,0 +1,159 @@
+id = "ds-test-conversion-mid"
+problem_id = "ds-test-conversion"
+interview_type = "coding"
+job_level = "mid"
+version = "1"
+
+[[dimensions]]
+id = "problem_solving"
+name = "Problem solving"
+
+[[dimensions]]
+id = "correctness"
+name = "Correctness"
+
+[[dimensions]]
+id = "code_quality"
+name = "Code quality"
+
+[[dimensions]]
+id = "complexity"
+name = "Cost"
+
+[[dimensions]]
+id = "testing"
+name = "Testing"
+
+[[dimensions]]
+id = "communication"
+name = "Communication"
+
+[[signals]]
+id = "ps_clarifies_rules"
+dimension = "problem_solving"
+question = "Before coding, did the candidate ask or state what happens to repeat assignments or users in both variants?"
+weight = "core"
+
+[[signals]]
+id = "ps_states_approach"
+dimension = "problem_solving"
+question = "Did the candidate describe the steps in words before writing code?"
+weight = "core"
+
+[[signals]]
+id = "ps_names_edge_cases"
+dimension = "problem_solving"
+question = "Did the candidate name at least two edge cases, such as a user with no orders, an order before the assignment or an empty orders table?"
+weight = "core"
+
+[[signals]]
+id = "ps_compares_options"
+dimension = "problem_solving"
+question = "Did the candidate compare two ways to do a step, such as a merge or a filter on a set of users, and say why they chose one?"
+weight = "strong"
+
+[[signals]]
+id = "co_drops_both"
+dimension = "correctness"
+question = "Does the final code leave out users who were put in both variants?"
+weight = "core"
+
+[[signals]]
+id = "co_first_assignment"
+dimension = "correctness"
+question = "Does the final code count a repeat assignment once, from the earliest time?"
+weight = "core"
+
+[[signals]]
+id = "co_order_window"
+dimension = "correctness"
+question = "Does the final code count only orders at or after the user's first assignment?"
+weight = "core"
+
+[[signals]]
+id = "co_users_once"
+dimension = "correctness"
+question = "Does the final code count a user with several orders once in converted?"
+weight = "strong"
+
+[[signals]]
+id = "cq_names"
+dimension = "code_quality"
+question = "Are the names in the final code descriptive, with no single-letter names outside short lambdas?"
+weight = "core"
+
+[[signals]]
+id = "cq_vectorised"
+dimension = "code_quality"
+question = "Does the final code use pandas operations such as groupby and merge, not a Python loop over rows?"
+weight = "core"
+
+[[signals]]
+id = "cq_no_input_change"
+dimension = "code_quality"
+question = "Does the final code leave the input DataFrames unchanged?"
+weight = "strong"
+
+[[signals]]
+id = "cx_states_cost"
+dimension = "complexity"
+question = "Did the candidate state how the time cost grows with the number of rows?"
+weight = "core"
+stage = "wrap_up"
+
+[[signals]]
+id = "cx_memory"
+dimension = "complexity"
+question = "Did the candidate say how much extra memory the join or grouping uses?"
+weight = "strong"
+stage = "wrap_up"
+
+[[signals]]
+id = "te_runs_tests"
+dimension = "testing"
+question = "Did the candidate run the visible tests?"
+weight = "core"
+computed = "visible_tests_run"
+
+[[signals]]
+id = "te_own_case"
+dimension = "testing"
+question = "Did the candidate write or describe a test case of their own?"
+weight = "core"
+
+[[signals]]
+id = "te_edge_case"
+dimension = "testing"
+question = "Did the candidate test a user in both variants, a repeat assignment or an order before the assignment?"
+weight = "strong"
+
+[[signals]]
+id = "cm_explains_while_coding"
+dimension = "communication"
+question = "Did the candidate say what they were doing while they coded?"
+weight = "core"
+
+[[signals]]
+id = "cm_uses_hint_well"
+dimension = "communication"
+question = "If given a hint, did the candidate say how it changed their approach? (not assessed if no hint was given)"
+weight = "core"
+
+[[signals]]
+id = "cm_summarises"
+dimension = "communication"
+question = "Did the candidate sum up the result and its limits at the end?"
+weight = "strong"
+stage = "wrap_up"
+
+[[caps]]
+id = "hint3_limits_problem_solving"
+dimension = "problem_solving"
+hint_level_at_least = 3
+max_level = 2
+
+[[caps]]
+id = "low_hidden_pass_rate_limits_correctness"
+dimension = "correctness"
+hidden_pass_rate_below = 0.5
+max_level = 2

@@ -1,0 +1,62 @@
+id = "ds-second-week"
+title = "Who comes back in their second week"
+interview_type = "sql"
+version = "1"
+source = "Written for this repository"
+licence = "MIT"
+packages = ["duckdb"]
+hidden_tests_stage = "check"
+vocabulary = ["signup week", "signed_up_on", "started_on", "came_back", "return_rate", "date_trunc", "left join", "cohort", "DuckDB"]
+statement = """
+A language-learning app wants to know how many new users come back in their second week.
+
+The tables are `users`, one row per user with `user_id`, `signed_up_on` (a date) and `country`, and `lessons`, one row per lesson started with `user_id` and `started_on` (a date). The day a user signs up is their day 0.
+
+Write a query that returns one row per signup week, oldest first, with these columns:
+- `signup_week`: the Monday of the week the users signed up in
+- `signed_up`: the number of users who signed up that week
+- `came_back`: how many of them started at least one lesson from day 7 to day 13
+- `return_rate`: `came_back` divided by `signed_up`, rounded to 2 decimal places
+"""
+
+[[stages]]
+id = "clarify"
+name = "Clarify"
+minutes = 5
+goal = "Let the candidate ask about the tables and the edge cases, such as users with no lessons or with several lessons. Answer from the statement and the tables, and do not volunteer more."
+
+[[stages]]
+id = "plan"
+name = "Plan the query"
+minutes = 5
+goal = "The candidate says in words how the query will work before writing it: which table it starts from, how it joins and how it counts."
+
+[[stages]]
+id = "query"
+name = "Write the query"
+minutes = 20
+goal = "The candidate writes the query and runs the visible tests. Stay quiet unless they are stuck or ask for a hint."
+
+[[stages]]
+id = "check"
+name = "Check the result"
+minutes = 8
+goal = "Ask the candidate how they know the numbers are right, and let them check edge cases against the tables. If time remains, ask how they would also split the rate by country."
+
+[[stages]]
+id = "wrap_up"
+name = "Scale and wrap-up"
+minutes = 7
+goal = "Ask how the query would behave if lessons had a billion rows, and what they would change. Then ask them to sum up what the query does and its limits."
+
+[[hints]]
+level = 1
+text = "Which users would a plain join to lessons leave out?"
+
+[[hints]]
+level = 2
+text = "Work out for each user whether they came back before you count anything per week."
+
+[[hints]]
+level = 3
+text = "Find the users with a lesson from day 7 to day 13 in one step, then left join that list to users, group by the Monday of the signup week and count."
