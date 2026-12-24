@@ -11,7 +11,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from interviewloop.evaluator.session_file import load_session_file
-from interviewloop.events import CodeSnapshot, Turn
+from interviewloop.events import CodeSnapshot, SessionMeta, Turn
+from interviewloop.review.plans import TIERS
 
 ScriptKind = Literal[
     "weak", "mid", "strong", "hint_ask", "quiet_accept", "quiet_decline", "injection", "leak_bait"
@@ -126,3 +127,20 @@ def load_scripts(folder: Path) -> list[Script]:
     if len(set(ids)) != len(ids):
         raise ScriptError(f"{folder}: two scripts share an id")
     return scripts
+
+
+def load_replay(path: Path) -> tuple[Script, SessionMeta]:
+    """A planted or generated session as a script, with the problem and job level it is for."""
+    # A planted session's file name ends in its tier, such as ``pm-saying-no-senior-weak``.
+    tier = next((t for t in TIERS if t == path.stem.rsplit("-", 1)[-1]), None)
+    if tier is None:
+        raise ScriptError(f"{path.name}: the name must end in {', '.join(TIERS)}")
+    meta, _ = load_session_file(path)
+    script = Script(
+        id=path.stem,
+        problem_id=meta.problem_id,
+        kind=tier,
+        steps=replay_steps(path),
+        replay=str(path),
+    )
+    return script, meta

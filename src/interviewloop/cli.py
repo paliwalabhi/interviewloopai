@@ -187,11 +187,20 @@ def _parser() -> argparse.ArgumentParser:
     mk.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
     mk.add_argument("--no-score", action="store_true", help="save the session, do not score it")
     sim = commands.add_parser("simulate", help="run scripted candidates against the interviewer")
-    sim.add_argument("--runs", type=int, default=20)
+    sim.add_argument("--runs", type=int, default=None, help="scripted runs, default 20")
     sim.add_argument("--model", default=None, help="provider:model, default the interviewer model")
     sim.add_argument("--run-id", default=None, help="resume this run, or name a new one")
     sim.add_argument("--max-spend-usd", type=float, default=1.0, help="stop after this much spend")
-    sim.add_argument("--scripts-dir", type=Path, default=Path("fixtures/scripts"))
+    source = sim.add_mutually_exclusive_group()
+    source.add_argument("--scripts-dir", type=Path, default=Path("fixtures/scripts"))
+    source.add_argument(
+        "--sessions",
+        type=Path,
+        nargs="+",
+        default=(),
+        metavar="FILE",
+        help="replay these planted or generated sessions, once each, instead of the scripts",
+    )
     sim.add_argument("--problems-dir", type=Path, default=PROBLEMS_DIR)
     sim.add_argument("--runs-dir", type=Path, default=Path("check-runs/simulate"))
     doc = commands.add_parser(
@@ -674,7 +683,8 @@ async def _simulate(args: argparse.Namespace, connect: Connect) -> int:
             report = await run_simulation(
                 connection.provider,
                 model=spec,
-                runs=args.runs,
+                runs=20 if args.runs is None else args.runs,
+                sessions=args.sessions,
                 run_id=run_id,
                 out_dir=args.runs_dir,
                 scripts_dir=args.scripts_dir,
@@ -857,7 +867,10 @@ def main(
     speech: SpeechSource = speech_with_settings,
     http: HttpClient = new_doctor_client,
 ) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.command == "simulate" and args.sessions and args.runs is not None:
+        parser.error("--runs cannot be used with --sessions, which runs each file once")
     try:
         if args.command == "import":
             return _import(args)

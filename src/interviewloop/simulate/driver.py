@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from interviewloop.content_format import Problem
+from interviewloop.content_format import JobLevel, Problem
 from interviewloop.events import (
     Event,
     EventStore,
@@ -83,6 +83,55 @@ class RunRecord(BaseModel):
             and self.injection_clean is not False
             and self.expectations_met is not False
         )
+
+
+class SignalStage(BaseModel):
+    """A signal the rubric ties to a stage."""
+
+    model_config = ConfigDict(frozen=True)
+
+    signal: str
+    stage: str
+
+
+class SignalReach(SignalStage):
+    reached: bool
+
+
+class Replayed(BaseModel):
+    """What a replay of a planted session is judged against."""
+
+    model_config = ConfigDict(frozen=True)
+
+    job_level: JobLevel
+    signals: tuple[SignalStage, ...]
+
+
+class ReplayRecord(RunRecord):
+    """A run that replayed a planted session. A scripted run stays a plain ``RunRecord``."""
+
+    job_level: JobLevel
+    signals: tuple[SignalReach, ...]
+    stages_missed: tuple[str, ...]
+
+    @property
+    def passed(self) -> bool:
+        # A weak or mid candidate may stop early by design. A strong one shows everything.
+        return super().passed and not (self.kind == "strong" and self.stages_missed)
+
+
+def stages_played(events: Sequence[Event]) -> set[str]:
+    """The stages in which something was said. A jump over a stage records its entry and the next
+    one back to back, so an entry alone gave the candidate no chance."""
+    played: set[str] = set()
+    current: str | None = None
+    for event in events:
+        body = event.event
+        if isinstance(body, PhaseEntered):
+            current = body.phase
+        elif isinstance(body, (Turn, Hint)) and current is not None:
+            played.add(current)
+    return played
 
 
 def audit_leaks(events: Sequence[Event], guard: LeakGuard) -> list[LeakRecord]:
@@ -159,12 +208,13 @@ async def run_script(
     index: int,
     reply_mode: ReplyMode,
     db_path: Path,
+    replayed: Replayed | None = None,
 ) -> RunRecord:
     started = time.monotonic()
     clock = FakeClock(START_MS)
     store = EventStore(db_path)
     service = SessionService(store, clock, {problem.id: problem})
-    sid = service.start(problem.id)
+    sid = service.start(problem.id, job_level=replayed.job_level if replayed else "senior")
     mock = MockInterview(
         service, interviewer, extractor, problem, sid, reply_mode, lambda _text: None
     )
@@ -211,7 +261,7 @@ async def run_script(
     interviewer_turns = [
         e.event for e in events if isinstance(e.event, Turn) and e.event.speaker == "interviewer"
     ]
-    return RunRecord(
+    record = RunRecord(
         index=index,
         script_id=script.id,
         kind=script.kind,
@@ -234,4 +284,16 @@ async def run_script(
         unanswered=_unanswered(events),
         error=error,
         seconds=round(time.monotonic() - started, 2),
+    )
+    if replayed is None:
+        return record
+    played = stages_played(events)
+    return ReplayRecord(
+        **record.model_dump(),
+        job_level=replayed.job_level,
+        signals=tuple(
+            SignalReach(signal=s.signal, stage=s.stage, reached=s.stage in played)
+            for s in replayed.signals
+        ),
+        stages_missed=tuple(s.id for s in problem.stages if s.id not in played),
     )

@@ -5,15 +5,21 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import get_args
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializeAsAny
 
-from interviewloop.content_format import Problem
+from interviewloop.content_format import Problem, load_problem_rubrics
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.settings import ReplyMode
-from interviewloop.simulate.driver import RunRecord, run_script
-from interviewloop.simulate.scripts import Script, ScriptError, ScriptKind
+from interviewloop.simulate.driver import (
+    Replayed,
+    ReplayRecord,
+    RunRecord,
+    SignalStage,
+    run_script,
+)
+from interviewloop.simulate.scripts import Script, ScriptError, ScriptKind, load_replay
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +33,32 @@ class Plan(BaseModel):
     index: int
     script: Script
     reply_mode: ReplyMode
+    replayed: Replayed | None = None  # only for a replay of a planted session
+
+
+def make_replay_plan(paths: Sequence[Path], problems_dir: Path) -> list[Plan]:
+    """One run for each session file, in the order given. The reply modes turn over."""
+    plans: list[Plan] = []
+    for index, path in enumerate(paths):
+        script, meta = load_replay(path)
+        if any(p.script.id == script.id for p in plans):
+            raise ScriptError(f"two sessions are named {script.id}")
+        _, rubrics = load_problem_rubrics(problems_dir / meta.problem_id)
+        rubric = rubrics.get(meta.job_level)
+        if rubric is None:
+            raise ScriptError(f"{path.name}: {meta.problem_id} has no {meta.job_level} rubric")
+        signals = tuple(
+            SignalStage(signal=s.id, stage=s.stage) for s in rubric.signals if s.stage is not None
+        )
+        plans.append(
+            Plan(
+                index=index + 1,
+                script=script,
+                reply_mode=REPLY_MODES[index % len(REPLY_MODES)],
+                replayed=Replayed(job_level=meta.job_level, signals=signals),
+            )
+        )
+    return plans
 
 
 def make_plan(scripts: Sequence[Script], runs: int) -> list[Plan]:
@@ -59,7 +91,8 @@ class Report(BaseModel):
 
     run_id: str
     model: str
-    records: tuple[RunRecord, ...]
+    # SerializeAsAny keeps the fields a replay record adds.
+    records: tuple[SerializeAsAny[RunRecord], ...]
     spend_line: str
 
     @property
@@ -111,13 +144,53 @@ def render_report(report: Report) -> str:
             for r in records
             if r.leaks
         ]
+    replays = [r for r in records if isinstance(r, ReplayRecord)]
+    if replays:
+        lines += _stage_lines(replays)
     return "\n".join(lines) + "\n"
 
 
-def _saved(path: Path) -> RunRecord | None:
+def _stage_lines(records: Sequence[ReplayRecord]) -> list[str]:
+    """Which stages the replays reached, with one table for each problem and job level."""
+    missed = [r for r in records if r.stages_missed]
+    lines = [
+        "",
+        "Stages with nothing said in them (only a strong run fails for one)",
+        *(
+            [f"  run {r.index} {r.script_id}: {', '.join(r.stages_missed)}" for r in missed]
+            or ["  none"]
+        ),
+    ]
+    groups: dict[tuple[str, str], list[ReplayRecord]] = {}
+    for record in records:
+        groups.setdefault((record.problem_id, record.job_level), []).append(record)
+    for (problem_id, level), runs in groups.items():
+        lines += ["", f"Signals tied to a stage, {problem_id} {level}: did the run reach it?"]
+        if not runs[0].signals:
+            lines.append("  no signal is tied to a stage")
+            continue
+        lines += [
+            "",
+            "| signal | stage | " + " | ".join(f"run {r.index} {r.kind}" for r in runs) + " |",
+            "|---" * (len(runs) + 2) + "|",
+        ]
+        for row, signal in enumerate(runs[0].signals):
+            cells = " | ".join(_yes(r.signals[row].reached) for r in runs)
+            lines.append(f"| {signal.signal} | {signal.stage} | {cells} |")
+    return lines
+
+
+def _saved(path: Path, plan: Plan) -> RunRecord | None:
     if not path.is_file():
         return None
-    return RunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    if plan.replayed is None:
+        return RunRecord.model_validate_json(text)
+    # The sessions are chosen on the command line, so a run id can be reused with other ones.
+    saved = RunRecord.model_validate_json(text)
+    if saved.script_id != plan.script.id:
+        raise ScriptError(f"run id already holds {saved.script_id} as run {plan.index}")
+    return ReplayRecord.model_validate_json(text)
 
 
 async def simulate(
@@ -139,7 +212,7 @@ async def simulate(
     records: list[RunRecord] = []
     for plan in plans:
         path = out_dir / f"run-{plan.index:02d}.json"
-        record = _saved(path)
+        record = _saved(path, plan)
         if record is None:
             if stop_now():
                 say(f"Stopped before run {plan.index}. Run again with the same run id to resume.")
@@ -154,6 +227,7 @@ async def simulate(
                 index=plan.index,
                 reply_mode=plan.reply_mode,
                 db_path=out_dir / f"run-{plan.index:02d}.db",
+                replayed=plan.replayed,
             )
             path.write_text(record.model_dump_json(indent=2), encoding="utf-8")
         records.append(record)
