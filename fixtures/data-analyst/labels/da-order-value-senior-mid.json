@@ -1,0 +1,105 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 4,
+     "quote": "Does the average include delivery fees?"
+    }
+   ]
+  },
+  "cl_period": {
+   "answer": "absent",
+   "reason": "The candidate never asked which periods are compared."
+  },
+  "dq_recording": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 7,
+     "quote": "any change in how orders are tracked"
+    }
+   ]
+  },
+  "dq_volume": {
+   "answer": "absent",
+   "reason": "The candidate never looked at the number of orders."
+  },
+  "bd_two_cuts": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 10,
+     "quote": "split by city and by customer type"
+    }
+   ]
+  },
+  "bd_order_size": {
+   "answer": "absent",
+   "reason": "After the first hint the candidate chose to look at customer type, not at the mix of small and large orders."
+  },
+  "ex_mix_shift": {
+   "answer": "absent",
+   "reason": "The candidate said the minimum explains the rise but not that it removed small orders rather than raised spending."
+  },
+  "ex_threshold": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 16,
+     "quote": "The higher minimum in those cities probably explains it"
+    }
+   ]
+  },
+  "ex_campaign": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "after the rise began, so I doubt the campaign is the cause"
+    }
+   ]
+  },
+  "ex_compare_cities": {
+   "answer": "absent",
+   "reason": "The candidate never compared the cities with the higher minimum against the others."
+  },
+  "re_better_metric": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 22,
+     "quote": "add total revenue next to the average"
+    }
+   ]
+  },
+  "re_next_step": {
+   "answer": "absent",
+   "reason": "The candidate named no analysis to confirm the cause."
+  },
+  "re_campaign_credit": {
+   "answer": "absent",
+   "reason": "The candidate never said how much of the rise the campaign should be credited with."
+  },
+  "cm_plan_first": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "check the metric, then the data, then dig into why"
+    }
+   ]
+  },
+  "cm_summary": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 25,
+     "quote": "it's the delivery minimum, not the campaign"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}

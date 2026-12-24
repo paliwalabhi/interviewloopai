@@ -1,0 +1,181 @@
+{
+ "meta": {
+  "problem_id": "da-store-revenue",
+  "interview_type": "sql",
+  "started_at": "2026-12-24T09:00:00Z",
+  "job_level": "senior"
+ },
+ "events": [
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Welcome. Today's question: A chain of bakeries wants to see how each store's takings change from month to month, after refunds.\n\nThe tables are `orders`, one row per order with `order_id`, `store`, `ordered_on` (a date) and `amount`, and `refunds`, one row per refund with `order_id`, `refunded_on` (a date) and `amount`. An order can have more than one refund, and a refund counts in the month of its order, whenever it was paid.\n\nWrite a query that returns one row for each store and each month in which the store had orders, ordered by store and then month, with these columns:\n- `store`\n- `month`: the first day of the month\n- `net_revenue`: the month's orders minus their refunds, rounded to 2 decimal places\n- `change`: `net_revenue` minus the store's `net_revenue` in the calendar month before, or empty if the store had no orders that month Take a moment, and tell me how you would like to go about it.",
+   "at_ms": 5000
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "clarify",
+   "at_ms": 25000
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "Before I start: a refund paid in February for a January order still comes off January, right?",
+   "at_ms": 30000
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes. A refund counts in the month of its order.",
+   "at_ms": 44800
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "And a store with no orders in a month simply has no row for that month?",
+   "at_ms": 53300
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Yes.",
+   "at_ms": 67700
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "plan",
+   "at_ms": 73050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "First I total each order's refunds, then join that to orders and group by store and month, then use lag over each store's months for the change.",
+   "at_ms": 78050
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I could join the monthly table to itself on the month before, but a window with lag reads better and scans the months once, so I'll use lag and check the earlier month really is the one before.",
+   "at_ms": 96850
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Go ahead.",
+   "at_ms": 120050
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "query",
+   "at_ms": 125750
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "I'm writing the refunds CTE first, one row per order, so the join can't repeat an order.",
+   "at_ms": 130750
+  },
+  {
+   "kind": "code_snapshot",
+   "language": "sql",
+   "code": "with refunded as (\n    select order_id, sum(amount) as refunded\n    from refunds\n    group by order_id\n),\nmonthly as (\n    select\n        o.store,\n        date_trunc('month', o.ordered_on)::date as month,\n        round(sum(o.amount - coalesce(r.refunded, 0)), 2) as net_revenue\n    from orders o\n    left join refunded r on r.order_id = o.order_id\n    group by o.store, month\n)\nselect\n    store,\n    month,\n    net_revenue,\n    case\n        when lag(month) over by_store = (month - interval 1 month)::date\n        then net_revenue - lag(net_revenue) over by_store\n    end as change\nfrom monthly\nwindow by_store as (partition by store order by month)\norder by store, month;\n",
+   "at_ms": 145550
+  },
+  {
+   "kind": "test_run",
+   "suite": "visible",
+   "code_seq": 13,
+   "passed": 3,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 230550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "All three visible tests pass.",
+   "at_ms": 235550
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "check",
+   "at_ms": 245550
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How do you know the numbers are right?",
+   "at_ms": 250550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "North in March: orders 4 and 5 are 30 and 90, and order 5 had refunds of 10 and 15, so 120 minus 25 is 95, which is what the query shows.",
+   "at_ms": 258350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "An edge case: south has no February orders, so March's change is empty rather than minus 80, and order 7's full refund leaves March at zero.",
+   "at_ms": 279150
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "As a last check, all orders add up to 445 and all refunds to 115, so the months should total 330, and they do.",
+   "at_ms": 297550
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "One caveat for the dashboard: refunds can still arrive for recent orders, so the last month or two will drop a little later.",
+   "at_ms": 315150
+  },
+  {
+   "kind": "phase_entered",
+   "phase": "wrap_up",
+   "at_ms": 332350
+  },
+  {
+   "kind": "test_run",
+   "suite": "hidden",
+   "code_seq": 13,
+   "passed": 9,
+   "failed": 0,
+   "failures": [],
+   "provenance": "browser",
+   "at_ms": 337350
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "How would you show these numbers to store managers?",
+   "at_ms": 342350
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "A line for each store with the monthly net revenue, the change as a bar under it, and a note that the current month is still open.",
+   "at_ms": 350500
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Can you sum up?",
+   "at_ms": 369300
+  },
+  {
+   "kind": "turn",
+   "speaker": "candidate",
+   "text": "It gives each store's monthly takings after refunds and the change from the month before. Its limit is that it shows the size of a change, not its reason.",
+   "at_ms": 375700
+  },
+  {
+   "kind": "turn",
+   "speaker": "interviewer",
+   "text": "Thank you, that's time.",
+   "at_ms": 395300
+  }
+ ]
+}

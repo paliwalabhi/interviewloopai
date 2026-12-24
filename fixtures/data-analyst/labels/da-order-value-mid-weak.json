@@ -1,0 +1,56 @@
+{
+ "signals": {
+  "cl_definition": {
+   "answer": "absent",
+   "reason": "Asked how the average is counted, the candidate said it did not matter."
+  },
+  "cl_period": {
+   "answer": "absent",
+   "reason": "The candidate never asked which periods are compared."
+  },
+  "dq_recording": {
+   "answer": "absent",
+   "reason": "The candidate took the dashboard as right and asked nothing about how orders are recorded."
+  },
+  "dq_volume": {
+   "answer": "absent",
+   "reason": "The candidate never looked at the number of orders."
+  },
+  "bd_two_cuts": {
+   "answer": "absent",
+   "reason": "The candidate looked only at the campaign's customers."
+  },
+  "bd_order_size": {
+   "answer": "absent",
+   "reason": "After two hints the candidate guessed small orders might be down but never looked at the mix."
+  },
+  "ex_mix_shift": {
+   "answer": "absent",
+   "reason": "The candidate said everyone is spending more."
+  },
+  "ex_threshold": {
+   "answer": "absent",
+   "reason": "The candidate never connected the rise to the free-delivery minimum."
+  },
+  "ex_campaign": {
+   "answer": "absent",
+   "reason": "The candidate credited the campaign without checking when it started."
+  },
+  "re_better_metric": {
+   "answer": "absent",
+   "reason": "The candidate said to keep watching the average."
+  },
+  "re_next_step": {
+   "answer": "absent",
+   "reason": "The candidate named no analysis to confirm the cause."
+  },
+  "cm_plan_first": {
+   "answer": "absent",
+   "reason": "The candidate gave an answer before saying how they would work through the problem."
+  },
+  "cm_summary": {
+   "answer": "not_assessed"
+  }
+ },
+ "unscored_strengths": []
+}
