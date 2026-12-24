@@ -261,14 +261,14 @@ Pinned, not fixed. These are on `main` today and were seen with scripted speech,
 
 ## RF7: Split the Gemini adapter
 
-- [ ] Depends on: RF1
-- [ ] Edits: `src/interviewloop/speech/`, `tests/speech/`, `docs/speech.md`
-- [ ] Builds: first commit pins closing while a hand-over is still opening, and a setup failure in `speak`. Then socket and messages, transcription, and voice move to separate files under `speech/`
-- [ ] Result: no change
-- [ ] Unit: `tests/speech/` passes with no assertion edited
-- [ ] Live: the local WebSocket server from RF1, now also answering with the recorded messages in `tests/speech/gemini_messages.json`, driven through the real `websocket_connect`. Pass when transcription and speech both complete. `real-voice` is not evidence here, as it uses scripted speech
-- [ ] Live (key, owner, at most $0.50): the speech live check on `main` and on the branch. Pass when no line ends with `SpeechUnavailable` and the branch reads no fewer lines as written than `main`. The check's own `result: PASS` is not the bar: the last recorded run read 41 of 45 lines against a bar of 45 (`check-runs/live/S1-speech.log`, not committed). One run each is a point estimate
-- [ ] Perf: in the local server run, seconds to first audio, 10 runs on trunk first. Fails above 1.2 times trunk
+- [x] Depends on: RF1. Evidence: #200, `cd0cf46` on `main`
+- [x] Edits: `src/interviewloop/speech/`, `tests/speech/`, `docs/speech.md`. Evidence: `git diff --stat origin/main` lists only these and this plan
+- [x] Builds: first commit pins closing while a hand-over is still opening, and a setup failure in `speak`. Then socket and messages, transcription, and voice move to separate files under `speech/`. Evidence: pins in `e2175f5`, each failing when the behavior was broken by hand. The move is `24adcbf`: `gemini_live.py`, `gemini_listen.py`, `gemini_voice.py`, with `gemini.py` re-exporting
+- [x] Result: no change. Evidence: all 46 top-level definitions of the old file are in the new ones, and only `logger` differs: it takes a fixed name, so log lines read as before
+- [x] Unit: `tests/speech/` passes with no assertion edited. Evidence: 31 passed, and the move commit touches no test
+- [x] Live: the local WebSocket server from RF1, now also answering with the recorded messages in `tests/speech/gemini_messages.json`, driven through the real `websocket_connect`. Pass when transcription and speech both complete. `real-voice` is not evidence here, as it uses scripted speech. Evidence: 2026-12-24, port 8812, `research-notes/rf7_live.py`. 10 of 10 runs on each side got 122,882 bytes of audio and the recorded final transcript
+- [x] Live (key, owner, at most $0.50): the speech live check on `main` and on the branch. Pass when no line ends with `SpeechUnavailable` and the branch reads no fewer lines as written than `main`. The check's own `result: PASS` is not the bar: the last recorded run read 41 of 45 lines against a bar of 45 (`check-runs/live/S1-speech.log`, not committed). One run each is a point estimate. Evidence: 2026-12-24, free tier, 45 lines each, back to back. No `SpeechUnavailable` or crash on either. `main` read 41 as written and the branch 42
+- [x] Perf: in the local server run, seconds to first audio, 10 runs on trunk first. Fails above 1.2 times trunk. Evidence: 2026-12-24, one machine, sides alternated. `main` at `0f63623` median 4.8 ms (3.4 to 5.5), branch 4.3 ms (3.6 to 5.8). No measurable difference. Loopback only, so it says nothing about the real service
 
 ## RF8: Web decoders against server models
 

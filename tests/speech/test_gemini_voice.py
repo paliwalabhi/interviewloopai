@@ -155,3 +155,16 @@ async def test_after_generation_completes_the_turn_may_take_as_long_as_the_audio
     wait = {SLEEP: 0.4}  # longer than the reply timeout, shorter than it plus the audio
     socket = FakeSocket([SETUP, audio(0.5), GENERATED, wait, TURN_COMPLETE])
     assert await spoken(socket) == int(0.5 * SPEAK_BYTES_PER_SECOND)
+
+
+async def test_a_voice_that_does_not_start_is_unavailable_and_the_next_line_reconnects() -> None:
+    first = FakeSocket([WAIT_CLOSED])  # its setup never completes
+    second = FakeSocket([SETUP, audio(0.2), TURN_COMPLETE])
+    connect = FakeConnect(first, second)
+    speaker = GeminiVoice("gemini-3.8-live", SecretStr(KEY), connect=connect, setup_timeout_s=0.05)
+    with pytest.raises(SpeechUnavailable):
+        _ = [c async for c in speaker.speak(LINE)]
+    assert first.closed
+    again = [c async for c in speaker.speak(LINE)]
+    await speaker.aclose()
+    assert sum(len(c) for c in again) == int(0.2 * SPEAK_BYTES_PER_SECOND)

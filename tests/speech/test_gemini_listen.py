@@ -179,3 +179,16 @@ async def test_with_no_pause_the_move_is_forced_and_marked_inaudible() -> None:
         await talking
     assert got[-1] == Final(INAUDIBLE)
     assert second.audio  # the rest of the audio went to the new connection
+
+
+async def test_closing_while_the_next_connection_is_still_opening_closes_both() -> None:
+    first = FakeSocket([{"setupComplete": {}}, {"goAway": {"timeLeft": "50s"}}, WAIT_CLOSED])
+    second = FakeSocket([WAIT_CLOSED])  # its setup never completes
+    connect = FakeConnect(first, second)
+    # Shorter than the setup timeout and the forced move, so neither can end the hand-over.
+    async with asyncio.timeout(2):
+        async with stt(connect).open([]) as listening:
+            await take(listening.events(), Closing)
+            while not second.sent:
+                await asyncio.sleep(0)
+    assert first.closed and second.closed
