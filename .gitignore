@@ -53,3 +53,6 @@ web/pyodide-packages/
 
 # Model output from evaluator checks
 check-runs/
+
+# Local design tool hook, set up per machine
+.github/hooks/impeccable.json
