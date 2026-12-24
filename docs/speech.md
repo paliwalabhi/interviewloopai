@@ -21,7 +21,15 @@ Audio is never stored. The transcript is the record.
 
 ## Gemini
 
-`speech/gemini.py` talks to the Gemini Live API over a WebSocket, at `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`. The key goes in the `x-goog-api-key` header, never in the URL or a log line. The WebSocket library's own logger stays at warnings, because at debug level it would log the headers. The message shapes follow real messages recorded on 2026-12-21, in `tests/speech/gemini_messages.json`.
+The Gemini adapter is three modules. Code outside them imports from `speech/gemini.py`.
+
+| Module | What it holds |
+|---|---|
+| `speech/gemini_live.py` | The WebSocket connection, the server's messages and the setup exchange |
+| `speech/gemini_listen.py` | `GeminiSpeechToText` |
+| `speech/gemini_voice.py` | `GeminiVoice` |
+
+All three log as `interviewloop.speech.gemini`. They talk to the Gemini Live API over a WebSocket, at `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`. The key goes in the `x-goog-api-key` header, never in the URL or a log line. The WebSocket library's own logger stays at warnings, because at debug level it would log the headers. The message shapes follow real messages recorded on 2026-12-21, in `tests/speech/gemini_messages.json`.
 
 **Listening** (`GeminiSpeechToText`, model `gemini-transcribe-live-1`):
 - The setup asks for text replies and transcription of the input audio in `en-US`, with the problem's `vocabulary` as `customVocabulary` (`docs/content-format.md`). Nothing happens until `setupComplete`, and no reply within 10 seconds is `SpeechUnavailable`.
