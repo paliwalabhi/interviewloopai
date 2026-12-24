@@ -60,6 +60,7 @@ from interviewloop.mock import MockInterview, NextLine, StdinLines
 from interviewloop.models.base import MissingKeyError, Provider, parse_spec
 from interviewloop.models.factory import build_chain, build_provider, new_client, new_guard
 from interviewloop.models.spend import PriceTable
+from interviewloop.review import review_folder
 from interviewloop.server import ServerSetupError, build_parts, check_host
 from interviewloop.session import (
     Clock,
@@ -190,6 +191,8 @@ def _parser() -> argparse.ArgumentParser:
     chk.add_argument("--fixtures", type=Path, default=Path("fixtures"))
     chk.add_argument("--runs-dir", type=Path, default=Path("check-runs"))
     chk.add_argument("--limits", type=Path, default=Path("check_limits.toml"))
+    rv = commands.add_parser("review", help="check a problem folder against the content rules")
+    rv.add_argument("problem_folder", type=Path)
     return parser
 
 
@@ -218,6 +221,17 @@ def _import(args: argparse.Namespace) -> int:
         return 1
     _say(session_id)
     return 0
+
+
+def _review(args: argparse.Namespace) -> int:
+    try:
+        findings = review_folder(args.problem_folder)
+    except (ValueError, OSError) as exc:  # ContentError, or a file that is not UTF-8
+        _complain(str(exc))
+        return 1
+    for f in findings:
+        _say(f"{f.severity} {f.rule} {f.file} {f.target}: {f.message}")
+    return 1 if any(f.severity == "error" for f in findings) else 0
 
 
 async def _doctor(args: argparse.Namespace, http: HttpClient) -> int:
@@ -559,6 +573,8 @@ def main(
             return _import(args)
         if args.command == "export":
             return _export(args)
+        if args.command == "review":
+            return _review(args)
         if args.command == "doctor":
             return asyncio.run(_doctor(args, http))
         if args.command == "serve":
