@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A spoken interview that cannot write the last words heard now logs `voice step failed` with the session ID and error type, and keeps running, so the browser still hears that the interview ended (`docs/voice.md`). Before, nothing was logged. Ending the interview answers 200 either way, and the words that failed are not written.
+
 ### Changed
 
 - The reports of `interviewloop review` list each fault and finding on its own line when read as Markdown (`docs/content-review.md`). (#196)

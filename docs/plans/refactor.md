@@ -128,7 +128,7 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 `Conductor._run_floor` catches and logs a failed step, but the branch that writes the last words only has `try/finally`. A failure there ends the floor task with no log line.
 
 - [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/voice/conductor.py`, `tests/api/test_voice.py`, `CHANGELOG.md`
+- [ ] Edits: `src/interviewloop/voice/conductor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
 - [ ] Builds: the final branch logs `voice step failed session_id=... type=...` and the loop keeps running
 - [ ] Result: a failing final write leaves that log line, and ending the interview still answers 200
 - [ ] Unit: red first, a session service that raises during the final write
