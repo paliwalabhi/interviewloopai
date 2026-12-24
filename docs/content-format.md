@@ -15,7 +15,7 @@ The interviewer loads `problem.toml` only, so it never sees rubric levels.
 | `[[stages]]` | At least one. Each has `id` (unique), `name`, `minutes` (above 0) and `goal` |
 | `[[hints]]` | Optional. `level` 1 to 3, unique and rising, with `text` |
 | `hidden_tests_stage` | Optional. A stage id. Hidden tests may be reported once that stage has ended |
-| `packages` | Optional. Pyodide packages the candidate's code and the problem tests import, from a fixed list that holds only `duckdb` for now. A name not on the list, or named twice, fails to load. The browser loads them before it runs the code, and `GET /api/problems` lists them. The problem tests must still give the same results in CPython, where `duckdb` is a dev dependency |
+| `packages` | Optional. Pyodide packages the candidate's code and the problem tests import, from a fixed list: `duckdb` and `pandas`. A name not on the list, or named twice, fails to load. The browser loads them before it runs the code, and `GET /api/problems` lists them. The problem tests must still give the same results in CPython, where both are dev dependencies at the versions Pyodide has. pandas brings numpy, python-dateutil, pytz and six with it, 7.9 MB of files to load, so name it only where the problem needs it. A sample that uses pandas is in `tests/content_format/sample_pandas/` |
 | `vocabulary` | Optional. Up to 100 terms, each 1 to 60 characters, passed to speech to text as hints, such as names from the statement. Never shown to the candidate or the models |
 | `[[reference_ranges]]` | Optional, for design estimates. `label`, `low`, `high` (low not above high) and `unit` |
 
