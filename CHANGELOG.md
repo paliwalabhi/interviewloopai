@@ -106,6 +106,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- In a spoken interview, a noise with no words after you speak, such as a cough or a key press, no longer loses the interviewer's answer. The answer is held and said once the noise is over, and real words after it still replace it. A sound that never stops counts as a noise after 5 s with no words, if the speech engine sends interim text (`docs/voice.md`).
 - The listener of a spoken interview is told that a question to the interviewer counts as a question even when it is about a side detail, so that it is answered. Before, it could be judged a detour, which gets silence. No real model has been run on the new wording. The log now gives each judgement as `listener verdict`, with none of the words (`docs/voice.md`, `docs/interviewer.md`). (#213)
 - A spoken interview that cannot write the last words heard now logs `voice step failed` with the session ID and error type, and keeps running, so the browser still hears that the interview ended (`docs/voice.md`). Before, nothing was logged. Ending the interview answers 200 either way, and the words that failed are not written. (#201)
 - A spoken interview no longer hangs when the voice stops answering. The line is given up after 10 seconds, or 10 seconds plus its length once all its audio has arrived, its text stays on screen and in the log, and the interview goes on (docs/speech.md). (#200)

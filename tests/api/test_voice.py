@@ -791,7 +791,7 @@ def test_muting_mid_sentence_leaves_the_interviewer_waiting_and_drops_the_half_s
     tmp_path: Path,
 ) -> None:
     # Pinned, odd: the turn-taking core is not told that speech stopped, so while muted it
-    # still thinks the candidate is talking. It writes and answers nothing until they speak again.
+    # still thinks the candidate is talking. It writes and answers nothing until 5 s with no words.
     speech = GatedSpeech()
     rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
     sid = rig.start()
