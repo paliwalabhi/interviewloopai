@@ -15,7 +15,14 @@ import pytest
 from fake_model import PROBLEM_DIR, SESSION_FILE, FakeModel, load_fixture, with_quote
 
 from interviewloop.cli import Connection, _parser, main
-from interviewloop.models.base import MissingKeyError, Provider
+from interviewloop.models.base import (
+    Completion,
+    MissingKeyError,
+    ModelRequest,
+    Provider,
+    ProviderServerError,
+    T,
+)
 
 FIX = load_fixture()
 ROOT = Path(__file__).parents[1]
@@ -657,3 +664,56 @@ def test_every_command_keeps_its_options_defaults_choices_and_help() -> None:
     assert (parser.prog, commands.dest, commands.required) == ("interviewloop", "command", True)
     assert list(found) == list(COMMANDS)
     assert found == COMMANDS
+
+
+class Down:
+    """A model that fails every call. A report is still printed, with the run's spend."""
+
+    spec = GEMINI
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
+        self.calls += 1
+        raise ProviderServerError()
+
+    async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:
+        raise NotImplementedError
+        yield ""  # pragma: no cover
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["evaluate", "SESSION", "--db", "test.db", "--problem-dir", str(PROBLEM_DIR)],
+        ["check", "--only", "padding", "--fixtures", str(ROOT / "fixtures")],
+        ["review", str(ROOT / "content/problems/token-budget"), "--critic", GEMINI],
+        ["review", "--label", str(ROOT / "fixtures"), "--verifier", GEMINI],
+    ],
+    ids=["evaluate", "check", "review-critic", "review-label"],
+)
+def test_a_report_says_what_the_run_and_the_month_have_spent(
+    bare: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
+) -> None:
+    (bare / "content").symlink_to(ROOT / "content")
+    (bare / "limits.toml").write_text(
+        f'[models."{GEMINI}"]\nrequests_per_minute = 600000\nrequests_per_day = 500\n'
+    )
+    if argv[0] == "evaluate":
+        session_id, _ = imported(bare, capsys)
+        argv = [session_id if arg == "SESSION" else arg for arg in argv] + ["--model", GEMINI]
+    else:
+        argv = [*argv, "--limits", "limits.toml"]
+        if argv[0] == "check":
+            argv += ["--model", GEMINI]
+    model = Down()
+
+    @asynccontextmanager
+    async def connect(spec: str) -> AsyncIterator[Connection]:
+        yield Connection(model, lambda: 1.5 if model.calls else 1.25, 30.0)
+
+    main(argv, connect=connect, connect_exact=connect)
+
+    out = capsys.readouterr().out
+    assert "Paid spend this run $0.2500. Month so far $1.5000 of $30.00." in out
