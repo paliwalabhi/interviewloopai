@@ -3,8 +3,10 @@
 import sys
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
+from pathlib import Path
 
 from interviewloop.models.base import Provider
+from interviewloop.settings import StorageSettings
 
 
 class Connection:
@@ -25,3 +27,7 @@ def _say(text: str) -> None:
 
 def _complain(text: str) -> None:
     sys.stderr.write(text if text.endswith("\n") else text + "\n")
+
+
+def _db_path(given: Path | None) -> Path:
+    return given if given is not None else StorageSettings().db_path
