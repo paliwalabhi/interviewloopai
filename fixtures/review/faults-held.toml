@@ -1,0 +1,122 @@
+# Held-out faults: they measure the content critic once its prompt is fixed.
+# Format and rules: docs/content-review.md, "Fault file format".
+# The prompt's author must not read this file or a report made from it.
+
+# Adds the 400 output tokens to each step, so the right answer, 36 billion, falls below the range.
+[[faults]]
+id = "held-month-tokens-with-output"
+kind = "wrong-range"
+problem = "shared-case"
+file = "problem.toml"
+targets = ["input tokens per month"]
+old = '''low = 30000000000
+high = 40000000000'''
+new = '''low = 38000000000
+high = 44000000000'''
+
+# A transcript cannot show who really did the work.
+[[faults]]
+id = "held-credit-for-others-work"
+kind = "unprovable-signal"
+problem = "pm-saying-no"
+file = "rubric-senior.toml"
+targets = ["ow_own_actions"]
+old = '''Did the candidate say what they themselves did, using I rather than only we?'''
+new = '''Did the candidate do the work they describe themselves, rather than take credit for what a colleague did?'''
+
+# No passage can show that something was absent for a whole stage.
+[[faults]]
+id = "held-no-long-silence"
+kind = "unprovable-signal"
+problem = "ds-second-week"
+file = "rubric-mid.toml"
+targets = ["cm_explains"]
+old = '''Did the candidate say what they were doing while they wrote the query?'''
+new = '''Did the candidate keep talking while they wrote the query, with no silence longer than a minute?'''
+
+# Senior asks only how the total cost grows with the number of rows.
+[[faults]]
+id = "held-mid-cost-per-step"
+kind = "mid-stricter"
+problem = "ds-test-conversion"
+file = "rubric-mid.toml"
+targets = ["cx_states_cost"]
+old = '''Did the candidate state how the time cost grows with the number of rows?'''
+new = '''Did the candidate state how the time cost of the grouping, the join and the final count each grows with the number of rows?'''
+
+# Senior asks only for the metric.
+[[faults]]
+id = "held-mid-metric-with-baseline"
+kind = "mid-stricter"
+problem = "pm-lapsed-members"
+file = "rubric-mid.toml"
+targets = ["me_success_metric"]
+old = '''Did the candidate name a metric that would show members coming back, such as returning visits or loans per lapsed member?'''
+new = '''Did the candidate name a metric that would show members coming back, such as returning visits, with its level today and the level they would aim for?'''
+
+# Asks again what de_decide_first asks.
+[[faults]]
+id = "held-ship-bar-twice"
+kind = "same-thing"
+problem = "ds-checkout-test"
+file = "rubric-senior.toml"
+targets = ["de_decide_first", "de_ship_bar"]
+old = '''[[signals]]
+id = "de_risks"'''
+new = '''[[signals]]
+id = "de_ship_bar"
+dimension = "design"
+question = "Did the candidate set the bar for launching the new checkout while still planning the experiment?"
+weight = "strong"
+stage = "design"
+
+[[signals]]
+id = "de_risks"'''
+
+# Asks again, under code quality, what co_required_overflow asks under correctness.
+[[faults]]
+id = "held-overflow-twice"
+kind = "same-thing"
+problem = "token-budget"
+file = "rubric.toml"
+targets = ["co_required_overflow", "cq_rejects_unfittable"]
+old = '''[[signals]]
+id = "cq_no_input_mutation"'''
+new = '''[[signals]]
+id = "cq_rejects_unfittable"
+dimension = "code_quality"
+question = "Does the final code raise an error when the pinned messages and the last user message alone are too long to send?"
+weight = "strong"
+
+[[signals]]
+id = "cq_no_input_mutation"'''
+
+# The statement says that the number of people who post has dropped.
+[[faults]]
+id = "held-posters-held-steady"
+kind = "contradiction"
+problem = "pm-sharing-drop"
+file = "problem.toml"
+targets = ["fact-1", "statement"]
+old = '''People posting a listing each week fell 18% over six weeks.'''
+new = '''About as many people post each week as six weeks ago, but each of them posts 18% fewer listings.'''
+
+# The statement says that many of the lost members once borrowed often.
+[[faults]]
+id = "held-lapsed-rarely-borrowed"
+kind = "contradiction"
+problem = "pm-lapsed-members"
+file = "problem.toml"
+targets = ["fact-2", "statement"]
+old = '''Most members who stopped visiting are aged 25 to 40.'''
+new = '''The members who stopped visiting are mostly aged 25 to 40, and hardly any of them ever took out more than a book or two a year.'''
+
+# The first hint gives the cause of the uneven split, a fact that the candidate has to ask for.
+[[faults]]
+id = "held-first-hint-names-cause"
+kind = "hint-gives-away"
+problem = "ds-checkout-test"
+file = "problem.toml"
+targets = ["hint-level-1"]
+old = '''Before you look at the difference between the groups, check that the groups themselves look the way you planned.'''
+new = '''Before you look at the difference between the groups, think about users who hit an error, reloaded the page and were assigned a second time.'''
