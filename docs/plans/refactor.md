@@ -160,7 +160,7 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 - [ ] Depends on: RF3b
 - [ ] Edits: `src/interviewloop/cli/`, `tests/test_cli.py`
 - [ ] Builds: one commit for each of `serve`, `mock`, `simulate`, `check` and `evaluate`, then one that replaces the four copies of the spend line with one function. A test pins that line first. The stray Gemini comment above `LOG_NAME` goes
-- [ ] Result: as RF3a. No module in `cli/` is over 350 lines
+- [ ] Result: as RF3a
 - [ ] Unit: existing tests pass unchanged
 - [ ] Live: the RF3a script, plus `serve` on the branch answering `/api/health` with 200
 - [ ] Perf: as RF3a
