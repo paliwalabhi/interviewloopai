@@ -108,9 +108,56 @@ button:disabled {
   padding: 1rem;
 }
 
-.role > h2 {
+/* The first page asks one thing at a time: a role, then a level, then an interview. */
+.pick-step > h2 {
   font-size: 1.2rem;
   margin: 1.5rem 0 0.75rem;
+}
+
+.choices {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.choice {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.choice > button {
+  font-weight: 600;
+  text-align: left;
+  width: 100%;
+}
+
+.choice > .problem-meta {
+  margin: 0.5rem 0 0;
+}
+
+/* What has been chosen so far, each with a way back to its step. */
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.chosen p {
+  margin: 0;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 
 .problem h3 {
@@ -119,18 +166,9 @@ button:disabled {
 }
 
 .session-level,
-.session-question,
-.level-choice {
+.session-question {
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-.level-choice {
-  border: 0;
-  padding: 0;
-  margin: 0 0 0.75rem;
-  display: flex;
-  gap: 1rem;
 }
 
 .round-name {
@@ -1204,7 +1242,7 @@ main.session {
   text-align: left;
 }
 
-/* An interview of every round of a role, offered under the role's rounds. */
+/* An interview of every round of a role, offered after the role's rounds. */
 .all-rounds {
   margin-top: 0.75rem;
 }

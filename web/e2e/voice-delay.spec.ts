@@ -11,6 +11,8 @@ import { resolve } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
+import { AI_ROLE, chooseRole } from "./helpers.ts";
+
 const wav = process.env.VOICE_DELAY_WAV;
 const turns = Number(process.env.VOICE_DELAY_TURNS ?? 20);
 const MEDIAN_BAR_MS = 3_500;
@@ -49,7 +51,7 @@ test("the reply starts soon after the candidate stops speaking", async ({ page }
     };
   });
 
-  await page.goto("/");
+  await chooseRole(page, AI_ROLE);
   const problem = page.getByRole("listitem").filter({ hasText: "Support agents sharing" });
   await problem.getByRole("button", { name: "Spoken interview" }).click();
   await problem.getByRole("button", { name: "Begin speaking" }).click();

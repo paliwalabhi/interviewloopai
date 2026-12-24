@@ -8,7 +8,14 @@ import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { endAndEvaluate, endInterview, onRealServer, readLog } from "./helpers.ts";
+import {
+  AI_ROLE,
+  chooseRole,
+  endAndEvaluate,
+  endInterview,
+  onRealServer,
+  readLog,
+} from "./helpers.ts";
 
 const DESIGN = "Support agents sharing one customer case";
 const RATE = 48_000;
@@ -67,7 +74,7 @@ test.use({
 });
 
 async function startSpoken(page: Page): Promise<void> {
-  await page.goto("/");
+  await chooseRole(page, AI_ROLE);
   const problem = page.getByRole("listitem").filter({ hasText: DESIGN });
   await problem.getByRole("button", { name: "Spoken interview" }).click();
   const notice = problem.getByRole("region", { name: "Before you speak" });
