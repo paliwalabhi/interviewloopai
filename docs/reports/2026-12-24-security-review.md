@@ -1,6 +1,6 @@
 # Security review, 2026-12-24
 
-A review of the whole repository at commit `3a8b0a8` on `main`, by reading the code and running scanners. This report changes no code: every fix below is a suggestion for a later PR.
+A review of the whole repository at commit `3a8b0a8` on `main`, by reading the code and running scanners. This report changes no code: every fix below is a suggestion for a later PR. Fixes that have landed since are marked under their finding.
 
 ## Summary
 
@@ -12,7 +12,7 @@ A review of the whole repository at commit `3a8b0a8` on `main`, by reading the c
 | Low | 6 |
 | Informational | 4 |
 
-The one high finding is that the local server does not check the `Host` header. A web page that the user visits while `interviewloop serve` is running can use DNS rebinding to read every saved interview, including the transcripts, start paid model calls up to the monthly cap, and open the voice socket. The fix is a few lines. The medium finding is a set of known vulnerabilities in packages bundled into the web app through Excalidraw and Monaco.
+The one high finding is that the local server does not check the `Host` header. A web page that the user visits while `interviewloop serve` is running can use DNS rebinding to read every saved interview, including the transcripts, start paid model calls up to the monthly cap, and open the voice socket. It is now fixed (see [H1](#h1-high-no-host-check-so-dns-rebinding-reaches-the-whole-api-and-the-voice-socket)). The medium finding is a set of known vulnerabilities in packages bundled into the web app through Excalidraw and Monaco.
 
 The rest of the code is in good shape for a local app: keys travel only in headers, SQL is parameterized, errors and logs carry no transcripts or keys, the server refuses to listen on anything but loopback, JSON routes refuse the content types a cross-site form can send, Pyodide and its packages load from the app's own origin after a sha256 check, and CI uses pinned actions with read-only permissions. No secret was found in the git history.
 
@@ -40,6 +40,8 @@ InterviewLoop runs on the user's own machine. The server listens on `127.0.0.1` 
 ## Findings
 
 ### H1. High: no `Host` check, so DNS rebinding reaches the whole API and the voice socket
+
+**Status: fixed** (#221). `create_app` now adds `LocalOnlyMiddleware` (`src/interviewloop/api/origin.py`). A request whose `Host` is not `localhost` or a loopback address gets 400 `bad_host`, and a voice socket with such a `Host` is refused before it opens. A request with an `Origin` other than the server's own gets 403 `bad_origin`, which also covers the optional third suggestion below. `origin_allowed` now refuses unless the `Host` names this machine, even for an origin in `INTERVIEWLOOP_VOICE_ORIGINS`. The server's own origin is still built from the `Host` header rather than a fixed port, because the Vite dev and preview proxies pass their own `Host` through; that is safe once the `Host` must be a loopback name, since a rebound page cannot send one. `tests/api/test_local_only.py` and the two voice tests in `tests/api/test_voice.py` replay each of the three attacks below and show each is refused, and that the app on `127.0.0.1`, `localhost`, `[::1]` and behind the Vite proxies still works. The request-level replay against `tools/e2e_server.py` is in the PR description. Contract in `docs/api.md`, "Who may call".
 
 **Where:** `src/interviewloop/main.py:13` (`create_app` adds no host check), `src/interviewloop/api/voice.py:20-27` (`origin_allowed` trusts the `Host` header).
 

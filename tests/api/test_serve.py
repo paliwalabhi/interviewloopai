@@ -60,7 +60,11 @@ class Served:
             scoring_source=source_of(self.model),
             scoring_model="fake:m",
         )
-        self.client = TestClient(create_app(self.parts, web_dir), raise_server_exceptions=False)
+        self.client = TestClient(
+            create_app(self.parts, web_dir),
+            raise_server_exceptions=False,
+            base_url="http://127.0.0.1",
+        )
 
     def start(self, problem_id: str) -> str:
         response = self.client.post("/api/sessions", json={"problem_id": problem_id})
