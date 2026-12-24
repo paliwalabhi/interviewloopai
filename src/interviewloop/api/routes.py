@@ -65,6 +65,7 @@ from interviewloop.content_format import JobLevel, Problem
 from interviewloop.events import Event, SessionId
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
+from interviewloop.interviewer.context import turn_context
 from interviewloop.interviewer.numbers import record_stated_numbers
 from interviewloop.models.base import parse_spec
 from interviewloop.session import (
@@ -356,13 +357,13 @@ async def post_nudge(session_id: str, request: Request) -> NudgeOut:
     offer: Event | None = None
     if not state.ended:
         meta = await run_in_threadpool(parts.service.meta, sid)
-        ctx = iv.TurnContext(
-            session_id=sid,
-            problem=parts.problems[meta.problem_id],
-            events=await run_in_threadpool(parts.service.events, sid),
-            state=state,
+        ctx = await run_in_threadpool(
+            turn_context,
+            parts.service,
+            sid,
+            parts.problems[meta.problem_id],
             mode=parts.reply_mode,
-            elapsed_ms=await run_in_threadpool(parts.service.elapsed_ms, sid),
+            state=state,
         )
         async for part in parts.interviewer.nudge(ctx):
             applied = await run_in_threadpool(apply_part, parts.service, sid, part)
@@ -530,17 +531,13 @@ async def _reply_stream(
     yield _sse(Accepted(event=accepted))
     numbers = _start_numbers(parts, sid, text)
     try:
-        state = await run_in_threadpool(parts.service.state, sid)
-        events = await run_in_threadpool(parts.service.events, sid)
         meta = await run_in_threadpool(parts.service.meta, sid)
-        elapsed = await run_in_threadpool(parts.service.elapsed_ms, sid)
-        ctx = iv.TurnContext(
-            session_id=sid,
-            problem=parts.problems[meta.problem_id],
-            events=events,
-            state=state,
+        ctx = await run_in_threadpool(
+            turn_context,
+            parts.service,
+            sid,
+            parts.problems[meta.problem_id],
             mode=parts.reply_mode,
-            elapsed_ms=elapsed,
         )
         async for part in parts.interviewer.reply(ctx):
             frame = await _apply(parts, sid, part)

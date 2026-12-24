@@ -16,8 +16,9 @@ from interviewloop.content_format import Problem
 from interviewloop.events import Event, Hint, SessionId
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
+from interviewloop.interviewer.context import turn_context
 from interviewloop.interviewer.numbers import StatedNumberExtractor, record_stated_numbers
-from interviewloop.session import ActionRefused, SessionService, SessionState
+from interviewloop.session import ActionRefused, SessionService
 from interviewloop.settings import ReplyMode
 
 logger = logging.getLogger(__name__)
@@ -67,16 +68,6 @@ class MockInterview:
 
     def _say(self, text: str) -> None:
         self._write(text if text.endswith("\n") else text + "\n")
-
-    def _context(self, state: SessionState) -> iv.TurnContext:
-        return iv.TurnContext(
-            session_id=self._sid,
-            problem=self._problem,
-            events=self._service.events(self._sid),
-            state=state,
-            mode=self._mode,
-            elapsed_ms=self._service.elapsed_ms(self._sid),
-        )
 
     # -- what the candidate sees ---------------------------------------------------------------
 
@@ -170,8 +161,7 @@ class MockInterview:
     # -- the interviewer's side ------------------------------------------------------------------
 
     async def _reply(self, *, nudge: bool = False) -> None:
-        state = self._service.state(self._sid)
-        ctx = self._context(state)
+        ctx = turn_context(self._service, self._sid, self._problem, mode=self._mode)
         parts = self._interviewer.nudge(ctx) if nudge else self._interviewer.reply(ctx)
         open_line = False
         showed_deltas = False
