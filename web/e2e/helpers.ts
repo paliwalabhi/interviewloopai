@@ -29,12 +29,24 @@ export async function moveClock(request: APIRequestContext, page: Page, ms: numb
   expect(response.ok()).toBe(true);
 }
 
-export async function start(page: Page, title: string): Promise<void> {
+/** The role of the coding and design problems, on the fake server and the real one. */
+export const AI_ROLE = "Senior Software Engineer (AI engineering)";
+
+/** Opens the first page and chooses a role, and a level when the role asks for one, so the
+ * page shows the role's interviews. */
+export async function chooseRole(page: Page, role: string, level?: string): Promise<void> {
   await page.goto("/");
+  await page.getByRole("button", { name: role, exact: true }).click();
+  if (level !== undefined) await page.getByRole("button", { name: level, exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Choose an interview" })).toBeVisible();
+}
+
+export async function start(page: Page, title: string, role: string = AI_ROLE): Promise<void> {
+  await chooseRole(page, role);
   await page
     .getByRole("listitem")
     .filter({ hasText: title })
-    .getByRole("button", { name: "Start" })
+    .getByRole("button", { name: "Start", exact: true })
     .click();
   await expect(page).toHaveURL(/\?session=[A-Za-z0-9_-]+$/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();

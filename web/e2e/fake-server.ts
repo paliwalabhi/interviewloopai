@@ -159,6 +159,17 @@ const ROLES = [
     levels: ["senior"],
     rounds: [{ name: "SQL", problem_id: "sample-sql" }],
   },
+  {
+    // A role with two levels, for the first page's level step. The server allows a problem in
+    // only one role; the fake reuses two to keep its problem list short.
+    id: "backend-sample",
+    title: "Backend (sample)",
+    levels: ["mid", "senior"],
+    rounds: [
+      { name: "Coding", problem_id: "token-budget" },
+      { name: "SQL", problem_id: "sample-sql" },
+    ],
+  },
 ];
 
 const HINTS = [

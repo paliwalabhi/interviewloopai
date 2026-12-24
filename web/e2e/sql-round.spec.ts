@@ -24,7 +24,7 @@ test("an SQL query runs on DuckDB in the browser, shows its rows and is tested",
   request,
 }) => {
   test.setTimeout(120_000);
-  await start(page, SQL);
+  await start(page, SQL, "Data (sample)");
   await expect(page.getByRole("region", { name: "Tables" })).toContainText("create table loans");
   const result = page.getByTestId("test-result");
   const rows = page.getByRole("table", { name: "Query result" });
