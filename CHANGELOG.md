@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- `interviewloop review --faults` counts a planted fault as caught only when the finding's rule fits the fault's kind, and reports how many targets were named under another rule (`docs/content-review.md`).
+- `interviewloop review --faults` counts a planted fault as caught only when the finding's rule fits the fault's kind, and reports how many targets were named under another rule (`docs/content-review.md`). (#195)
 
 ### Added
 
