@@ -1,0 +1,14 @@
+id = "software-engineer"
+title = "Software Engineer (backend)"
+version = "1"
+interviewer = "an experienced backend engineer"
+position = "a backend software engineer role"
+levels = ["mid", "senior"]
+
+[[rounds]]
+name = "Coding"
+problem = "se-rate-limit"
+
+[[rounds]]
+name = "Backend system design"
+problem = "se-seat-holds"
