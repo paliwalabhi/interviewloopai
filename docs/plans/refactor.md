@@ -1,6 +1,6 @@
 # Plan: code cleanup
 
-Status: RF1 is in review. RF2, RF3a and RF8 are being built. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+Status: RF1 (#200) and RF2 (#201) are merged. RF5a is built. RF3a and RF8 are being built. The rest is not started. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
 
 ## Goal
 
@@ -189,13 +189,44 @@ A flag left at its default counts as not given.
 
 ## RF5a: Pin the conductor's failure paths
 
-- [ ] Depends on: RF1, RF2
-- [ ] Edits: `tests/api/test_voice.py`
-- [ ] Builds: tests for unmute after mute, a browser frame that does not parse, preparing the fixed lines failing, speech lost while audio is being sent, a turn or line refused by the session service, and a listener or nudge that raises. No source change. Odd behavior is pinned and noted, not fixed
-- [ ] Result: `coverage` on `voice/conductor.py` rises from 85%
-- [ ] Unit: each new test fails when the behavior it pins is broken by hand. Record the edit and the failure
-- [ ] Live: none, no behavior changes. Evidence is the line above
-- [ ] Perf: wall time of `tests/api/test_voice.py`. Fails above 1.5 times trunk, 5 runs
+- [x] Depends on: RF1, RF2. Evidence: `cd0cf46` (#200) and `0f63623` (#201) are on `main`
+- [x] Edits: `tests/api/test_voice.py`. Evidence: `git diff --stat origin/main` lists only it and this plan
+- [x] Builds: tests for unmute after mute, a browser frame that does not parse, preparing the fixed lines failing, speech lost while audio is being sent, a turn or line refused by the session service, and a listener or nudge that raises. No source change. Odd behavior is pinned and noted, not fixed. Evidence: 12 new tests, `git diff origin/main -- src` is empty
+- [x] Result: `coverage` on `voice/conductor.py` rises from 85%. Evidence: 2026-12-24, `tests/api/test_voice.py` alone, `pytest --cov=interviewloop.voice.conductor`: statements 90% to 94%, with `--cov-branch` 86% to 91%
+- [x] Unit: each new test fails when the behavior it pins is broken by hand. Record the edit and the failure. Evidence: the table below
+- [x] Live: none, no behavior changes. Evidence is the line above
+- [x] Perf: wall time of `tests/api/test_voice.py`. Fails above 1.5 times trunk, 5 runs. Evidence: 2026-12-24, one machine, runs of trunk and branch in turn: trunk 6.57 to 6.62 s (median 6.60), branch 9.76 to 9.86 s (median 9.79), 1.48 times. This is close to the limit
+
+Each edit was made to `voice/conductor.py`, the named tests were run, and the file was restored.
+
+| Edit | Failure |
+|---|---|
+| Send audio while muted | the muted words are written |
+| Mute does not cancel the listener | no second connection |
+| Unmute does not call `_listen` | no second connection |
+| Mute also puts `SpeechStopped` on the queue | a turn is written while muted |
+| Mute keeps the interim words | they come back, marked `[inaudible]`, at the next lost connection |
+| Mute forgets the closed transcription and holds audio | no `speech lost` line while unmute connects |
+| Unmute also listens when the old listener is still closing | a second connection opens at once |
+| A frame that does not parse is not caught | the socket closes |
+| Preparing goes on after a failed line | four lines are asked of the voice, not one |
+| A failed fixed line is not caught | no `fixed line not prepared` line |
+| The chunk that failed to send is not held | the turn is never written |
+| A failed send is not caught | the turn is never written |
+| Held audio has 100 times the limit | the oldest words are written |
+| A refused turn is not caught | the reply is never spoken |
+| A refused line is not caught | no `spoken line not written` line |
+| A listener that raises is not caught | no `listener failed` line |
+| A failed listener counts as a finished point | the reply comes after 3 s, not 5 s |
+| A nudge that raises is not caught | no `nudge failed` line |
+
+Pinned, not fixed. These are on `main` today and were seen with scripted speech, not in a browser.
+
+- Muting mid-sentence does not tell turn-taking that speech stopped. Nothing is written or answered until the candidate speaks again, and the half sentence is dropped.
+- After unmute, audio that arrives before the new connection is ready goes to the closed one. It is logged as `speech lost`, and the connection being opened is abandoned for another. The words are kept.
+- Unmute while the muted connection is still closing opens nothing. The next audio frame finds the closed connection and reconnects the same way.
+- A reply to a turn the session service refused is still spoken and written.
+- One fixed line that cannot be prepared stops the preparing of the others.
 
 ## RF5b: Extract listening
 
