@@ -1,0 +1,171 @@
+{
+ "signals": {
+  "ps_clarifies_refunds": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 3,
+     "quote": "a refund paid in February for a January order still comes off January"
+    }
+   ]
+  },
+  "ps_states_plan": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 8,
+     "quote": "First I total each order's refunds, then join that to orders"
+    }
+   ]
+  },
+  "ps_compares_options": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 9,
+     "quote": "a window with lag reads better and scans the months once"
+    }
+   ]
+  },
+  "co_refund_month": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "date_trunc('month', o.ordered_on)::date as month"
+    }
+   ]
+  },
+  "co_order_once": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "select order_id, sum(amount) as refunded"
+    }
+   ]
+  },
+  "co_keeps_unrefunded": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "o.amount - coalesce(r.refunded, 0)"
+    }
+   ]
+  },
+  "co_gap_month": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "when lag(month) over by_store = (month - interval 1 month)::date"
+    }
+   ]
+  },
+  "co_change_sign": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "then net_revenue - lag(net_revenue) over by_store"
+    }
+   ]
+  },
+  "co_late_refunds": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 21,
+     "quote": "refunds can still arrive for recent orders"
+    }
+   ]
+  },
+  "qq_steps": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "with refunded as ("
+    }
+   ]
+  },
+  "qq_names": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "monthly as ("
+    }
+   ]
+  },
+  "qq_no_repeat": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 13,
+     "quote": "window by_store as (partition by store order by month)"
+    }
+   ]
+  },
+  "ch_runs_tests": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 14,
+     "quote": "The visible tests were run 1 time(s)."
+    }
+   ],
+   "computed": true
+  },
+  "ch_by_hand": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 18,
+     "quote": "so 120 minus 25 is 95, which is what the query shows"
+    }
+   ]
+  },
+  "ch_edge_case": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 19,
+     "quote": "south has no February orders, so March's change is empty"
+    }
+   ]
+  },
+  "ch_totals": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 20,
+     "quote": "all orders add up to 445 and all refunds to 115"
+    }
+   ]
+  },
+  "cm_explains": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 12,
+     "quote": "I'm writing the refunds CTE first, one row per order"
+    }
+   ]
+  },
+  "cm_uses_hint_well": {
+   "answer": "not_assessed"
+  },
+  "cm_summarises": {
+   "answer": "present",
+   "evidence": [
+    {
+     "seq": 27,
+     "quote": "each store's monthly takings after refunds and the change"
+    }
+   ]
+  }
+ },
+ "unscored_strengths": []
+}
