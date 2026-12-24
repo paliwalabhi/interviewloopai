@@ -3,8 +3,9 @@
 import asyncio
 import logging
 import sqlite3
+import threading
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -43,7 +44,13 @@ from interviewloop.interviewer.types import (
 )
 from interviewloop.main import create_app
 from interviewloop.models.base import Completion, ModelRequest, T, Usage
-from interviewloop.session import FakeClock, HintTiming, SessionService
+from interviewloop.session import (
+    ActionRefused,
+    FakeClock,
+    HintTiming,
+    SessionClosedError,
+    SessionService,
+)
 from interviewloop.speech.base import (
     Interim,
     SpeechEvent,
@@ -53,7 +60,7 @@ from interviewloop.speech.base import (
 )
 from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInTranscription
 from interviewloop.voice import policy
-from interviewloop.voice.conductor import RECONNECT_DELAYS_S, VoiceParts
+from interviewloop.voice.conductor import HELD_BYTES, RECONNECT_DELAYS_S, VoiceParts
 
 ORIGIN = {"origin": "http://testserver"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
@@ -671,3 +678,345 @@ def test_a_failed_final_write_is_logged_and_the_interview_still_ends(
         while not frame(ws, "state")["state"]["ended"]:
             pass
     assert failed == f"voice step failed session_id={sid} type=OperationalError"
+
+
+def eventually(condition: Callable[[], bool], what: str) -> None:
+    for _ in range(300):
+        if condition():
+            return
+        time.sleep(0.01)
+    raise AssertionError(f"never happened: {what}")
+
+
+class Closable(Dropping):
+    """Refuses audio once closed, as the real adapter does. ``MID:words`` leaves the candidate
+    in the middle of a sentence on a connection that stays up."""
+
+    def __init__(self) -> None:
+        super().__init__(first=False)
+        self.closed = False
+
+    async def send(self, pcm: bytes) -> None:
+        if self.closed:
+            raise SpeechUnavailable("speech is not open")
+        if pcm.startswith(b"MID:"):
+            for event in (SpeechStarted(), Interim(pcm[4:].decode())):
+                await self._heard.put(event)
+            return
+        await super().send(pcm)
+
+
+class GatedSpeech:
+    """Speech whose closing, or whose second connection, can be held back."""
+
+    def __init__(self) -> None:
+        self.opening = 0
+        self.opened = 0
+        self.may_open = threading.Event()
+        self.may_close = threading.Event()
+        self.may_open.set()
+        self.may_close.set()
+
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[Closable]:
+        self.opening += 1
+        while self.opening > 1 and not self.may_open.is_set():
+            await asyncio.sleep(0.01)
+        self.opened += 1
+        transcription = Closable()
+        try:
+            yield transcription
+        finally:
+            transcription.closed = True
+            while not self.may_close.is_set():
+                await asyncio.sleep(0.01)
+
+
+def test_muted_audio_is_not_heard_and_unmuting_listens_on_a_new_connection(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    speech = GatedSpeech()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_json({"type": "mute"})
+        talk(ws, "This was said while muted.")
+        assert logged(caplog, "voice muted") == f"voice muted session_id={sid}"
+        ws.send_json({"type": "unmute"})
+        eventually(lambda: speech.opening == 2, "a second connection")
+        frame(ws, "ready")
+        answered(rig, ws, "Several agents share one case.")
+        assert logged(caplog, "voice unmuted") == f"voice unmuted session_id={sid}"
+    assert speech.opened == 2
+    assert spoken(rig, sid) == ["Several agents share one case."]
+
+
+def test_muting_mid_sentence_leaves_the_interviewer_waiting_and_drops_the_half_sentence(
+    tmp_path: Path,
+) -> None:
+    # Pinned, odd: the turn-taking core is not told that speech stopped, so while muted it
+    # still thinks the candidate is talking. It writes and answers nothing until they speak again.
+    speech = GatedSpeech()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        ws.send_bytes(b"MID:and the refunds")
+        assert frame(ws, "caption")["final"] is True
+        assert frame(ws, "caption")["final"] is False
+        ws.send_json({"type": "mute"})
+        pause(rig, 4_000)  # longer than the silence that writes a turn
+        assert spoken(rig, sid) == []
+        ws.send_json({"type": "unmute"})
+        eventually(lambda: speech.opening == 2, "a second connection")
+        frame(ws, "ready")
+        # A connection lost now must not bring back the half sentence from before the mute.
+        ws.send_bytes(b"DROP")
+        frame(ws, "ready")
+        answered(rig, ws, "Refunds move real money.")
+    assert spoken(rig, sid) == ["Several agents share one case. Refunds move real money."]
+
+
+def test_audio_sent_while_unmuting_is_still_connecting_is_treated_as_a_lost_connection(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Pinned, odd: until the new connection is ready, audio goes to the one closed by mute.
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    speech = GatedSpeech()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_json({"type": "mute"})
+        speech.may_open.clear()
+        ws.send_json({"type": "unmute"})
+        eventually(lambda: speech.opening == 2, "the second connection starting to open")
+        talk(ws, "Several agents share one case.")
+        lost = logged(caplog, "speech lost")
+        speech.may_open.set()
+        frame(ws, "ready")
+        assert frame(ws, "caption")["text"] == "Several agents share one case."
+    assert lost == f"speech lost session_id={sid} error=SpeechUnavailable try=1"
+
+
+def test_unmuting_before_the_muted_connection_has_closed_opens_nothing_until_audio_arrives(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Pinned, odd: unmute sees the old listener still closing and starts no new one.
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    speech = GatedSpeech()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        speech.may_close.clear()
+        ws.send_json({"type": "mute"})
+        ws.send_json({"type": "unmute"})
+        logged(caplog, "voice unmuted")
+        speech.may_close.set()
+        time.sleep(0.1)
+        assert speech.opening == 1
+        talk(ws, "Several agents share one case.")
+        frame(ws, "ready")
+        assert frame(ws, "caption")["text"] == "Several agents share one case."
+        assert "try=1" in logged(caplog, "speech lost")
+
+
+def test_a_browser_frame_that_does_not_parse_is_refused_and_the_socket_stays(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, ["Who are the users?"])
+    sid = rig.start()
+    refused = f"voice frame refused session_id={sid}"
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        for sent in ("not json", '{"type": "sing"}', '{"type": "played"}'):
+            ws.send_text(sent)
+        talk(ws, "Several agents share one case.")
+        assert frame(ws, "caption")["final"] is True
+    assert [r.getMessage() for r in caplog.records].count(refused) == 3
+
+
+class FailsFirst(ScriptedVoice):
+    """A voice that fails on the first line asked of it, and then works."""
+
+    def __init__(self) -> None:
+        super().__init__(seconds_per_line=0.1)
+        self.asked: list[str] = []
+
+    async def speak(self, text: str) -> AsyncIterator[bytes]:
+        self.asked.append(text)
+        if len(self.asked) == 1:
+            raise SpeechUnavailable("the voice did not answer")
+        async for chunk in super().speak(text):
+            yield chunk
+
+
+def test_one_fixed_line_that_cannot_be_prepared_stops_the_preparing_and_not_the_interview(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    voice = FailsFirst()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], voice=voice)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        failed = logged(caplog, "fixed line not prepared")
+        time.sleep(0.05)
+        # The other fixed lines are not tried.
+        assert voice.asked == [policy.GO_ON_LINE]
+        answered(rig, ws, "Several agents share one case.")
+    assert failed == f"fixed line not prepared session_id={sid} error=SpeechUnavailable"
+    assert voice.asked == [policy.GO_ON_LINE, "Who are the users?"]
+
+
+class FailsToSend(Closable):
+    async def send(self, pcm: bytes) -> None:
+        raise SpeechUnavailable("the speech connection closed")
+
+
+class FirstSendFails(GatedSpeech):
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[Closable]:
+        self.opened += 1
+        yield FailsToSend() if self.opened == 1 else Closable()
+
+
+def test_the_audio_that_could_not_be_sent_is_sent_on_the_next_connection(tmp_path: Path) -> None:
+    speech = FirstSendFails()
+    rig = VoiceRig(tmp_path, ["Who are the users?"], speech=speech, reconnect_delays=(0.01,))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        eventually(lambda: spoken(rig, sid) != [], "the turn being written")
+    assert speech.opened == 2
+    assert spoken(rig, sid) == ["Several agents share one case."]
+
+
+def test_only_the_newest_audio_is_kept_while_there_is_no_connection(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(
+        tmp_path, ["Who are the users?"], speech=DroppingSpeech(), reconnect_delays=(0.3,)
+    )
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_bytes(b"DROP")
+        logged(caplog, "speech lost")
+        talk(ws, "This is too old to keep.")
+        ws.send_bytes(bytes(HELD_BYTES))
+        answered(rig, ws, "Several agents share one case.")
+    assert spoken(rig, sid) == ["Several agents share one case."]
+
+
+def test_a_spoken_turn_the_session_refuses_is_logged_and_still_answered(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Pinned, odd: the reply to words that were not written is still spoken and written.
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, ["Who are the users?"])
+
+    def refuse(sid: SessionId, text: str, source: TurnSource = "typed") -> Stored:
+        raise SessionClosedError("not now")
+
+    monkeypatch.setattr(rig.service, "candidate_turn", refuse)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        eventually(lambda: "Who are the users?" in rig.voice.lines, "the reply being spoken")
+        say = frame(ws, "say")
+        assert say["text"] == "Who are the users?"
+        ws.send_json(
+            {"type": "played", "utterance_id": say["utterance_id"], "ms": 900, "done": True}
+        )
+        frame(ws, "state")
+        refused = logged(caplog, "spoken turn not written")
+    assert refused == f"spoken turn not written session_id={sid} reason=SessionClosedError"
+    assert [e.text for e in rig.events(sid) if isinstance(e, Turn)] == ["Who are the users?"]
+
+
+def test_a_spoken_line_the_session_refuses_is_logged_and_the_interview_goes_on(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, ["First reply.", "Second reply."])
+    write = rig.service.interviewer_turn
+
+    def refuse_the_first(sid: SessionId, text: str) -> Stored:
+        if text == "First reply.":
+            raise ActionRefused("not now")
+        return write(sid, text)
+
+    monkeypatch.setattr(rig.service, "interviewer_turn", refuse_the_first)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        answered(rig, ws, "Several agents share one case.")
+        refused = logged(caplog, "spoken line not written")
+        answered(rig, ws, "Refunds move real money.")
+        eventually(
+            lambda: any(isinstance(e, Turn) and e.text == "Second reply." for e in rig.events(sid)),
+            "the second reply being written",
+        )
+    assert refused == f"spoken line not written session_id={sid} reason=ActionRefused"
+    assert not any(isinstance(e, Turn) and e.text == "First reply." for e in rig.events(sid))
+
+
+def test_a_listener_that_raises_is_logged_and_the_turn_is_taken_as_unfinished(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+
+    async def broken(self: Judge, request: ModelRequest, schema: type[T]) -> Completion[T]:
+        raise RuntimeError("the listener broke")
+
+    monkeypatch.setattr(Judge, "complete_json", broken)
+    rig = VoiceRig(tmp_path, ["Who are the users?"])
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        failed = logged(caplog, "listener failed")
+        # A finished point would be answered by now.
+        assert "Who are the users?" not in rig.voice.lines
+        pause(rig, 3_000)
+        eventually(lambda: "Who are the users?" in rig.voice.lines, "the reply being spoken")
+    assert failed == f"listener failed session_id={sid} type=RuntimeError"
+
+
+class NudgeFailsOnce(ByWords):
+    offer = True
+    failed = False
+
+    async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        if not self.failed:
+            self.failed = True
+            raise RuntimeError("the nudge broke")
+        async for part in super().nudge(ctx):
+            yield part
+
+
+def test_a_nudge_that_raises_is_logged_and_the_next_one_can_offer_a_hint(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, interviewer=NudgeFailsOnce(), nudge_every_ms=500)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        pause(rig, 3_000)
+        assert logged(caplog, "nudge failed") == f"nudge failed session_id={sid} type=RuntimeError"
+        assert frame(ws, "say")["kind"] == "hint_offer"
