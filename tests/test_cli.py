@@ -209,7 +209,7 @@ def test_a_refused_command_says_why(
         ),
         (
             ["--model", "nocolon"],
-            "model spec must look like provider:model, got 'nocolon'",
+            "model spec must look like provider:model",
         ),
         (
             ["--model", HAIKU],
@@ -264,7 +264,7 @@ def test_simulate_refuses_a_bad_model_spec(
 ) -> None:
     keys(monkeypatch)
     err = failed(capsys, ["simulate", "--model", "nocolon"])
-    assert err == "model spec must look like provider:model, got 'nocolon'\n"
+    assert err == "model spec must look like provider:model\n"
 
 
 def test_an_interrupted_mock_interview_is_still_saved(
@@ -307,7 +307,7 @@ def test_evaluate_refuses_a_bad_model_spec(bare: Path, capsys: pytest.CaptureFix
     args = evaluate_args(session_id, db)
     args[args.index("--model") + 1] = "nocolon"
     err = failed(capsys, args)
-    assert err == "model spec must look like provider:model, got 'nocolon'\n"
+    assert err == "model spec must look like provider:model\n"
 
 
 def test_a_missing_key_is_reported_as_a_settings_error(
