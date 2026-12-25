@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = Field(None, validation_alias="ANTHROPIC_API_KEY")
     gemini_api_key: SecretStr | None = Field(None, validation_alias="GEMINI_API_KEY")
     openai_api_key: SecretStr | None = Field(None, validation_alias="OPENAI_API_KEY")
+    # Empty means a `groq:` model uses the OpenAI-compatible key and address.
+    groq_api_key: SecretStr | None = Field(None, validation_alias="GROQ_API_KEY")
     openai_compatible_base_url: str | None = Field(
         None, validation_alias="OPENAI_COMPATIBLE_BASE_URL"
     )
@@ -56,7 +58,7 @@ class Settings(BaseSettings):
             "gemini": self.gemini_api_key,
             "anthropic": self.anthropic_api_key,
             "openai": self.openai_api_key,
-            "groq": self.openai_compatible_api_key,
+            "groq": self.groq_api_key or self.openai_compatible_api_key,
             "openai-compatible": self.openai_compatible_api_key,
         }
         if provider not in keys:
@@ -65,6 +67,13 @@ class Settings(BaseSettings):
         if key is None:
             raise MissingKeyError(f"no API key is set for {provider}")
         return key
+
+    def base_url_for(self, provider: str) -> str | None:
+        """The address to use in place of the provider's own, or None for its own."""
+        # A Groq key is only ever sent to Groq.
+        if provider == "openai-compatible" or (provider == "groq" and self.groq_api_key is None):
+            return self.openai_compatible_base_url
+        return None
 
     @property
     def fallback_spec(self) -> str | None:

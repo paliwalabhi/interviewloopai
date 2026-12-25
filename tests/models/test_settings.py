@@ -1,15 +1,23 @@
 from pathlib import Path
 
+import httpx
 import pytest
 from pydantic import ValidationError
 
-from interviewloop.models.base import MissingKeyError, parse_spec
+from interviewloop.models.base import (
+    ChatMessage,
+    MissingKeyError,
+    ModelRequest,
+    parse_spec,
+)
+from interviewloop.models.factory import build_adapter
 from interviewloop.settings import Settings
 
 ENV_VARS = [
     "ANTHROPIC_API_KEY",
     "GEMINI_API_KEY",
     "OPENAI_API_KEY",
+    "GROQ_API_KEY",
     "OPENAI_COMPATIBLE_BASE_URL",
     "OPENAI_COMPATIBLE_API_KEY",
     "INTERVIEWLOOP_DB_PATH",
@@ -79,3 +87,49 @@ def test_every_setting_is_in_env_example() -> None:
         assert f"{name}=" in example, name
     aliases = {str(f.validation_alias) for f in Settings.model_fields.values()}
     assert aliases == set(ENV_VARS)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+async def groq_call(**env: str) -> httpx.Request:
+    """The request one `groq:` call sends."""
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        body = 'data: {"choices": [{"delta": {"content": "hi"}}]}\n\ndata: [DONE]\n\n'
+        return httpx.Response(200, text=body)
+
+    chosen = settings(GEMINI_API_KEY="g", ANTHROPIC_API_KEY="a", **env)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        adapter = build_adapter("groq:openai/gpt-oss-120b", chosen, client)
+        request = ModelRequest(
+            system="s", messages=[ChatMessage(role="user", content="hi")], max_output_tokens=8
+        )
+        async for _ in adapter.stream_text(request):
+            pass
+    return seen[0]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("other", [{}, {"OPENAI_COMPATIBLE_API_KEY": "other-key"}])
+async def test_a_groq_key_goes_to_groq_whatever_the_compatible_settings_say(
+    other: dict[str, str],
+) -> None:
+    sent = await groq_call(
+        GROQ_API_KEY="groq-key", OPENAI_COMPATIBLE_BASE_URL="https://other.example/v1", **other
+    )
+    assert sent.url.host == "api.groq.com"
+    assert sent.headers["Authorization"] == "Bearer groq-key"
+
+
+@pytest.mark.anyio
+async def test_without_a_groq_key_the_compatible_settings_still_work() -> None:
+    sent = await groq_call(
+        OPENAI_COMPATIBLE_API_KEY="old-key", OPENAI_COMPATIBLE_BASE_URL="https://proxy.example/v1"
+    )
+    assert sent.url.host == "proxy.example"
+    assert sent.headers["Authorization"] == "Bearer old-key"
