@@ -9,7 +9,7 @@ provider.stream_text(request)                 # async iterator of text chunks
 await provider.complete_json(request, Schema) # Completion: value, usage, model, request_id
 ```
 
-A model is named `provider:model`, for example `gemini:gemini-3.1-flash-lite`. Providers: `gemini`, `anthropic`, `openai`, `groq` and `openai-compatible`. The last two use `OPENAI_COMPATIBLE_BASE_URL` and `OPENAI_COMPATIBLE_API_KEY`. Provider SDKs are not used. Each adapter calls the HTTP API with `httpx`.
+A model is named `provider:model`, for example `gemini:gemini-3.1-flash-lite`. Providers: `gemini`, `anthropic`, `openai`, `groq` and `openai-compatible`. `openai-compatible` uses `OPENAI_COMPATIBLE_BASE_URL` and `OPENAI_COMPATIBLE_API_KEY`. `groq` uses `GROQ_API_KEY`, which is sent only to Groq. When `GROQ_API_KEY` is empty, `groq` uses the two OpenAI-compatible settings instead. Provider SDKs are not used. Each adapter calls the HTTP API with `httpx`.
 
 ## Order of use
 

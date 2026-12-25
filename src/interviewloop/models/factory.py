@@ -39,9 +39,7 @@ def build_adapter(
     adapter = _ADAPTERS.get(provider)
     if adapter is None:
         raise MissingKeyError(f"unknown provider {provider!r}")
-    base_url = (
-        settings.openai_compatible_base_url if provider in ("groq", "openai-compatible") else None
-    )
+    base_url = settings.base_url_for(provider)
     key = settings.key_for(provider)
     if sleep is None:
         return adapter(model, key, client, base_url=base_url)

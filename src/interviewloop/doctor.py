@@ -21,7 +21,7 @@ KEY_NAMES = {
     "gemini": "GEMINI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
-    "groq": "OPENAI_COMPATIBLE_API_KEY",
+    "groq": "GROQ_API_KEY",
     "openai-compatible": "OPENAI_COMPATIBLE_API_KEY",
 }
 BASE_URL_NAME = "OPENAI_COMPATIBLE_BASE_URL"
@@ -104,6 +104,8 @@ def _key(settings: DoctorSettings, provider: str) -> SecretStr | None:
         return settings.anthropic_api_key
     if provider == "openai":
         return settings.openai_api_key
+    if provider == "groq":
+        return settings.groq_api_key or settings.openai_compatible_api_key
     return settings.openai_compatible_api_key
 
 
@@ -189,7 +191,7 @@ async def diagnose(
             result.keys.append(KeyReport(name, "unchecked", need.uses))
             continue
         request = _request(
-            need.provider, key.get_secret_value(), settings.openai_compatible_base_url
+            need.provider, key.get_secret_value(), settings.base_url_for(need.provider)
         )
         result.keys.append(KeyReport(name, await _check(client, request, need.provider), need.uses))
     return result
