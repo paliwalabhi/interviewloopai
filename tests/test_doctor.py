@@ -14,6 +14,7 @@ NAMES = (
     "ANTHROPIC_API_KEY",
     "GEMINI_API_KEY",
     "OPENAI_API_KEY",
+    "GROQ_API_KEY",
     "OPENAI_COMPATIBLE_BASE_URL",
     "OPENAI_COMPATIBLE_API_KEY",
     "INTERVIEWLOOP_INTERVIEWER_MODEL",
@@ -181,6 +182,21 @@ def test_an_openai_compatible_model_needs_its_address_too(
     assert code == 1
     assert "OPENAI_COMPATIBLE_BASE_URL: missing" in text
     assert "oc-test-key-789" not in text
+
+
+def test_a_groq_model_is_checked_at_groq_with_the_groq_key(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    both_keys(monkeypatch)
+    monkeypatch.setenv("INTERVIEWLOOP_INTERVIEWER_MODEL", "groq:openai/gpt-oss-120b")
+    monkeypatch.setenv("GROQ_API_KEY", "gq-test-key-321")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://other.example/v1")
+    seen: list[httpx.Request] = []
+    _, text = run(capsys, built(home), services(seen=seen))
+    assert "GROQ_API_KEY" in text
+    assert "api.groq.com" in {r.url.host for r in seen}
+    assert "other.example" not in {r.url.host for r in seen}
+    assert "gq-test-key-321" not in text
 
 
 def test_ci_runs_doctor_after_installing() -> None:
