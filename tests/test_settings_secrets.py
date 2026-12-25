@@ -54,3 +54,50 @@ def test_every_settings_class_keeps_input_out_of_its_errors() -> None:
     ]
     assert classes
     assert [c.__name__ for c in classes if not c.model_config.get("hide_input_in_errors")] == []
+
+
+@pytest.mark.parametrize(
+    "variable",
+    [
+        "INTERVIEWLOOP_INTERVIEWER_MODEL",
+        "INTERVIEWLOOP_EVALUATOR_MODEL",
+        "INTERVIEWLOOP_FALLBACK_MODEL",
+        "INTERVIEWLOOP_SPEECH_MODEL",
+        "INTERVIEWLOOP_VOICE_MODEL",
+        "INTERVIEWLOOP_VOICE_INTERVIEW_MODEL",
+    ],
+)
+def test_a_key_pasted_into_a_model_setting_is_not_printed(
+    variable: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pasted = "fake-pasted-456"
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gemini-789")
+    monkeypatch.setenv(variable, pasted)
+
+    assert main(["doctor", "--offline"]) == 1
+
+    printed = capsys.readouterr()
+    assert "model spec must look like provider:model" in printed.out + printed.err
+    assert pasted not in printed.out + printed.err
+
+
+@pytest.mark.parametrize(
+    "variable",
+    [
+        "INTERVIEWLOOP_INTERVIEWER_MODEL",
+        "INTERVIEWLOOP_EVALUATOR_MODEL",
+        "INTERVIEWLOOP_FALLBACK_MODEL",
+    ],
+)
+def test_a_settings_error_names_the_model_setting_and_not_its_value(
+    variable: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pasted = "fake-pasted-456"
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gemini-789")
+    monkeypatch.setenv(variable, pasted)
+
+    assert main(["serve"]) == 1
+
+    printed = capsys.readouterr()
+    assert variable in printed.err
+    assert pasted not in printed.out + printed.err

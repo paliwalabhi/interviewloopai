@@ -102,5 +102,6 @@ class MissingKeyError(ProviderError):
 def parse_spec(spec: str) -> tuple[str, str]:
     provider, sep, model = spec.partition(":")
     if not sep or not provider or not model:
-        raise ValueError(f"model spec must look like provider:model, got {spec!r}")
+        # The value is left out: a key pasted into a model setting by mistake would be printed.
+        raise ValueError("model spec must look like provider:model")
     return provider, model

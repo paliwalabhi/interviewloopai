@@ -72,12 +72,19 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _keys_for_chosen_models(self) -> "Settings":
-        specs = [self.interviewer_model, self.evaluator_model]
+        specs = [
+            ("INTERVIEWLOOP_INTERVIEWER_MODEL", self.interviewer_model),
+            ("INTERVIEWLOOP_EVALUATOR_MODEL", self.evaluator_model),
+        ]
         if self.fallback_spec is not None:
-            specs.append(self.fallback_spec)
-        for spec in specs:
+            specs.append(("INTERVIEWLOOP_FALLBACK_MODEL", self.fallback_spec))
+        for variable, spec in specs:
             try:
-                self.key_for(parse_spec(spec)[0])
+                provider = parse_spec(spec)[0]
+            except ValueError as exc:
+                raise ValueError(f"{variable}: {exc}") from None
+            try:
+                self.key_for(provider)
             except MissingKeyError as exc:
                 raise ValueError(f"{exc} (needed by model {spec})") from None
         return self
