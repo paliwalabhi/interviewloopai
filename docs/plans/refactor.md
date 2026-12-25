@@ -1,6 +1,6 @@
 # Plan: code cleanup
 
-Status: RF1 (#200), RF2 (#201), RF3a (#203), RF3b (#208), RF3c (#209), RF4 (#210), RF5a (#204), RF5b (#207), RF5c (#211), RF7 (#205) and RF8 (#202) are merged. RF6, the last step, is built and not merged. Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md). Each PR starts on the owner's go.
+Status: every step is merged: RF1 (#200), RF2 (#201), RF3a (#203), RF3b (#208), RF3c (#209), RF4 (#210), RF5a (#204), RF5b (#207), RF5c (#211), RF6 (#215), RF7 (#205) and RF8 (#202). Written 2026-12-24 against `main` at `babadc1`. Rules: [AGENTS.md](../../AGENTS.md).
 
 ## Goal
 
@@ -133,7 +133,7 @@ Not solved here. `speak` returns only at `turnComplete`, so from reading the cod
 - [x] Result: a failing final write leaves that log line, and ending the interview still answers 200. Seen in the live run below
 - [x] Unit: red first, a session service that raises during the final write. `test_a_failed_final_write_is_logged_and_the_interview_still_ends`: red on `7971159` with `nothing logged 'voice step failed'`, green on `734dc58`
 - [x] Live: run the real app with that fault injected, speak one scripted line, then end. Pass when the log line appears and the end request returns 200. Run on port 8802: `end: 200 ended=True`, `voice step failed ... type=OperationalError`, and the ended state arrived on the socket. With the conductor of `8f6079c`: 200, no log line, no ended state within 5 s
-- [ ] Perf: time of the end request. Trunk baseline measured first, 5 runs. Fails above baseline plus 100 ms
+- [x] Perf: time of the end request. Trunk baseline measured first, 5 runs. Fails above baseline plus 100 ms. Evidence: 2026-12-25, after the merge, `cd0cf46` against `0f63623`, 5 alternated runs a side, scripted speech: 72.9, 72.3, 81.0, 87.3 and 80.2 ms before, 95.4, 77.3, 88.8, 80.1 and 73.4 ms after. Medians 80.2 and 80.1 ms
 
 ## RF3a: Pin the parser and make `cli` a package
 
@@ -242,7 +242,7 @@ Pinned, not fixed. These are on `main` today and were seen with scripted speech,
 
 - [x] Depends on: RF5b. Evidence: `6800a23` (#207) is on `main`
 - [x] Edits: `src/interviewloop/voice/`, `docs/voice.md`, `tests/api/test_voice.py` (added for the pins). Evidence: `git diff --stat origin/main...HEAD` lists only `voice/conductor.py`, `voice/playback.py`, `docs/voice.md`, the test file and this plan
-- [ ] Builds: one object owns the outbox, audio streaming, the voice lock, fixed lines and the stopped and finished utterances. The floor loop and every log write stay in the conductor. `floor.py` is not touched. Evidence: `50365d8` pins five behaviors the tests did not, each failing when broken by hand. `30e5137` names and groups the methods inside the conductor, `1cc2f4d` moves them to `voice/playback.py`. Compared by syntax tree, the moved methods, `_Audio`, `FIXED_LINES` and `CHARS_PER_SECOND` are identical. A failed voice is reported through one call, and the conductor still works out how long the line lasted
+- [x] Builds: one object owns the outbox, audio streaming, the voice lock, fixed lines and the stopped and finished utterances. The floor loop and every log write stay in the conductor. `floor.py` is not touched. Evidence: `50365d8` pins five behaviors the tests did not, each failing when broken by hand. `30e5137` names and groups the methods inside the conductor, `1cc2f4d` moves them to `voice/playback.py`. Compared by syntax tree, the moved methods, `_Audio`, `FIXED_LINES` and `CHARS_PER_SECOND` are identical. A failed voice is reported through one call, and the conductor still works out how long the line lasted. Evidence: `voice/playback.py` in #211 (`3135048`) holds these, the floor loop and the log writes are in `voice/conductor.py`, and #211 does not change `voice/floor.py`
 - [x] Result: no change. Evidence: the distinct log lines of the tests that were there before, with logger name and level and with IDs and millisecond counts masked, are the same 38 on `main` at `36e649e` and on the branch
 - [x] Unit: as RF5b. Evidence: 39 passed, 34 from before and 5 pins, and `git diff origin/main...HEAD -- tests` only adds lines
 - [x] Live: as RF5b, and the server log shows `voice line ended ... reason=played`. Evidence: 2026-12-24, scripted speech, port 8771, no test routes. 3 of 3 passed in each of 5 runs. The 5 server logs hold 10 `voice line ended` lines, all `kind=reply reason=played`, and no warning or error
