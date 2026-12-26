@@ -1,6 +1,6 @@
 # Plan: act on the human review
 
-Status: started on 2026-12-26. HR1 (#232), HR2 (#231), HR6 (#233), HR7 (#240), HR8 (#241), HR9 (#236), HR10 (#238), HR11 (#237) and HR12 (#239) are merged. HR3 is in progress. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
+Status: started on 2026-12-26. HR1 (#232), HR2 (#231), HR6 (#233), HR7 (#240), HR8 (#241), HR9 (#236), HR10 (#238), HR11 (#237) and HR12 (#239) are merged. HR3 (#243) is merged too, and HR4 is in progress. HR13 to HR22 are planned and not started. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
 
 ## What changes
 
@@ -17,6 +17,8 @@ The plan starts on your go. It runs beside the open phases, which changes the ph
 | D1 | When the final code does not load, or the hidden run times out, do the hidden tests count as all failed? | Decided by the owner on 2026-12-26: yes. The cap applies and the scorecard says why | HR3 |
 | D2 | Tracked privately | | HR6 |
 | D3 | Run HR6 and HR7 before the paid runs in `close-out.md` (not yet committed)? | Yes. Those runs depend on them | order |
+| D4 | A line is stopped by the end or by "Next question". Write the part estimated as heard? | Yes, from how long it played. The browser does not report it for a line the server stops | HR17 |
+| D5 | A simulated run used the fallback model. Name it, or refuse to resume? | Name it in the record and the report. Falling back when the free quota is over is intended | HR22 |
 
 ## Order
 
@@ -65,6 +67,14 @@ Last:             row 1, the docs consolidation
 
 Every PR adds to `CHANGELOG.md`, so the second to merge resolves that conflict.
 
+HR13 to HR22, once their parents merge:
+
+```text
+Voice:        HR14 -> HR15 -> HR16 -> HR17 -> HR18
+Beside it:    HR13, HR19, HR20
+Resume:       HR21 -> HR22
+```
+
 ## Rules for every PR
 
 - The failing test is its own commit, confirmed to fail on the old code.
@@ -108,13 +118,13 @@ Every PR adds to `CHANGELOG.md`, so the second to merge resolves that conflict.
 
 Today a load error is sent as 0 passed and 0 failed, and a timeout is not sent. Neither gets a cap.
 
-- [ ] Depends on: HR8. D1 is decided
-- [ ] Edits: `tools/problem_runner/run_suite.py`, `src/interviewloop/events/types.py`, `session/service.py`, `evaluator/facts.py`, `evaluator/prompt.py` (only if it prints a test run), `web/src/runner/{testRun,suites}.ts`, `web/src/api/schemas.ts`, their tests, `docs/{api,event-log,scoring}.md`, `CHANGELOG.md`
-- [ ] Builds: `TestRun` gains an optional `outcome` of `ran`, `load_error` or `timeout`, defaulting to `ran`. An old log still loads. A hidden run that is not `ran` has a pass rate of 0, under D1. Code that raises `SystemExit` is a `load_error`, not a lost result
-- [ ] Result: a session whose final code has a syntax error gets the hidden-test cap
-- [ ] Unit: each outcome gives its pass rate, and a log saved before this change loads unchanged
-- [ ] Live: submit a syntax error, then an endless loop, and end each interview. Pass when each event log shows its outcome and each scorecard lists the cap
-- [ ] Perf: none beyond HR2. The change adds one field
+- [x] Depends on: HR8. D1 is decided. Evidence: HR8 merged, 67a4a21
+- [x] Edits: `tools/problem_runner/run_suite.py`, `src/interviewloop/events/types.py`, `session/service.py`, `evaluator/facts.py`, `evaluator/prompt.py` (only if it prints a test run), `web/src/runner/{testRun,suites}.ts`, `web/src/api/schemas.ts`, their tests, `docs/{api,event-log,scoring}.md`, `CHANGELOG.md`. Evidence: `git show --name-only c987d6b`. It also changed `docs/web.md`, `events/__init__.py`, `web/e2e/fake-server.ts` and two web test fixtures, which this list missed
+- [x] Builds: `TestRun` gains an optional `outcome` of `ran`, `load_error` or `timeout`, defaulting to `ran`. An old log still loads. A hidden run that is not `ran` has a pass rate of 0, under D1. Code that raises `SystemExit` is a `load_error`, not a lost result. Evidence: commit c987d6b
+- [x] Result: a session whose final code has a syntax error gets the hidden-test cap. Evidence: a syntax error took Correctness from 4 with no cap to 2 with the cap listed (#243)
+- [x] Unit: each outcome gives its pass rate, and a log saved before this change loads unchanged. Evidence: `test_a_hidden_run_that_did_not_finish_counts_as_all_failed` and `test_an_old_test_run_without_an_outcome_still_loads_as_one_that_ran` (#243)
+- [x] Live: submit a syntax error, then an endless loop, and end each interview. Pass when each event log shows its outcome and each scorecard lists the cap. Evidence: a syntax error, an endless loop and `raise SystemExit` logged `load_error`, `timeout` and `load_error`, each with the cap, using a scripted scorer that marks every signal present (#243)
+- [x] Perf: none beyond HR2. The change adds one field. Evidence: nothing to measure
 
 ## HR4: Show the hidden test status on the scorecard
 
@@ -190,6 +200,126 @@ Row 42.
 - [x] Live: run, then resume with another model, on a scripted provider. Pass when it refuses with 0 calls. Evidence: resuming with another model exited 1 with 0 calls, for `check` and `simulate` (#239)
 - [x] Perf: none. Evidence: nothing to measure
 
+## HR13: Release the microphone when the voice socket closes
+
+Row 65, wave M3. Read, not run.
+
+- [ ] Depends on: none
+- [ ] Edits: `web/src/voice/{connection,connection.test}.ts`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: when the server closes the socket, the page stops the microphone tracks and the audio context, as closing voice itself does
+- [ ] Result: after the server closes voice, the browser no longer shows the microphone in use
+- [ ] Unit: a closed socket stops every track, for the spending cap code and any other
+- [ ] Live: on `tools/e2e_server.py` in Chromium, close the socket from the server. Pass when no audio track is live
+- [ ] Perf: none. It runs once, at close
+
+## HR14: Keep the thinking time after a sound with no words
+
+Row 53, wave M3. Reproduced on `voice/floor.py` alone.
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/voice/floor.py`, `tests/voice/test_floor.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: a sound that starts and stops during the 90 s of thinking time leaves that time running. Words end it, as now
+- [ ] Result: after "give me a minute", a cough does not bring a hint offer
+- [ ] Unit: a start and stop with no words, then words, on the pure floor
+- [ ] Live: on the scripted voice rig through the server. Pass when no line is said before the 90 s are over
+- [ ] Perf: none
+
+## HR15: Give the floor back when playback is never reported
+
+Row 54, wave M3. Reproduced on `voice/floor.py` alone.
+
+- [ ] Depends on: HR14
+- [ ] Edits: `src/interviewloop/voice/{conductor,playback}.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: once all of a line's audio is sent, the server takes it as played 5 s after its length if the browser has said nothing
+- [ ] Result: a browser that loses the report delays the interviewer by seconds, not for the rest of the interview
+- [ ] Unit: no report gives the floor back after the margin, and a report in time behaves as before
+- [ ] Live: drop the playback report in Chromium. Pass when the next line is still spoken
+- [ ] Perf: delay after a finished sentence, median of 10 with `voice-delay.spec.ts`. Fail if it rises more than 0.3 s
+
+## HR16: Tell the voice when a timer changes the question
+
+Row 56, wave M3. Read, not run, so reproduce it first.
+
+- [ ] Depends on: HR15
+- [ ] Edits: `src/interviewloop/voice/conductor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: when the conductor sees that the timer started a question, it moves on as it does for the button
+- [ ] Result: after a question times out, a check or line from the old question does not reach the new one
+- [ ] Unit: a timer move during speech and during a line, on the scripted voice rig
+- [ ] Live: a two-question spoken interview with short timers. Pass when the second question gets a reply about it
+- [ ] Perf: none
+
+## HR17: Count a hint only if it was heard, and keep a stopped line
+
+Row 9, wave M3. The first half was checked by reading, the second was not.
+
+- [ ] Depends on: HR16, D4
+- [ ] Edits: `src/interviewloop/voice/{floor,conductor,playback}.py`, `tests/voice/test_floor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: a hint is recorded only when some of its line was heard. A line stopped by the end or the next question is written, cut to the part heard
+- [ ] Result: a hint talked over before its first word is not counted, and the last line of an interview is in the transcript
+- [ ] Unit: a hint with nothing heard, a partly heard hint, and a line stopped by each of the two
+- [ ] Live: end a spoken interview while a line plays. Pass when the event log holds the part heard
+- [ ] Perf: time of the end request, median of 5. Fail if it rises more than 100 ms
+
+## HR18: Keep a candidate who repeats the question
+
+Row 32, wave M3. Read, not run, so reproduce it first.
+
+- [ ] Depends on: HR17
+- [ ] Edits: `src/interviewloop/voice/{floor,policy}.py`, `tests/voice/test_floor.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: only speech that began while the line was playing can be dropped as echo. Not tried: speech engines may report a start too late to tell
+- [ ] Result: a candidate who repeats the question just after it ends is written to the log
+- [ ] Unit: a repeat after the line, and an echo during it, with and without interim text
+- [ ] Live: on the scripted voice rig through the server. Pass when the repeat is written and the echo is not
+- [ ] Perf: none
+
+## HR19: Count the voice's last audio when an interview ends
+
+Row 36, wave M3. Read from code.
+
+- [ ] Depends on: none. It shares `conductor.py` with HR15 to HR17, so the second to merge resolves that
+- [ ] Edits: `src/interviewloop/api/voice.py`, `voice/conductor.py`, `speech/{base,fake}.py`, `main.py`, `tests/api/test_voice.py`, `tests/speech/`, `docs/speech.md`, `CHANGELOG.md`
+- [ ] Builds: the server closes the voice when the last spoken interview ends and when it shuts down, so audio with no reported usage reaches the spend ledger. One voice object serves every interview, so it stays open while another runs
+- [ ] Result: with paid speech, the month's total includes the audio of a voice that reported no usage
+- [ ] Unit: one interview, two at once, and a shutdown, with a fake meter
+- [ ] Live: a spoken interview on the scripted rig. Pass when the ledger holds the voice's audio after it ends
+- [ ] Perf: none. It runs once per interview
+
+## HR20: Find why the voice reconnect test failed once
+
+Row 68. Cause unknown, so this is an investigation first.
+
+- [ ] Depends on: none
+- [ ] Edits: `tests/api/test_voice.py`, `CHANGELOG.md` only if the app changes
+- [ ] Builds: when the test's wait for the conductor gives up, it says what the conductor was doing: whether its loop had ended and what it was handling. If that shows a fault in the app, amend this section before fixing it
+- [ ] Result: the next failure names its cause
+- [ ] Unit: the message, for a conductor that has stopped
+- [ ] Live: repeat the test under load on Python 3.11 and record the count
+- [ ] Perf: none, tests only
+
+## HR21: Refuse two more resumes that would mix or lose results
+
+Rows 62 and 63. Read, not run, so reproduce them first.
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/simulate/runner.py`, `checks/store.py`, `tests/simulate/`, `tests/checks/`, `docs/{checking,cli}.md`, `CHANGELOG.md`
+- [ ] Builds: `simulate` compares each saved run's script with the planned one. `check` refuses a run whose saved results are all from other sessions. Adding checks or sessions to a run still works
+- [ ] Result: both stop before any model call, and the old report is unchanged
+- [ ] Unit: another scripts folder, other fixtures, and a partial overlap that must still run
+- [ ] Live: both commands on a scripted provider. Pass when each refuses with 0 calls
+- [ ] Perf: none
+
+## HR22: Say which simulated runs used the fallback model
+
+Row 64. Read, not run.
+
+- [ ] Depends on: HR21, D5
+- [ ] Edits: `src/interviewloop/models/chain.py`, `simulate/{driver,runner}.py`, `tests/models/`, `tests/simulate/`, `docs/checking.md`, `CHANGELOG.md`
+- [ ] Builds: each saved run records whether any call went to the fallback model, and the report names those runs. A run saved before this says unknown
+- [ ] Result: a report shows which runs the fallback model answered
+- [ ] Unit: a run with and without a fallback, and an old record
+- [ ] Live: `simulate` with a scripted first model that is out of quota. Pass when the report names the run
+- [ ] Perf: none
+
 ## Mid rows, by wave
 
 | Wave | Theme | Rows | Note |
@@ -200,7 +330,7 @@ Row 42.
 | M4 | Tools and docs | 1, 19, 42 | Row 1, the docs consolidation, goes last so it covers the changes above |
 | M5 | Before hosting | 8, 12 | Belongs to Phase 7.5 |
 
-Rows 19, 34, 38 and 42 are done (HR10, HR9, HR11, HR12). Rows 56 to 68 were added after these waves and are not in one yet.
+Rows 19, 34, 38 and 42 are done (HR10, HR9, HR11, HR12). Rows 56 to 68 were added after these waves and are not in one yet. HR13 to HR19 cover M3 except row 31, which needs real people. HR20 to HR22 cover rows 68, 62, 63 and 64. Rows 56 and 65 are in HR16 and HR13. Rows 57 and 58 are Low and not planned.
 
 ## Risks
 
