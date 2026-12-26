@@ -1,4 +1,4 @@
-"""The problem runner counts the problem's tests, whatever else the candidate's code defines."""
+"""The problem runner gives the same totals whatever names the candidate and the tests share."""
 
 from typing import Any
 
@@ -72,3 +72,34 @@ def test_a_test_in_the_candidates_sql_does_not_change_a_problems_totals() -> Non
     assert without["passed"] > 0 and without["failed"] == 0
     with_test = query + "\n-- def test_free_point(): pass\n"
     assert _runner.run_suite(with_test, tests, "sql", data) == without
+
+
+@pytest.mark.parametrize("tests_file", ["tests_visible.py", "tests_hidden.py"])
+@pytest.mark.parametrize(
+    ("helper", "call"),
+    [
+        pytest.param("def count(items):\n    return len(items)\n", "count(messages)", id="count"),
+        pytest.param("def msg(m):\n    return m.text\n", "[msg(m) for m in messages]", id="msg"),
+    ],
+)
+def test_a_correct_solution_may_name_its_helper_like_one_in_the_tests(
+    helper: str, call: str, tests_file: str
+) -> None:
+    solution = (PROBLEM / "solution.py").read_text("utf-8")
+    tests = (PROBLEM / tests_file).read_text("utf-8")
+    first_line = "    costs = [count_tokens(m.text) for m in messages]\n"
+    assert first_line in solution
+    with_helper = helper + solution.replace(first_line, f"    {call}\n{first_line}")
+
+    result = _runner.run_suite(with_helper, tests)
+
+    assert result == _runner.run_suite(solution, tests)
+    assert result["passed"] > 0 and result["failed"] == 0
+
+
+def test_a_solution_cannot_call_a_helper_that_only_the_tests_define() -> None:
+    tests = "def twice(n):\n    return 2 * n\n" + TESTS
+
+    result = _runner.run_suite("def double(n):\n    return twice(n)\n", tests)
+
+    assert (result["passed"], result["failures"]) == (0, ["test_doubles", "test_doubles_zero"])
