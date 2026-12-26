@@ -1,9 +1,11 @@
 """Scoring behind the API: evaluation on request, the scorecard, a rescore and a dispute."""
 
 import asyncio
+import json
+import sqlite3
 import sys
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -335,8 +337,6 @@ def test_an_unknown_session_is_a_404(tmp_path: Path) -> None:
 
 
 def test_an_older_database_gains_the_tables_and_keeps_its_sessions(tmp_path: Path) -> None:
-    import sqlite3
-
     path = tmp_path / "old.db"
     store = EventStore(path)
     sid = import_session(store, SESSION_FILE)
@@ -352,8 +352,6 @@ def test_an_older_database_gains_the_tables_and_keeps_its_sessions(tmp_path: Pat
 
 
 def test_evaluations_and_disputes_cannot_be_edited_or_deleted(tmp_path: Path) -> None:
-    import sqlite3
-
     rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
     rig.end_and_evaluate()
     rig.wait()
@@ -531,3 +529,131 @@ def test_a_scorecard_whose_rubric_has_no_hidden_test_cap_says_they_are_not_used(
     rig.end_and_evaluate()
     rig.wait()
     assert _hidden_tests(rig) == {"status": "not_used"}
+
+
+FIRST = FIX.rubric.dimensions[0]
+SIGNAL = next(s for s in FIX.rubric.signals if s.dimension == FIRST.id)
+
+
+def _signal_reworded() -> Rubric:
+    changed = SIGNAL.model_copy(update={"id": "new_id", "question": "New wording?"})
+    signals = tuple(changed if s is SIGNAL else s for s in FIX.rubric.signals)
+    return FIX.rubric.model_copy(update={"version": "next", "signals": signals})
+
+
+def _dimension_renamed() -> Rubric:
+    changed = FIRST.model_copy(update={"name": "New name"})
+    dimensions = (changed, *FIX.rubric.dimensions[1:])
+    return FIX.rubric.model_copy(update={"version": "next", "dimensions": dimensions})
+
+
+def _dimension_removed() -> Rubric:
+    return FIX.rubric.model_copy(
+        update={
+            "version": "next",
+            "dimensions": FIX.rubric.dimensions[1:],
+            "signals": tuple(s for s in FIX.rubric.signals if s.dimension != FIRST.id),
+            "caps": tuple(c for c in FIX.rubric.caps if c.dimension != FIRST.id),
+        }
+    )
+
+
+def _caps_removed() -> Rubric:
+    return FIX.rubric.model_copy(update={"version": "next", "caps": ()})
+
+
+def _restarted_with(tmp_path: Path, rubric: Rubric, scored: Rig) -> Rig:
+    """The server started again on the same database, with another rubric installed."""
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)}, rubric=rubric)
+    rig.sid = scored.sid
+    return rig
+
+
+def _scored(tmp_path: Path) -> Rig:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)})
+    rig.end_and_evaluate()
+    assert rig.wait()["status"] == "evaluated"
+    return rig
+
+
+def _card(rig: Rig) -> dict[str, Any]:
+    response = rig.client.get(f"/api/sessions/{rig.sid}/scorecard")
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
+def _store_without_the_rubric(tmp_path: Path) -> None:
+    """Add the evaluation again as an older app stored it, with no copy of the rubric."""
+    with sqlite3.connect(tmp_path / "e.db") as conn:
+        row = conn.execute("SELECT session_id, model_spec, status, result FROM evaluations")
+        session_id, spec, status, result = row.fetchone()
+        old = json.loads(result)
+        old.pop("rubric", None)
+        conn.execute(
+            "INSERT INTO evaluations (session_id, created_at_ms, model_spec, status, result) "
+            "VALUES (?, 1, ?, ?, ?)",
+            (session_id, spec, status, json.dumps(old)),
+        )
+
+
+@pytest.mark.parametrize(
+    "edited", [_signal_reworded, _dimension_renamed, _dimension_removed, _caps_removed]
+)
+def test_a_scorecard_does_not_change_when_the_rubric_is_edited_later(
+    tmp_path: Path, edited: Callable[[], Rubric]
+) -> None:
+    rig = _scored(tmp_path)
+    before = _card(rig)
+    assert before.get("wording_from_version") is None
+    assert _card(_restarted_with(tmp_path, edited(), rig)) == before
+
+
+def test_an_evaluation_stored_without_its_rubric_reads_as_before_with_the_same_version(
+    tmp_path: Path,
+) -> None:
+    rig = _scored(tmp_path)
+    before = _card(rig)
+    _store_without_the_rubric(tmp_path)
+    old = _card(rig)
+    assert old.get("wording_from_version") is None
+    changed = {"evaluation_id", "created_at_ms"}
+    assert {k: v for k, v in old.items() if k not in changed} == {
+        k: v for k, v in before.items() if k not in changed
+    }
+
+
+def test_an_evaluation_stored_without_its_rubric_says_whose_wording_it_shows(
+    tmp_path: Path,
+) -> None:
+    rig = _scored(tmp_path)
+    _store_without_the_rubric(tmp_path)
+    card = _card(_restarted_with(tmp_path, _dimension_renamed(), rig))
+    assert card["dimensions"][0]["name"] == "New name"
+    assert card["rubric_version"] == FIX.rubric.version
+    assert card["wording_from_version"] == "next"
+
+
+@pytest.mark.parametrize("edited", [_signal_reworded, _dimension_removed])
+def test_an_evaluation_stored_without_its_rubric_opens_when_the_rubric_lost_a_part(
+    tmp_path: Path, edited: Callable[[], Rubric]
+) -> None:
+    rig = _scored(tmp_path)
+    levels = [(d["id"], d["level"]) for d in _card(rig)["dimensions"]]
+    _store_without_the_rubric(tmp_path)
+    card = _card(_restarted_with(tmp_path, edited(), rig))
+    assert [(d["id"], d["level"]) for d in card["dimensions"]] == levels
+    assert card["wording_from_version"] == "next"
+    # A removed area has no name any more, so it shows its id.
+    if edited is _dimension_removed:
+        assert card["dimensions"][0]["name"] == FIRST.id
+
+
+def test_a_dispute_names_a_dimension_of_the_scorecard_not_of_the_rubric_installed_now(
+    tmp_path: Path,
+) -> None:
+    rig = _restarted_with(tmp_path, _dimension_removed(), _scored(tmp_path))
+    url = f"/api/sessions/{rig.sid}/score-disputes"
+    said = rig.client.post(url, json={"reason": "I did ask.", "dimension_id": FIRST.id})
+    assert said.status_code == 201, said.text
+    unknown = rig.client.post(url, json={"reason": "I did ask.", "dimension_id": "nope"})
+    assert unknown.status_code == 422

@@ -165,6 +165,26 @@ def test_the_scorecard_shows_each_question_and_one_overall_level(tmp_path: Path)
     assert card.integrity.paste_count == 1
 
 
+def test_each_question_keeps_the_wording_it_was_scored_with(tmp_path: Path) -> None:
+    second = shifted(GOOD, SHIFT)
+    log = two_question_log()
+    _, evaluation = score(tmp_path, log, GOOD, GOOD, GOOD, second, second, second)
+    stored = StoredEvaluation(
+        id=1, session_id="s1", created_at_ms=5, model_spec="fake:a", evaluation=evaluation
+    )
+    renamed = tuple(
+        d.model_copy(update={"name": f"New {d.name}"}) for d in SECOND_RUBRIC.dimensions
+    )
+    edited = SECOND_RUBRIC.model_copy(
+        update={"id": "other", "version": "next", "dimensions": renamed, "caps": ()}
+    )
+    before = build_scorecard(stored, {FIX.problem.id: FIX.rubric, SECOND.id: SECOND_RUBRIC}, log)
+    after = build_scorecard(stored, {FIX.problem.id: FIX.rubric, SECOND.id: edited}, log)
+    assert after == before
+    assert after.status == "evaluated"
+    assert [q.wording_from_version for q in after.questions] == [None, None]
+
+
 @pytest.mark.parametrize(
     ("questions", "level"),
     [
