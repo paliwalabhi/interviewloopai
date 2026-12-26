@@ -14,7 +14,7 @@ The plan starts on your go. It runs beside the open phases, which changes the ph
 
 | # | Question | Recommendation | Affects |
 |---|---|---|---|
-| D1 | When the final code does not load, or the hidden run times out, do the hidden tests count as all failed? | Yes. The cap applies and the scorecard says why | HR3 |
+| D1 | When the final code does not load, or the hidden run times out, do the hidden tests count as all failed? | Decided by the owner on 2026-12-26: yes. The cap applies and the scorecard says why | HR3 |
 | D2 | Tracked privately | | HR6 |
 | D3 | Run HR6 and HR7 before the paid runs in `close-out.md` (not yet committed)? | Yes. Those runs depend on them | order |
 
@@ -38,6 +38,30 @@ graph LR
 ```
 
 HR1, HR2 and HR6 are independent and branch from `main`. Every other PR branches from `main` after its parent merges.
+
+## Parallel execution
+
+Three lanes run side by side. A PR waits only for the PR to its left.
+
+```text
+Lane A, scores:   HR2 -> HR3 -> HR4 -> HR5 -> M1 -> (paid role checks in close-out.md)
+Lane B:           HR6 -> HR7 ------------------------^
+Lane C, voice:    HR1 -> M3 row 34 -> rest of M3 (after HR7)
+Any time:         rows 19, 38, 42
+Last:             row 1, the docs consolidation
+```
+
+| Wait | Kind | Reason |
+|---|---|---|
+| HR3 on HR2 | order | both change how a test run is counted |
+| HR4 on HR3 | needs its data | the scorecard shows the outcome HR3 records |
+| HR5 on HR4 | same files | `api/scorecard.py`, `api/models.py` |
+| HR7 on HR6 | needs its code | private |
+| M1 on HR5 | same files | `evaluator/evaluate.py`, `evaluator/prompt.py` |
+| M2 on HR3 and HR5 | same files | `session/`, `api/routes.py`. Row 38 does not wait |
+| M3 on HR1 and HR7 | same files | `voice/`, `speech/`. Row 34 waits for HR1 only |
+
+Every PR adds to `CHANGELOG.md`, so the second to merge resolves that conflict.
 
 ## Rules for every PR
 
@@ -72,7 +96,7 @@ HR1, HR2 and HR6 are independent and branch from `main`. Every other PR branches
 
 Today a load error is sent as 0 passed and 0 failed, and a timeout is not sent. Neither gets a cap.
 
-- [ ] Depends on: HR2, D1
+- [ ] Depends on: HR2. D1 is decided
 - [ ] Edits: `src/interviewloop/events/types.py`, `session/service.py`, `evaluator/facts.py`, `evaluator/prompt.py` (only if it prints a test run), `web/src/runner/{testRun,suites}.ts`, `web/src/api/schemas.ts`, their tests, `docs/{api,event-log,scoring}.md`, `CHANGELOG.md`
 - [ ] Builds: `TestRun` gains an optional `outcome` of `ran`, `load_error` or `timeout`, defaulting to `ran`. An old log still loads. A hidden run that is not `ran` has a pass rate of 0, under D1
 - [ ] Result: a session whose final code has a syntax error gets the hidden-test cap
