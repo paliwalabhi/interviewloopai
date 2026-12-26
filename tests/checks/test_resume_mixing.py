@@ -129,6 +129,48 @@ def test_a_run_saved_before_versions_were_recorded_is_refused(
     assert "did not record" in assert_refused(bench, capsys, bench.check())
 
 
+def test_the_sessions_of_other_fixtures_are_refused(
+    bench: Bench, capsys: pytest.CaptureFixture[str]
+) -> None:
+    start(bench, capsys)
+    other = "fixtures/product-manager"
+    bench.model = Oracle(load_context(ROOT / other, ROOT / "content" / "problems"))
+    err = assert_refused(bench, capsys, bench.check(fixtures=other))
+    assert "none of its" in err and "--fixtures" in err
+
+
+def some_sessions(folder: Path, *names: str) -> str:
+    """A fixtures folder with only these planted sessions, unchanged."""
+    for part in ("sessions", "labels"):
+        (folder / part).mkdir(parents=True)
+        for name in names:
+            shutil.copy(ROOT / "fixtures" / part / f"{name}.json", folder / part)
+    deletable = json.loads((ROOT / "fixtures" / "deletable.json").read_text(encoding="utf-8"))
+    kept = {name: deletable[name] for name in names if name in deletable}
+    (folder / "deletable.json").write_text(json.dumps(kept), encoding="utf-8")
+    return str(folder)
+
+
+CODING = ("coding-weak", "coding-mid", "coding-strong")
+
+
+def test_fixtures_that_share_some_sessions_with_the_run_still_resume(
+    bench: Bench, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    start(bench, capsys)
+    assert bench.check(only="injection", fixtures=some_sessions(tmp_path / "some", *CODING)) == 0
+    assert bench.model.calls > 0
+
+
+def test_more_sessions_can_join_a_run(
+    bench: Bench, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    assert bench.check(fixtures=some_sessions(tmp_path / "some", *CODING)) == 0
+    bench.model.calls = 0
+    assert bench.check() == 0
+    assert bench.model.calls > 0
+
+
 def test_more_checks_can_join_a_run(bench: Bench, capsys: pytest.CaptureFixture[str]) -> None:
     start(bench, capsys)
     assert bench.check(only="injection") == 0

@@ -160,6 +160,37 @@ def test_a_run_id_holding_other_sessions_is_refused(
     assert "run id" in capsys.readouterr().err
 
 
+def test_the_same_session_from_another_folder_resumes(tmp_path: Path) -> None:
+    provider = ClearProvider()
+    assert cli(tmp_path, provider, "--sessions", str(WEAK)) == 0
+    calls = provider.stream_calls
+    copy = tmp_path / WEAK.name
+    shutil.copy(WEAK, copy)
+    assert cli(tmp_path, provider, "--sessions", str(copy)) == 0
+    assert provider.stream_calls == calls > 0
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [('"text": "', '"text": "Well, '), ('"job_level": "senior"', '"job_level": "mid"')],
+    ids=["other words", "another job level"],
+)
+def test_a_changed_session_under_the_same_name_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], old: str, new: str
+) -> None:
+    copy = tmp_path / WEAK.name
+    shutil.copy(WEAK, copy)
+    provider = ClearProvider()
+    assert cli(tmp_path, provider, "--sessions", str(copy)) == 0
+    calls = provider.stream_calls
+    text = copy.read_text(encoding="utf-8")
+    assert old in text
+    copy.write_text(text.replace(old, new), encoding="utf-8")
+    assert cli(tmp_path, provider, "--sessions", str(copy)) == 1
+    assert "script" in capsys.readouterr().err
+    assert provider.stream_calls == calls
+
+
 @pytest.mark.parametrize("other", [["--runs", "4"], ["--scripts-dir", "fixtures/scripts"]])
 def test_sessions_cannot_be_mixed_with_the_scripted_options(
     tmp_path: Path, other: list[str]
