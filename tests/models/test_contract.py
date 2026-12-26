@@ -16,6 +16,7 @@ from interviewloop.models.base import (
     ProviderRateLimited,
     ProviderServerError,
     ProviderTimeout,
+    Usage,
 )
 
 pytestmark = pytest.mark.anyio
@@ -70,13 +71,25 @@ async def test_bad_json_is_invalid_output_without_the_text(name: str, text: str)
 async def test_stream_joins_in_order_and_reports_usage(name: str) -> None:
     script = Script(stream(name, ["Hel", "lo ", "there"], 30, 4))
     provider = make(name, script)
-    got = [chunk async for chunk in provider.stream_text(request())]
+    counts: list[Usage] = []
+    got = [chunk async for chunk in provider.stream_text(request(), on_usage=counts.append)]
     assert "".join(got) == "Hello there"
-    assert provider.last_stream_usage is not None
-    assert (provider.last_stream_usage.input_tokens, provider.last_stream_usage.output_tokens) == (
-        30,
-        4,
-    )
+    assert counts == [Usage(input_tokens=30, output_tokens=4)]
+
+
+@pytest.mark.parametrize("name", NAMES)
+async def test_two_streams_on_one_provider_report_their_own_usage(name: str) -> None:
+    script = Script(stream(name, ["a", "b"], 1000, 50), stream(name, ["c", "d"], 7, 3))
+    provider = make(name, script)
+    first: list[Usage] = []
+    second: list[Usage] = []
+    one = provider.stream_text(request(), on_usage=first.append)
+    two = provider.stream_text(request(), on_usage=second.append)
+    assert [await anext(one), await anext(two)] == ["a", "c"]
+    assert [chunk async for chunk in one] == ["b"]
+    assert [chunk async for chunk in two] == ["d"]
+    assert first == [Usage(input_tokens=1000, output_tokens=50)]
+    assert second == [Usage(input_tokens=7, output_tokens=3)]
 
 
 @pytest.mark.parametrize("name", NAMES)
