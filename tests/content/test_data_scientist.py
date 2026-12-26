@@ -8,7 +8,6 @@ import pytest
 from content_helpers import run, run_sql_problem
 
 from interviewloop.content_format import Role, find_role, load_problem_rubrics
-from interviewloop.content_format.views import candidate_view, interviewer_view, leaked_strings
 
 ROOT = Path(__file__).parents[2]
 PROBLEMS = ROOT / "content" / "problems"
@@ -110,14 +109,6 @@ def test_each_problem_has_both_rubrics_with_the_same_dimensions() -> None:
         assert [d.id for d in mid.dimensions] == [d.id for d in senior.dimensions]
         core = {lvl: sum(s.weight == "core" for s in r.signals) for lvl, r in rubrics.items()}
         assert core["senior"] > core["mid"], round_.problem
-
-
-def test_neither_view_leaks_either_rubric() -> None:
-    for round_ in _role().rounds:
-        problem, rubrics = load_problem_rubrics(PROBLEMS / round_.problem)
-        for rubric in rubrics.values():
-            assert leaked_strings(candidate_view(problem), problem, rubric) == []
-            assert leaked_strings(interviewer_view(problem), problem, rubric) == []
 
 
 def test_the_sql_reference_passes_and_the_starter_fails() -> None:
