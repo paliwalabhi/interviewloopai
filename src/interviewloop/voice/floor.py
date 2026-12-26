@@ -1,9 +1,10 @@
 """Who has the floor in a spoken interview, and what to do next. Pure: no I/O, no clock of its own.
 
 `step(state, input, now_ms)` takes one thing that happened (speech heard, a tick, the listener's
-judgement, a drafted reply, playback progress, a code change, the end) and returns the new state and
-the actions to take. The conductor (V5) runs the actions and feeds the results back as inputs. The
-same inputs at the same times always give the same actions. The rules are in `policy.py`.
+judgement, a drafted reply, playback progress, a code change, the next question, the end) and
+returns the new state and the actions to take. The conductor (V5) runs the actions and feeds the
+results back as inputs. The same inputs at the same times always give the same actions. The rules
+are in `policy.py`.
 
 Interim text is optional: everything here also works with finals alone.
 """
@@ -66,6 +67,11 @@ class CodeChanged:
 
 
 @dataclass(frozen=True)
+class MovingOn:
+    """The candidate leaves this question for the next. The conversation goes on."""
+
+
+@dataclass(frozen=True)
 class Ending:
     """The session ends now, by the button or the clock."""
 
@@ -86,6 +92,7 @@ Input = (
     | PlaybackEnded
     | TalkedOver
     | CodeChanged
+    | MovingOn
     | Ending
     | Announce
 )
@@ -198,6 +205,8 @@ class FloorState:
     pending: tuple[str, ...] = ()
     pending_words: int = 0
     interim: str = ""
+    # The interim written when the last question was left. Its final repeats these words.
+    carried: str = ""
     # Words not yet sent to the listener: finals, then the part of the interim already sent.
     unchecked: tuple[str, ...] = ()
     unchecked_words: int = 0
@@ -238,8 +247,11 @@ def step(state: FloorState, item: Input, now_ms: int) -> tuple[FloorState, list[
     actions: list[Action] = []
     if isinstance(item, Ending):
         return _end(state, actions)
+    if isinstance(item, MovingOn):
+        return _move_on(state, now_ms, actions)
     if isinstance(item, Heard):
-        state = _heard(state, item.event, now_ms, actions)
+        state, event = _without_carried(state, item.event)
+        state = _heard(state, event, now_ms, actions)
     elif isinstance(item, Judged):
         state = _judged(state, item, now_ms)
     elif isinstance(item, ReplyReady):
@@ -266,6 +278,20 @@ def _echo(state: FloorState, text: str, now_ms: int) -> bool:
         return False
     line = state.floor.utterance.text if isinstance(state.floor, InterviewerSpeaking) else ""
     return policy.is_echo(text, line or state.echo_line)
+
+
+def _without_carried(state: FloorState, event: SpeechEvent) -> tuple[FloorState, SpeechEvent]:
+    """Leave out words already written with the last question. A passage that starts with other
+    words is a new one and is kept whole."""
+    if not state.carried or not isinstance(event, Interim | Final):
+        return state, event
+    words = event.text.split()
+    count = policy.word_count(state.carried)
+    if policy.is_echo(" ".join(words[:count]), state.carried):
+        event = replace(event, text=" ".join(words[count:]))
+        if isinstance(event, Interim):
+            return state, event
+    return replace(state, carried=""), event
 
 
 def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Action]) -> FloorState:
@@ -461,7 +487,8 @@ def _talked_over(
     return replace(state, floor=CandidateSpeaking())
 
 
-def _end(state: FloorState, actions: list[Action]) -> tuple[FloorState, list[Action]]:
+def _settle(state: FloorState, actions: list[Action]) -> FloorState:
+    """Stop the line playing, write every word heard, interim included, and drop the draft."""
     if isinstance(state.floor, InterviewerSpeaking):
         actions.append(Stop(state.floor.utterance.utterance))
     if state.interim:
@@ -473,7 +500,36 @@ def _end(state: FloorState, actions: list[Action]) -> tuple[FloorState, list[Act
     state = _record(state, actions)
     if state.draft is not None:
         actions.append(DropDraft(state.draft))
-    return replace(state, ended=True, floor=Nobody(), draft=None, interim=""), actions
+    return replace(state, floor=Nobody(), draft=None, interim="")
+
+
+def _end(state: FloorState, actions: list[Action]) -> tuple[FloorState, list[Action]]:
+    return replace(_settle(state, actions), ended=True), actions
+
+
+def _move_on(
+    state: FloorState, now_ms: int, actions: list[Action]
+) -> tuple[FloorState, list[Action]]:
+    """Start the next question afresh. Only what belongs to the whole interview is kept."""
+    _settle(state, actions)
+    echo_line, echo_until_ms = state.echo_line, state.echo_until_ms
+    if isinstance(state.floor, InterviewerSpeaking):
+        echo_line = state.floor.utterance.text
+        echo_until_ms = now_ms + policy.ECHO_TAIL_MS
+    return FloorState(
+        # A candidate mid-sentence still has the floor.
+        floor=state.floor if isinstance(state.floor, CandidateSpeaking) else Nobody(),
+        ends_at_ms=state.ends_at_ms,
+        next_id=state.next_id,  # answers to the last question's checks and drafts match nothing
+        carried=state.interim or state.carried,
+        last_heard_ms=now_ms,
+        sends_interims=state.sends_interims,
+        cuts=state.cuts,
+        last_go_on_ms=state.last_go_on_ms,
+        echo_line=echo_line,
+        echo_until_ms=echo_until_ms,
+        warned=state.warned,
+    ), actions
 
 
 # -- deciding what to say ----------------------------------------------------------------------

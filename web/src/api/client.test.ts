@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClient, ApiError, type Fetch } from "./client";
 import type { Frame } from "./schemas";
@@ -453,5 +453,168 @@ describe("ApiClient", () => {
     await expect(new ApiClient(fetch).sendTurn("s1", "x", () => undefined)).rejects.toMatchObject({
       code: "bad_response",
     });
+  });
+});
+
+/** A server that takes the request and never answers. As in a browser, giving up rejects. */
+const hungFetch: Fetch = (_url, init) =>
+  new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => {
+      reject(new DOMException("aborted", "AbortError"));
+    });
+  });
+
+/** A 200 whose body stays open until the test closes it. Giving up breaks the body. */
+function openBody(): { fetch: Fetch; send: (text: string) => void; close: () => void } {
+  const encoder = new TextEncoder();
+  const held: { body?: ReadableStreamDefaultController<Uint8Array> } = {};
+  const fetch: Fetch = (_url, init) => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        held.body = controller;
+        init?.signal?.addEventListener("abort", () => {
+          controller.error(new DOMException("aborted", "AbortError"));
+        });
+      },
+    });
+    return Promise.resolve(new Response(body, { status: 200 }));
+  };
+  return {
+    fetch,
+    send: (text) => held.body?.enqueue(encoder.encode(text)),
+    close: () => held.body?.close(),
+  };
+}
+
+/** What a call has come to so far: `pending`, its value, or its error. */
+function watch(call: Promise<unknown>): { now: unknown } {
+  const seen: { now: unknown } = { now: "pending" };
+  call.then(
+    (value) => {
+      seen.now = value;
+    },
+    (err: unknown) => {
+      seen.now = err;
+    },
+  );
+  return seen;
+}
+
+describe("ApiClient time limits", () => {
+  const ACCEPTED = sse({ type: "accepted", event: turn(7, "candidate", "Hello") } as {
+    type: string;
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives up a request that is not answered in 30 seconds", async () => {
+    const call = watch(new ApiClient(hungFetch).getState("s1"));
+    await vi.advanceTimersByTimeAsync(29_900);
+    expect(call.now).toBe("pending");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(call.now).toBeInstanceOf(ApiError);
+    expect(call.now).toMatchObject({
+      status: 0,
+      code: "timeout",
+      message: "The server did not answer in time.",
+    });
+  });
+
+  it("gives up an answer whose body stops partway", async () => {
+    const server = openBody();
+    const call = watch(new ApiClient(server.fetch).getState("s1"));
+    await vi.advanceTimersByTimeAsync(0);
+    server.send('{"stage":');
+    await vi.advanceTimersByTimeAsync(30_100);
+    expect(call.now).toMatchObject({ code: "timeout" });
+  });
+
+  it("says what a second try means when a write is not answered", async () => {
+    const client = new ApiClient(hungFetch);
+    const calls = {
+      code: watch(client.sendCode("s1", "x = 1")),
+      end: watch(client.end("s1")),
+      next: watch(client.nextQuestion("s1", 0)),
+      start: watch(client.createSession("shared-case")),
+      again: watch(client.retry("s1")),
+      score: watch(client.rescore("s1")),
+      feedback: watch(client.sendFeedback("s1", 4, "Good")),
+      dispute: watch(client.sendDispute("s1", "I did.", null)),
+    };
+    await vi.advanceTimersByTimeAsync(30_100);
+    const says = (words: RegExp): object => ({
+      code: "timeout",
+      message: expect.stringMatching(words) as unknown,
+    });
+    expect(calls.code.now).toMatchObject(says(/may still have been saved/));
+    expect(calls.end.now).toMatchObject(says(/safe to try again/));
+    expect(calls.next.now).toMatchObject(says(/safe to try again/));
+    expect(calls.start.now).toMatchObject(says(/may still have started.*Your interviews/));
+    expect(calls.again.now).toMatchObject(says(/may still have started.*Your interviews/));
+    expect(calls.score.now).toMatchObject(says(/may still have started.*cost money/));
+    expect(calls.feedback.now).toMatchObject(says(/second copy/));
+    expect(calls.dispute.now).toMatchObject(says(/second copy/));
+  });
+
+  it("gives up a turn the server never takes, and says it may be saved", async () => {
+    const call = watch(new ApiClient(hungFetch).sendTurn("s1", "Hello", () => undefined));
+    await vi.advanceTimersByTimeAsync(30_100);
+    expect(call.now).toMatchObject({
+      code: "timeout",
+      message: expect.stringMatching(/may still have been saved.*Reload/) as unknown,
+    });
+  });
+
+  it("gives up a reply after 240 seconds of silence, and says the turn is saved", async () => {
+    const server = openBody();
+    const seen: Frame["type"][] = [];
+    const call = watch(
+      new ApiClient(server.fetch).sendTurn("s1", "Hello", (f) => seen.push(f.type)),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    server.send(ACCEPTED);
+    await vi.advanceTimersByTimeAsync(239_900);
+    expect(seen).toEqual(["accepted"]);
+    expect(call.now).toBe("pending");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(call.now).toMatchObject({
+      code: "timeout",
+      message: expect.stringMatching(/Your message is saved/) as unknown,
+    });
+  });
+
+  it("does not ask for another message when only the end of the reply is missing", async () => {
+    const server = openBody();
+    const call = watch(new ApiClient(server.fetch).sendTurn("s1", "Hello", () => undefined));
+    await vi.advanceTimersByTimeAsync(0);
+    server.send(ACCEPTED);
+    server.send(sse({ type: "interviewer", event: turn(8, "interviewer", "Go on.") } as Frame));
+    await vi.advanceTimersByTimeAsync(240_100);
+    expect(call.now).toMatchObject({
+      code: "timeout",
+      message: expect.stringMatching(/reply above is saved/) as unknown,
+    });
+  });
+
+  it("keeps a long reply that keeps sending", async () => {
+    const server = openBody();
+    const call = watch(new ApiClient(server.fetch).sendTurn("s1", "Hello", () => undefined));
+    await vi.advanceTimersByTimeAsync(0);
+    server.send(ACCEPTED);
+    for (let i = 0; i < 5; i++) {
+      await vi.advanceTimersByTimeAsync(200_000);
+      server.send(sse({ type: "delta", text: "more " } as Frame));
+    }
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(call.now).toBe("pending");
+    server.send(sse({ type: "done", state: makeState({ elapsed_ms: 61_000 }) } as Frame));
+    server.close();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(call.now).toMatchObject({ elapsed_ms: 61_000 });
   });
 });

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Removed
+
+- `python -m interviewloop.content_format.views <folder>` no longer exists, and nor do `candidate_view` and `interviewer_view`, which the running app never used. To look for rubric text in what the app really sends, run `scripts/task.sh test-content` (`docs/content-format.md`). (#238)
+
 ### Security
 
 - A model setting that is not `provider:model` is no longer printed back, so a key pasted into one by mistake stays out of the terminal. Errors from `serve` and the other commands name the variable instead. If you saw a key in such an error and shared it, rotate the key (`docs/cli.md`). (#224)
@@ -25,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The review plan gains PR sections for three more findings: leak tests on what the app sends, web request timeouts, and resumed check runs (`docs/plans/human-review.md`). (#235)
+- The code review gains a finding, a correct solution that can fail because of a helper name in the tests, and the review plan gains a PR for it (`docs/plans/human-review.md`). (#234)
 - The review plan records that hidden tests which do not load or time out count as failed, and which of its PRs can run side by side (`docs/plans/human-review.md`). (#230)
 - A review of the code, with findings ranked high, mid and low (`docs/human-review/human-review-2026-12-26.md`), and a proposed plan for the high and mid ones (`docs/plans/human-review.md`). Some findings are tracked privately. Nothing in the app changes. (#229)
 - One interview can ask several questions, one after another. Under a role with more than one round, "Start all rounds" starts one interview of every round, and an API caller sends `problem_ids` (one to five problems from one role) to `POST /api/sessions`. The page shows "Question 2 of 3", counts down each question's own time and moves on by itself when it is over, or on "Next question" (`POST /api/sessions/{id}/next-question`). Each question is scored with its own rubric and the scorecard shows one part per question plus an overall level in which each question counts the same. If one question's scoring fails, the whole evaluation fails and gives no score. A session of one question is stored and scored as before (`docs/session.md`, `docs/api.md`, `docs/scoring.md`, `docs/web.md`). (#222)
@@ -116,6 +122,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - With `INTERVIEWLOOP_SPEECH_PAID=true`, a spoken interview starts only when the monthly spending cap covers listening and the voice together for the time left. If it does not, no speech connection is made, the page says the spending cap is reached, and the candidate types instead: the voice socket closes with code 4402 and that reason. The check runs when the socket opens, not again during the interview. Free speech, the default, is not affected (`docs/speech.md`, `docs/api.md`). (#240)
+- When the server stops answering, the web app now shows "The server did not answer in time." and works again, instead of waiting forever with Send turned off and the interview's state no longer read. It gives up a request after 30 seconds, and a reply after 240 seconds in which nothing arrives; a long reply that keeps sending is not cut off. The server may still have done what was asked, so the message says whether it is safe to try again (`docs/web.md`, "Talking to the server"). (#237)
+- In a spoken interview with several questions, the interviewer keeps listening and replying after "Next question". Before, nothing said on the second question was written or answered until the page was reloaded. Words heard before the move are written with the question they were said in, and a line playing then is stopped (`docs/voice.md`). (#236)
 - The monthly spending cap counts a paid model call from before it is sent, so calls that overlap, in one process or several, are checked against each other and one that does not fit is refused with `SpendCapReached`. The estimated worst case is replaced by the real cost when the provider reports token counts. A call that is cancelled, stopped early or fails, or that reports no counts, stays at its worst case, so the month's total can read higher than before. An existing spend database keeps working (`docs/models.md`). (#233)
 - A `test_*` function in the candidate's own code no longer changes the test totals of a coding interview. Before, `def test_free_point(): pass` added a pass to the visible and hidden results, and a failing one added a failure. Only the problem's own tests are run and counted, in the browser and on the command line (`docs/content-format.md`). (#231)
 - In a spoken interview, a noise with no words after you speak, such as a cough or a key press, no longer loses the interviewer's answer. The answer is held and said once the noise is over, and real words after it still replace it. A sound that never stops counts as a noise after 5 s with no words, if the speech engine sends interim text (`docs/voice.md`). (#218)

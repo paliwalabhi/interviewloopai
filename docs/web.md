@@ -39,8 +39,23 @@ Node 26, as `.nvmrc` says. In development, `/api` goes to `http://127.0.0.1:8000
 ## Talking to the server
 
 - Every response is `unknown` until a decoder in `src/api/` checks it. A response out of contract becomes an error with the code `bad_response`, never a half-filled object. Fields the server adds later are ignored, so an additive change to the contract does not break the page.
-- Errors keep the server's `code` and `message`. The browser adds three codes of its own: `network` (no answer), `bad_response` (an answer out of contract) and `stream_ended` (a reply stream that stopped before `done`).
+- Errors keep the server's `code` and `message`. The browser adds four codes of its own: `network` (the server could not be reached), `timeout` (no answer in time, below), `bad_response` (an answer out of contract) and `stream_ended` (a reply stream that stopped before `done`).
+- **Time limits:** the page gives up a request after 30 seconds, and a reply stream after 240 seconds in which nothing arrives. A reply that keeps sending has no limit on its length. The page then shows "The server did not answer in time.", and Send, the buttons and the state read work again.
+  - 30 seconds is enough because only the reply stream waits for a model. Scoring runs in the background, and the page polls it. The longest planned waits are 5 seconds to write down the last words of a spoken interview and 5 seconds for a locked database.
+  - 240 seconds covers one model call that times out on all its attempts (3 of 60 seconds, plus the waits between them, about 184 seconds; `docs/models.md`), after which the server sends an `error` frame. In `checked` mode the stream is silent for that long. A turn that needs several slow model calls one after another can take longer. When the page gives up, the server stops writing that reply.
+  - The export is a download, not a request of the page, so it has no limit.
 - The session id is in the page address (`/?session=<id>`), so a reload or a shared link opens the same interview. The first page's role and level are there too, before an interview starts ("Problem list" below).
+
+When a write gets no answer in time, the server may still have done it, so the message says what a second try means. The page does not send the same write again by itself, except for the code, the drawing and the nudge, where a repeat does no harm.
+
+| Given up | What a second try means |
+|---|---|
+| End, Next question | Safe. A repeat does nothing |
+| Start, Try again | May start a second interview. "Your interviews" shows whether the first one started |
+| Evaluate now, Score again | May pay for a second evaluation once the first has finished. Reload to see where scoring stands |
+| Feedback, "This score is wrong" | May store a second copy |
+| A turn, before the server confirmed it | May put the message in the log twice. Reload to see whether it is there |
+| A turn, after the server confirmed it | The message is saved. A new short message gets a reply |
 
 ## The interview screen
 
