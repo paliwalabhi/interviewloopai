@@ -149,6 +149,7 @@ def examples() -> list[BaseModel]:
         dimensions=[dimension],
         unscored_strengths=[strength],
         hidden_tests=api.HiddenNotCounted(status="timeout"),
+        wording_from_version="1.1",
     )
     hidden_ran = api.HiddenRan(passed=12, failed=4)
     error = api.ErrorDetail(code="refused", message="Not now.")
@@ -192,6 +193,7 @@ def examples() -> list[BaseModel]:
             redirects=[redirect],
             questions=[question_score],
             hidden_tests=hidden_ran,
+            wording_from_version="1.1",
         ),
         question_score,
         api.ScorecardFailed(

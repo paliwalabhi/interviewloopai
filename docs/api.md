@@ -73,7 +73,7 @@ Every error has this body, with an HTTP status that goes with the code. No error
 | `evaluation_not_ready` | 409 | A scorecard or a dispute was asked for and no evaluation is stored yet |
 | `evaluation_running` | 409 | An evaluation of this session is already running |
 | `scoring_unavailable` | 503 | The server was started without a model to score with |
-| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot of the open question, advancing the last stage, moving on from the last question, a session with no question, more than 5, the same problem twice or problems from two roles, a rescore before the end, a model that is not `provider:model`, a dispute that names a dimension the rubric lacks or gives an empty or over-long reason. Nothing was written |
+| `refused` | 422 | The action is not allowed: an empty or too long turn, code over 100,000 characters, a drawing over 1 MB, `code_seq` that is not a code snapshot of the open question, advancing the last stage, moving on from the last question, a session with no question, more than 5, the same problem twice or problems from two roles, a rescore before the end, a model that is not `provider:model`, a dispute that names a dimension the scorecard lacks or gives an empty or over-long reason. Nothing was written |
 | `invalid_request` | 422 | The body does not fit the model. The message lists field paths and reasons only |
 | `not_found` | 404 | No such route |
 | `method_not_allowed` | 405 | The route does not take that method |
@@ -609,6 +609,8 @@ Ending a session starts no evaluation, whether `POST .../end` ends it or its pla
 
 An evaluation is stored in the `evaluations` table, in the same database file as the log, and is never edited or deleted. A rescore adds another. A failed evaluation is stored as failed with its reasons, and holds no level. The "this score is wrong" reason goes to the `score_disputes` table and never into the session log, and it changes no score. Both tables are added when the server opens an older database, and no session in it changes.
 
+An evaluation keeps the rubric's id, dimension names and signal questions, and whether the rubric has a hidden-test cap. The scorecard is built from that copy, so a later edit of the rubric does not change it. An evaluation stored before the copy existed is shown with the installed rubric. If that is another version, `wording_from_version` names it. A dimension or missing signal the installed rubric no longer has shows its id, and any other signal it no longer has is left out, with its quotes.
+
 Every scorecard carries `label`: "Scores are not yet validated against human interviewers." Paste and focus loss appear as counts in `integrity` and move no level.
 
 A server started without scoring answers these routes with 503 `scoring_unavailable`.
@@ -649,6 +651,7 @@ While `status` is `running` for a later evaluation, `evaluation_id` is still the
 | `redirects` | array of `RedirectOut`, in log order: the questions a spoken interview asked to point the candidate back to the statement. Shown, never scored by themselves |
 | `questions` | array of `QuestionScore`, one for each question in order, in a session with several. Then `overall` covers every question (`docs/scoring.md`, "Several questions"), `integrity` counts them all, and `rubric_id` and `rubric_version` are `""` and `dimensions` and `unscored_strengths` are empty. Empty for a session with one question |
 | `hidden_tests` | `HiddenRan` or `HiddenNotCounted`: what the scoring saw of the hidden tests, or null in a session with several questions, where each `QuestionScore` has its own |
+| `wording_from_version` | string: the installed rubric version whose names and questions are shown, for an evaluation that was scored with another version and kept no copy of it. `null` when the wording is the one it was scored with. In a session with several questions it is `null` here and each `QuestionScore` has its own |
 
 #### `QuestionScore`
 
@@ -664,6 +667,7 @@ While `status` is `running` for a later evaluation, `evaluation_id` is still the
 | `dimensions` | array of `DimensionScore`, in its rubric's order |
 | `unscored_strengths` | array of `StrengthOut` |
 | `hidden_tests` | `HiddenRan` or `HiddenNotCounted`, or null for a question never reached |
+| `wording_from_version` | string or `null`, as in `Scorecard` |
 
 #### `HiddenRan`
 
@@ -765,7 +769,7 @@ Shown, never scored.
 | Field | Type |
 |---|---|
 | `reason` | string, 1 to 2000 characters. It is stored as written and never acted on |
-| `dimension_id` | string, a dimension of the rubric, or `null` for the whole scorecard |
+| `dimension_id` | string, a dimension of the latest scorecard (of the installed rubric when that has no score), or `null` for the whole scorecard |
 | `question` | integer, optional: in a session with several questions, the question (from 0) whose rubric has `dimension_id`. Needed with a dimension there. The stored dimension is `<problem id>/<dimension id>` |
 
 #### `DisputeOut`

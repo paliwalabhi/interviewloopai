@@ -44,6 +44,39 @@ class CheckedRun(_Frozen):
     result: RunResult
 
 
+class KeptDimension(_Frozen):
+    id: str
+    name: str
+
+
+class KeptSignal(_Frozen):
+    id: str
+    dimension: str
+    question: str
+
+
+class KeptRubric(_Frozen):
+    """The part of a rubric a scorecard shows. It is its own shape and not a `Rubric`, so a later
+    change to the rubric format cannot stop a stored evaluation from loading."""
+
+    id: str
+    dimensions: tuple[KeptDimension, ...]
+    signals: tuple[KeptSignal, ...]
+    # Whether a low hidden test pass rate could cap a level.
+    hidden_test_cap: bool
+
+
+def keep_rubric(rubric: Rubric) -> KeptRubric:
+    return KeptRubric(
+        id=rubric.id,
+        dimensions=tuple(KeptDimension(id=d.id, name=d.name) for d in rubric.dimensions),
+        signals=tuple(
+            KeptSignal(id=s.id, dimension=s.dimension, question=s.question) for s in rubric.signals
+        ),
+        hidden_test_cap=any(c.hidden_pass_rate_below is not None for c in rubric.caps),
+    )
+
+
 class Evaluated(_Frozen):
     status: Literal["evaluated"] = "evaluated"
     runs: tuple[CheckedRun, CheckedRun, CheckedRun]
@@ -54,6 +87,8 @@ class Evaluated(_Frozen):
     models: tuple[str, ...]
     rubric_version: str
     prompt_hash: str
+    # None for an evaluation stored before the rubric was kept with it.
+    rubric: KeptRubric | None = None
 
 
 class Failed(_Frozen):
@@ -203,4 +238,5 @@ async def evaluate(
         models=tuple(models),
         rubric_version=rubric.version,
         prompt_hash=prompt_hash(rubric),
+        rubric=keep_rubric(rubric),
     )

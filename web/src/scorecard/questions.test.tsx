@@ -15,6 +15,7 @@ const reached: QuestionScore = {
   rubric_version: "2",
   overall: scorecard.overall,
   hidden_tests: { status: "timeout" },
+  wording_from_version: null,
   dimensions: scorecard.dimensions,
   unscored_strengths: scorecard.unscored_strengths,
 };
@@ -29,6 +30,7 @@ const notReached: QuestionScore = {
   dimensions: [],
   unscored_strengths: [],
   hidden_tests: null,
+  wording_from_version: null,
 };
 const card = {
   ...scorecard,

@@ -63,7 +63,9 @@ from interviewloop.api.models import (
 )
 from interviewloop.api.parts import AppParts
 from interviewloop.api.scorecard import build_scorecard
-from interviewloop.content_format import JobLevel, Problem
+from interviewloop.content_format import JobLevel, Problem, Rubric
+from interviewloop.evaluator.evaluate import Evaluated, QuestionsEvaluated
+from interviewloop.evaluator.store import StoredEvaluation
 from interviewloop.events import Event, SessionId
 from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.apply import apply_part
@@ -470,6 +472,19 @@ async def post_rescore(session_id: str, body: RescoreIn, request: Request) -> Ev
     return out.model_copy(update={"status": "running"})
 
 
+def _dimension_ids(stored: StoredEvaluation, question: int, rubric: Rubric) -> set[str]:
+    """The dimensions the candidate sees for a question: those it was scored on, or the rubric's
+    when there is no score."""
+    evaluation = stored.evaluation
+    if isinstance(evaluation, QuestionsEvaluated):
+        scored = evaluation.questions[question].evaluation
+    else:
+        scored = evaluation if isinstance(evaluation, Evaluated) else None
+    if scored is None:
+        return {d.id for d in rubric.dimensions}
+    return {o.dimension_id for o in scored.outcomes}
+
+
 def _dispute(parts: AppParts, sid: SessionId, body: DisputeIn) -> DisputeOut:
     scoring = parts.scoring
     if scoring is None:
@@ -480,12 +495,15 @@ def _dispute(parts: AppParts, sid: SessionId, body: DisputeIn) -> DisputeOut:
         raise ActionRefused("The interview has no such question.")
     if len(ids) > 1 and body.dimension_id is not None and body.question is None:
         raise ActionRefused("Say which question the dimension belongs to.")
-    problem_id = ids[body.question or 0]
+    question = body.question or 0
+    problem_id = ids[question]
     rubric = scoring.rubric(problem_id, meta.job_level)
     latest = scoring.store.latest(sid)
     if latest is None:
         raise EvaluationNotReadyError
-    if body.dimension_id is not None and body.dimension_id not in {d.id for d in rubric.dimensions}:
+    if body.dimension_id is not None and body.dimension_id not in _dimension_ids(
+        latest, question, rubric
+    ):
         raise ActionRefused("That dimension is not in the rubric.")
     if not body.reason.strip():
         raise ActionRefused("Say why the score is wrong.")

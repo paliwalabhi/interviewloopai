@@ -82,6 +82,10 @@ Caps apply after the rule and only lower a level. A cap needs one fact: a hint a
 
 "Why not higher" lists the signals behind the next level, based on the level before caps. For level 1 or 2 it lists the core signals that are not present, absent or not assessed. For level 3 it lists the strong signals that are not present.
 
+## The rubric a scorecard shows
+
+A stored evaluation keeps the names of its dimensions and the questions of its signals, so its scorecard reads the same after the rubric changes. Scoring again uses the installed rubric. An evaluation stored before this copy existed is shown with the installed rubric, and the scorecard says so when the versions differ (`wording_from_version`, [api.md](api.md#scorecard)). Its levels never change.
+
 ## Overall level
 
 The scorecard has one level for the whole interview, worked out by code from the dimension levels when it is read: the mean over every dimension, rounded down. A dimension that was not assessed counts as 1, so ending early or running out of time lowers it. It is shown with how many dimensions were assessed. With none assessed there is no overall level. The dimension itself still reads "not assessed".

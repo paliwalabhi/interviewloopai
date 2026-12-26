@@ -19,7 +19,12 @@ from interviewloop.api.models import (
     StrengthOut,
 )
 from interviewloop.content_format import Rubric
-from interviewloop.evaluator.evaluate import Evaluated, QuestionsEvaluated
+from interviewloop.evaluator.evaluate import (
+    Evaluated,
+    KeptRubric,
+    QuestionsEvaluated,
+    keep_rubric,
+)
 from interviewloop.evaluator.facts import Facts
 from interviewloop.evaluator.findings import Evidence, Finding
 from interviewloop.evaluator.levels import overall_level, overall_level_of_questions
@@ -67,8 +72,18 @@ def _signal(
     )
 
 
+def _wording(evaluated: Evaluated, installed: Rubric) -> tuple[KeptRubric, str | None]:
+    """The rubric to show the evaluation with, and its version when that is not the version the
+    evaluation was scored with. Only an evaluation stored without its rubric uses the installed
+    one."""
+    if evaluated.rubric is not None:
+        return evaluated.rubric, None
+    other = None if installed.version == evaluated.rubric_version else installed.version
+    return keep_rubric(installed), other
+
+
 def _dimension(
-    evaluated: Evaluated, rubric: Rubric, index: int, corrected: frozenset[int]
+    evaluated: Evaluated, rubric: KeptRubric, index: int, corrected: frozenset[int]
 ) -> DimensionScore:
     outcome = evaluated.outcomes[index]
     # Show the evidence of a run that reached the level the three runs settled on.
@@ -76,22 +91,25 @@ def _dimension(
         (r for r in evaluated.runs if r.result.dimensions[index].level == outcome.level),
         evaluated.runs[0],
     )
+    # The installed rubric may have lost or gained parts since an evaluation that kept no copy. A
+    # part it lost shows its id, and a signal the evaluation never asked about is left out.
+    names = {d.id: d.name for d in rubric.dimensions}
     questions = {s.id: s.question for s in rubric.signals}
-    dimension = next(d for d in rubric.dimensions if d.id == outcome.dimension_id)
     return DimensionScore(
-        id=dimension.id,
-        name=dimension.name,
+        id=outcome.dimension_id,
+        name=names.get(outcome.dimension_id, outcome.dimension_id),
         level=outcome.level,
         confidence=outcome.confidence,
         run_levels=list(outcome.run_levels),
         why_not_higher=[
-            MissingSignal(id=sid, question=questions[sid]) for sid in outcome.missing_for_next
+            MissingSignal(id=sid, question=questions.get(sid, sid))
+            for sid in outcome.missing_for_next
         ],
         caps_applied=list(outcome.caps_applied),
         signals=[
             _signal(s.id, s.question, run.findings.signals[s.id], corrected)
             for s in rubric.signals
-            if s.dimension == dimension.id
+            if s.dimension == outcome.dimension_id and s.id in run.findings.signals
         ],
     )
 
@@ -107,9 +125,9 @@ def _strengths(evaluated: Evaluated, corrected: frozenset[int]) -> list[Strength
     return list(seen.values())
 
 
-def _hidden_tests(events: list[Event], facts: Facts, rubric: Rubric) -> HiddenTests:
+def _hidden_tests(events: list[Event], facts: Facts, rubric: KeptRubric) -> HiddenTests:
     """What the scoring saw of the hidden tests, from the same run its pass rate came from."""
-    if all(cap.hidden_pass_rate_below is None for cap in rubric.caps):
+    if not rubric.hidden_test_cap:
         return HiddenNotCounted(status="not_used")
     # A run can arrive after the scoring gave up waiting for it. The log only appends, so the
     # runs the scoring saw are the first `facts.test_runs` of them.
@@ -139,7 +157,8 @@ def build_scorecard(
     events: list[Event] | None = None,
     titles: Mapping[str, str] | None = None,
 ) -> Scorecard | ScorecardFailed:
-    """``events`` is the session's log, for the corrected turns and the redirects. For a session
+    """``rubric`` is the one installed now, used only by an evaluation that kept no copy of its
+    own. ``events`` is the session's log, for the corrected turns and the redirects. For a session
     with several questions, ``rubric`` maps each question's problem id to its rubric and
     ``titles`` to its title."""
     log = events or []
@@ -157,17 +176,19 @@ def build_scorecard(
         )
     if isinstance(rubric, Mapping):
         raise TypeError("a session with one question is scored with one rubric")
+    kept, wording_from = _wording(evaluation, rubric)
     levels = [o.level for o in evaluation.outcomes]
     return Scorecard(
         overall=_overall(levels),
         evaluation_id=stored.id,
         created_at_ms=stored.created_at_ms,
         models=list(evaluation.models),
-        rubric_id=rubric.id,
+        rubric_id=kept.id,
         rubric_version=evaluation.rubric_version,
+        wording_from_version=wording_from,
         label=NOT_VALIDATED,
         dimensions=[
-            _dimension(evaluation, rubric, i, corrected) for i in range(len(evaluation.outcomes))
+            _dimension(evaluation, kept, i, corrected) for i in range(len(evaluation.outcomes))
         ],
         unscored_strengths=_strengths(evaluation, corrected),
         integrity=IntegrityOut(
@@ -175,7 +196,7 @@ def build_scorecard(
             focus_loss_count=evaluation.facts.focus_loss_count,
         ),
         redirects=redirects(log),
-        hidden_tests=_hidden_tests(log, evaluation.facts, rubric),
+        hidden_tests=_hidden_tests(log, evaluation.facts, kept),
     )
 
 
@@ -211,7 +232,7 @@ def _questions_scorecard(
                 )
             )
             continue
-        rubric = rubrics[item.problem_id]
+        kept, wording_from = _wording(done, rubrics[item.problem_id])
         levels = [o.level for o in done.outcomes]
         question_levels.append(levels)
         areas += len(levels)
@@ -224,14 +245,15 @@ def _questions_scorecard(
                 problem_id=item.problem_id,
                 title=title,
                 reached=True,
-                rubric_id=rubric.id,
+                rubric_id=kept.id,
                 rubric_version=done.rubric_version,
+                wording_from_version=wording_from,
                 overall=_overall(levels),
                 dimensions=[
-                    _dimension(done, rubric, i, corrected) for i in range(len(done.outcomes))
+                    _dimension(done, kept, i, corrected) for i in range(len(done.outcomes))
                 ],
                 unscored_strengths=_strengths(done, corrected),
-                hidden_tests=_hidden_tests(started[item.index].events, done.facts, rubric),
+                hidden_tests=_hidden_tests(started[item.index].events, done.facts, kept),
             )
         )
     return Scorecard(

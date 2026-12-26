@@ -367,14 +367,16 @@
         ],
         "hidden_tests": {
           "status": "timeout"
-        }
+        },
+        "wording_from_version": "1.1"
       }
     ],
     "hidden_tests": {
       "status": "ran",
       "passed": 12,
       "failed": 4
-    }
+    },
+    "wording_from_version": "1.1"
   },
   "QuestionScore": {
     "index": 1,
@@ -433,7 +435,8 @@
     ],
     "hidden_tests": {
       "status": "timeout"
-    }
+    },
+    "wording_from_version": "1.1"
   },
   "ScorecardFailed": {
     "status": "failed",

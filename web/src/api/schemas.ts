@@ -282,6 +282,7 @@ const questionScoreDecoder = object({
   dimensions: array(dimensionDecoder),
   unscored_strengths: array(strengthDecoder),
   hidden_tests: withDefault(nullable(hiddenTestsDecoder), null),
+  wording_from_version: withDefault(nullable(str), null),
 });
 export type QuestionScore = Decoded<typeof questionScoreDecoder>;
 
@@ -302,6 +303,8 @@ export const scorecardDecoder = tagged("status", {
     /** With several questions, one score for each, and the dimensions above are empty. */
     questions: withDefault(array(questionScoreDecoder), []),
     hidden_tests: withDefault(nullable(hiddenTestsDecoder), null),
+    /** The rubric version the wording is from, when it is not the one this was scored with. */
+    wording_from_version: withDefault(nullable(str), null),
   }),
   failed: object({
     status: literal("failed"),
