@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from api_helpers import FOLDERS, PROBLEMS, ROLES, START_MS
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
@@ -44,6 +45,7 @@ from interviewloop.interviewer.types import (
 )
 from interviewloop.main import create_app
 from interviewloop.models.base import Completion, ModelRequest, ProviderServerError, T, Usage
+from interviewloop.models.spend import PriceTable, SpendGuard, SpendLedger
 from interviewloop.session import (
     HINT_OFFER_TEXT,
     ActionRefused,
@@ -60,8 +62,11 @@ from interviewloop.speech.base import (
     SpeechStopped,
     SpeechToText,
     SpeechUnavailable,
+    Voice,
 )
 from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInTranscription
+from interviewloop.speech.gemini import GeminiSpeechToText, GeminiVoice
+from interviewloop.speech.meter import SpeechMeter, speech_price
 from interviewloop.voice import policy
 from interviewloop.voice.conductor import (
     HELD_BYTES,
@@ -134,6 +139,7 @@ class VoiceRig:
         interviewer: Interviewer | None = None,
         nudge_every_ms: int = 30_000,
         voice: ScriptedVoice | None = None,
+        spoken_by: Voice | None = None,
     ) -> None:
         self.store = EventStore(tmp_path / "events.db")
         self.clock = FakeClock(START_MS)
@@ -160,7 +166,7 @@ class VoiceRig:
             },
             voice=VoiceParts(
                 speech=speech or TextInSpeechToText(fail=speech_fails),
-                voice=self.voice,
+                voice=spoken_by or self.voice,
                 listener=Listener(Judge(verdicts), GUARDS),
                 interviewer=interviewer,
                 origins=origins,
@@ -429,6 +435,81 @@ def test_speech_failure_sends_fallback_and_typing_still_works(tmp_path: Path) ->
     ] == ["typed"]
 
 
+class MeteredSpeech:
+    """The real speech adapters behind one spend guard, with a connection that only counts."""
+
+    LISTEN = "gemini-transcribe-live-1"
+    SPEAK = "gemini-3.8-live"
+
+    def __init__(self, tmp_path: Path, cap: float, *, paid: bool = True) -> None:
+        self.guard = SpendGuard(SpendLedger(tmp_path / "spend.db"), PriceTable.load(), cap)
+        self.dialled = 0
+        key = SecretStr("placeholder")
+        self.listen = GeminiSpeechToText(
+            self.LISTEN, key, connect=self._connect, meter=self._meter(self.LISTEN, paid)
+        )
+        self.speak = GeminiVoice(
+            self.SPEAK, key, connect=self._connect, meter=self._meter(self.SPEAK, paid)
+        )
+
+    def _meter(self, model: str, paid: bool) -> SpeechMeter:
+        spec = f"gemini:{model}"
+        return SpeechMeter(self.guard, spec, speech_price(PriceTable.load(), spec, paid=paid))
+
+    def _connect(self, url: str, headers: dict[str, str]) -> Any:
+        self.dialled += 1
+        raise SpeechUnavailable("no network in tests")
+
+    def rig(self, tmp_path: Path) -> VoiceRig:
+        return VoiceRig(tmp_path, speech=self.listen, spoken_by=self.speak)
+
+
+# The 55 minutes of the shared-case problem cost 0.62 dollars of listening and 1.24 of the voice.
+COVERS_EACH_PART_ONLY = 1.50
+
+
+def test_paid_speech_the_cap_covers_only_in_parts_is_refused_with_the_reason(
+    tmp_path: Path,
+) -> None:
+    speech = MeteredSpeech(tmp_path, COVERS_EACH_PART_ONLY)
+    rig = speech.rig(tmp_path)
+    sid = rig.start()
+    with rig.connect(sid) as ws, pytest.raises(WebSocketDisconnect) as refused:
+        ws.receive_json()
+    assert refused.value.code == 4402
+    assert "spending cap is reached" in refused.value.reason
+    assert "ype your answers" in refused.value.reason
+    assert speech.dialled == 0
+    typed = rig.client.post(f"/api/sessions/{sid}/turn", json={"text": "I will type."})
+    assert typed.status_code == 200
+
+
+def test_paid_speech_is_checked_for_the_time_left_only(tmp_path: Path) -> None:
+    speech = MeteredSpeech(tmp_path, COVERS_EACH_PART_ONLY)
+    rig = speech.rig(tmp_path)
+    sid = rig.start()
+    rig.clock.advance_minutes(25)
+    with rig.connect(sid) as ws:
+        assert frame(ws, "fallback")["reason"]  # speech was tried, and has no network here
+    assert speech.dialled > 0
+
+
+def test_paid_speech_the_cap_covers_is_opened(tmp_path: Path) -> None:
+    speech = MeteredSpeech(tmp_path, cap=1.90)
+    rig = speech.rig(tmp_path)
+    with rig.connect(rig.start()) as ws:
+        assert frame(ws, "fallback")["reason"]
+    assert speech.dialled > 0
+
+
+def test_free_speech_is_opened_whatever_the_cap(tmp_path: Path) -> None:
+    speech = MeteredSpeech(tmp_path, cap=0.0, paid=False)
+    rig = speech.rig(tmp_path)
+    with rig.connect(rig.start()) as ws:
+        assert frame(ws, "fallback")["reason"]
+    assert speech.dialled > 0
+
+
 def test_ending_writes_the_words_heard_and_stops_a_line_playing(tmp_path: Path) -> None:
     rig = VoiceRig(tmp_path, ["Who are the users of this system?"])
     sid = rig.start()
@@ -574,6 +655,8 @@ class Dropping(TextInTranscription):
 
 
 class DroppingSpeech:
+    meter = None
+
     def __init__(self, *, opens: int = 99) -> None:
         self._opens = opens
         self.opened = 0
@@ -754,6 +837,8 @@ class Noisy(TextInTranscription):
 
 
 class NoisySpeech:
+    meter = None
+
     @asynccontextmanager
     async def open(self, vocabulary: list[str]) -> AsyncIterator[Noisy]:
         yield Noisy()
@@ -801,6 +886,8 @@ class Closable(Dropping):
 
 class GatedSpeech:
     """Speech whose closing, or whose second connection, can be held back."""
+
+    meter = None
 
     def __init__(self) -> None:
         self.opening = 0
