@@ -66,6 +66,7 @@ The tests run one timeline for each rule, each with and without interim text, th
 
 `voice/playback.py` is the only part that talks to the voice and the only part that sends to the browser. It owns the outbox, the streaming of audio, the lock that asks the voice for one line at a time, the fixed lines kept in memory, and which lines are stopped or fully sent. It writes nothing, and reports a failed voice to the conductor. Its log lines carry the conductor's logger name too.
 
+- **Spending**: before the socket opens, `api/voice.py` checks that the monthly cap covers listening and the voice together for the time left (`docs/speech.md`, "Spending"). If it does not, no speech connection is made, the log says `voice refused` with `reason=spend_cap`, and the page shows that the cap is reached and opens the message box. The interview goes on by typing.
 - **Speech heard**: audio from the browser goes to speech to text, opened with the problem's `vocabulary`. Each interim and final is sent back as a caption and fed to the floor.
 - **Checks**: the listener (`docs/interviewer.md`) is shown the passages with the newest code and drawing from the log.
 - **Drafts**: the interviewer drafts its reply with the candidate's words added as a turn that is not written yet. The reply is asked for in checked mode, so it has passed the leak guard before anyone hears it, and in a spoken style: two sentences at most, with no lists or symbols. Nothing of the draft is written until it is spoken.

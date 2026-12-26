@@ -33,11 +33,20 @@ class SpeechMeter:
         self._seconds_in = 0.0
         self._seconds_out = 0.0
 
-    def check_session(self, seconds: float) -> None:
-        """Refuse a session whose audio could take the month past the cap."""
+    def check_session(self, seconds: float, *others: "SpeechMeter") -> None:
+        """Refuse a session whose audio could take the month past the cap.
+
+        ``others`` run in the same session on the same guard, so their cost is added first.
+        """
+        meters = (self, *others)
         tokens = math.ceil(seconds * AUDIO_TOKENS_PER_SECOND)
         self._guard.check_priced(
-            self._spec, self._price, Usage(input_tokens=tokens, output_tokens=tokens)
+            " + ".join(m._spec for m in meters),
+            Price(
+                input_per_million=sum(m._price.input_per_million for m in meters),
+                output_per_million=sum(m._price.output_per_million for m in meters),
+            ),
+            Usage(input_tokens=tokens, output_tokens=tokens),
         )
 
     def record(self, usage: Usage) -> None:

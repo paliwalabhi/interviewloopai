@@ -5,6 +5,8 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
+from interviewloop.speech.meter import SpeechMeter
+
 LISTEN_RATE = 16_000  # Hz, mono, signed 16-bit little-endian
 SPEAK_RATE = 24_000
 SAMPLE_BYTES = 2
@@ -67,10 +69,18 @@ class Transcription(Protocol):
 
 
 class SpeechToText(Protocol):
+    @property
+    def meter(self) -> SpeechMeter | None:
+        """What counts its use against the spending cap. None when it can cost nothing."""
+        ...
+
     def open(self, vocabulary: list[str]) -> AbstractAsyncContextManager[Transcription]: ...
 
 
 class Voice(Protocol):
+    @property
+    def meter(self) -> SpeechMeter | None: ...
+
     def speak(self, text: str) -> AsyncIterator[bytes]:
         """24 kHz mono s16le audio of exactly this text."""
         ...
