@@ -55,7 +55,65 @@ export const CLIENT_CODES = {
   network: "network",
   badResponse: "bad_response",
   streamEnded: "stream_ended",
+  timeout: "timeout",
 } as const;
+
+/**
+ * How long a request may take, its body included. No route but the reply stream waits for a model:
+ * scoring runs in the background and is polled. The longest wait the server plans is 5 s to write
+ * down the last words of a spoken interview, and 5 s for a locked database.
+ */
+const REQUEST_LIMIT_MS = 30_000;
+
+/**
+ * How long a reply stream may stay silent. In `checked` mode nothing is sent while the reply is
+ * written and checked. One model call that times out on all 3 attempts takes about 184 s (60 s each,
+ * plus the waits between them, in models/retry.py), and then the server sends an `error` frame.
+ */
+const SILENCE_LIMIT_MS = 240_000;
+
+// A request given up here may still be carried out by the server, so each write says what to do.
+const MAY_BE_SAVED = "What was sent may still have been saved.";
+const SAFE_TO_REPEAT = "It is safe to try again.";
+const SECOND_COPY = "It may still have been saved. Sending it again could store a second copy.";
+const MAY_HAVE_STARTED =
+  'An interview may still have started. Look in "Your interviews" before you start another.';
+const MAY_BE_SCORING =
+  "Scoring may still have started. Reload the page before you ask again, because each evaluation can cost money.";
+const TURN_UNKNOWN =
+  "Your message may still have been saved. Reload the page to check before you send it again.";
+const TURN_UNANSWERED =
+  'Your message is saved, so there is no need to send it again. Send a short one, such as "go on", to get a reply.';
+const TURN_ANSWERED = "The reply above is saved, so you can carry on.";
+
+/** Gives up a request when its time is over. Its `signal` goes to `fetch`. */
+class Deadline {
+  private readonly controller = new AbortController();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(ms: number) {
+    this.restart(ms);
+  }
+
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+
+  get passed(): boolean {
+    return this.controller.signal.aborted;
+  }
+
+  restart(ms: number): void {
+    this.stop();
+    this.timer = setTimeout(() => {
+      this.controller.abort();
+    }, ms);
+  }
+
+  stop(): void {
+    clearTimeout(this.timer);
+  }
+}
 
 export class ApiClient {
   private readonly fetchFn: Fetch;
@@ -86,18 +144,14 @@ export class ApiClient {
   ): Promise<Session> {
     const problem =
       typeof problemId === "string" ? { problem_id: problemId } : { problem_ids: [...problemId] };
-    return this.json("POST", "/api/sessions", sessionDecoder, {
-      ...problem,
-      mode,
-      job_level: jobLevel,
-    });
+    const body = { ...problem, mode, job_level: jobLevel };
+    return this.json("POST", "/api/sessions", sessionDecoder, body, MAY_HAVE_STARTED);
   }
 
   /** Leaves question `fromQuestion` for the next one. A repeat does nothing. */
   nextQuestion(sessionId: string, fromQuestion: number): Promise<SessionState> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/next-question`, stateDecoder, {
-      from_question: fromQuestion,
-    });
+    const path = `/api/sessions/${enc(sessionId)}/next-question`;
+    return this.json("POST", path, stateDecoder, { from_question: fromQuestion }, SAFE_TO_REPEAT);
   }
 
   /** New words for an earlier candidate turn. Both stay in the log. */
@@ -115,14 +169,13 @@ export class ApiClient {
 
   /** "Try again": a new session of the same questions, as another attempt. */
   retry(sessionId: string): Promise<Session> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/retry`, sessionDecoder);
+    const path = `/api/sessions/${enc(sessionId)}/retry`;
+    return this.json("POST", path, sessionDecoder, undefined, MAY_HAVE_STARTED);
   }
 
   sendFeedback(sessionId: string, rating: number, text: string): Promise<Feedback> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/feedback`, feedbackDecoder, {
-      rating,
-      text,
-    });
+    const path = `/api/sessions/${enc(sessionId)}/feedback`;
+    return this.json("POST", path, feedbackDecoder, { rating, text }, SECOND_COPY);
   }
 
   /** The address of the export file. Opened as a download, so it is not read here. */
@@ -144,7 +197,8 @@ export class ApiClient {
   }
 
   end(sessionId: string): Promise<SessionState> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/end`, stateDecoder);
+    const path = `/api/sessions/${enc(sessionId)}/end`;
+    return this.json("POST", path, stateDecoder, undefined, SAFE_TO_REPEAT);
   }
 
   /** Where the session's latest evaluation stands. Poll it after the end. */
@@ -160,9 +214,8 @@ export class ApiClient {
 
   /** Evaluates the ended session again with the default model. Every older evaluation stays. */
   rescore(sessionId: string): Promise<Evaluation> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/rescore`, evaluationDecoder, {
-      model: null,
-    });
+    const path = `/api/sessions/${enc(sessionId)}/rescore`;
+    return this.json("POST", path, evaluationDecoder, { model: null }, MAY_BE_SCORING);
   }
 
   /** "This score is wrong": stores the reason. It changes no score. With several questions,
@@ -173,11 +226,13 @@ export class ApiClient {
     dimensionId: string | null,
     question: number | null = null,
   ): Promise<Dispute> {
-    return this.json("POST", `/api/sessions/${enc(sessionId)}/score-disputes`, disputeDecoder, {
+    const path = `/api/sessions/${enc(sessionId)}/score-disputes`;
+    const body = {
       reason,
       dimension_id: dimensionId,
       ...(question === null ? {} : { question }),
-    });
+    };
+    return this.json("POST", path, disputeDecoder, body, SECOND_COPY);
   }
 
   /** Lets the interviewer offer a hint after quiet time. It writes at most one offer. */
@@ -233,45 +288,71 @@ export class ApiClient {
     text: string,
     onFrame: (frame: Frame) => void,
   ): Promise<SessionState> {
-    const response = await this.request("POST", `/api/sessions/${enc(sessionId)}/turn`, { text });
-    if (!response.ok) throw await errorFrom(response);
-    if (!response.body) throw badResponse("The reply had no body.");
-    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-    const parser = new EventStreamParser();
+    const path = `/api/sessions/${enc(sessionId)}/turn`;
+    const deadline = new Deadline(REQUEST_LIMIT_MS);
     const result: { state: SessionState | null } = { state: null };
-    const handle = (frames: ReturnType<EventStreamParser["push"]>): void => {
-      for (const raw of frames) {
-        const frame = checked(() => toFrame(raw));
-        if (frame.type === "done") result.state = frame.state;
-        onFrame(frame);
+    let afterTimeout = TURN_UNKNOWN;
+    try {
+      const response = await this.request("POST", path, { text }, deadline.signal);
+      if (!response.ok) throw await errorFrom(response);
+      if (!response.body) throw badResponse("The reply had no body.");
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      const parser = new EventStreamParser();
+      const handle = (frames: ReturnType<EventStreamParser["push"]>): void => {
+        for (const raw of frames) {
+          const frame = checked(() => toFrame(raw));
+          if (frame.type === "done") result.state = frame.state;
+          else if (frame.type === "accepted") afterTimeout = TURN_UNANSWERED;
+          else if (frame.type !== "delta" && frame.type !== "error") afterTimeout = TURN_ANSWERED;
+          onFrame(frame);
+        }
+      };
+      for (;;) {
+        deadline.restart(SILENCE_LIMIT_MS);
+        const { done, value } = await reader.read();
+        if (done) break;
+        handle(parser.push(value));
       }
-    };
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      handle(parser.push(value));
+      handle(parser.end());
+    } catch (err) {
+      throw deadline.passed ? timedOut(afterTimeout) : err;
+    } finally {
+      deadline.stop();
     }
-    handle(parser.end());
     if (result.state === null) {
       throw new ApiError(0, CLIENT_CODES.streamEnded, "The reply ended before it finished.");
     }
     return result.state;
   }
 
+  /** `afterTimeout` tells the user what a second try means when no answer came in time. */
   private async json<T>(
-    method: string,
+    method: "GET" | "POST",
     path: string,
     decoder: Decoder<T>,
     body?: unknown,
+    afterTimeout = method === "GET" ? "" : MAY_BE_SAVED,
   ): Promise<T> {
-    const response = await this.request(method, path, body);
-    if (!response.ok) throw await errorFrom(response);
-    const json = await readJson(response);
-    return checked(() => decode(decoder, json));
+    const deadline = new Deadline(REQUEST_LIMIT_MS);
+    try {
+      const response = await this.request(method, path, body, deadline.signal);
+      if (!response.ok) throw await errorFrom(response);
+      const json = await readJson(response);
+      return checked(() => decode(decoder, json));
+    } catch (err) {
+      throw deadline.passed ? timedOut(afterTimeout) : err;
+    } finally {
+      deadline.stop();
+    }
   }
 
-  private async request(method: string, path: string, body?: unknown): Promise<Response> {
-    const init: RequestInit = { method, headers: { Accept: "application/json" } };
+  private async request(
+    method: string,
+    path: string,
+    body: unknown,
+    signal: AbortSignal,
+  ): Promise<Response> {
+    const init: RequestInit = { method, headers: { Accept: "application/json" }, signal };
     if (body !== undefined) {
       init.headers = { Accept: "application/json", "Content-Type": "application/json" };
       init.body = JSON.stringify(body);
@@ -294,6 +375,11 @@ function questionQuery(question: number | undefined): string {
 
 function badResponse(message: string): ApiError {
   return new ApiError(0, CLIENT_CODES.badResponse, message);
+}
+
+function timedOut(afterTimeout: string): ApiError {
+  const message = `The server did not answer in time. ${afterTimeout}`.trimEnd();
+  return new ApiError(0, CLIENT_CODES.timeout, message);
 }
 
 function checked<T>(run: () => T): T {
