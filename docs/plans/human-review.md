@@ -154,6 +154,42 @@ The first PR of wave M3 (row 34).
 - [ ] Live: a two-question spoken interview on `tools/e2e_server.py`, started through the API. Pass when the second question gets a spoken reply
 - [ ] Perf: time of the next-question request, median of 5. Fail if it rises more than 100 ms
 
+## HR10: Test what the app sends for rubric leaks
+
+Row 19. The owner chose this on 2026-12-26.
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/content_format/views.py`, `tests/content/`, `tests/content_format/test_views.py`, `tests/interviewer/test_hidden_facts.py`, `docs/content-format.md`, `CHANGELOG.md`
+- [ ] Builds: the content tests check the problem the browser receives and the prompts the interviewer is given. `candidate_view` and `interviewer_view` are removed. `leaked_strings` stays
+- [ ] Result: rubric text placed in a prompt or in the browser's problem fails a test
+- [ ] Unit: that case for each, and every problem in `content/` passes
+- [ ] Live: `scripts/task.sh test-content` passes
+- [ ] Perf: none, tests only
+
+## HR11: Time out the web app's requests
+
+Row 38.
+
+- [ ] Depends on: none
+- [ ] Edits: `web/src/api/{client,sse,client.test,sse.test}.ts`, `web/src/app/useSession.ts` and its test, `docs/web.md`, `CHANGELOG.md`
+- [ ] Builds: an ordinary request is abandoned after a time limit. A reply stream is abandoned after a limit on silence, not on total length
+- [ ] Result: with a hung server the page shows an error, the state poll runs again and Send is usable
+- [ ] Unit: a request that never answers, a stream that stops, and a long stream that keeps sending
+- [ ] Live: on `tools/e2e_server.py`, hold one request and one stream in the browser. Pass when both recover
+- [ ] Perf: none. No work is added to a request that answers
+
+## HR12: Refuse to resume a run that would mix results
+
+Row 42.
+
+- [ ] Depends on: none
+- [ ] Edits: `src/interviewloop/checks/{store,types,runner}.py`, `cli/check.py`, `simulate/{runner,command}.py`, `tests/checks/`, `tests/simulate/`, `docs/{checking,cli}.md`, `CHANGELOG.md`
+- [ ] Builds: a saved run records its model, prompt and rubric versions. A resume with a different one stops before any model call and names the difference
+- [ ] Result: `check --run-id` of an old run with another `--model` exits 1 and spends nothing
+- [ ] Unit: each difference, and a run saved before this change
+- [ ] Live: run, then resume with another model, on a scripted provider. Pass when it refuses with 0 calls
+- [ ] Perf: none
+
 ## Mid rows, by wave
 
 | Wave | Theme | Rows | Note |
