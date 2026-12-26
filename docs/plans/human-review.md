@@ -1,6 +1,6 @@
 # Plan: act on the human review
 
-Status: started on 2026-12-26. HR1 (#232), HR2 (#231) and HR6 (#233) are merged. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
+Status: started on 2026-12-26. HR1 (#232), HR2 (#231), HR6 (#233), HR7 (#240), HR8 (#241), HR9 (#236), HR10 (#238), HR11 (#237) and HR12 (#239) are merged. HR3 is in progress. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
 
 ## What changes
 
@@ -76,33 +76,33 @@ Every PR adds to `CHANGELOG.md`, so the second to merge resolves that conflict.
 
 ## HR1: Wait 10 s for an unfinished thought
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/voice/policy.py`, `tests/voice/test_floor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`, this file
-- [ ] Builds: `UNFINISHED_SILENCE_MS` goes from 5,000 to 10,000. No other wait changes
-- [ ] Result: after a sentence that stops partway, the interviewer stays quiet for 10 s
-- [ ] Unit: the unfinished-thought test asserts no reply before 10 s and a reply after it
-- [ ] Live: a spoken interview on `tools/e2e_server.py`. Say half a sentence. Pass when no reply plays before 10 s and one plays by 13 s
-- [ ] Perf: delay after a finished sentence, median of 10 with `voice-delay.spec.ts`. Fail if it rises more than 0.3 s
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `src/interviewloop/voice/policy.py`, `tests/voice/test_floor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`, this file. Evidence: `git show --name-only b86e21a` lists only these
+- [x] Builds: `UNFINISHED_SILENCE_MS` goes from 5,000 to 10,000. No other wait changes. Evidence: commit b86e21a
+- [x] Result: after a sentence that stops partway, the interviewer stays quiet for 10 s. Evidence: the live check below
+- [x] Unit: the unfinished-thought test asserts no reply before 10 s and a reply after it. Evidence: `test_an_unfinished_thought_gets_10_s_before_a_reply`, 2 failed on the old wait and passed after (#232)
+- [x] Live: a spoken interview on `tools/e2e_server.py`. Say half a sentence. Pass when no reply plays before 10 s and one plays by 13 s. Evidence: reply audio 10.75, 10.76 and 10.76 s after the last sound, against 5.73 s before (#232)
+- [x] Perf: delay after a finished sentence, median of 10 with `voice-delay.spec.ts`. Fail if it rises more than 0.3 s. Evidence: median of 10 turns 2.74 s before and 2.73 s after (#232)
 
 ## HR2: Count only the problem's tests
 
-- [ ] Depends on: none
-- [ ] Edits: `tools/problem_runner/run_suite.py`, `tests/tools/test_run_suite.py` (new), `docs/content-format.md`, `CHANGELOG.md`
-- [ ] Builds: the runner counts only the `test_*` functions that the test file itself defines
-- [ ] Result: code that adds `def test_free_point(): pass` reports the same totals as code without it
-- [ ] Unit: that case for Python and for SQL, in CPython
-- [ ] Live: run that code in the browser on a coding problem. Pass when the totals match the run without the extra function, and `scripts/task.sh test-content` passes
-- [ ] Perf: run time of one problem's hidden suite in Pyodide, median of 5. Fail if it rises more than 10%
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `tools/problem_runner/run_suite.py`, `tests/tools/test_run_suite.py` (new), `docs/content-format.md`, `CHANGELOG.md`. Evidence: `git show --name-only 93fcd28` lists only these
+- [x] Builds: the runner counts only the `test_*` functions that the test file itself defines. Evidence: commit 93fcd28
+- [x] Result: code that adds `def test_free_point(): pass` reports the same totals as code without it. Evidence: the live check below
+- [x] Unit: that case for Python and for SQL, in CPython. Evidence: `tests/tools/test_run_suite.py`, 6 failed and 2 passed on the old runner, 8 passed after (#231)
+- [x] Live: run that code in the browser on a coding problem. Pass when the totals match the run without the extra function, and `scripts/task.sh test-content` passes. Evidence: same totals with and without the extra function in Chromium, and `test-content` 81 passed (#231)
+- [x] Perf: run time of one problem's hidden suite in Pyodide, median of 5. Fail if it rises more than 10%. Evidence: medians of 1,000 runs differ by -0.6% to 0.9% (#231)
 
 ## HR8: Keep the tests' helpers from replacing the candidate's
 
-- [ ] Depends on: HR2
-- [ ] Edits: `tools/problem_runner/run_suite.py`, `tests/tools/test_run_suite.py`, `docs/content-format.md`, `CHANGELOG.md`
-- [ ] Builds: the test file runs in a copy of the solution's namespace, so its helpers do not change what the solution's functions see. Not tried yet
-- [ ] Result: a correct solution with its own helper named `count` passes every `token-budget` test
-- [ ] Unit: that case, and a helper named `msg`, in CPython
-- [ ] Live: run it in the browser. Pass when all tests pass and `scripts/task.sh test-content` passes
-- [ ] Perf: run time of one hidden suite in Pyodide, median of 5. Fail if it rises more than 10%
+- [x] Depends on: HR2. Evidence: HR2 merged, 93fcd28
+- [x] Edits: `tools/problem_runner/run_suite.py`, `tests/tools/test_run_suite.py`, `docs/content-format.md`, `CHANGELOG.md`. Evidence: `git show --name-only 67a4a21`. It also changed `docs/{api,web,test-case-guide}.md`, which this list missed and which described the shared namespace
+- [x] Builds: the test file runs in a copy of the solution's namespace, so its helpers do not change what the solution's functions see. Not tried yet. Evidence: commit 67a4a21. 94 old and new cases gave the same results (#241)
+- [x] Result: a correct solution with its own helper named `count` passes every `token-budget` test. Evidence: reference solution with its own `count` passed 4 of 4 visible and 16 of 16 hidden (#241)
+- [x] Unit: that case, and a helper named `msg`, in CPython. Evidence: `test_a_correct_solution_may_name_its_helper_like_one_in_the_tests`, `count` and `msg` (#241)
+- [x] Live: run it in the browser. Pass when all tests pass and `scripts/task.sh test-content` passes. Evidence: all tests passed in Chromium for both helpers, and `test-content` 81 passed (#241)
+- [x] Perf: run time of one hidden suite in Pyodide, median of 5. Fail if it rises more than 10%. Evidence: 7.70 to 7.57 ms and 7.78 to 7.83 ms, within the 1% noise of the old runner (#241)
 
 ## HR3: Record a run that did not load or timed out
 
@@ -146,49 +146,49 @@ Tracked privately.
 
 The first PR of wave M3 (row 34).
 
-- [ ] Depends on: HR1
-- [ ] Edits: `src/interviewloop/voice/{floor,conductor}.py`, `api/routes.py`, `tests/voice/`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
-- [ ] Builds: moving to the next question writes the words heard and stops the line playing, without ending turn-taking. Ending the interview behaves as before
-- [ ] Result: after "Next question" in a spoken interview, speech is written and gets a reply
-- [ ] Unit: speak, move on, speak again, on the scripted voice rig
-- [ ] Live: a two-question spoken interview on `tools/e2e_server.py`, started through the API. Pass when the second question gets a spoken reply
-- [ ] Perf: time of the next-question request, median of 5. Fail if it rises more than 100 ms
+- [x] Depends on: HR1. Evidence: HR1 merged, b86e21a
+- [x] Edits: `src/interviewloop/voice/{floor,conductor}.py`, `api/routes.py`, `tests/voice/`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`. Evidence: `git show --name-only 47b2444` lists only these
+- [x] Builds: moving to the next question writes the words heard and stops the line playing, without ending turn-taking. Ending the interview behaves as before. Evidence: commit 47b2444
+- [x] Result: after "Next question" in a spoken interview, speech is written and gets a reply. Evidence: the live check below
+- [x] Unit: speak, move on, speak again, on the scripted voice rig. Evidence: `test_after_next_question_speech_is_written_and_answered` (#236)
+- [x] Live: a two-question spoken interview on `tools/e2e_server.py`, started through the API. Pass when the second question gets a spoken reply. Evidence: the second question's speech was written and got a spoken reply, over the socket and in Chromium (#236)
+- [x] Perf: time of the next-question request, median of 5. Fail if it rises more than 100 ms. Evidence: 60.1 ms before, 63.1 and 66.2 ms after (#236)
 
 ## HR10: Test what the app sends for rubric leaks
 
 Row 19. The owner chose this on 2026-12-26.
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/content_format/views.py`, `tests/content/`, `tests/content_format/test_views.py`, `tests/interviewer/test_hidden_facts.py`, `docs/content-format.md`, `CHANGELOG.md`
-- [ ] Builds: the content tests check the problem the browser receives and the prompts the interviewer is given. `candidate_view` and `interviewer_view` are removed. `leaked_strings` stays
-- [ ] Result: rubric text placed in a prompt or in the browser's problem fails a test
-- [ ] Unit: that case for each, and every problem in `content/` passes
-- [ ] Live: `scripts/task.sh test-content` passes
-- [ ] Perf: none, tests only
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `src/interviewloop/content_format/views.py`, `tests/content/`, `tests/content_format/test_views.py`, `tests/interviewer/test_hidden_facts.py`, `docs/content-format.md`, `CHANGELOG.md`. Evidence: `git show --name-only f0320c8` lists only these
+- [x] Builds: the content tests check the problem the browser receives and the prompts the interviewer is given. `candidate_view` and `interviewer_view` are removed. `leaked_strings` stays. Evidence: commit f0320c8
+- [x] Result: rubric text placed in a prompt or in the browser's problem fails a test. Evidence: three planted leaks each failed the new tests (#238)
+- [x] Unit: that case for each, and every problem in `content/` passes. Evidence: `tests/content/test_sent_text.py`, every problem in `content/` (#238)
+- [x] Live: `scripts/task.sh test-content` passes. Evidence: `test-content` 103 passed (#238)
+- [x] Perf: none, tests only. Evidence: no work added, the source change only removes unused code
 
 ## HR11: Time out the web app's requests
 
 Row 38.
 
-- [ ] Depends on: none
-- [ ] Edits: `web/src/api/{client,sse,client.test,sse.test}.ts`, `web/src/app/useSession.ts` and its test, `docs/web.md`, `CHANGELOG.md`
-- [ ] Builds: an ordinary request is abandoned after a time limit. A reply stream is abandoned after a limit on silence, not on total length
-- [ ] Result: with a hung server the page shows an error, the state poll runs again and Send is usable
-- [ ] Unit: a request that never answers, a stream that stops, and a long stream that keeps sending
-- [ ] Live: on `tools/e2e_server.py`, hold one request and one stream in the browser. Pass when both recover
-- [ ] Perf: none. No work is added to a request that answers
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `web/src/api/{client,sse,client.test,sse.test}.ts`, `web/src/app/useSession.ts` and its test, `docs/web.md`, `CHANGELOG.md`. Evidence: `git show --name-only b8b2650` lists only these
+- [x] Builds: an ordinary request is abandoned after a time limit. A reply stream is abandoned after a limit on silence, not on total length. Evidence: commit b8b2650
+- [x] Result: with a hung server the page shows an error, the state poll runs again and Send is usable. Evidence: the live check below
+- [x] Unit: a request that never answers, a stream that stops, and a long stream that keeps sending. Evidence: `web/src/api/client.test.ts`, 6 failed before and all passed after, including `keeps a long reply that keeps sending` (#237)
+- [x] Live: on `tools/e2e_server.py`, hold one request and one stream in the browser. Pass when both recover. Evidence: a held request was given up at 31 s and a held reply at 240 s, and both pages recovered (#237)
+- [x] Perf: none. No work is added to a request that answers. Evidence: no work added to a request that answers
 
 ## HR12: Refuse to resume a run that would mix results
 
 Row 42.
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/checks/{store,types,runner}.py`, `cli/check.py`, `simulate/{runner,command}.py`, `tests/checks/`, `tests/simulate/`, `docs/{checking,cli}.md`, `CHANGELOG.md`
-- [ ] Builds: a saved run records its model, prompt and rubric versions. A resume with a different one stops before any model call and names the difference
-- [ ] Result: `check --run-id` of an old run with another `--model` exits 1 and spends nothing
-- [ ] Unit: each difference, and a run saved before this change
-- [ ] Live: run, then resume with another model, on a scripted provider. Pass when it refuses with 0 calls
-- [ ] Perf: none
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `src/interviewloop/checks/{store,types,runner}.py`, `cli/check.py`, `simulate/{runner,command}.py`, `tests/checks/`, `tests/simulate/`, `docs/{checking,cli}.md`, `CHANGELOG.md`. Evidence: `git show --name-only 5d4d53d` lists only these
+- [x] Builds: a saved run records its model, prompt and rubric versions. A resume with a different one stops before any model call and names the difference. Evidence: commit 5d4d53d
+- [x] Result: `check --run-id` of an old run with another `--model` exits 1 and spends nothing. Evidence: the live check below
+- [x] Unit: each difference, and a run saved before this change. Evidence: `tests/checks/test_resume_mixing.py` and `tests/simulate/test_simulate_mixing.py`, 17 failed before and passed after (#239)
+- [x] Live: run, then resume with another model, on a scripted provider. Pass when it refuses with 0 calls. Evidence: resuming with another model exited 1 with 0 calls, for `check` and `simulate` (#239)
+- [x] Perf: none. Evidence: nothing to measure
 
 ## Mid rows, by wave
 
@@ -199,6 +199,8 @@ Row 42.
 | M3 | Voice | 9, 32, 34, 36, 53, 54, 31 | Start with row 34, which is reproduced. Row 31 needs real people, which close-out.md does not provide |
 | M4 | Tools and docs | 1, 19, 42 | Row 1, the docs consolidation, goes last so it covers the changes above |
 | M5 | Before hosting | 8, 12 | Belongs to Phase 7.5 |
+
+Rows 19, 34, 38 and 42 are done (HR10, HR9, HR11, HR12). Rows 56 to 68 were added after these waves and are not in one yet.
 
 ## Risks
 
