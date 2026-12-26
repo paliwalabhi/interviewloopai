@@ -39,6 +39,8 @@ class ScriptedTranscription:
 class ScriptedSpeechToText:
     """Plays fixed events for each connection, and keeps the audio and vocabulary it was given."""
 
+    meter = None
+
     def __init__(self, script: Sequence[SpeechEvent] = (), *, fail: bool = False) -> None:
         self._script = list(script)
         self._fail = fail
@@ -55,6 +57,8 @@ class ScriptedSpeechToText:
 
 class ScriptedVoice:
     """Silence of a fixed length for each line, and a record of the lines."""
+
+    meter = None
 
     def __init__(self, seconds_per_line: float = 0.5, *, fail: bool = False) -> None:
         self._bytes = int(seconds_per_line * SPEAK_BYTES_PER_SECOND) // 2 * 2
@@ -131,6 +135,8 @@ class TextInSpeechToText:
     Any frame that does not start with ``SAY:`` is taken as silence, unless ``lines`` are given:
     then a burst of sound is heard as the next of them, for a browser with a fake microphone.
     """
+
+    meter = None
 
     def __init__(self, *, fail: bool = False, lines: Sequence[str] = ()) -> None:
         self._fail = fail

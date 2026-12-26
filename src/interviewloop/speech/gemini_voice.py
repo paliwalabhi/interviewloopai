@@ -72,7 +72,7 @@ class GeminiVoice:
         self._model = model
         self._key = api_key
         self._connect = connect
-        self._meter = meter
+        self.meter = meter
         self._on_usage = on_usage
         self._setup_timeout_s = setup_timeout_s
         self._reply_timeout_s = reply_timeout_s
@@ -115,8 +115,8 @@ class GeminiVoice:
     def _count(self, message: _Message) -> None:
         if (usage := _usage(message)) is None:
             return
-        if self._meter is not None:
-            self._meter.record(usage)
+        if self.meter is not None:
+            self.meter.record(usage)
         if self._on_usage is not None:
             self._on_usage(usage)
 
@@ -161,8 +161,8 @@ class GeminiVoice:
         except TimeoutError:
             raise SpeechUnavailable("the voice stopped answering") from None
         finally:
-            if self._meter is not None:
-                self._meter.audio_out(played / SPEAK_BYTES_PER_SECOND)
+            if self.meter is not None:
+                self.meter.audio_out(played / SPEAK_BYTES_PER_SECOND)
             if not done:
                 # Stopped early, by an overrun, a timeout, a closed connection or the candidate
                 # talking over it. The model may still be speaking into this connection, so drop it.
@@ -170,5 +170,5 @@ class GeminiVoice:
 
     async def aclose(self) -> None:
         await self._drop()
-        if self._meter is not None:
-            self._meter.close()
+        if self.meter is not None:
+            self.meter.close()
