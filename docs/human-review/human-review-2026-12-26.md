@@ -10,7 +10,7 @@ A first pass, to change.
 
 | Priority | Meaning | Count | Rows |
 |---|---|---|---|
-| High | Can make a score or scorecard wrong, or is tracked privately. Also row 33, already decided | 6 | 5, 6, 10, 33, 35, 48 |
+| High | Can make a score or scorecard wrong, or is tracked privately. Also row 33, already decided | 7 | 5, 6, 10, 33, 35, 48, 55 |
 | Mid | A real fault or risk in a narrower case, or needed before hosting or wider testing | 23 | 1, 7, 8, 9, 11, 12, 19, 21, 25, 27, 30, 31, 32, 34, 36, 38, 42, 45, 46, 49, 51, 53, 54 |
 | Low | Cleanup, small or rare effect, or an idea that can wait | 25 | 2, 3, 4, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 26, 28, 29, 37, 39, 40, 41, 43, 44, 47, 50, 52 |
 
@@ -72,3 +72,4 @@ A first pass, to change.
 | 52 | Low | If bad matches show up after row 51, add a call that asks whether each quote shows its signal | 3.3 scoring, user question | Estimate, not measured: about 15% more cost as one call, about 45% if run on each of the 3 runs. |
 | 53 | Mid | Keep the thinking time after a sound that brought no words | 3.4 voice floor | Reproduced on `voice/floor.py` alone: after "give me a minute", a speech start and stop with no words ends the 90 s hold, and a hint offer is then spoken. |
 | 54 | Mid | Give the floor back when the browser never reports the end of playback | 3.4 voice floor | Reproduced on `voice/floor.py` alone: with no report, the interviewer still held the floor after 10 minutes. The conductor has a fallback only for failed speech synthesis. How often a browser fails to report is not checked. |
+| 55 | High | Keep the test file's helper functions from replacing the candidate's own | HR2 implementation | Found on 2026-12-26. The `token-budget` tests define `count` and `msg` in the namespace the solution uses. The reference solution with its own helper named `count` passed 1 of 16 (run by the HR2 agent; the helpers were confirmed by reading). |

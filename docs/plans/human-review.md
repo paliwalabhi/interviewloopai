@@ -1,10 +1,10 @@
 # Plan: act on the human review
 
-Status: proposed on 2026-12-26. Not started. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
+Status: started on 2026-12-26. HR1 (#232), HR2 (#231) and HR6 (#233) are merged. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
 
 ## What changes
 
-This plan fixes the six High rows in seven PRs. After them, a score no longer counts the candidate's own tests, the scorecard says what happened to the hidden tests, an old scorecard shows the rubric it was scored with. HR6 and HR7 are tracked privately.
+This plan fixes the seven High rows in eight PRs. After them, a score no longer counts the candidate's own tests, the scorecard says what happened to the hidden tests, an old scorecard shows the rubric it was scored with. HR6 and HR7 are tracked privately.
 
 The 23 Mid rows are grouped into waves below. Each wave gets full PR sections when it starts, because several of its rows were read but never run. The 25 Low rows are not planned.
 
@@ -24,7 +24,8 @@ The plan starts on your go. It runs beside the open phases, which changes the ph
 |---|---|---|---|---|
 | HR1 | Wait 10 s for an unfinished thought | 33 | none | yes |
 | HR2 | Count only the problem's tests | 5 | none | no |
-| HR3 | Record a run that did not load or timed out | 5 | HR2, D1 | yes |
+| HR8 | Keep the tests' helpers from replacing the candidate's | 55 | HR2 | no |
+| HR3 | Record a run that did not load or timed out | 5 | HR8, D1 | yes |
 | HR4 | Show the hidden test status on the scorecard | 48 | HR3 | yes |
 | HR5 | Keep the rubric with each evaluation | 6 | HR4 | yes |
 | HR6 | Tracked privately | 10 | none | no |
@@ -32,7 +33,7 @@ The plan starts on your go. It runs beside the open phases, which changes the ph
 
 ```mermaid
 graph LR
-  HR2 --> HR3 --> HR4 --> HR5
+  HR2 --> HR8 --> HR3 --> HR4 --> HR5
   HR6 --> HR7
   HR1
 ```
@@ -44,8 +45,8 @@ HR1, HR2 and HR6 are independent and branch from `main`. Every other PR branches
 Three lanes run side by side. A PR waits only for the PR to its left.
 
 ```text
-Lane A, scores:   HR2 -> HR3 -> HR4 -> HR5 -> M1 -> (paid role checks in close-out.md)
-Lane B:           HR6 -> HR7 ------------------------^
+Lane A, scores:   HR2 -> HR8 -> HR3 -> HR4 -> HR5 -> M1 -> (paid role checks in close-out.md)
+Lane B:           HR6 -> HR7 -------------------------------^
 Lane C, voice:    HR1 -> M3 row 34 -> rest of M3 (after HR7)
 Any time:         rows 19, 38, 42
 Last:             row 1, the docs consolidation
@@ -53,7 +54,8 @@ Last:             row 1, the docs consolidation
 
 | Wait | Kind | Reason |
 |---|---|---|
-| HR3 on HR2 | order | both change how a test run is counted |
+| HR8 on HR2 | needs its code | both change the test runner |
+| HR3 on HR8 | same files | `tools/problem_runner/run_suite.py` |
 | HR4 on HR3 | needs its data | the scorecard shows the outcome HR3 records |
 | HR5 on HR4 | same files | `api/scorecard.py`, `api/models.py` |
 | HR7 on HR6 | needs its code | private |
@@ -92,13 +94,23 @@ Every PR adds to `CHANGELOG.md`, so the second to merge resolves that conflict.
 - [ ] Live: run that code in the browser on a coding problem. Pass when the totals match the run without the extra function, and `scripts/task.sh test-content` passes
 - [ ] Perf: run time of one problem's hidden suite in Pyodide, median of 5. Fail if it rises more than 10%
 
+## HR8: Keep the tests' helpers from replacing the candidate's
+
+- [ ] Depends on: HR2
+- [ ] Edits: `tools/problem_runner/run_suite.py`, `tests/tools/test_run_suite.py`, `docs/content-format.md`, `CHANGELOG.md`
+- [ ] Builds: the test file runs in a copy of the solution's namespace, so its helpers do not change what the solution's functions see. Not tried yet
+- [ ] Result: a correct solution with its own helper named `count` passes every `token-budget` test
+- [ ] Unit: that case, and a helper named `msg`, in CPython
+- [ ] Live: run it in the browser. Pass when all tests pass and `scripts/task.sh test-content` passes
+- [ ] Perf: run time of one hidden suite in Pyodide, median of 5. Fail if it rises more than 10%
+
 ## HR3: Record a run that did not load or timed out
 
 Today a load error is sent as 0 passed and 0 failed, and a timeout is not sent. Neither gets a cap.
 
-- [ ] Depends on: HR2. D1 is decided
-- [ ] Edits: `src/interviewloop/events/types.py`, `session/service.py`, `evaluator/facts.py`, `evaluator/prompt.py` (only if it prints a test run), `web/src/runner/{testRun,suites}.ts`, `web/src/api/schemas.ts`, their tests, `docs/{api,event-log,scoring}.md`, `CHANGELOG.md`
-- [ ] Builds: `TestRun` gains an optional `outcome` of `ran`, `load_error` or `timeout`, defaulting to `ran`. An old log still loads. A hidden run that is not `ran` has a pass rate of 0, under D1
+- [ ] Depends on: HR8. D1 is decided
+- [ ] Edits: `tools/problem_runner/run_suite.py`, `src/interviewloop/events/types.py`, `session/service.py`, `evaluator/facts.py`, `evaluator/prompt.py` (only if it prints a test run), `web/src/runner/{testRun,suites}.ts`, `web/src/api/schemas.ts`, their tests, `docs/{api,event-log,scoring}.md`, `CHANGELOG.md`
+- [ ] Builds: `TestRun` gains an optional `outcome` of `ran`, `load_error` or `timeout`, defaulting to `ran`. An old log still loads. A hidden run that is not `ran` has a pass rate of 0, under D1. Code that raises `SystemExit` is a `load_error`, not a lost result
 - [ ] Result: a session whose final code has a syntax error gets the hidden-test cap
 - [ ] Unit: each outcome gives its pass rate, and a log saved before this change loads unchanged
 - [ ] Live: submit a syntax error, then an endless loop, and end each interview. Pass when each event log shows its outcome and each scorecard lists the cap
@@ -129,6 +141,18 @@ Stage names in the problem file are a separate fault (row 46, wave M2).
 ## HR6 and HR7
 
 Tracked privately.
+
+## HR9: Keep voice working after "Next question"
+
+The first PR of wave M3 (row 34).
+
+- [ ] Depends on: HR1
+- [ ] Edits: `src/interviewloop/voice/{floor,conductor}.py`, `api/routes.py`, `tests/voice/`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Builds: moving to the next question writes the words heard and stops the line playing, without ending turn-taking. Ending the interview behaves as before
+- [ ] Result: after "Next question" in a spoken interview, speech is written and gets a reply
+- [ ] Unit: speak, move on, speak again, on the scripted voice rig
+- [ ] Live: a two-question spoken interview on `tools/e2e_server.py`, started through the API. Pass when the second question gets a spoken reply
+- [ ] Perf: time of the next-question request, median of 5. Fail if it rises more than 100 ms
 
 ## Mid rows, by wave
 
