@@ -103,3 +103,25 @@ def test_a_solution_cannot_call_a_helper_that_only_the_tests_define() -> None:
     result = _runner.run_suite("def double(n):\n    return twice(n)\n", tests)
 
     assert (result["passed"], result["failures"]) == (0, ["test_doubles", "test_doubles_zero"])
+
+
+@pytest.mark.parametrize("stop", ["raise SystemExit", "import sys\nsys.exit(0)"])
+def test_code_that_exits_while_it_loads_did_not_load(stop: str) -> None:
+    result = totals(RIGHT + stop + "\n")
+
+    assert (result["passed"], result["failed"], result["failures"]) == (0, 0, [])
+    assert result["error"].startswith("SystemExit")
+
+
+def test_a_function_that_exits_fails_only_the_tests_that_call_it() -> None:
+    exits_on_zero = """
+def double(n):
+    if n == 0:
+        raise SystemExit
+    return 2 * n
+"""
+
+    result = totals(exits_on_zero)
+
+    assert (result["passed"], result["failures"]) == (1, ["test_doubles_zero"])
+    assert result["error"] is None

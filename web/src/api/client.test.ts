@@ -352,7 +352,14 @@ describe("ApiClient", () => {
     );
     const client = new ApiClient(fetch);
     expect(await client.getVisibleTests("s1")).toEqual(suite);
-    const run = { suite: "visible" as const, code_seq: 8, passed: 1, failed: 0, failures: [] };
+    const run = {
+      suite: "visible" as const,
+      code_seq: 8,
+      passed: 1,
+      failed: 0,
+      failures: [],
+      outcome: "ran" as const,
+    };
     expect((await client.sendTestRun("s1", run)).seq).toBe(9);
     expect(calls).toEqual([
       { url: "/api/sessions/s1/visible-tests", method: "GET", body: undefined },

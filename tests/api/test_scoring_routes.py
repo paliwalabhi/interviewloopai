@@ -385,6 +385,22 @@ def test_the_first_evaluation_waits_for_the_hidden_run_on_the_last_code(tmp_path
     assert any("25%" in m.content for m in fake.requests[0].messages)
 
 
+@pytest.mark.parametrize("outcome", ["load_error", "timeout"])
+def test_a_hidden_run_that_did_not_finish_is_logged_and_scored_as_all_failed(
+    tmp_path: Path, outcome: str
+) -> None:
+    fake = model(GOOD, GOOD, GOOD)
+    rig = Rig(tmp_path, {"fake:a": fake}, hidden_wait_seconds=30)
+    seq = _new_code(rig)
+    rig.end_and_evaluate()
+    run = {"suite": "hidden", "code_seq": seq, "passed": 0, "failed": 0, "outcome": outcome}
+    saved = rig.client.post(f"/api/sessions/{rig.sid}/test-runs", json=run)
+    assert saved.status_code == 201 and saved.json()["event"]["outcome"] == outcome
+    assert rig.wait()["status"] == "evaluated"
+    message = fake.requests[0].messages[-1].content
+    assert "hidden test pass rate on the final code: 0%" in message
+
+
 def test_scoring_goes_ahead_without_the_hidden_run_after_the_wait(tmp_path: Path) -> None:
     fake = model(GOOD, GOOD, GOOD)
     rig = Rig(tmp_path, {"fake:a": fake}, hidden_wait_seconds=0.3)

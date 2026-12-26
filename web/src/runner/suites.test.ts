@@ -76,7 +76,7 @@ describe("SessionTests", () => {
     runner.finish();
     expect(await done).toEqual(pass);
     expect(recorded).toEqual([
-      { suite: "hidden", code_seq: 7, passed: 2, failed: 0, failures: [] },
+      { suite: "hidden", code_seq: 7, passed: 2, failed: 0, failures: [], outcome: "ran" },
     ]);
   });
 
@@ -136,14 +136,34 @@ describe("SessionTests", () => {
     await second;
   });
 
-  it("records nothing for a run that timed out, and says whether Python is loaded", async () => {
+  it("records a hidden run that timed out", async () => {
     const { tests, runner, recorded } = rig();
-    expect(tests.cold).toBe(true);
     const done = tests.run("hidden", { code: "c", seq: 1 });
     await settle();
     runner.finish({ kind: "timeout" });
     expect(await done).toEqual({ kind: "timeout" });
+    expect(recorded).toMatchObject([{ suite: "hidden", code_seq: 1, outcome: "timeout" }]);
+  });
+
+  it.each([
+    ["visible", { kind: "timeout" }],
+    ["hidden", { kind: "error", message: "Python took too long to load." }],
+  ] as const)("records nothing for a %s run that ends as %o", async (suite, outcome) => {
+    const { tests, runner, recorded } = rig();
+    const done = tests.run(suite, { code: "c", seq: 1 });
+    await settle();
+    runner.finish(outcome);
+    expect(await done).toEqual(outcome);
     expect(recorded).toEqual([]);
+  });
+
+  it("says whether Python is loaded, and closes its runner", async () => {
+    const { tests, runner } = rig();
+    expect(tests.cold).toBe(true);
+    const done = tests.run("hidden", { code: "c", seq: 1 });
+    await settle();
+    runner.finish();
+    await done;
     expect(tests.cold).toBe(false);
     tests.dispose();
     expect(runner.disposed).toBe(true);

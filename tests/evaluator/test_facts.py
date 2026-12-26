@@ -1,3 +1,5 @@
+import pytest
+
 from interviewloop.content_format import Problem
 from interviewloop.evaluator.facts import compute_facts
 from interviewloop.events import (
@@ -128,3 +130,28 @@ def test_stated_numbers_are_compared_with_reference_ranges() -> None:
         problem(ranges),
     )
     assert {n.label: n.status for n in low.numbers}["Tokens per case"] == "below"
+
+
+@pytest.mark.parametrize(("outcome", "rate"), [("ran", 0.75), ("load_error", 0), ("timeout", 0)])
+def test_a_hidden_run_that_did_not_finish_counts_as_all_failed(outcome: str, rate: float) -> None:
+    hidden = {
+        "kind": "test_run",
+        "at_ms": 2,
+        "suite": "hidden",
+        "code_seq": 1,
+        "passed": 3,
+        "failed": 1,
+        "provenance": "browser",
+        "outcome": outcome,
+    }
+    code = {"kind": "code_snapshot", "at_ms": 1, "language": "python", "code": "v1"}
+    events = [Event.model_validate({"seq": i, "event": e}) for i, e in enumerate([code, hidden], 1)]
+    assert compute_facts(events, problem()).hidden_pass_rate == rate
+
+
+def test_a_hidden_run_that_counted_no_test_and_names_no_outcome_stays_unknown() -> None:
+    """How a load error was saved before runs had an outcome."""
+    events = numbered(
+        CodeSnapshot(at_ms=1, language="python", code="v1"), run(2, "hidden", 1, 0, 0)
+    )
+    assert compute_facts(events, problem()).hidden_pass_rate is None

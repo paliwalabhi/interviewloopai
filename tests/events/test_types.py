@@ -128,3 +128,35 @@ def test_an_old_session_without_a_mode_is_a_text_interview() -> None:
     )
     assert meta.mode == "text"
     assert SessionMeta.model_validate({**meta.model_dump(), "mode": "voice"}).mode == "voice"
+
+
+def test_an_old_test_run_without_an_outcome_still_loads_as_one_that_ran() -> None:
+    saved = {
+        "kind": "test_run",
+        "at_ms": 30,
+        "suite": "hidden",
+        "code_seq": 2,
+        "passed": 2,
+        "failed": 1,
+        "failures": ["test_edge"],
+        "provenance": "browser",
+    }
+    event = ADAPTER.validate_python(saved)
+    assert event.model_dump() == {**saved, "outcome": "ran"}
+
+
+def test_a_test_run_may_say_it_did_not_load_or_timed_out_and_nothing_else() -> None:
+    run = {
+        "kind": "test_run",
+        "at_ms": 1,
+        "suite": "hidden",
+        "code_seq": 1,
+        "passed": 0,
+        "failed": 0,
+        "provenance": "browser",
+    }
+    for outcome in ("load_error", "timeout"):
+        event = ADAPTER.validate_python({**run, "outcome": outcome})
+        assert ADAPTER.validate_json(ADAPTER.dump_json(event)).model_dump()["outcome"] == outcome
+    with pytest.raises(ValidationError, match="outcome"):
+        ADAPTER.validate_python({**run, "outcome": "skipped"})

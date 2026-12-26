@@ -155,3 +155,25 @@ test("ending after the hidden run on the last code runs them no more", async ({
   const log = await readLog(request, page);
   expect(log.filter((e) => e.event.kind === "test_run")).toHaveLength(1);
 });
+
+for (const [name, code, outcome] of [
+  ["does not load", "def fit_messages(:\n", "load_error"],
+  ["exits", "raise SystemExit\n", "load_error"],
+  ["never ends", "while True:\n    pass\n", "timeout"],
+] as const) {
+  test(`final code that ${name} records one hidden run as ${outcome}`, async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+    await start(page, CODING);
+    await setCode(page, code);
+    await endInterview(page);
+    await expect(page.getByTestId("hidden-result")).toContainText(
+      outcome === "timeout" ? "ran for more than 5 seconds" : "didn't load",
+      { timeout: 60_000 },
+    );
+    const runs = (await readLog(request, page)).filter((e) => e.event.kind === "test_run");
+    expect(runs.map((r) => [r.event.suite, r.event.outcome])).toEqual([["hidden", outcome]]);
+  });
+}

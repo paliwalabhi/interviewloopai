@@ -17,7 +17,14 @@ describe("toTestRun", () => {
         },
         7,
       ),
-    ).toEqual({ suite: "visible", code_seq: 7, passed: 3, failed: 1, failures: ["test_b"] });
+    ).toEqual({
+      suite: "visible",
+      code_seq: 7,
+      passed: 3,
+      failed: 1,
+      failures: ["test_b"],
+      outcome: "ran",
+    });
   });
 
   it("records code that does not load as a run with the error and no tests counted", () => {
@@ -40,6 +47,18 @@ describe("toTestRun", () => {
       passed: 0,
       failed: 0,
       failures: ["SyntaxError: bad input"],
+      outcome: "load_error",
+    });
+  });
+
+  it("records a run that was stopped with no tests counted and the reason as its failure", () => {
+    expect(toTestRun({ kind: "timeout" }, 7, "hidden")).toEqual({
+      suite: "hidden",
+      code_seq: 7,
+      passed: 0,
+      failed: 0,
+      failures: ["The code ran for more than 5 seconds and was stopped."],
+      outcome: "timeout",
     });
   });
 
