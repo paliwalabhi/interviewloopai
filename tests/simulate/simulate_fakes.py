@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+from interviewloop.checks.types import Versions
 from interviewloop.content_format import Problem, Role, load_pair, load_roles, roles_by_problem
 from interviewloop.events import Event, EventStore
 from interviewloop.interviewer import types as iv
@@ -15,6 +16,7 @@ from interviewloop.models.base import Completion, ModelRequest, T, Usage
 from interviewloop.session import HintTiming
 from interviewloop.settings import ReplyMode
 from interviewloop.simulate.driver import RunRecord, run_script
+from interviewloop.simulate.runner import problem_versions
 from interviewloop.simulate.scripts import Script, load_scripts
 
 ROOT = Path(__file__).parents[2]
@@ -96,6 +98,10 @@ class Broken:
 
 def problem_of(problem_id: str) -> Problem:
     return load_pair(PROBLEMS_DIR / problem_id)[0]
+
+
+def versions_of(problem_id: str) -> Versions:
+    return problem_versions("fake:clear", problem_of(problem_id), role_of(problem_id), {})
 
 
 def guard_of(problem_id: str) -> LeakGuard:

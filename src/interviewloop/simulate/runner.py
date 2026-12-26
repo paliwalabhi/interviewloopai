@@ -1,5 +1,7 @@
 """Plan the runs, run them one by one, save each, and write the report. A run id resumes."""
 
+import hashlib
+import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -7,8 +9,12 @@ from typing import get_args
 
 from pydantic import BaseModel, ConfigDict, SerializeAsAny
 
-from interviewloop.content_format import Problem, load_problem_rubrics
+from interviewloop.checks.types import Versions, check_versions
+from interviewloop.content_format import Problem, Role, load_problem_rubrics
+from interviewloop.interviewer import numbers
+from interviewloop.interviewer import prompt as interviewer_prompt
 from interviewloop.interviewer import types as iv
+from interviewloop.interviewer.hints import stuck_facts
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.settings import ReplyMode
@@ -180,17 +186,41 @@ def _stage_lines(records: Sequence[ReplayRecord]) -> list[str]:
     return lines
 
 
-def _saved(path: Path, plan: Plan) -> RunRecord | None:
+def problem_versions(
+    model: str, problem: Problem, role: Role, rubric_versions: Mapping[str, str]
+) -> Versions:
+    """What ``model`` would run this problem's interviews with.
+
+    The prompt is a hash of one request of each kind the interviewer sends, before anyone has
+    spoken. The rubric is every job level's, because the leak check reads them all."""
+    stage = problem.stages[0].id
+    requests = (
+        interviewer_prompt.build_reply_request(problem, role, [], stage, 0, retry=True),
+        interviewer_prompt.build_stage_request(problem, [], stage),
+        interviewer_prompt.build_decision_request([], stuck_facts([], 0, "")),
+        interviewer_prompt.build_answer_request([]),
+        numbers.build_request(problem.statement, ""),
+    )
+    asked = "\n".join([interviewer_prompt.ECHO_NOTE, *(r.model_dump_json() for r in requests)])
+    return Versions(
+        model=model,
+        prompt=hashlib.sha256(asked.encode()).hexdigest(),
+        rubric=", ".join(f"{level} {version}" for level, version in rubric_versions.items()),
+    )
+
+
+def _saved(path: Path, plan: Plan, now: Versions) -> RunRecord | None:
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
-    if plan.replayed is None:
-        return RunRecord.model_validate_json(text)
+    record = RunRecord.model_validate_json(text)
     # The sessions are chosen on the command line, so a run id can be reused with other ones.
-    saved = RunRecord.model_validate_json(text)
-    if saved.script_id != plan.script.id:
-        raise ScriptError(f"run id already holds {saved.script_id} as run {plan.index}")
-    return ReplayRecord.model_validate_json(text)
+    if plan.replayed is not None and record.script_id != plan.script.id:
+        raise ScriptError(f"run id already holds {record.script_id} as run {plan.index}")
+    versions = json.loads(text).get("versions")
+    saved = None if versions is None else Versions.model_validate(versions)
+    check_versions(path.parent.name, path.stem, saved, now)
+    return record if plan.replayed is None else ReplayRecord.model_validate_json(text)
 
 
 async def simulate(
@@ -198,6 +228,7 @@ async def simulate(
     *,
     problems: Mapping[str, Problem],
     guards: Mapping[str, LeakGuard],
+    versions: Mapping[str, Versions],
     interviewer_for: Callable[[str], iv.Interviewer],
     extractor: StatedNumberExtractor | None,
     out_dir: Path,
@@ -207,12 +238,16 @@ async def simulate(
     """Run every plan that has no saved record yet, until ``stop_now`` says to stop.
 
     A run that errors is saved with its error, so a second pass does not repeat it. A new run id
-    starts over."""
+    starts over. Every saved record is read before the first run, and one that came from other
+    ``versions`` of its problem raises ``MixedRunError``."""
+    paths = [out_dir / f"run-{plan.index:02d}.json" for plan in plans]
+    saved = [
+        _saved(path, plan, versions[plan.script.problem_id])
+        for path, plan in zip(paths, plans, strict=True)
+    ]
     out_dir.mkdir(parents=True, exist_ok=True)
     records: list[RunRecord] = []
-    for plan in plans:
-        path = out_dir / f"run-{plan.index:02d}.json"
-        record = _saved(path, plan)
+    for plan, path, record in zip(plans, paths, saved, strict=True):
         if record is None:
             if stop_now():
                 say(f"Stopped before run {plan.index}. Run again with the same run id to resume.")
@@ -229,6 +264,8 @@ async def simulate(
                 db_path=out_dir / f"run-{plan.index:02d}.db",
                 replayed=plan.replayed,
             )
-            path.write_text(record.model_dump_json(indent=2), encoding="utf-8")
+            row = record.model_dump(mode="json")
+            row["versions"] = versions[plan.script.problem_id].model_dump()
+            path.write_text(json.dumps(row, indent=2), encoding="utf-8")
         records.append(record)
     return records
