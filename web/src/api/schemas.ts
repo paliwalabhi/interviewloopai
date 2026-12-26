@@ -257,6 +257,18 @@ export type DimensionScore = Decoded<typeof dimensionDecoder>;
 const overallDecoder = object({ level: nullable(level), areas_reached: int, areas: int });
 const strengthDecoder = object({ text: str, evidence: array(evidenceDecoder) });
 
+const hiddenNotCounted = <S extends string>(status: S) => object({ status: literal(status) });
+
+/** What the scoring saw of the hidden tests on the final code. */
+const hiddenTestsDecoder = tagged("status", {
+  ran: object({ status: literal("ran"), passed: int, failed: int }),
+  load_error: hiddenNotCounted("load_error"),
+  timeout: hiddenNotCounted("timeout"),
+  not_run: hiddenNotCounted("not_run"),
+  not_used: hiddenNotCounted("not_used"),
+});
+export type HiddenTests = Decoded<typeof hiddenTestsDecoder>;
+
 /** One question of a session with several, scored with its own rubric. */
 const questionScoreDecoder = object({
   index: int,
@@ -269,6 +281,7 @@ const questionScoreDecoder = object({
   overall: overallDecoder,
   dimensions: array(dimensionDecoder),
   unscored_strengths: array(strengthDecoder),
+  hidden_tests: withDefault(nullable(hiddenTestsDecoder), null),
 });
 export type QuestionScore = Decoded<typeof questionScoreDecoder>;
 
@@ -288,6 +301,7 @@ export const scorecardDecoder = tagged("status", {
     redirects: withDefault(array(object({ seq: int, text: str })), []),
     /** With several questions, one score for each, and the dimensions above are empty. */
     questions: withDefault(array(questionScoreDecoder), []),
+    hidden_tests: withDefault(nullable(hiddenTestsDecoder), null),
   }),
   failed: object({
     status: literal("failed"),

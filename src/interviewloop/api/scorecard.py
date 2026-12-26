@@ -5,6 +5,9 @@ from collections.abc import Mapping
 from interviewloop.api.models import (
     DimensionScore,
     EvidenceOut,
+    HiddenNotCounted,
+    HiddenRan,
+    HiddenTests,
     IntegrityOut,
     MissingSignal,
     OverallScore,
@@ -17,12 +20,13 @@ from interviewloop.api.models import (
 )
 from interviewloop.content_format import Rubric
 from interviewloop.evaluator.evaluate import Evaluated, QuestionsEvaluated
+from interviewloop.evaluator.facts import Facts
 from interviewloop.evaluator.findings import Evidence, Finding
 from interviewloop.evaluator.levels import overall_level, overall_level_of_questions
 from interviewloop.evaluator.report import NOT_VALIDATED
 from interviewloop.evaluator.store import StoredEvaluation
-from interviewloop.events import Event, Probe, Turn
-from interviewloop.session import REDIRECT_TOPIC
+from interviewloop.events import Event, Probe, TestRun, Turn
+from interviewloop.session import REDIRECT_TOPIC, split_questions
 
 
 def corrected_seqs(events: list[Event]) -> frozenset[int]:
@@ -103,6 +107,24 @@ def _strengths(evaluated: Evaluated, corrected: frozenset[int]) -> list[Strength
     return list(seen.values())
 
 
+def _hidden_tests(events: list[Event], facts: Facts, rubric: Rubric) -> HiddenTests:
+    """What the scoring saw of the hidden tests, from the same run its pass rate came from."""
+    if all(cap.hidden_pass_rate_below is None for cap in rubric.caps):
+        return HiddenNotCounted(status="not_used")
+    # A run can arrive after the scoring gave up waiting for it. The log only appends, so the
+    # runs the scoring saw are the first `facts.test_runs` of them.
+    seen = [e.event for e in events if isinstance(e.event, TestRun)][: facts.test_runs]
+    final = [r for r in seen if r.suite == "hidden" and r.code_seq == facts.final_code_seq]
+    if not final:
+        return HiddenNotCounted(status="not_run")
+    run = final[-1]
+    if run.outcome != "ran":
+        return HiddenNotCounted(status=run.outcome)
+    if run.passed + run.failed == 0:  # a load error saved before runs had an outcome
+        return HiddenNotCounted(status="not_run")
+    return HiddenRan(passed=run.passed, failed=run.failed)
+
+
 def _overall(levels: list[int | None]) -> OverallScore:
     return OverallScore(
         level=overall_level(levels),
@@ -153,6 +175,7 @@ def build_scorecard(
             focus_loss_count=evaluation.facts.focus_loss_count,
         ),
         redirects=redirects(log),
+        hidden_tests=_hidden_tests(log, evaluation.facts, rubric),
     )
 
 
@@ -167,6 +190,7 @@ def _questions_scorecard(
     questions: list[QuestionScore] = []
     question_levels: list[list[int | None] | None] = []
     areas = reached = paste = focus = 0
+    started = split_questions(log, [q.problem_id for q in evaluation.questions])
     for item in evaluation.questions:
         title = titles.get(item.problem_id, item.problem_id)
         done = item.evaluation
@@ -207,6 +231,7 @@ def _questions_scorecard(
                     _dimension(done, rubric, i, corrected) for i in range(len(done.outcomes))
                 ],
                 unscored_strengths=_strengths(done, corrected),
+                hidden_tests=_hidden_tests(started[item.index].events, done.facts, rubric),
             )
         )
     return Scorecard(

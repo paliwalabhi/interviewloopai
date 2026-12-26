@@ -231,6 +231,23 @@ class IntegrityOut(_Model):
     focus_loss_count: int
 
 
+class HiddenRan(_Model):
+    status: Literal["ran"] = "ran"
+    passed: int
+    failed: int
+
+
+class HiddenNotCounted(_Model):
+    """`load_error` and `timeout` count as every hidden test failed. `not_run` is no result, so
+    no test cap applied. `not_used` is a round whose rubric has no hidden-test cap."""
+
+    status: Literal["load_error", "timeout", "not_run", "not_used"]
+
+
+# What the scoring saw of the hidden tests on the final code.
+HiddenTests = HiddenRan | HiddenNotCounted
+
+
 class OverallScore(_Model):
     level: int | None
     areas_reached: int
@@ -250,11 +267,13 @@ class QuestionScore(_Model):
     overall: OverallScore
     dimensions: list[DimensionScore]
     unscored_strengths: list[StrengthOut]
+    hidden_tests: HiddenTests | None = None
 
 
 class Scorecard(_Model):
     """With several questions, `questions` holds one score for each, `overall` covers them all,
-    and `rubric_id`, `rubric_version`, `dimensions` and `unscored_strengths` are empty."""
+    `rubric_id`, `rubric_version`, `dimensions` and `unscored_strengths` are empty, and
+    `hidden_tests` is null."""
 
     status: Literal["evaluated"] = "evaluated"
     evaluation_id: int
@@ -269,6 +288,7 @@ class Scorecard(_Model):
     integrity: IntegrityOut
     redirects: list[RedirectOut]
     questions: list[QuestionScore] = Field(default_factory=list)
+    hidden_tests: HiddenTests | None = None
 
 
 class ScorecardFailed(_Model):
