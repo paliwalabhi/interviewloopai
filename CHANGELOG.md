@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Removed
+
+- `python -m interviewloop.content_format.views <folder>` no longer exists, and nor do `candidate_view` and `interviewer_view`, which the running app never used. To look for rubric text in what the app really sends, run `scripts/task.sh test-content` (`docs/content-format.md`).
+
 ### Security
 
 - A model setting that is not `provider:model` is no longer printed back, so a key pasted into one by mistake stays out of the terminal. Errors from `serve` and the other commands name the variable instead. If you saw a key in such an error and shared it, rotate the key (`docs/cli.md`). (#224)
