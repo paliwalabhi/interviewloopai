@@ -2,7 +2,9 @@
 
 import json
 import shutil
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from simulate_fakes import ROOT, SCRIPTS_DIR, ClearProvider
@@ -18,13 +20,14 @@ class Bench:
         self.content = folder / "content"
         self.runs = folder / "runs"
         self.run = self.runs / "s1"
+        self.scripts = SCRIPTS_DIR
         shutil.copytree(ROOT / "content", self.content)
         assert self.simulate(ClearProvider()) == 0
         (self.run / "report.md").write_text("the first report", encoding="utf-8")
 
     def simulate(self, provider: ClearProvider, model: str = "fake:one", runs: int = 2) -> int:
         argv = ["simulate", "--model", model, "--runs", str(runs), "--run-id", "s1"]
-        argv += ["--scripts-dir", str(SCRIPTS_DIR), "--runs-dir", str(self.runs)]
+        argv += ["--scripts-dir", str(self.scripts), "--runs-dir", str(self.runs)]
         argv += ["--problems-dir", str(self.content / "problems")]
         return main(argv, connect=connect_with(provider))
 
@@ -98,6 +101,61 @@ def test_a_run_saved_before_versions_were_recorded_is_refused(
     assert "did not record" in bench.refused(capsys)
 
 
+def copy_scripts(folder: Path) -> Path:
+    """The scripts and the sessions they replay, somewhere else."""
+    for part in ("scripts", "sessions"):
+        shutil.copytree(ROOT / "fixtures" / part, folder / part)
+    return folder / "scripts"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda script: {"id": f"other-{script['id']}"},
+        lambda _script: {"expect": {"hint_given": False}},
+    ],
+    ids=["other scripts", "the same names with other content"],
+)
+def test_another_scripts_folder_is_refused(
+    bench: Bench,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    change: Callable[[dict[str, Any]], dict[str, Any]],
+) -> None:
+    bench.scripts = copy_scripts(tmp_path / "other")
+    for path in bench.scripts.glob("*.json"):
+        script = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps(script | change(script)), encoding="utf-8")
+    bench.refused(capsys)
+
+
+def test_an_edited_replayed_session_is_refused(
+    bench: Bench, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    bench.scripts = copy_scripts(tmp_path / "other")
+    for path in (tmp_path / "other" / "sessions").glob("*.json"):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace('"text": "', '"text": "Well, '), encoding="utf-8")
+    assert "script" in bench.refused(capsys)
+
+
+def test_a_copy_of_the_scripts_folder_resumes(bench: Bench, tmp_path: Path) -> None:
+    bench.scripts = copy_scripts(tmp_path / "other")
+    provider = ClearProvider()
+    assert bench.simulate(provider) == 0
+    assert provider.stream_calls == 0
+
+
+def test_a_run_saved_before_its_script_was_recorded_is_refused(
+    bench: Bench, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = bench.run / "run-02.json"
+    row = json.loads(path.read_text(encoding="utf-8"))
+    row.pop("script_hash", None)
+    path.write_text(json.dumps(row), encoding="utf-8")
+    assert "did not record the script" in bench.refused(capsys)
+
+
 def test_more_runs_can_join_a_run(bench: Bench) -> None:
     provider = ClearProvider()
     assert bench.simulate(provider, runs=4) == 0
@@ -106,4 +164,4 @@ def test_more_runs_can_join_a_run(bench: Bench) -> None:
 
 def test_the_report_gains_no_field(bench: Bench) -> None:
     report = json.loads((bench.run / "report.json").read_text(encoding="utf-8"))
-    assert all("versions" not in record for record in report["records"])
+    assert all(not {"versions", "script_hash"} & set(record) for record in report["records"])

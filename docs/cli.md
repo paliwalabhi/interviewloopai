@@ -75,7 +75,7 @@ Runs scripted candidates against the real interviewer on a fake clock and writes
 interviewloop simulate [--runs 20] [--model <provider:model>] [--run-id ID] [--max-spend-usd 1] [--scripts-dir PATH | --sessions FILE...] [--problems-dir PATH] [--runs-dir check-runs/simulate]
 ```
 
-It exits 0 when every run passes, and 1 when a run fails, errors, or the spend limit stops it. It also exits 1 on a session file it cannot use, and, with no model call, on a `--run-id` whose saved runs came from another model, prompt or rubric version ([checking.md](checking.md#resume)). It exits 2 when `--sessions` is given with `--runs` or `--scripts-dir`.
+It exits 0 when every run passes, and 1 when a run fails, errors, or the spend limit stops it. It also exits 1 on a session file it cannot use, and, with no model call, on a `--run-id` whose saved runs came from another model, prompt, rubric version or script ([checking.md](checking.md#resume)). It exits 2 when `--sessions` is given with `--runs` or `--scripts-dir`.
 
 ## review
 

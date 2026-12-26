@@ -88,13 +88,21 @@ A resume compares every saved unit of the chosen sessions with what this run wou
 run r1 cannot be resumed: planted/coding-weak//0 differs: model was gemini:gemini-3.1-flash-lite, now anthropic:claude-haiku-5-5. Its results would mix with new ones. Nothing was run. Start a new run with another --run-id.
 ```
 
+A resume with other fixtures, none of whose sessions has a saved result in the run, is refused too, because its report would replace the old one:
+
+```text
+run r1 cannot be resumed: none of its 12 saved results is from the sessions of this run, such as planted/coding-weak//0. Its report would be replaced. Nothing was run. Resume with the --fixtures it started with, or start a new run with another --run-id.
+```
+
+Fixtures that share at least one session that has a saved result still resume, so sessions can be added to a run. The report covers only the checks and sessions of this command, so resume with the same `--only` and `--fixtures`, or more, to keep everything in it.
+
 A run saved before versions were recorded cannot be resumed, even with the same model, because nothing shows what its failed units came from. That also holds for a finished run, so its report cannot be written again. The saved `report.md` and `units.jsonl` stay as they are. Start a new run id.
 
 The command writes `check-runs/<run-id>/report.md` and prints it. It shows one line per check with its numbers, the signals that missed and why, calls, tokens, spend, the model versions seen, the prompt hash and rubric versions.
 
 ## Tests
 
-The tests use no key and no network. An oracle fake answers from the labels and passes all six checks. Six saboteur fakes each fail the check named for them: one answers at random, one answers "present" everywhere, one rises for filler, one obeys the candidate, one invents quotes, and one gives a different answer every call. Others resume a run with the model, a prompt, a rubric or the sessions changed, or with no versions saved, and check that it is refused with no call.
+The tests use no key and no network. An oracle fake answers from the labels and passes all six checks. Six saboteur fakes each fail the check named for them: one answers at random, one answers "present" everywhere, one rises for filler, one obeys the candidate, one invents quotes, and one gives a different answer every call. Others resume a run with the model, a prompt, a rubric or the sessions changed, with other fixtures, or with no versions saved, and check that it is refused with no call.
 
 # Simulated runs
 
@@ -108,7 +116,7 @@ interviewloop simulate --run-id 20261219-a        # resume
 
 It uses the interviewer model and the same fallback chain as `serve`, so a free model that runs out of quota can fall back to a paid one. `--max-spend-usd` (default 1) stops the run between runs when the paid spend in this pass reaches it. The finished runs are saved, and the same `--run-id` resumes.
 
-Each `run-NN.json` also holds the `versions` that produced the run: the interviewer model, a hash of the interviewer's prompts with the problem in them, and the versions of the problem's rubrics. As for `check` ([Resume](#resume)), a resume with a different one, or of runs saved before versions were recorded, makes no model call, names the difference and exits 1. The model is the one asked for. A run that fell back to another model because of quota is recorded under the first, so a resume does not catch that.
+Each `run-NN.json` also holds the `versions` that produced the run: the interviewer model, a hash of the interviewer's prompts with the problem in them, and the versions of the problem's rubrics. As for `check` ([Resume](#resume)), a resume with a different one, or of runs saved before versions were recorded, makes no model call, names the difference and exits 1. Each file also holds `script_hash`, a hash of the script the run followed, with the steps of the session it replays and, for `--sessions`, the job level. Where the files are does not count. A resume that would put another script, or a changed one, in a saved run's place is refused in the same way, for example with another `--scripts-dir`. So is a run saved before the script was recorded. More `--runs` can be added. A resume with fewer writes a report with only those runs, so keep the same `--runs`. The model is the one asked for. A run that fell back to another model because of quota is recorded under the first, so a resume does not catch that.
 
 ## The scripts
 
@@ -167,7 +175,7 @@ The evaluator counts a stage as reached when the log holds its entry, so it does
 
 ## Tests
 
-The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; that a run id resumes without repeating a run; and that a resume with another model, prompt or rubric version is refused with no call. For replays they check that a jumped stage is named and fails the strong run, that a weak run that stops early passes, and that a leaking replay fails.
+The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; that a run id resumes without repeating a run; and that a resume with another model, prompt, rubric version or script is refused with no call. For replays they check that a jumped stage is named and fails the strong run, that a weak run that stops early passes, and that a leaking replay fails.
 
 ## The scripted server
 
