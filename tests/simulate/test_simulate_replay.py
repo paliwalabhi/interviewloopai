@@ -7,7 +7,15 @@ import shutil
 from pathlib import Path
 
 import pytest
-from simulate_fakes import PROBLEMS_DIR, ROOT, ClearProvider, Leaky, guard_of, problem_of
+from simulate_fakes import (
+    PROBLEMS_DIR,
+    ROOT,
+    ClearProvider,
+    Leaky,
+    guard_of,
+    problem_of,
+    versions_of,
+)
 from test_simulate_runner import connect_with, settings_env
 
 from interviewloop.cli import main
@@ -114,6 +122,7 @@ def test_a_leaking_replay_fails(tmp_path: Path) -> None:
             plans,
             problems={"token-budget": problem_of("token-budget")},
             guards={"token-budget": guard_of("token-budget")},
+            versions={"token-budget": versions_of("token-budget")},
             interviewer_for=lambda _pid: Leaky(body),
             extractor=None,
             out_dir=tmp_path / "leaky",

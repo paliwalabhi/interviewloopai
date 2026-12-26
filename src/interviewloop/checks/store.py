@@ -1,34 +1,49 @@
 """What one run saves, so it can stop and resume, and how many calls a day has used."""
 
 import json
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter
 
+from interviewloop.checks.types import Versions, check_versions
 from interviewloop.evaluator.evaluate import Evaluation
 
 _EVALUATION = TypeAdapter(Evaluation)
 
 
 class RunStore:
-    """``units.jsonl`` holds one line per finished unit: its key and its evaluation."""
+    """``units.jsonl`` holds one line per finished unit: its key, versions and evaluation.
 
-    def __init__(self, folder: Path) -> None:
+    ``versions`` has what this run would produce each unit with, by key. A saved unit it does not
+    name belongs to other sessions, and no check of this run reads it."""
+
+    def __init__(self, folder: Path, versions: Mapping[str, Versions]) -> None:
         self.folder = folder
+        self.versions = versions
         self.path = folder / "units.jsonl"
 
     def load(self) -> dict[str, Evaluation]:
+        """The finished units. Raises ``MixedRunError`` if one came from other versions."""
         done: dict[str, Evaluation] = {}
         if self.path.exists():
             for line in self.path.read_text(encoding="utf-8").splitlines():
                 row = json.loads(line)
+                now = self.versions.get(row["key"])
+                if now is not None:
+                    saved = Versions.model_validate(row["versions"]) if "versions" in row else None
+                    check_versions(self.folder.name, row["key"], saved, now)
                 done[row["key"]] = _EVALUATION.validate_python(row["evaluation"])
         return done
 
     def append(self, key: str, evaluation: Evaluation) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
-        row = {"key": key, "evaluation": json.loads(_EVALUATION.dump_json(evaluation))}
+        row = {
+            "key": key,
+            "versions": self.versions[key].model_dump(),
+            "evaluation": json.loads(_EVALUATION.dump_json(evaluation)),
+        }
         with self.path.open("a", encoding="utf-8") as out:
             out.write(json.dumps(row) + "\n")
 

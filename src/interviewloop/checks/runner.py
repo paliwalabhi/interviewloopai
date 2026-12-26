@@ -1,6 +1,8 @@
 """Run the planned units that have no saved result, then judge every check."""
 
 import asyncio
+import hashlib
+import json
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -8,9 +10,11 @@ from dataclasses import dataclass
 from interviewloop.checks.pacing import PacedProvider, Pacer
 from interviewloop.checks.store import RunStore
 from interviewloop.checks.suite import CHECKS
-from interviewloop.checks.types import Check, CheckResult, Context, Results, Unit
+from interviewloop.checks.types import Check, CheckResult, Context, Results, Unit, Versions
+from interviewloop.evaluator import prompt as evaluator_prompt
 from interviewloop.evaluator.evaluate import Evaluated, Evaluation, Failed, evaluate
 from interviewloop.evaluator.facts import compute_facts
+from interviewloop.evaluator.schema import findings_model
 from interviewloop.models.base import Provider
 from interviewloop.models.retry import Sleep
 
@@ -41,6 +45,34 @@ def plan_units(ctx: Context, checks: Sequence[Check]) -> dict[str, Unit]:
         for unit in check.plan(ctx):
             units.setdefault(unit.key, unit)
     return units
+
+
+def unit_versions(ctx: Context, model: str) -> dict[str, Versions]:
+    """What ``model`` would produce every unit of every check with, by unit key.
+
+    The prompt is hashed as the model gets it, with the session in it. So a reworded question or
+    an edited session counts as another prompt, also when no version number moved."""
+    versions: dict[str, Versions] = {}
+    for key, unit in plan_units(ctx, CHECKS).items():
+        case = ctx.cases[unit.session]
+        events = list(unit.events)
+        # The rubric version is compared on its own, so it stays out of the hash.
+        rubric = case.rubric.model_copy(update={"version": ""})
+        asked = "\n".join(
+            (
+                evaluator_prompt.SYSTEM_PROMPT,
+                json.dumps(findings_model(rubric).model_json_schema(), sort_keys=True),
+                evaluator_prompt.build_user_message(
+                    rubric, compute_facts(events, case.problem), events
+                ),
+            )
+        )
+        versions[key] = Versions(
+            model=model,
+            prompt=hashlib.sha256(asked.encode()).hexdigest(),
+            rubric=case.rubric.version,
+        )
+    return versions
 
 
 def _transient(evaluation: Evaluation) -> bool:

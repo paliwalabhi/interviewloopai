@@ -5,7 +5,7 @@ from oracle import Oracle
 from test_checks import CTX
 
 from interviewloop.checks.pacing import PacedProvider, Pacer
-from interviewloop.checks.runner import plan_units, run_checks
+from interviewloop.checks.runner import plan_units, run_checks, unit_versions
 from interviewloop.checks.store import RunStore
 from interviewloop.checks.suite import CHECKS
 from interviewloop.models.base import Completion, ModelRequest, T
@@ -29,12 +29,16 @@ class Slow(Oracle):
             self.in_flight -= 1
 
 
+def store(folder: Path) -> RunStore:
+    return RunStore(folder, unit_versions(CTX, Oracle.spec))
+
+
 def run_with(model: Oracle, folder: Path, concurrency: int, pace: float = 0.0) -> list[bool]:
     outcome = asyncio.run(
         run_checks(
             CTX,
             model,
-            RunStore(folder),
+            store(folder),
             CHECKS,
             concurrency=concurrency,
             pace_seconds=pace,
@@ -63,11 +67,9 @@ def test_parallel_and_sequential_runs_give_the_same_verdicts(tmp_path: Path) -> 
 
 def test_a_parallel_run_resumes_without_repeating_a_call(tmp_path: Path) -> None:
     first = Oracle(CTX)
-    asyncio.run(
-        run_checks(CTX, first, RunStore(tmp_path), CHECKS, concurrency=4, stop_after_units=12)
-    )
+    asyncio.run(run_checks(CTX, first, store(tmp_path), CHECKS, concurrency=4, stop_after_units=12))
     second = Oracle(CTX)
-    asyncio.run(run_checks(CTX, second, RunStore(tmp_path), CHECKS, concurrency=4))
+    asyncio.run(run_checks(CTX, second, store(tmp_path), CHECKS, concurrency=4))
     assert first.calls + second.calls == len(plan_units(CTX, CHECKS)) * 3
 
 
