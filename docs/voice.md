@@ -27,7 +27,7 @@ In a spoken interview the microphone stays open and there is no button to press.
 | `Stop(utterance)` | Stop the line playing now |
 | `CommitSaid(utterance, text, kind, played_ms, done, log)` | Playback ended: write the line, cut to what the candidate heard. An `ask` or a `cut_in` is written as a probe with topic `redirect` |
 
-The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `InterviewerSpeaking(utterance)`. Interim text is optional: every rule but one works on finals alone, because a local engine sends none. The exception is a sound that never stops: with finals alone it cannot be told from a long answer, so the floor waits for the sound to stop or for words.
+The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `InterviewerSpeaking(utterance)`. A sound during `Thinking` is `CandidateSpeaking` until it stops, and keeps `until_ms` until words are heard. Interim text is optional: every rule but one works on finals alone, because a local engine sends none. The exception is a sound that never stops: with finals alone it cannot be told from a long answer, so the floor waits for the sound to stop or for words.
 
 ## The rules
 
@@ -41,7 +41,7 @@ The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `Interviewer
 | A sound that never stops | After 5 s with no new words it counts as a noise, and the floor is free again. This needs an engine that sends interim text |
 | Reply to a finished point | After 2 s of silence in total |
 | Unfinished thought | After 10 s of silence. A listener call that fails counts as unfinished |
-| "Give me a minute" | Quiet for 90 s or until the candidate speaks. If 90 s pass in silence, "Take your time." once |
+| "Give me a minute" | Quiet for 90 s or until the candidate says something. A sound with no words, one that never stops included, leaves the 90 s running. If they pass with no words, "Take your time." once, at least 1 s after the last sound |
 | Detour | Ask at a pause (1 s of silence) after 3 flagged checks in a row, cut in after 6 |
 | Misread | Ask after 2, cut in after 4 |
 | End of an episode | 2 clean checks in a row. One ask and one cut-in per episode |

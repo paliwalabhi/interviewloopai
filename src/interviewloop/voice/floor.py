@@ -177,14 +177,19 @@ class Nobody:
 
 @dataclass(frozen=True)
 class CandidateSpeaking:
-    pass
+    """``think_until_ms``: a sound with no words so far, in time the candidate asked for."""
+
+    think_until_ms: int | None = None
 
 
 @dataclass(frozen=True)
 class Thinking:
-    """The candidate asked for time. Quiet until ``until_ms`` or until they speak."""
+    """The candidate asked for time. Quiet until ``until_ms`` or until they speak.
+
+    ``after_sound``: a sound came since, so words that arrive now are new and end it."""
 
     until_ms: int
+    after_sound: bool = False
 
 
 @dataclass(frozen=True)
@@ -294,15 +299,38 @@ def _without_carried(state: FloorState, event: SpeechEvent) -> tuple[FloorState,
     return replace(state, carried=""), event
 
 
+def _sound(floor: Floor) -> Floor:
+    """A sound began, and its words, if any, are not known yet."""
+    if isinstance(floor, Thinking):
+        return CandidateSpeaking(think_until_ms=floor.until_ms)
+    return floor if isinstance(floor, CandidateSpeaking) else CandidateSpeaking()
+
+
+def _sound_over(floor: Floor) -> Floor:
+    """The sound ended. If it had no words, the time the candidate asked for goes on."""
+    if not isinstance(floor, CandidateSpeaking):
+        return floor
+    if floor.think_until_ms is None:
+        return Nobody()
+    return Thinking(until_ms=floor.think_until_ms, after_sound=True)
+
+
+def _words(floor: Floor) -> Floor:
+    """The sound had words, so the time the candidate asked for is over."""
+    if isinstance(floor, CandidateSpeaking):
+        return CandidateSpeaking()
+    return Nobody() if isinstance(floor, Thinking) and floor.after_sound else floor
+
+
 def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Action]) -> FloorState:
     if isinstance(event, SpeechStarted):
         if isinstance(state.floor, InterviewerSpeaking):
             return state  # the browser decides whether this is talking over
-        # It may be a noise, so a reply in the making is held, and dropped only for words.
-        return replace(state, floor=CandidateSpeaking(), last_heard_ms=now_ms)
+        # It may be a noise, so a reply in the making is held, and dropped only for words. Time
+        # the candidate asked for is kept in the same way.
+        return replace(state, floor=_sound(state.floor), last_heard_ms=now_ms)
     if isinstance(event, SpeechStopped):
-        floor = Nobody() if isinstance(state.floor, CandidateSpeaking) else state.floor
-        return replace(state, floor=floor, last_heard_ms=now_ms)
+        return replace(state, floor=_sound_over(state.floor), last_heard_ms=now_ms)
     if isinstance(event, Interim):
         if _echo(state, event.text, now_ms):
             return state
@@ -310,8 +338,10 @@ def _heard(state: FloorState, event: SpeechEvent, now_ms: int, actions: list[Act
             # These words may never get a final, so the next pause is checked either way.
             state = replace(_resume(state, actions), check_due=True)
         state = replace(state, interim=event.text, last_heard_ms=now_ms, sends_interims=True)
-        if not isinstance(state.floor, InterviewerSpeaking | Thinking):
-            state = replace(state, floor=CandidateSpeaking())
+        floor = _words(state.floor)
+        if not isinstance(floor, InterviewerSpeaking | Thinking):
+            floor = CandidateSpeaking()
+        state = replace(state, floor=floor)
         return _check_if_long(state, now_ms, actions, drafted=False)
     if isinstance(event, Final):
         echo = _echo(state, event.text, now_ms)
@@ -336,6 +366,7 @@ def _final(state: FloorState, text: str, now_ms: int, actions: list[Action]) -> 
     state = _resume(state, actions)
     state = replace(
         state,
+        floor=_words(state.floor) if new else state.floor,
         pending=(*state.pending, text),
         pending_words=state.pending_words + len(words),
         unchecked=(*state.unchecked, " ".join(new)) if new else state.unchecked,
@@ -421,6 +452,10 @@ def _judged(state: FloorState, item: Judged, now_ms: int) -> FloorState:
     if item.check != state.check:
         return state
     judgement = item.judgement
+    # False when words came after the ones this judgement is about.
+    heard_all = state.unchecked_words == 0 and policy.word_count(state.interim) <= (
+        state.interim_checked
+    )
     ladder, rung = policy.climb(state.ladder, judgement, _typing(state, now_ms))
     state = replace(state, check=None, ladder=ladder, latest=None)
     if rung.ask is not None:
@@ -431,13 +466,14 @@ def _judged(state: FloorState, item: Judged, now_ms: int) -> FloorState:
             return replace(state, verdict=None, cut_due=rung.cut)
     if judgement.assessment == "wants_time":
         floor = state.floor
-        if not isinstance(floor, CandidateSpeaking | InterviewerSpeaking):
-            floor = Thinking(until_ms=now_ms + policy.THINK_MS)
+        until_ms = now_ms + policy.THINK_MS
+        if isinstance(floor, CandidateSpeaking):
+            if heard_all:
+                floor = CandidateSpeaking(think_until_ms=until_ms)
+        elif not isinstance(floor, InterviewerSpeaking):
+            floor = Thinking(until_ms=until_ms)
         return replace(state, floor=floor, verdict=None)
     # Only a judgement of the newest words, made in a pause, leads to a reply.
-    heard_all = state.unchecked_words == 0 and policy.word_count(state.interim) <= (
-        state.interim_checked
-    )
     fresh = heard_all and state.draft is not None
     return replace(
         state, verdict=judgement if fresh else None, latest=judgement if heard_all else None
@@ -518,7 +554,7 @@ def _move_on(
         echo_until_ms = now_ms + policy.ECHO_TAIL_MS
     return FloorState(
         # A candidate mid-sentence still has the floor.
-        floor=state.floor if isinstance(state.floor, CandidateSpeaking) else Nobody(),
+        floor=CandidateSpeaking() if isinstance(state.floor, CandidateSpeaking) else Nobody(),
         ends_at_ms=state.ends_at_ms,
         next_id=state.next_id,  # answers to the last question's checks and drafts match nothing
         carried=state.interim or state.carried,
@@ -541,7 +577,7 @@ def _give_floor_back(state: FloorState, now_ms: int) -> FloorState:
         return state
     if state.last_heard_ms is None or now_ms - state.last_heard_ms < policy.NO_WORDS_MS:
         return state
-    return replace(state, floor=Nobody())
+    return replace(state, floor=_sound_over(state.floor))
 
 
 def _silence(state: FloorState, now_ms: int) -> int | None:
@@ -586,7 +622,8 @@ def _act(state: FloorState, now_ms: int, actions: list[Action]) -> FloorState:
             state = replace(state, warned=True)
             return _say(state, policy.FIVE_MINUTES_LINE, "five_minutes", True, now_ms, actions)
     if isinstance(state.floor, Thinking):
-        if now_ms >= state.floor.until_ms:
+        # After a sound, wait as long as before a check: its words may be on the way.
+        if now_ms >= state.floor.until_ms and silence >= policy.CHECK_AFTER_SILENCE_MS:
             state = replace(state, floor=Nobody())
             return _say(state, policy.TAKE_YOUR_TIME_LINE, "take_your_time", True, now_ms, actions)
         return state
