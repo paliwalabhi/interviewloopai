@@ -112,7 +112,7 @@ content/problems/<id>/
   wrong/            one wrong solution per file, named for its mistake
 ```
 
-Tests are plain Python: functions named `test_*` that use `assert`, with no imports. They run in the same namespace as the solution, so they use its names directly. They use no threads, network, clock or randomness, so they give the same result in CPython and in Pyodide.
+Tests are plain Python: functions named `test_*` that use `assert`, with no imports. They run in a copy of the solution's namespace, so they use its names directly, and a helper in the test file does not replace the candidate's own function of the same name. The copy is made once, after the solution loads: if the solution's code later binds a global name to a new value, or a test does, the other does not see it. Test what a function returns, not a global it sets. They use no threads, network, clock or randomness, so they give the same result in CPython and in Pyodide.
 
 Only the `test_*` functions that the test file defines are run and counted. A `test_*` function in the candidate's code adds nothing to the totals. If it has the same name as one of the problem's tests, the problem's test is the one that runs.
 

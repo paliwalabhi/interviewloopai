@@ -259,7 +259,7 @@ A design problem has `"starter_code": null` and `"hidden_tests_stage": null`.
 |---|---|
 | `suite` | `visible` from the visible-tests route, `hidden` from the hidden-tests route |
 | `language` | string, `python` |
-| `source` | string, the text of the test file with `\n` line ends. The browser runs the candidate's code and then this text in one Pyodide namespace |
+| `source` | string, the text of the test file with `\n` line ends. The browser runs the candidate's code in Pyodide and then this text in a copy of its namespace |
 
 Example from `GET /api/sessions/{id}/visible-tests`:
 
