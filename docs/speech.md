@@ -14,6 +14,7 @@ Audio is never stored. The transcript is the record.
 | `Transcription.send(pcm)` | 16 kHz mono signed 16-bit little-endian audio, in any chunk size (the browser sends 100 ms) |
 | `Transcription.events()` | `SpeechStarted`, `Interim(text)`, `Final(text)`, `SpeechStopped`, `Closing(ms_left)` |
 | `Voice.speak(text)` | 24 kHz mono signed 16-bit little-endian audio of exactly that text |
+| `SpeechToText.meter`, `Voice.meter` | The `SpeechMeter` that counts its use against the spending cap ("Spending" below), or `None` for a part that can cost nothing |
 
 `Interim` is optional, because a local engine (L1) sends none. Nothing may depend on it. A failure raises `SpeechUnavailable`, and the candidate types instead. `VoiceOverrun` is described below.
 
@@ -54,7 +55,8 @@ Speech shares the monthly cap with the models (`docs/models.md`).
 - `INTERVIEWLOOP_SPEECH_PAID` is `false` by default: speech runs on the free tier, priced at 0 in the `models` table of `prices.toml`. On the free tier Google may use the audio to improve its products, and people may listen to it.
 - With `true`, the prices in the `paid_speech` table apply. On 2026-12-21 Google's pricing page did not list either model, so these are the prices of the closest Live model it listed, `gemini-3.1-flash-live-preview`. They are to be checked before a paid run.
 - `SpeechMeter` records the token counts that a message's `usageMetadata` reports. At the end of a connection, any audio those counts did not cover is added at 25 tokens a second.
-- `SpeechMeter.check_session(seconds)` refuses a paid session whose audio, at 25 tokens a second in and out, could take the month past the cap.
+- `SpeechMeter.check_session(seconds, *others)` refuses a paid session whose audio, at 25 tokens a second in and out for each part, could take the month past the cap. The voice socket calls it for listening and the voice together, for the time the interview has left, before any speech connection (`docs/voice.md`). Free speech always passes.
+- The check runs when a voice socket opens, also on a reconnect. It holds nothing in the ledger and does not run again while the socket is open, so an interview already running is not stopped at the cap, and interviews that start together are each checked against what is recorded so far.
 
 ## Settings
 

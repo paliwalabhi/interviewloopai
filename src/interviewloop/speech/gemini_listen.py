@@ -274,22 +274,22 @@ class GeminiSpeechToText:
         self.connect = connect
         self.setup_timeout_s = setup_timeout_s
         self.forced_move_s = forced_move_s
-        self._meter = meter
+        self.meter = meter
         self._on_usage = on_usage
 
     def count_usage(self, usage: Usage) -> None:
-        if self._meter is not None:
-            self._meter.record(usage)
+        if self.meter is not None:
+            self.meter.record(usage)
         if self._on_usage is not None:
             self._on_usage(usage)
 
     def count_audio(self, seconds: float) -> None:
-        if self._meter is not None:
-            self._meter.audio_in(seconds)
+        if self.meter is not None:
+            self.meter.audio_in(seconds)
 
     def finish(self) -> None:
-        if self._meter is not None:
-            self._meter.close()
+        if self.meter is not None:
+            self.meter.close()
 
     @asynccontextmanager
     async def open(self, vocabulary: list[str]) -> AsyncIterator[GeminiTranscription]:

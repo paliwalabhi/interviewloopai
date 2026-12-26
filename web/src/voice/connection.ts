@@ -18,6 +18,8 @@ import type { VoiceAction } from "./state";
 import { TalkOver } from "./talkover";
 
 const FRAME_MS = 100;
+/** The server closes with this code, and a reason to show, when speech could pass the spending cap. */
+const SPEND_CAP_CLOSE = 4402;
 
 export interface VoiceHandlers {
   action: (action: VoiceAction) => void;
@@ -118,12 +120,15 @@ export class VoiceConnection {
         this.frame(message.data);
       }
     };
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (this.closed) return;
       this.player?.stop();
       this.handlers.action({
         type: "closed",
-        reason: "The voice connection closed, so type your answers instead.",
+        reason:
+          event.code === SPEND_CAP_CLOSE
+            ? event.reason
+            : "The voice connection closed, so type your answers instead.",
       });
     };
   }
