@@ -29,6 +29,7 @@ from interviewloop.voice.floor import (
     Ending,
     Heard,
     Input,
+    MovingOn,
     RecordTurn,
     Stop,
     Tick,
@@ -558,3 +559,105 @@ def test_a_request_for_time_is_not_answered_on_an_older_judgement() -> None:
         sim=Sim(judge=lambda newest: wait if "later" in newest else on_track()),
     )
     assert not said(actions, "reply")
+
+
+# -- a sound with no words in the thinking time ----------------------------------------------------
+
+MINUTE = "Give me a minute to work out the numbers"
+# With the simulator's times the check starts 1.0 s after the final, and its judgement, which
+# starts the thinking time, is back at 2.0 s.
+ASKED = speech_end(0, MINUTE)
+THINKING_ENDS = ASKED + 2_000 + policy.THINK_MS
+
+
+def wants_time(newest: str) -> Judgement:
+    if newest.startswith("Give"):
+        return Judgement(assessment="wants_time", finished=True, reason="thinking")
+    return on_track()
+
+
+def cough(at: int, ms: int = 200) -> list[tuple[int, Input]]:
+    return [*heard(at, SpeechStarted()), *heard(at + ms, SpeechStopped())]
+
+
+@INTERIMS
+@pytest.mark.parametrize(
+    "coughs",
+    [(ASKED + 1_900,), (30_000,), (10_000, 30_000, 60_000), (THINKING_ENDS - 100,)],
+    ids=["as-it-is-judged", "once", "repeated", "as-the-time-runs-out"],
+)
+def test_a_cough_keeps_the_thinking_time_running(interims: bool, coughs: tuple[int, ...]) -> None:
+    script = [
+        *speak(0, MINUTE),
+        *[item for at in coughs for item in cough(at)],
+        (coughs[-1] + 1_000, Announce(text="Would you like a hint?", kind="hint_offer")),
+    ]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=wants_time, interims=interims))
+    lines = said(actions)
+    assert [a.kind for _, a in lines] == ["take_your_time", "hint_offer"]
+    assert THINKING_ENDS <= lines[0][0] <= THINKING_ENDS + 1_500
+
+
+@INTERIMS
+def test_words_after_a_cough_end_the_thinking_time(interims: bool) -> None:
+    script = [*speak(0, MINUTE), *cough(10_000), *speak(30_000, POINT)]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=wants_time, interims=interims))
+    lines = said(actions)
+    assert [a.kind for _, a in lines] == ["reply"]
+    assert lines[0][0] <= speech_end(30_000, POINT) + policy.REPLY_SILENCE_MS + 1_500
+
+
+@INTERIMS
+def test_an_answer_still_being_given_when_the_thinking_time_runs_out_is_not_spoken_over(
+    interims: bool,
+) -> None:
+    # Without interim text its words come only with the final, 0.9 s after the sound stops.
+    start = THINKING_ENDS - 2_000
+    script = [*speak(0, MINUTE), *speak(start, POINT)]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=wants_time, interims=interims))
+    assert [a.kind for _, a in said(actions)] == ["reply"]
+    assert said(actions)[0][0] > speech_end(start, POINT)
+
+
+def test_a_sound_that_never_stops_leaves_the_thinking_time_running() -> None:
+    script = [
+        *speak(0, MINUTE),
+        *heard(30_000, SpeechStarted()),
+        (40_000, Announce(text="Would you like a hint?", kind="hint_offer")),
+    ]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=wants_time))
+    lines = said(actions)
+    assert [a.kind for _, a in lines] == ["take_your_time", "hint_offer"]
+    assert THINKING_ENDS <= lines[0][0] <= THINKING_ENDS + 1_500
+
+
+def test_a_candidate_who_talks_on_while_a_request_for_time_is_judged_is_answered() -> None:
+    script = [*speak(0, MINUTE), *speak(ASKED + 1_100, POINT)]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=wants_time))
+    assert [a.kind for _, a in said(actions)] == ["reply"]
+
+
+@pytest.mark.parametrize("reported_ms", [800, 5_000], ids=["while-speaking", "after-the-sound"])
+def test_time_asked_for_over_a_line_survives_a_cough(reported_ms: int) -> None:
+    # The browser may report the talking over late, once the sound itself has stopped.
+    sim = Sim(judge=wants_time, talk_over={"reply": reported_ms})
+    line_at = said(simulate(speak(0, POINT), until_ms=20_000, sim=sim), "reply")[0][0]
+    asked = speech_end(line_at + 500, MINUTE)
+    script = [*speak(0, POINT), *speak(line_at + 500, MINUTE), *cough(asked + 30_000)]
+    script.append((asked + 40_000, Announce(text="Would you like a hint?", kind="hint_offer")))
+    lines = said(simulate(script, until_ms=200_000, sim=sim))
+    assert [a.kind for _, a in lines] == ["reply", "take_your_time", "hint_offer"]
+    assert lines[1][0] >= asked + policy.THINK_MS
+
+
+def test_the_thinking_time_does_not_follow_the_candidate_to_the_next_question() -> None:
+    script = [
+        *speak(0, MINUTE),
+        *heard(30_000, SpeechStarted()),
+        (30_100, MovingOn()),
+        *heard(30_200, SpeechStopped()),
+        (31_000, Announce(text="Would you like a hint?", kind="hint_offer")),
+    ]
+    actions = simulate(script, until_ms=200_000, sim=Sim(judge=wants_time))
+    assert [a.kind for _, a in said(actions)] == ["hint_offer"]
+    assert said(actions)[0][0] <= 33_000
