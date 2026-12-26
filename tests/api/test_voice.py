@@ -1085,6 +1085,8 @@ def test_a_listener_that_raises_is_logged_and_the_turn_is_taken_as_unfinished(
         failed = logged(caplog, "listener failed")
         # A finished point would be answered by now.
         assert "Who are the users?" not in rig.voice.lines
+        pause(rig, 6_000)  # 9 s in all: an unfinished thought waits 10 s
+        assert "Who are the users?" not in rig.voice.lines
         pause(rig, 3_000)
         eventually(lambda: "Who are the users?" in rig.voice.lines, "the reply being spoken")
     assert failed == f"listener failed session_id={sid} type=RuntimeError"

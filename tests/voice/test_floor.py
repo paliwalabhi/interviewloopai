@@ -92,16 +92,17 @@ def test_a_finished_point_gets_a_reply_after_2_s_of_silence(interims: bool) -> N
 
 
 @INTERIMS
-def test_an_unfinished_thought_gets_5_s_before_a_reply(interims: bool) -> None:
+def test_an_unfinished_thought_gets_10_s_before_a_reply(interims: bool) -> None:
     half = "So the case has a status and then the events which"
     actions = simulate(
         speak(0, half),
-        until_ms=20_000,
+        until_ms=30_000,
         sim=Sim(judge=lambda _: on_track(finished=False), interims=interims),
     )
     replies = said(actions, "reply")
     assert len(replies) == 1
-    assert replies[0][0] >= speech_end(0, half) + policy.UNFINISHED_SILENCE_MS
+    silence_from = speech_end(0, half)
+    assert silence_from + 10_000 <= replies[0][0] <= silence_from + 11_500
 
 
 @INTERIMS

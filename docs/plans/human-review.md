@@ -75,7 +75,7 @@ Every PR adds to `CHANGELOG.md`, so the second to merge resolves that conflict.
 ## HR1: Wait 10 s for an unfinished thought
 
 - [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/voice/policy.py`, `tests/voice/test_floor.py`, `docs/voice.md`, `CHANGELOG.md`
+- [ ] Edits: `src/interviewloop/voice/policy.py`, `tests/voice/test_floor.py`, `tests/api/test_voice.py`, `docs/voice.md`, `CHANGELOG.md`, this file
 - [ ] Builds: `UNFINISHED_SILENCE_MS` goes from 5,000 to 10,000. No other wait changes
 - [ ] Result: after a sentence that stops partway, the interviewer stays quiet for 10 s
 - [ ] Unit: the unfinished-thought test asserts no reply before 10 s and a reply after it
