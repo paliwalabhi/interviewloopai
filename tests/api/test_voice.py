@@ -24,6 +24,7 @@ from interviewloop.events import (
     Hint,
     PhaseEntered,
     Probe,
+    QuestionStarted,
     SessionId,
     Turn,
     TurnSource,
@@ -54,6 +55,7 @@ from interviewloop.session import (
     state_from_events,
 )
 from interviewloop.speech.base import (
+    Final,
     Interim,
     SpeechEvent,
     SpeechStarted,
@@ -180,6 +182,21 @@ class VoiceRig:
         )
         assert response.status_code == 201, response.text
         return str(response.json()["session_id"])
+
+    def start_two(self) -> str:
+        """A spoken interview of two questions, the second of them ``shared-case``."""
+        response = self.client.post(
+            "/api/sessions", json={"problem_ids": ["token-budget", "shared-case"], "mode": "voice"}
+        )
+        assert response.status_code == 201, response.text
+        return str(response.json()["session_id"])
+
+    def next_question(self, sid: str, from_question: int = 0) -> None:
+        response = self.client.post(
+            f"/api/sessions/{sid}/next-question", json={"from_question": from_question}
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["question_index"] == 1
 
     def connect(self, sid: str, headers: dict[str, str] | None = None) -> Any:
         return self.client.websocket_connect(
@@ -443,6 +460,110 @@ def test_ending_writes_the_words_heard_and_stops_a_line_playing(tmp_path: Path) 
         assert frame(ws, "stop")["utterance_id"] == say["utterance_id"]
     texts = [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "candidate"]
     assert texts == ["Several agents share one case.", "and the refunds"]
+
+
+def by_question(rig: VoiceRig, sid: str) -> list[list[str]]:
+    """The words said in each question, by either side."""
+    questions: list[list[str]] = [[]]
+    for event in rig.events(sid):
+        if isinstance(event, QuestionStarted):
+            questions.append([])
+        elif isinstance(event, Turn):
+            questions[-1].append(event.text)
+    return questions
+
+
+def answered_on_the_second(rig: VoiceRig, ws: WebSocketTestSession, sid: str) -> dict[str, Any]:
+    """Speak on the second question, and return the line said back. The log is read first, since
+    waiting for a frame from a conductor that has stopped would never end."""
+    talk(ws, "Several agents share one case.")
+    pause(rig, 3_000)
+    assert by_question(rig, sid)[1] == ["Several agents share one case."]
+    return frame(ws, "say")
+
+
+def test_after_next_question_speech_is_written_and_answered(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["What does the budget cover?", "Who are the users?"])
+    sid = rig.start_two()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "I would count tokens per call.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        talk(ws, "and refuse the rest")  # heard while the line plays: not yet written
+        rig.next_question(sid)
+        assert frame(ws, "stop")["utterance_id"] == say["utterance_id"]
+        reply = answered_on_the_second(rig, ws, sid)
+        assert reply["kind"] == "reply" and reply["text"] == "Who are the users?"
+        ws.send_json(
+            {"type": "played", "utterance_id": reply["utterance_id"], "ms": 900, "done": True}
+        )
+        settle(rig)
+        ended = rig.client.post(f"/api/sessions/{sid}/end")
+        assert ended.status_code == 200 and ended.json()["ended"] is True
+    assert by_question(rig, sid) == [
+        ["I would count tokens per call.", "and refuse the rest"],
+        ["Several agents share one case.", "Who are the users?"],
+    ]
+
+
+def test_a_repeat_of_next_question_does_not_stop_the_line_playing(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, ["Who are the users?"])
+    sid = rig.start_two()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        rig.next_question(sid)
+        say = answered_on_the_second(rig, ws, sid)
+        rig.next_question(sid)
+        ws.send_json(
+            {"type": "played", "utterance_id": say["utterance_id"], "ms": 900, "done": True}
+        )
+        settle(rig)
+    assert by_question(rig, sid) == [[], ["Several agents share one case.", "Who are the users?"]]
+
+
+class MidSentence(TextInTranscription):
+    """``INTERIM:words`` is heard with no final yet, and ``FINAL:words`` is the final alone."""
+
+    async def send(self, pcm: bytes) -> None:
+        kind, _, words = pcm.decode().partition(":")
+        if kind == "INTERIM":
+            await self._heard.put(SpeechStarted())
+            await self._heard.put(Interim(words))
+        elif kind == "FINAL":
+            await self._heard.put(SpeechStopped())
+            await self._heard.put(Final(words))
+
+
+class MidSentenceSpeech:
+    @asynccontextmanager
+    async def open(self, vocabulary: list[str]) -> AsyncIterator[MidSentence]:
+        yield MidSentence()
+
+
+@pytest.mark.parametrize(
+    ("final", "second"),
+    [
+        ("I'd refuse the rest.", []),  # the same words, in their final form
+        ("I'd refuse the rest. Now several agents share it.", ["Now several agents share it."]),
+        ("Several agents share one customer case.", ["Several agents share one customer case."]),
+    ],
+    ids=["same-words", "more-words", "new-words"],
+)
+def test_words_written_mid_sentence_at_next_question_are_not_written_again(
+    tmp_path: Path, final: str, second: list[str]
+) -> None:
+    rig = VoiceRig(tmp_path, speech=MidSentenceSpeech())
+    sid = rig.start_two()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        ws.send_bytes(b"INTERIM:I'd refuse the rest")
+        frame(ws, "caption")
+        rig.next_question(sid)
+        ws.send_bytes(b"FINAL:" + final.encode())
+        assert frame(ws, "caption")["final"] is True
+        settle(rig)
+    assert by_question(rig, sid) == [["I'd refuse the rest"], second]
 
 
 def test_a_reconnect_continues_from_the_log(tmp_path: Path) -> None:
@@ -1192,6 +1313,37 @@ def test_a_nudge_that_raises_is_logged_and_the_next_one_can_offer_a_hint(
         pause(rig, 3_000)
         assert logged(caplog, "nudge failed") == f"nudge failed session_id={sid} type=RuntimeError"
         assert frame(ws, "say")["kind"] == "hint_offer"
+
+
+class SlowOffer(ByWords):
+    """Decides to offer a hint, once, and takes until ``go`` is set to say so."""
+
+    offer = True
+
+    def __init__(self) -> None:
+        self.asked = threading.Event()
+        self.go = threading.Event()
+
+    async def nudge(self, ctx: TurnContext) -> AsyncIterator[ReplyPart]:
+        async for part in super().nudge(ctx):
+            self.asked.set()
+            while not self.go.is_set():
+                await asyncio.sleep(0.001)
+            yield part
+
+
+def test_a_hint_offer_decided_on_the_last_question_is_not_made_on_the_next(tmp_path: Path) -> None:
+    interviewer = SlowOffer()
+    rig = VoiceRig(tmp_path, interviewer=interviewer, nudge_every_ms=500)
+    sid = rig.start_two()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        pause(rig, 1_000)
+        assert interviewer.asked.wait(5)
+        rig.next_question(sid)
+        interviewer.go.set()
+        pause(rig, 3_000)
+        assert answered_on_the_second(rig, ws, sid)["kind"] == "reply"
 
 
 class GatedVoice(ScriptedVoice):
