@@ -1,7 +1,8 @@
 """Run plain-Python problem tests against a solution.
 
-The tests are functions named ``test_*`` that use ``assert``. They run in the same namespace as
-the solution, so they need no imports. There is no pytest, no thread, no clock and no network,
+The tests are functions named ``test_*`` that use ``assert``. They run in a copy of the solution's
+namespace, so they need no imports, and a helper they define does not replace a function of the
+same name that the solution calls. There is no pytest, no thread, no clock and no network,
 so the same file runs in CPython and in Pyodide with the same result. Only the tests that the
 test file defines are run and counted, not a ``test_*`` function in the solution.
 
@@ -77,19 +78,20 @@ def run_suite(
             preview = show(solution_source)
         else:
             exec(compile(solution_source, "solution.py", "exec"), namespace)  # noqa: S102
-        before_tests = dict(namespace)
-        exec(compile(tests_source, "tests.py", "exec"), namespace)  # noqa: S102
+        # The solution's functions look names up in namespace, so the tests' names stay out of it.
+        tests_namespace = dict(namespace)
+        exec(compile(tests_source, "tests.py", "exec"), tests_namespace)  # noqa: S102
     except Exception as exc:
         # A solution that does not even load fails every test. Tests that did not load are unknown.
         result: dict[str, Any] = {"passed": 0, "failed": 0, "failures": [], "error": _message(exc)}
         if preview is not None:
             result["preview"] = preview
         return result
-    # A solution can define or replace test_* names, so keep the functions the test file bound.
+    # A solution can define test_* names too, so keep only the functions the test file bound.
     tests = {
         name: value
-        for name, value in namespace.items()
-        if name.startswith("test_") and callable(value) and before_tests.get(name) is not value
+        for name, value in tests_namespace.items()
+        if name.startswith("test_") and callable(value) and namespace.get(name) is not value
     }
     failures: list[str] = []
     for name, test in tests.items():

@@ -10,7 +10,7 @@ A problem has three kinds of test material. This guide covers each, and says how
 
 ## Coding problems: visible and hidden tests
 
-Files are listed in [content-format.md](content-format.md). Tests are plain Python functions named `test_*` that use `assert`, with no imports. They run in the namespace of the solution, so they use its names directly.
+Files are listed in [content-format.md](content-format.md). Tests are plain Python functions named `test_*` that use `assert`, with no imports. They run in a copy of the solution's namespace, so they use its names directly.
 
 **Rules for every test**
 - **Deterministic.** No threads, network, clock, randomness or timing assertions. The same result in CPython 3.11 to 3.15 and in Pyodide 3.14.
