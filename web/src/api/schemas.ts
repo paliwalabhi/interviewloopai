@@ -40,6 +40,8 @@ const eventBody = {
     failed: int,
     failures: array(str),
     provenance: literal("browser", "imported"),
+    /** Whether the tests ran. Runs saved before this field have none. */
+    outcome: withDefault(literal("ran", "load_error", "timeout"), "ran"),
   }),
   diagram: object({ kind: literal("diagram"), at_ms: int, scene: jsonObject }),
   hint: object({ kind: literal("hint"), at_ms: int, level: int, text: str }),

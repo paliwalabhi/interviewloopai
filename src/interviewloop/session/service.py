@@ -33,6 +33,7 @@ from interviewloop.events import (
     SessionMeta,
     SessionMode,
     StatedNumber,
+    TestOutcome,
     TestRun,
     Turn,
     TurnSource,
@@ -104,6 +105,7 @@ class BrowserTestRun(BaseModel):
     passed: int = Field(ge=0)
     failed: int = Field(ge=0)
     failures: list[str] = Field(default_factory=list)
+    outcome: TestOutcome = "ran"
 
 
 class SessionService:
@@ -362,6 +364,7 @@ class SessionService:
                 failed=run.failed,
                 failures=run.failures,
                 provenance="browser",
+                outcome=run.outcome,
             )
 
         with self._lock(sid):

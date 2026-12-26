@@ -42,9 +42,11 @@ class Facts(BaseModel):
     numbers: tuple[NumberFact, ...] = ()
 
 
-def _rate(passed: int, failed: int) -> float | None:
-    total = passed + failed
-    return passed / total if total else None
+def _rate(run: TestRun) -> float | None:
+    if run.suite == "hidden" and run.outcome != "ran":
+        return 0.0  # code that does not load or finish fails every hidden test
+    total = run.passed + run.failed
+    return run.passed / total if total else None
 
 
 def _final_run_rate(events: list[Event], suite: str, code_seq: int | None) -> float | None:
@@ -55,7 +57,7 @@ def _final_run_rate(events: list[Event], suite: str, code_seq: int | None) -> fl
     for item in events:
         body = item.event
         if isinstance(body, TestRun) and body.suite == suite and body.code_seq == code_seq:
-            rate = _rate(body.passed, body.failed)
+            rate = _rate(body)
     return rate
 
 

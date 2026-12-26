@@ -10,23 +10,36 @@ export interface BrowserTestRun {
   passed: number;
   failed: number;
   failures: string[];
+  outcome: "ran" | "load_error" | "timeout";
 }
 
 /**
  * The test run to record for a result, tied to the snapshot it ran on. Code that does not load
- * runs no test, so it is recorded with no tests counted and the error as its one failure.
+ * or was stopped has no tests counted, and the reason as its one failure.
  */
 export function toTestRun(
-  result: Extract<RunOutcome, { kind: "result" }>,
+  result: Extract<RunOutcome, { kind: "result" | "timeout" }>,
   codeSeq: number,
   suite: "visible" | "hidden" = "visible",
 ): BrowserTestRun {
-  const failures = result.error === null ? result.failures : [result.error];
+  const run = { suite, code_seq: codeSeq, passed: 0, failed: 0 };
+  if (result.kind === "timeout")
+    return {
+      ...run,
+      failures: ["The code ran for more than 5 seconds and was stopped."],
+      outcome: "timeout",
+    };
+  if (result.error !== null)
+    return {
+      ...run,
+      failures: [result.error.slice(0, MAX_FAILURE_CHARS)],
+      outcome: "load_error",
+    };
   return {
-    suite,
-    code_seq: codeSeq,
+    ...run,
     passed: result.passed,
     failed: result.failed,
-    failures: failures.slice(0, MAX_FAILURES).map((f) => f.slice(0, MAX_FAILURE_CHARS)),
+    failures: result.failures.slice(0, MAX_FAILURES).map((f) => f.slice(0, MAX_FAILURE_CHARS)),
+    outcome: "ran",
   };
 }

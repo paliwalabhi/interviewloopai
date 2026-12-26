@@ -920,7 +920,16 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
         "passed",
         "failed",
         "failures",
+        "outcome",
       ]);
+      const outcome = body.outcome ?? "ran";
+      if (outcome !== "ran" && outcome !== "load_error" && outcome !== "timeout") {
+        throw new HttpError(
+          422,
+          "invalid_request",
+          "body.outcome: expected ran, load_error or timeout",
+        );
+      }
       const suite = body.suite;
       if (suite !== "visible" && suite !== "hidden") {
         throw new HttpError(422, "invalid_request", "body.suite: expected visible or hidden");
@@ -969,6 +978,7 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
           failed,
           failures,
           provenance: "browser",
+          outcome,
         }),
       );
       return;

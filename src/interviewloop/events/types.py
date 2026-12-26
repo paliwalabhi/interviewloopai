@@ -19,6 +19,7 @@ TurnSource = Literal["typed", "speech"]
 SessionMode = Literal["text", "voice"]
 Provenance = Literal["browser", "imported"]
 PhaseReason = Literal["start", "timer", "candidate", "interviewer"]
+TestOutcome = Literal["ran", "load_error", "timeout"]
 EndReason = Literal["timer", "candidate"]
 QuestionReason = Literal["timer", "candidate"]
 DeadlineMode = Literal["auto", "grace", "warn"]
@@ -50,7 +51,8 @@ class CodeSnapshot(_Body):
 class TestRun(_Body):
     """A test result reported by the browser. It can be faked, so keep ``provenance``.
 
-    ``code_seq`` is the ``seq`` of the code snapshot the tests ran against.
+    ``code_seq`` is the ``seq`` of the code snapshot the tests ran against. ``outcome`` says
+    whether the tests ran, or the code did not load or was stopped at the time limit.
     """
 
     __test__: ClassVar[bool] = False
@@ -62,6 +64,8 @@ class TestRun(_Body):
     failed: int = Field(ge=0)
     failures: list[str] = Field(default_factory=list)
     provenance: Provenance
+    # Runs saved before this field have none. A load error among them counted no test.
+    outcome: TestOutcome = "ran"
 
 
 class Diagram(_Body):

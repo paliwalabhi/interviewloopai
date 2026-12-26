@@ -19,6 +19,7 @@ from interviewloop.events import (
     Probe,
     SessionEnded,
     StatedNumber,
+    TestOutcome,
     TestRun,
     Turn,
     apply_corrections,
@@ -90,6 +91,12 @@ def _block(seq: int, by: str, kind: str, text: str, **attrs: str) -> str:
     return f'<event seq="{seq}" by="{by}" kind="{kind}"{extra}>{_escape(text)}</event>'
 
 
+_NOT_RUN: dict[TestOutcome, str] = {
+    "load_error": "the code did not load",
+    "timeout": "the code ran too long and was stopped",
+}
+
+
 def render_event(item: Event) -> str:
     body = item.event
     seq = item.seq
@@ -100,9 +107,12 @@ def render_event(item: Event) -> str:
     if isinstance(body, Diagram):
         return _block(seq, "candidate", "diagram", describe_scene(body.scene))
     if isinstance(body, TestRun):
-        text = f"passed {body.passed}, failed {body.failed}"
+        if body.outcome == "ran":
+            text, listed = f"passed {body.passed}, failed {body.failed}", "; failing tests: "
+        else:
+            text, listed = _NOT_RUN[body.outcome], ": "
         if body.failures:
-            text += "; failing tests: " + ", ".join(body.failures)
+            text += listed + ", ".join(body.failures)
         return _block(
             seq,
             "system",

@@ -15,6 +15,7 @@ const hiddenRun: LogEvent = {
     failed: 0,
     failures: [],
     provenance: "browser",
+    outcome: "ran",
   },
 };
 

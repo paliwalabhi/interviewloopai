@@ -8,7 +8,7 @@ Each event has a `kind` and `at_ms`, the milliseconds since the session started.
 |---|---|---|
 | `turn` | `speaker` (candidate or interviewer), `text`, `source` (typed or speech; optional, default typed), `corrects` (optional) | The conversation. `corrects` is the `seq` of an earlier candidate turn whose words this one replaces |
 | `code_snapshot` | `language`, `code` | |
-| `test_run` | `suite` (visible or hidden), `code_seq`, `passed`, `failed`, `failures`, `provenance` | `code_seq` is the `seq` of the code snapshot the tests ran on. Results from the browser can be faked, so `provenance` (browser or imported) stays with the event |
+| `test_run` | `suite` (visible or hidden), `code_seq`, `passed`, `failed`, `failures`, `provenance`, `outcome` | `outcome` is `ran`, `load_error` (the code did not load) or `timeout` (it was stopped after 5 seconds). The last two count no test and give the reason in `failures`. A run saved before this field loads as `ran`. `code_seq` is the `seq` of the code snapshot the tests ran on. Results from the browser can be faked, so `provenance` (browser or imported) stays with the event |
 | `diagram` | `scene` | Excalidraw scene as JSON |
 | `hint` | `level` (1 to 3), `text` | |
 | `phase_entered` | `phase`, `reason` (start, timer, candidate or interviewer; optional) | Older logs have no reason |
