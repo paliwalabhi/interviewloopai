@@ -36,17 +36,23 @@ describe("VoiceConnection", () => {
   });
 
   /** A voice link whose microphone and audio work, and the socket it opened. */
-  async function opened(actions: VoiceAction[]) {
+  async function opened(actions: VoiceAction[], stops = [vi.fn()], shut = vi.fn()) {
     const sockets: { onclose: ((event: Partial<CloseEvent>) => void) | null }[] = [];
     vi.stubGlobal("window", { location: new URL("http://127.0.0.1:8000") });
     vi.stubGlobal("navigator", {
-      mediaDevices: { getUserMedia: () => Promise.resolve({ getTracks: () => [] }) },
+      mediaDevices: {
+        getUserMedia: () => Promise.resolve({ getTracks: () => stops.map((stop) => ({ stop })) }),
+      },
     });
     vi.stubGlobal(
       "AudioContext",
       class {
         audioWorklet = { addModule: () => Promise.resolve() };
         createMediaStreamSource = () => ({ connect: () => undefined });
+        close = () => {
+          shut();
+          return Promise.resolve();
+        };
       },
     );
     vi.stubGlobal(
@@ -59,6 +65,7 @@ describe("VoiceConnection", () => {
       "WebSocket",
       class {
         onclose = null;
+        close = () => undefined;
         constructor() {
           sockets.push(this);
         }
@@ -93,4 +100,18 @@ describe("VoiceConnection", () => {
       { type: "closed", reason: "The voice connection closed, so type your answers instead." },
     ]);
   });
+
+  it.each([4402, 1000, 1006, 1011, 1012])(
+    "lets the microphone and the audio go when the socket closes with code %i",
+    async (code) => {
+      const stops = [vi.fn(), vi.fn()];
+      const shut = vi.fn();
+      const socket = await opened([], stops, shut);
+
+      socket?.onclose?.({ code, reason: "" });
+
+      for (const stop of stops) expect(stop).toHaveBeenCalled();
+      expect(shut).toHaveBeenCalled();
+    },
+  );
 });
