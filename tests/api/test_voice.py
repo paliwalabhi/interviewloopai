@@ -5,7 +5,8 @@ import logging
 import sqlite3
 import threading
 import time
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections import deque
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -73,10 +74,11 @@ from interviewloop.voice import policy
 from interviewloop.voice.conductor import (
     HELD_BYTES,
     RECONNECT_DELAYS_S,
+    Conductor,
     VoiceHub,
     VoiceParts,
 )
-from interviewloop.voice.floor import Tick
+from interviewloop.voice.floor import Input, Tick
 
 ORIGIN = {"origin": "http://127.0.0.1"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
@@ -231,20 +233,55 @@ def talk(ws: WebSocketTestSession, text: str) -> None:
     ws.send_bytes(b"SAY:" + text.encode())
 
 
-def settle(rig: VoiceRig) -> None:
+def doing(conductor: Conductor) -> str:
+    """What the conductor's input loop is doing. Run on the conductor's event loop."""
+    for task in asyncio.all_tasks():
+        at: Any = task.get_coro()
+        if at.cr_code is not Conductor._run_floor.__code__:
+            continue
+        held = at.cr_frame.f_locals
+        if held["self"] is not conductor:
+            continue
+        inside = []
+        while (at := getattr(at, "cr_await", None)) is not None and hasattr(at, "cr_code"):
+            inside.append(at.cr_code.co_name)
+        if inside[:1] == ["get"]:
+            return "it was waiting for an input"
+        return f"it was handling {type(held['item']).__name__} in {' > '.join(inside)}"
+    return "its loop had ended"
+
+
+async def taken_in_turn(conductor: Conductor, wait_s: float) -> None:
+    """Queue a marker and wait for the conductor to take it. Inputs are handled one at a time, in
+    order, so everything ahead of it is then done. The queue need not be empty: ticks keep
+    arriving, and on a slow machine they arrive faster than they are handled."""
+    marker = Tick()
+    waiting: deque[object] = conductor._inputs._queue  # type: ignore[attr-defined]
+    ahead_at_first = len(waiting)
+    await conductor._inputs.put(marker)
+    give_up = time.monotonic() + wait_s
+    while any(item is marker for item in waiting):
+        if time.monotonic() >= give_up:
+            ahead = next(i for i, item in enumerate(waiting) if item is marker)
+            raise AssertionError(
+                f"the conductor stopped taking inputs: {doing(conductor)}. After {wait_s} s, "
+                f"{ahead} of the {ahead_at_first} inputs ahead of the marker were still waiting"
+            )
+        await asyncio.sleep(0.001)
+
+
+def settle(rig: VoiceRig, wait_s: float = 5) -> None:
     """Wait until each conductor has handled what it has been told so far. It times speech when
     it handles it, so a clock moved sooner would move the words later too."""
     for conductor in list(rig.hub._live.values()):
         loop = conductor._loop
         if loop is None or loop.is_closed():
             continue
-        # Inputs are handled one at a time, in order. Once this marker has left the queue,
-        # everything ahead of it is done.
-        asyncio.run_coroutine_threadsafe(conductor._inputs.put(Tick()), loop).result(5)
-        give_up = time.monotonic() + 5
-        while not conductor._inputs.empty():
-            assert time.monotonic() < give_up, "the conductor stopped taking inputs"
-            time.sleep(0.001)
+        waited = asyncio.run_coroutine_threadsafe(taken_in_turn(conductor, wait_s), loop)
+        try:
+            waited.result(wait_s + 5)
+        except TimeoutError:
+            raise AssertionError("the conductor's event loop was blocked or had stopped") from None
 
 
 def pause(rig: VoiceRig, ms: int) -> None:
@@ -263,6 +300,66 @@ def answered(rig: VoiceRig, ws: WebSocketTestSession, text: str) -> dict[str, An
     say = frame(ws, "say")
     ws.send_json({"type": "played", "utterance_id": say["utterance_id"], "ms": 900, "done": True})
     return say
+
+
+Handle = Callable[[Conductor, Input], Awaitable[None]]
+
+
+async def ends_its_loop(conductor: Conductor, item: Input) -> None:
+    raise asyncio.CancelledError
+
+
+async def never_returns(conductor: Conductor, item: Input) -> None:
+    await asyncio.sleep(3_600)
+
+
+def handle_with(monkeypatch: pytest.MonkeyPatch, handle: Handle) -> threading.Event:
+    """Make every conductor handle its inputs this way. Set once the first one is taken."""
+    taken = threading.Event()
+
+    async def handling(conductor: Conductor, item: Input) -> None:
+        taken.set()
+        await handle(conductor, item)
+
+    monkeypatch.setattr(Conductor, "_handle", handling)
+    monkeypatch.setattr("interviewloop.voice.conductor.FLUSH_TIMEOUT_S", 0.1)
+    return taken
+
+
+@pytest.mark.parametrize(
+    ("handle", "doing"),
+    [
+        (ends_its_loop, "its loop had ended"),
+        (never_returns, "it was handling Tick in handling > never_returns > sleep"),
+    ],
+)
+def test_settle_says_what_a_stopped_conductor_was_doing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, handle: Handle, doing: str
+) -> None:
+    taken = handle_with(monkeypatch, handle)
+    rig = VoiceRig(tmp_path)
+    with rig.connect(rig.start()):
+        assert taken.wait(5)
+        with pytest.raises(AssertionError, match="the conductor stopped taking inputs") as failed:
+            settle(rig, wait_s=0.2)
+    assert doing in str(failed.value)
+
+
+def test_settle_returns_when_inputs_arrive_faster_than_they_are_handled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The queue is then never empty, as on a slow machine, and the conductor is still working."""
+    handle = Conductor._handle
+
+    async def slowly(conductor: Conductor, item: Input) -> None:
+        await asyncio.sleep(0.03)  # about three ticks arrive meanwhile
+        await handle(conductor, item)
+
+    taken = handle_with(monkeypatch, slowly)
+    rig = VoiceRig(tmp_path)
+    with rig.connect(rig.start()):
+        assert taken.wait(5)
+        settle(rig)
 
 
 def test_a_spoken_turn_is_captioned_answered_aloud_and_written(tmp_path: Path) -> None:
