@@ -4,6 +4,7 @@ import sqlite3
 import tomllib
 from collections.abc import Callable
 from contextlib import closing
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
@@ -80,7 +81,10 @@ def worst_case_usage(request: ModelRequest) -> Usage:
 
 
 class SpendLedger:
-    """One row per paid or free call, in its own SQLite file."""
+    """One row per paid or free call, in its own SQLite file.
+
+    A model call's row is written before the call, at its worst case, and updated afterwards.
+    """
 
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -103,17 +107,70 @@ class SpendLedger:
                 (at.isoformat(), spec, usage.input_tokens, usage.output_tokens, cost_micro),
             )
 
+    def reserve(
+        self, at: datetime, spec: str, usage: Usage, cost_micro: int, cap_micro: int
+    ) -> int | None:
+        """Add a row if the month stays within the cap, and return its id. None if it does not."""
+        with self._connect() as con, con:
+            # Takes the write lock first, so no other call or process adds a row after the sum.
+            con.execute("BEGIN IMMEDIATE")
+            if cost_micro and _month_total_micro(con, at) + cost_micro > cap_micro:
+                return None
+            return con.execute(
+                "INSERT INTO spend (at, spec, input_tokens, output_tokens, cost_micro) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (at.isoformat(), spec, usage.input_tokens, usage.output_tokens, cost_micro),
+            ).lastrowid
+
+    def settle(self, row_id: int, usage: Usage, cost_micro: int) -> None:
+        with self._connect() as con, con:
+            con.execute(
+                "UPDATE spend SET input_tokens = ?, output_tokens = ?, cost_micro = ? WHERE id = ?",
+                (usage.input_tokens, usage.output_tokens, cost_micro, row_id),
+            )
+
+    def release(self, row_id: int) -> None:
+        with self._connect() as con, con:
+            con.execute("DELETE FROM spend WHERE id = ?", (row_id,))
+
     def month_total_micro(self, now: datetime) -> int:
-        start = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         with self._connect() as con:
-            row = con.execute(
-                "SELECT COALESCE(SUM(cost_micro), 0) FROM spend WHERE at >= ?",
-                (start.isoformat(),),
-            ).fetchone()
-        return int(row[0])
+            return _month_total_micro(con, now)
+
+
+def _month_total_micro(con: sqlite3.Connection, now: datetime) -> int:
+    start = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    row = con.execute(
+        "SELECT COALESCE(SUM(cost_micro), 0) FROM spend WHERE at >= ?", (start.isoformat(),)
+    ).fetchone()
+    return int(row[0])
+
+
+@dataclass(frozen=True)
+class Reservation:
+    """The worst case of one call, held in the ledger until ``settle`` gives its real usage.
+
+    A call that is cancelled or fails is never settled, because the provider may have billed it.
+    """
+
+    ledger: SpendLedger
+    row_id: int
+    price: Price
+    app: "Reservation | None"
+
+    def settle(self, usage: Usage) -> None:
+        """Replace the worst case. A count of 0 means it was not reported, so nothing changes."""
+        if usage.input_tokens == 0 or usage.output_tokens == 0:
+            return
+        self.ledger.settle(self.row_id, usage, self.price.cost_micro(usage))
+        if self.app is not None:
+            self.app.settle(usage)
 
 
 class SpendGuard:
+    # A second guard whose cap also applies to ``reserve``. The live checks set it.
+    app: "SpendGuard | None" = None
+
     def __init__(
         self,
         ledger: SpendLedger,
@@ -126,11 +183,36 @@ class SpendGuard:
         self._cap_micro = round(cap_usd * MICRO)
         self._clock = clock
 
-    def check(self, spec: str, request: ModelRequest) -> None:
-        """Refuse a call that could take the month past the cap. Free models always pass."""
+    def _price(self, spec: str) -> Price:
         price = self._prices.get(spec)
         if price is None:
             raise UnpricedModel(f"{spec} is not in prices.toml, so it is refused")
+        return price
+
+    def reserve(self, spec: str, request: ModelRequest) -> Reservation:
+        """Hold the worst case of a call, or refuse it if the month could pass the cap.
+
+        The check and the write are one transaction. Free models always pass.
+        """
+        price = self._price(spec)
+        usage = worst_case_usage(request)
+        row_id = self._ledger.reserve(
+            self._clock(), spec, usage, price.cost_micro(usage), self._cap_micro
+        )
+        if row_id is None:
+            raise SpendCapReached(f"a call to {spec} could pass the monthly cap")
+        if self.app is None:
+            return Reservation(self._ledger, row_id, price, None)
+        try:
+            held = self.app.reserve(spec, request)
+        except SpendCapReached:
+            self._ledger.release(row_id)
+            raise
+        return Reservation(self._ledger, row_id, price, held)
+
+    def check(self, spec: str, request: ModelRequest) -> None:
+        """Refuse a call that could take the month past the cap. Free models always pass."""
+        price = self._price(spec)
         if price.is_free:
             return
         self.check_priced(spec, price, worst_case_usage(request))

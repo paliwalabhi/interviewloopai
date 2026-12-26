@@ -1,9 +1,10 @@
 """Shared plumbing for adapters that talk HTTP."""
 
 import asyncio
+import copy
 import json
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import ClassVar
 
 import httpx
@@ -83,7 +84,6 @@ class HttpProvider:
         self._client = client
         self._base_url = base_url
         self._sleep = sleep
-        self.last_stream_usage: Usage | None = None
         self._stream_in = 0
         self._stream_out = 0
 
@@ -126,9 +126,13 @@ class HttpProvider:
             raise UnparsedReply(str(exc), exc.errors, usage) from None
         return Completion(value=value, usage=usage, model=self._model, request_id=request_id)
 
-    async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:
-        self.last_stream_usage = None
-        self._stream_in = self._stream_out = 0
+    async def stream_text(
+        self, request: ModelRequest, *, on_usage: Callable[[Usage], None] | None = None
+    ) -> AsyncIterator[str]:
+        """Yield the reply's text. ``on_usage`` gets the token counts once the stream has ended."""
+        # ``_read_event`` keeps its counts on the object, so each stream reads into its own copy.
+        reader = copy.copy(self)
+        reader._stream_in = reader._stream_out = 0
         response = await send_with_retry(
             self._client,
             lambda: self._build(request, json_mode=False, stream=True),
@@ -138,16 +142,15 @@ class HttpProvider:
         )
         try:
             async for data in sse_data(response):
-                delta = self._read_event(data)
+                delta = reader._read_event(data)
                 if delta:
                     yield delta
         except httpx.TransportError:
             raise ProviderServerError("the stream broke") from None
         finally:
             await response.aclose()
-            self.last_stream_usage = Usage(
-                input_tokens=self._stream_in, output_tokens=self._stream_out
-            )
+        if on_usage is not None:
+            on_usage(Usage(input_tokens=reader._stream_in, output_tokens=reader._stream_out))
 
     def _json_request(
         self,

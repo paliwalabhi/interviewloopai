@@ -8,21 +8,19 @@ from interviewloop.models.base import (
     ModelRequest,
     Provider,
     ProviderRateLimited,
-    ProviderTimeout,
     T,
-    Usage,
 )
 from interviewloop.models.http import HttpProvider, UnparsedReply
-from interviewloop.models.spend import SpendGuard, estimate_input_tokens, worst_case_usage
+from interviewloop.models.spend import SpendGuard
 
 logger = logging.getLogger(__name__)
 
 
 class GuardedProvider:
-    """Checks the cap before each call and records the real usage after it.
+    """Holds the worst case of each call under the cap, then replaces it with the real usage.
 
-    A reply that is billed and then fails to parse is recorded too, and a call that times out is
-    recorded at its worst case, because the provider may have billed it.
+    A reply that is billed and then fails to parse has a usage too. A call that ends in any other
+    way, such as a timeout or a cancelled task, keeps its worst case.
     """
 
     def __init__(self, inner: HttpProvider, guard: SpendGuard) -> None:
@@ -34,32 +32,19 @@ class GuardedProvider:
         return self._inner.spec
 
     async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
-        self._guard.check(self.spec, request)
+        held = self._guard.reserve(self.spec, request)
         try:
             completion = await self._inner.complete_json(request, schema)
         except UnparsedReply as exc:
-            self._guard.record(self.spec, exc.usage)
+            held.settle(exc.usage)
             raise
-        except ProviderTimeout:
-            self._guard.record(self.spec, worst_case_usage(request))
-            raise
-        self._guard.record(self.spec, completion.usage)
+        held.settle(completion.usage)
         return completion
 
     async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:
-        self._guard.check(self.spec, request)
-        chars = 0
-        try:
-            async for chunk in self._inner.stream_text(request):
-                chars += len(chunk)
-                yield chunk
-        finally:
-            usage = self._inner.last_stream_usage
-            if usage is None or (usage.input_tokens == 0 and usage.output_tokens == 0):
-                usage = Usage(
-                    input_tokens=estimate_input_tokens(request), output_tokens=chars // 4 + 1
-                )
-            self._guard.record(self.spec, usage)
+        held = self._guard.reserve(self.spec, request)
+        async for chunk in self._inner.stream_text(request, on_usage=held.settle):
+            yield chunk
 
 
 class FallbackProvider:
