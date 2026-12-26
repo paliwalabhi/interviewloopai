@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The review plan gains PR sections for three more findings: leak tests on what the app sends, web request timeouts, and resumed check runs (`docs/plans/human-review.md`). (#235)
 - The code review gains a finding, a correct solution that can fail because of a helper name in the tests, and the review plan gains a PR for it (`docs/plans/human-review.md`). (#234)
 - The review plan records that hidden tests which do not load or time out count as failed, and which of its PRs can run side by side (`docs/plans/human-review.md`). (#230)
 - A review of the code, with findings ranked high, mid and low (`docs/human-review/human-review-2026-12-26.md`), and a proposed plan for the high and mid ones (`docs/plans/human-review.md`). Some findings are tracked privately. Nothing in the app changes. (#229)
