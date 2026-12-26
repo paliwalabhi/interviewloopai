@@ -72,6 +72,7 @@ from interviewloop.voice.floor import (
     FloorState,
     Input,
     Judged,
+    MovingOn,
     Nobody,
     PlaybackEnded,
     RecordTurn,
@@ -124,11 +125,18 @@ class VoiceHub:
                 del self._live[sid]
 
     async def flush(self, sid: SessionId) -> None:
-        """Write the words heard and not yet written, and stop any line playing."""
+        """Before the end: write the words heard and not yet written, and stop any line playing."""
+        await self._settle(sid, Ending())
+
+    async def move_on(self, sid: SessionId) -> None:
+        """Before the next question: as `flush`, and the conversation goes on."""
+        await self._settle(sid, MovingOn())
+
+    async def _settle(self, sid: SessionId, why: Ending | MovingOn) -> None:
         with self._lock:
             conductor = self._live.get(sid)
         if conductor is not None:
-            await conductor.finish()
+            await conductor.settle(why)
 
 
 @dataclass(frozen=True)
@@ -155,7 +163,8 @@ class _Line:
 
 
 @dataclass(frozen=True)
-class _Finish:
+class _Settle:
+    why: Ending | MovingOn
     done: "asyncio.Future[None]"
 
 
@@ -228,7 +237,7 @@ class Conductor:
         self._parts = parts
         self._numbers = numbers
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._inputs: asyncio.Queue[Input | _Finish] = asyncio.Queue()
+        self._inputs: asyncio.Queue[Input | _Settle] = asyncio.Queue()
         self._floor = initial(0)
         self._last_seq = 0
         self._last_nudge_ms = 0
@@ -270,7 +279,7 @@ class Conductor:
             # The browser has gone. What it reported before leaving is still carried out, and
             # the words heard are written, so a reconnect loses nothing that was said.
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(self._finish_here(), FLUSH_TIMEOUT_S)
+                await asyncio.wait_for(self._settle_here(Ending()), FLUSH_TIMEOUT_S)
         finally:
             nudging = [self._nudging] if self._nudging is not None else []
             for task in [*workers, *self._tasks, *self._drafting.values(), *nudging]:
@@ -329,34 +338,34 @@ class Conductor:
             await asyncio.sleep(self._parts.tick_s)
             await self._inputs.put(Tick())
 
-    async def finish(self) -> None:
-        """Called from any thread's loop: end the floor, writing what was heard. Returns once
-        written."""
+    async def settle(self, why: Ending | MovingOn) -> None:
+        """Called from any thread's loop: leave the question or the interview, writing what was
+        heard. Returns once written."""
         loop = self._loop
         if loop is None:
             return
         if asyncio.get_running_loop() is loop:
-            await asyncio.wait_for(self._finish_here(), FLUSH_TIMEOUT_S)
+            await asyncio.wait_for(self._settle_here(why), FLUSH_TIMEOUT_S)
             return
-        future = asyncio.run_coroutine_threadsafe(self._finish_here(), loop)
+        future = asyncio.run_coroutine_threadsafe(self._settle_here(why), loop)
         try:
             await asyncio.wait_for(asyncio.wrap_future(future), FLUSH_TIMEOUT_S)
         except TimeoutError:
             future.cancel()
             logger.warning("voice flush timed out session_id=%s", self._sid)
 
-    async def _finish_here(self) -> None:
+    async def _settle_here(self, why: Ending | MovingOn) -> None:
         await asyncio.sleep(END_SETTLE_S)
         done: asyncio.Future[None] = asyncio.get_running_loop().create_future()
-        await self._inputs.put(_Finish(done))
+        await self._inputs.put(_Settle(why, done))
         await done
 
     async def _run_floor(self) -> None:
         while True:
             item = await self._inputs.get()
-            done = item.done if isinstance(item, _Finish) else None
+            done = item.done if isinstance(item, _Settle) else None
             try:
-                await self._handle(Ending() if isinstance(item, _Finish) else item)
+                await self._handle(item.why if isinstance(item, _Settle) else item)
             except Exception as exc:  # one bad step must not end the interview
                 logger.error(
                     "voice step failed session_id=%s type=%s", self._sid, type(exc).__name__
@@ -372,6 +381,10 @@ class Conductor:
                 item = Ending()
             else:
                 self._maybe_nudge(now)
+        elif isinstance(item, MovingOn):
+            if self._nudging is not None:
+                self._nudging.cancel()  # its offer would be for the question being left
+            self._last_nudge_ms = now
         draft_before = self._floor.draft
         self._floor, actions = step(self._floor, item, now)
         for action in actions:
