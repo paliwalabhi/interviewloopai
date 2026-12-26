@@ -122,7 +122,7 @@ export class VoiceConnection {
     };
     socket.onclose = (event) => {
       if (this.closed) return;
-      this.player?.stop();
+      this.close();
       this.handlers.action({
         type: "closed",
         reason:
