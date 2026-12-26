@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The review plan gains PR sections HR13 to HR22, for the rest of the voice findings and for resumed runs, with two decisions for the owner (`docs/plans/human-review.md`).
+- The review plan gains PR sections HR13 to HR22, for the rest of the voice findings and for resumed runs, with two decisions for the owner (`docs/plans/human-review.md`). (#244)
 - The human review lists 13 problems found while implementing its plan, as rows 56 to 68, most of them read in the code and not yet run, and the plan records the evidence for each merged change (`docs/human-review/human-review-2026-12-26.md`, `docs/plans/human-review.md`). (#242)
 - The review plan gains PR sections for three more findings: leak tests on what the app sends, web request timeouts, and resumed check runs (`docs/plans/human-review.md`). (#235)
 - The code review gains a finding, a correct solution that can fail because of a helper name in the tests, and the review plan gains a PR for it (`docs/plans/human-review.md`). (#234)
