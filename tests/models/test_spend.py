@@ -1,5 +1,9 @@
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 
@@ -74,3 +78,71 @@ def test_a_new_month_starts_at_zero(tmp_path: Path) -> None:
     guard(path, 5, NOW).record(HAIKU, Usage(input_tokens=100_000, output_tokens=0))
     january = datetime(2027, 1, 2, tzinfo=UTC)
     assert guard(path, 5, january).month_total_usd() == 0
+
+
+def test_a_ledger_saved_by_an_older_version_still_counts(tmp_path: Path) -> None:
+    path = tmp_path / "s.db"
+    with closing(sqlite3.connect(path)) as con, con:
+        con.execute(
+            "CREATE TABLE spend (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, "
+            "spec TEXT NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, "
+            "cost_micro INTEGER NOT NULL)"
+        )
+        con.execute(
+            "INSERT INTO spend (at, spec, input_tokens, output_tokens, cost_micro) "
+            "VALUES (?, ?, 4000, 1000, 900)",
+            (NOW.isoformat(), HAIKU),
+        )
+    g = guard(path, cap=0.001)
+    assert g.month_total_usd() == pytest.approx(0.0009)
+    with pytest.raises(SpendCapReached):
+        g.reserve(HAIKU, request())
+    g.reserve(HAIKU, request(max_output=100, prompt="hi"))
+
+
+def test_guards_that_reserve_at_the_same_moment_never_pass_the_cap(tmp_path: Path) -> None:
+    # Worst case of request() is 600 micro-USD, so three of the eight fit under 2,000.
+    path, start = tmp_path / "s.db", Barrier(8)
+    guards = [guard(path, cap=0.002) for _ in range(8)]
+
+    def reserve(g: SpendGuard) -> bool:
+        start.wait()
+        try:
+            g.reserve(HAIKU, request())
+        except SpendCapReached:
+            return False
+        return True
+
+    with ThreadPoolExecutor(8) as pool:
+        assert sum(pool.map(reserve, guards)) == 3
+    assert guards[0].month_total_usd() == pytest.approx(0.0018)
+
+
+def test_a_reservation_becomes_the_real_cost_once_known(tmp_path: Path) -> None:
+    g = guard(tmp_path / "s.db", cap=5)
+    held = g.reserve(HAIKU, request())
+    assert g.month_total_usd() == pytest.approx(0.0006)
+    held.settle(Usage(input_tokens=1000, output_tokens=200))
+    assert g.month_total_usd() == pytest.approx(0.0002)
+
+
+def test_a_reservation_counts_against_the_app_guard_too(tmp_path: Path) -> None:
+    run, app = guard(tmp_path / "run.db", cap=5), guard(tmp_path / "app.db", cap=0.001)
+    run.app = app
+    run.reserve(HAIKU, request()).settle(Usage(input_tokens=1000, output_tokens=1000))
+    assert app.month_total_usd() == run.month_total_usd() == pytest.approx(0.0006)
+    # The app has no room for a second call, so nothing is held in either ledger.
+    with pytest.raises(SpendCapReached):
+        run.reserve(HAIKU, request())
+    assert app.month_total_usd() == run.month_total_usd() == pytest.approx(0.0006)
+
+
+def test_reserving_a_free_model_passes_at_cap_zero(tmp_path: Path) -> None:
+    g = guard(tmp_path / "s.db", cap=0)
+    g.reserve(GEMINI, request(max_output=1_000_000))
+    assert g.month_total_usd() == 0
+
+
+def test_reserving_an_unknown_model_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(UnpricedModel):
+        guard(tmp_path / "s.db", cap=5).reserve("anthropic:claude-new-model", request())

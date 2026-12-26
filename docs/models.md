@@ -20,9 +20,10 @@ A model is named `provider:model`, for example `gemini:gemini-3.1-flash-lite`. P
 ## Spend cap
 
 - `prices.toml` lists the price of each model. A model missing from the file is refused.
-- Before a paid call the guard adds a worst case (input estimated at 4 characters a token, plus `max_output_tokens`) to the month's total. If that passes `INTERVIEWLOOP_SPEND_CAP_USD`, it raises `SpendCapReached`.
-- After a call it records the real token counts. A stream records the counts the provider sent, or an estimate if it sent none.
-- A billed reply that then fails to parse is recorded with the usage the provider reported (`UnparsedReply`, a kind of `InvalidModelOutput`), and a call that times out is recorded at its worst case, because the provider may have billed it.
+- Before a paid call, `SpendGuard.reserve` writes its worst case (input estimated at 4 characters a token, plus `max_output_tokens`) into the ledger. If the month's total with it would pass `INTERVIEWLOOP_SPEND_CAP_USD`, nothing is written and it raises `SpendCapReached`. The check and the write are one SQLite transaction, so calls that overlap, in one process or several, cannot share the same room under the cap.
+- When the provider reports the token counts, `Reservation.settle` replaces the worst case with the real cost. This includes a billed reply that fails to parse (`UnparsedReply`, a kind of `InvalidModelOutput`). A stream reports its own counts when it ends, through `on_usage`.
+- Every other call keeps its worst case, because the provider may have billed it: one that is cancelled, stopped early, times out or fails, or whose reply has no text or no token counts. This includes a call refused with HTTP 401 or 429, so repeated failures on a paid model use up room under the cap.
+- The worst case is an estimate. If a prompt has more tokens than estimated, the real cost is recorded and can be higher.
 - Speech shares the cap. Its prices are in `prices.toml` too, free under `models` and paid under `paid_speech` (`docs/speech.md`).
 - The ledger is its own SQLite file (`INTERVIEWLOOP_SPEND_DB_PATH`). The month is the UTC calendar month.
 - Free models are never refused. Raising the cap needs the owner's approval.
