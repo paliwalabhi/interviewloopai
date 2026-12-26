@@ -2,7 +2,8 @@
 
 The tests are functions named ``test_*`` that use ``assert``. They run in the same namespace as
 the solution, so they need no imports. There is no pytest, no thread, no clock and no network,
-so the same file runs in CPython and in Pyodide with the same result.
+so the same file runs in CPython and in Pyodide with the same result. Only the tests that the
+test file defines are run and counted, not a ``test_*`` function in the solution.
 
     python tools/problem_runner/run_suite.py SOLUTION.py TESTS.py
 
@@ -76,6 +77,7 @@ def run_suite(
             preview = show(solution_source)
         else:
             exec(compile(solution_source, "solution.py", "exec"), namespace)  # noqa: S102
+        before_tests = dict(namespace)
         exec(compile(tests_source, "tests.py", "exec"), namespace)  # noqa: S102
     except Exception as exc:
         # A solution that does not even load fails every test. Tests that did not load are unknown.
@@ -83,15 +85,20 @@ def run_suite(
         if preview is not None:
             result["preview"] = preview
         return result
-    names = [n for n, v in namespace.items() if n.startswith("test_") and callable(v)]
+    # A solution can define or replace test_* names, so keep the functions the test file bound.
+    tests = {
+        name: value
+        for name, value in namespace.items()
+        if name.startswith("test_") and callable(value) and before_tests.get(name) is not value
+    }
     failures: list[str] = []
-    for name in names:
+    for name, test in tests.items():
         try:
-            namespace[name]()
+            test()
         except Exception:
             failures.append(name)
     result = {
-        "passed": len(names) - len(failures),
+        "passed": len(tests) - len(failures),
         "failed": len(failures),
         "failures": failures,
         "error": None,

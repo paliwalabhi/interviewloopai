@@ -114,6 +114,8 @@ content/problems/<id>/
 
 Tests are plain Python: functions named `test_*` that use `assert`, with no imports. They run in the same namespace as the solution, so they use its names directly. They use no threads, network, clock or randomness, so they give the same result in CPython and in Pyodide.
 
+Only the `test_*` functions that the test file defines are run and counted. A `test_*` function in the candidate's code adds nothing to the totals. If it has the same name as one of the problem's tests, the problem's test is the one that runs.
+
 `tools/problem_runner/run_suite.py` runs one solution against one test file and prints `{"passed", "failed", "failures", "error"}`. With `--sql DATA.sql` it runs a query instead, and adds `preview`: the query's columns, its first 20 rows as text, whether there were more, and its error, if any. `tools/pyodide/run.mjs` runs the same cases in Pyodide. Both are trusted code that executes the files it is given, so they run only on our own content.
 
 ```text
