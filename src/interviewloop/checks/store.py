@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from interviewloop.checks.types import Versions, check_versions
+from interviewloop.checks.types import MixedRunError, Versions, check_versions
 from interviewloop.evaluator.evaluate import Evaluation
 
 _EVALUATION = TypeAdapter(Evaluation)
@@ -25,7 +25,8 @@ class RunStore:
         self.path = folder / "units.jsonl"
 
     def load(self) -> dict[str, Evaluation]:
-        """The finished units. Raises ``MixedRunError`` if one came from other versions."""
+        """The finished units. Raises ``MixedRunError`` if one came from other versions, or
+        none is from the sessions of this run."""
         done: dict[str, Evaluation] = {}
         if self.path.exists():
             for line in self.path.read_text(encoding="utf-8").splitlines():
@@ -35,6 +36,14 @@ class RunStore:
                     saved = Versions.model_validate(row["versions"]) if "versions" in row else None
                     check_versions(self.folder.name, row["key"], saved, now)
                 done[row["key"]] = _EVALUATION.validate_python(row["evaluation"])
+        # The report covers this run's sessions only, so it would drop every saved result.
+        if done and not done.keys() & self.versions.keys():
+            raise MixedRunError(
+                f"run {self.folder.name} cannot be resumed: none of its {len(done)} saved "
+                f"results is from the sessions of this run, such as {next(iter(done))}. Its "
+                "report would be replaced. Nothing was run. Resume with the --fixtures it "
+                "started with, or start a new run with another --run-id."
+            )
         return done
 
     def append(self, key: str, evaluation: Evaluation) -> None:

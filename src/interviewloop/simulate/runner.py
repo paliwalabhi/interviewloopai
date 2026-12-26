@@ -9,7 +9,7 @@ from typing import get_args
 
 from pydantic import BaseModel, ConfigDict, SerializeAsAny
 
-from interviewloop.checks.types import Versions, check_versions
+from interviewloop.checks.types import MixedRunError, Versions, check_versions
 from interviewloop.content_format import Problem, Role, load_problem_rubrics
 from interviewloop.interviewer import numbers
 from interviewloop.interviewer import prompt as interviewer_prompt
@@ -209,17 +209,45 @@ def problem_versions(
     )
 
 
+def script_hash(plan: Plan) -> str:
+    """What the candidate side of a run does. Where its files are does not count."""
+    level = "" if plan.replayed is None else plan.replayed.job_level
+    script = plan.script.model_dump_json(exclude={"replay"})
+    return hashlib.sha256(f"{level}\n{script}".encode()).hexdigest()
+
+
+def _refuse(run_id: str, why: str) -> MixedRunError:
+    return MixedRunError(
+        f"run {run_id} cannot be resumed: {why}. Its results would mix with new ones. "
+        "Nothing was run. Start a new run with another --run-id."
+    )
+
+
 def _saved(path: Path, plan: Plan, now: Versions) -> RunRecord | None:
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
     record = RunRecord.model_validate_json(text)
-    # The sessions are chosen on the command line, so a run id can be reused with other ones.
-    if plan.replayed is not None and record.script_id != plan.script.id:
-        raise ScriptError(f"run id already holds {record.script_id} as run {plan.index}")
-    versions = json.loads(text).get("versions")
+    # The scripts are chosen on the command line, so a run id can be reused with other ones.
+    run_id = path.parent.name
+    if record.script_id != plan.script.id:
+        raise _refuse(
+            run_id,
+            f"the run id already holds {record.script_id} as run {plan.index}, "
+            f"and this command would run {plan.script.id} there",
+        )
+    row = json.loads(text)
+    versions = row.get("versions")
     saved = None if versions is None else Versions.model_validate(versions)
-    check_versions(path.parent.name, path.stem, saved, now)
+    check_versions(run_id, path.stem, saved, now)
+    if "script_hash" not in row:
+        raise _refuse(
+            run_id,
+            f"it did not record the script of {path.stem}, "
+            "because an earlier version of interviewloop saved it",
+        )
+    if row["script_hash"] != script_hash(plan):
+        raise _refuse(run_id, f"the script {plan.script.id} of {path.stem} differs")
     return record if plan.replayed is None else ReplayRecord.model_validate_json(text)
 
 
@@ -238,8 +266,8 @@ async def simulate(
     """Run every plan that has no saved record yet, until ``stop_now`` says to stop.
 
     A run that errors is saved with its error, so a second pass does not repeat it. A new run id
-    starts over. Every saved record is read before the first run, and one that came from other
-    ``versions`` of its problem raises ``MixedRunError``."""
+    starts over. Every saved record is read before the first run, and one that came from another
+    script, or other ``versions`` of its problem, raises ``MixedRunError``."""
     paths = [out_dir / f"run-{plan.index:02d}.json" for plan in plans]
     saved = [
         _saved(path, plan, versions[plan.script.problem_id])
@@ -266,6 +294,7 @@ async def simulate(
             )
             row = record.model_dump(mode="json")
             row["versions"] = versions[plan.script.problem_id].model_dump()
+            row["script_hash"] = script_hash(plan)
             path.write_text(json.dumps(row, indent=2), encoding="utf-8")
         records.append(record)
     return records
