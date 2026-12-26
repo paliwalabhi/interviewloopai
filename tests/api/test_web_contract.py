@@ -148,7 +148,9 @@ def examples() -> list[BaseModel]:
         overall=overall,
         dimensions=[dimension],
         unscored_strengths=[strength],
+        hidden_tests=api.HiddenNotCounted(status="timeout"),
     )
+    hidden_ran = api.HiddenRan(passed=12, failed=4)
     error = api.ErrorDetail(code="refused", message="Not now.")
     return [
         *bodies,
@@ -174,6 +176,8 @@ def examples() -> list[BaseModel]:
         dimension,
         integrity,
         overall,
+        hidden_ran,
+        api.HiddenNotCounted(status="load_error"),
         api.Scorecard(
             evaluation_id=1,
             created_at_ms=5000,
@@ -187,6 +191,7 @@ def examples() -> list[BaseModel]:
             integrity=integrity,
             redirects=[redirect],
             questions=[question_score],
+            hidden_tests=hidden_ran,
         ),
         question_score,
         api.ScorecardFailed(

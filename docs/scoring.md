@@ -61,7 +61,7 @@ The interviewer still sees only the labels of the latest drawing.
 
 Code computes these from the log. The model never sets them.
 
-- Final code: the last code snapshot. Hidden and visible pass rates come from the latest test run of that suite on the final snapshot. A hidden run whose `outcome` is `load_error` or `timeout` has a rate of 0, as if every hidden test failed, so the cap on a low hidden pass rate applies. If no hidden run on the final code is in the log, the rate is unknown, and an unknown rate triggers no cap. The same holds for a load error saved before runs had an `outcome`: it counted no test, and its rate stays unknown.
+- Final code: the last code snapshot. Hidden and visible pass rates come from the latest test run of that suite on the final snapshot. A hidden run whose `outcome` is `load_error` or `timeout` has a rate of 0, as if every hidden test failed, so the cap on a low hidden pass rate applies. If no hidden run on the final code is in the log, the rate is unknown, and an unknown rate triggers no cap. The same holds for a load error saved before runs had an `outcome`: it counted no test, and its rate stays unknown. The scorecard says which of these happened (`hidden_tests`, [api.md](api.md#hiddenran)), as the scoring saw it.
 - Hints used and the highest hint level, stages reached, and test runs.
 - Paste and focus-loss counts. They are shown and never scored.
 - For design problems, each reference range is compared with the latest stated number whose label matches (case ignored): `in_range`, `below`, `above` or `none`.

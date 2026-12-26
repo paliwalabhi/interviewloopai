@@ -3,7 +3,13 @@
 
 import { useState } from "react";
 
-import type { DimensionScore, EvaluatedScorecard, QuestionScore, Scorecard } from "../api/schemas";
+import type {
+  DimensionScore,
+  EvaluatedScorecard,
+  HiddenTests,
+  QuestionScore,
+  Scorecard,
+} from "../api/schemas";
 import { levelText, plural, quoteHref, readOpen, saveOpen } from "./view";
 
 /** A level as four steps. The words beside it say the same, so colour is never the only cue. */
@@ -14,6 +20,31 @@ function Meter({ level }: { level: number | null }) {
         <span key={step} className={level !== null && step <= level ? "step on" : "step"} />
       ))}
     </span>
+  );
+}
+
+function hiddenSentence(h: HiddenTests): string | null {
+  switch (h.status) {
+    case "ran":
+      return `Hidden tests: ${String(h.passed)} passed, ${String(h.failed)} failed.`;
+    case "load_error":
+      return "Your final code did not load, so every hidden test counts as failed.";
+    case "timeout":
+      return "The hidden tests did not finish in time, so every one counts as failed.";
+    case "not_run":
+      return "The hidden tests did not run, so no test cap was applied.";
+    case "not_used":
+      return null;
+  }
+}
+
+function HiddenTestsLine({ hidden }: { hidden: HiddenTests | null }) {
+  const sentence = hidden && hiddenSentence(hidden);
+  if (!sentence) return null;
+  return (
+    <p className="hidden-tests" data-hidden-tests={hidden.status}>
+      {sentence}
+    </p>
   );
 }
 
@@ -231,6 +262,7 @@ function QuestionPart({
             <Meter level={q.overall.level} /> {q.overall.areas_reached} of {q.overall.areas} areas
             reached.
           </p>
+          <HiddenTestsLine hidden={q.hidden_tests} />
           <Areas
             sessionId={sessionId}
             dimensions={q.dimensions}
@@ -274,6 +306,7 @@ function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScor
             reach counts as level 1 here.
           </p>
         )}
+        <HiddenTestsLine hidden={card.hidden_tests} />
       </section>
       {several ? (
         card.questions.map((q) => (
