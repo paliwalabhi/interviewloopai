@@ -63,7 +63,13 @@ from interviewloop.speech.base import (
 )
 from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInTranscription
 from interviewloop.voice import policy
-from interviewloop.voice.conductor import HELD_BYTES, RECONNECT_DELAYS_S, VoiceParts
+from interviewloop.voice.conductor import (
+    HELD_BYTES,
+    RECONNECT_DELAYS_S,
+    VoiceHub,
+    VoiceParts,
+)
+from interviewloop.voice.floor import Tick
 
 ORIGIN = {"origin": "http://127.0.0.1"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
@@ -144,6 +150,7 @@ class VoiceRig:
                 if leaky
                 else ScriptedInterviewer(script)
             )
+        self.hub = VoiceHub()
         parts = AppParts(
             service=self.service,
             problems=PROBLEMS,
@@ -160,6 +167,7 @@ class VoiceRig:
                 tick_s=0.01,
                 nudge_every_ms=nudge_every_ms,
                 reconnect_delays=reconnect_delays,
+                hub=self.hub,
             ),
         )
         self.client = TestClient(
@@ -200,9 +208,26 @@ def talk(ws: WebSocketTestSession, text: str) -> None:
     ws.send_bytes(b"SAY:" + text.encode())
 
 
+def settle(rig: VoiceRig) -> None:
+    """Wait until each conductor has handled what it has been told so far. It times speech when
+    it handles it, so a clock moved sooner would move the words later too."""
+    for conductor in list(rig.hub._live.values()):
+        loop = conductor._loop
+        if loop is None or loop.is_closed():
+            continue
+        # Inputs are handled one at a time, in order. Once this marker has left the queue,
+        # everything ahead of it is done.
+        asyncio.run_coroutine_threadsafe(conductor._inputs.put(Tick()), loop).result(5)
+        give_up = time.monotonic() + 5
+        while not conductor._inputs.empty():
+            assert time.monotonic() < give_up, "the conductor stopped taking inputs"
+            time.sleep(0.001)
+
+
 def pause(rig: VoiceRig, ms: int) -> None:
     """Move the server's clock through a silence, giving the conductor's ticks time to run."""
     for _ in range(ms // 500):
+        settle(rig)
         rig.clock.advance(500)
         time.sleep(0.03)
 
