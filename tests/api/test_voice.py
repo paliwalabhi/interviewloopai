@@ -5,6 +5,7 @@ import logging
 import sqlite3
 import threading
 import time
+from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -232,6 +233,43 @@ def talk(ws: WebSocketTestSession, text: str) -> None:
     ws.send_bytes(b"SAY:" + text.encode())
 
 
+def doing(conductor: Conductor) -> str:
+    """What the conductor's input loop is doing. Run on the conductor's event loop."""
+    for task in asyncio.all_tasks():
+        at: Any = task.get_coro()
+        if at.cr_code is not Conductor._run_floor.__code__:
+            continue
+        held = at.cr_frame.f_locals
+        if held["self"] is not conductor:
+            continue
+        inside = []
+        while (at := getattr(at, "cr_await", None)) is not None and hasattr(at, "cr_code"):
+            inside.append(at.cr_code.co_name)
+        if inside[:1] == ["get"]:
+            return "it was waiting for an input"
+        return f"it was handling {type(held['item']).__name__} in {' > '.join(inside)}"
+    return "its loop had ended"
+
+
+async def taken_in_turn(conductor: Conductor, wait_s: float) -> None:
+    """Queue a marker and wait for the conductor to take it. Inputs are handled one at a time, in
+    order, so everything ahead of it is then done. The queue need not be empty: ticks keep
+    arriving, and on a slow machine they arrive faster than they are handled."""
+    marker = Tick()
+    waiting: deque[object] = conductor._inputs._queue  # type: ignore[attr-defined]
+    ahead_at_first = len(waiting)
+    await conductor._inputs.put(marker)
+    give_up = time.monotonic() + wait_s
+    while any(item is marker for item in waiting):
+        if time.monotonic() >= give_up:
+            ahead = next(i for i, item in enumerate(waiting) if item is marker)
+            raise AssertionError(
+                f"the conductor stopped taking inputs: {doing(conductor)}. After {wait_s} s, "
+                f"{ahead} of the {ahead_at_first} inputs ahead of the marker were still waiting"
+            )
+        await asyncio.sleep(0.001)
+
+
 def settle(rig: VoiceRig, wait_s: float = 5) -> None:
     """Wait until each conductor has handled what it has been told so far. It times speech when
     it handles it, so a clock moved sooner would move the words later too."""
@@ -239,13 +277,11 @@ def settle(rig: VoiceRig, wait_s: float = 5) -> None:
         loop = conductor._loop
         if loop is None or loop.is_closed():
             continue
-        # Inputs are handled one at a time, in order. Once this marker has left the queue,
-        # everything ahead of it is done.
-        asyncio.run_coroutine_threadsafe(conductor._inputs.put(Tick()), loop).result(5)
-        give_up = time.monotonic() + wait_s
-        while not conductor._inputs.empty():
-            assert time.monotonic() < give_up, "the conductor stopped taking inputs"
-            time.sleep(0.001)
+        waited = asyncio.run_coroutine_threadsafe(taken_in_turn(conductor, wait_s), loop)
+        try:
+            waited.result(wait_s + 5)
+        except TimeoutError:
+            raise AssertionError("the conductor's event loop was blocked or had stopped") from None
 
 
 def pause(rig: VoiceRig, ms: int) -> None:
