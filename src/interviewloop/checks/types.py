@@ -16,6 +16,46 @@ class CheckSetupError(ValueError):
     """A fixture is missing or wrong. The run stops before any model call."""
 
 
+class MixedRunError(ValueError):
+    """A run's saved results came from something else. The run stops before any model call."""
+
+
+class Versions(BaseModel):
+    """What produced one saved result. A run holds only results that agree with the resume."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    model: str
+    prompt: str  # a hash of what the model is asked
+    rubric: str
+
+
+def check_versions(run_id: str, result: str, saved: Versions | None, now: Versions) -> None:
+    """Refuse to resume a run on a saved ``result`` that this run would not have produced."""
+    if saved is None:
+        why = (
+            f"it did not record the model, prompt and rubric version of {result}, "
+            "because an earlier version of interviewloop saved it"
+        )
+    else:
+        differences = [
+            f"{name} was {before}, now {after}"
+            for name, before, after in (
+                ("model", saved.model, now.model),
+                ("prompt", saved.prompt[:12], now.prompt[:12]),
+                ("rubric version", f'"{saved.rubric}"', f'"{now.rubric}"'),
+            )
+            if before != after
+        ]
+        if not differences:
+            return
+        why = f"{result} differs: {'; '.join(differences)}"
+    raise MixedRunError(
+        f"run {run_id} cannot be resumed: {why}. Its results would mix with new ones. "
+        "Nothing was run. Start a new run with another --run-id."
+    )
+
+
 @dataclass(frozen=True)
 class Case:
     """One planted session with its hand labels."""

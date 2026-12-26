@@ -12,6 +12,7 @@ from simulate_fakes import (
     guard_of,
     problem_of,
     real_interviewer,
+    versions_of,
 )
 
 from interviewloop.cli import Connection, main
@@ -21,6 +22,7 @@ from interviewloop.simulate.scripts import load_scripts
 
 PROBLEMS = {p: problem_of(p) for p in ("token-budget", "shared-case")}
 GUARDS = {p: guard_of(p) for p in PROBLEMS}
+VERSIONS = {p: versions_of(p) for p in PROBLEMS}
 
 
 def go(tmp_path: Path, provider: ClearProvider, runs: int, **kwargs: object):  # type: ignore[no-untyped-def]
@@ -30,6 +32,7 @@ def go(tmp_path: Path, provider: ClearProvider, runs: int, **kwargs: object):  #
             plans,
             problems=PROBLEMS,
             guards=GUARDS,
+            versions=VERSIONS,
             interviewer_for=lambda pid: real_interviewer(provider, pid),
             extractor=StatedNumberExtractor(provider),
             out_dir=tmp_path / "run",
@@ -76,6 +79,7 @@ def test_a_leaking_run_fails_the_report_without_printing_the_text(tmp_path: Path
             plans,
             problems=PROBLEMS,
             guards=GUARDS,
+            versions=VERSIONS,
             interviewer_for=lambda pid: Leaky(body),
             extractor=None,
             out_dir=tmp_path / "leaky",

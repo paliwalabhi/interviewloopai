@@ -4,12 +4,14 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+from interviewloop.checks.types import MixedRunError, Versions
 from interviewloop.content_format import (
     ContentError,
     Problem,
     Role,
     find_role,
     load_pair,
+    load_problem_rubrics,
     roles_dir_for,
 )
 from interviewloop.content_format.models import InterviewType
@@ -24,6 +26,7 @@ from interviewloop.simulate.runner import (
     Report,
     make_plan,
     make_replay_plan,
+    problem_versions,
     render_report,
     simulate,
 )
@@ -67,11 +70,18 @@ async def run_simulation(
         problems: dict[str, Problem] = {}
         guards: dict[str, LeakGuard] = {}
         roles: dict[str, Role] = {}
+        versions: dict[str, Versions] = {}
         for problem_id in {p.script.problem_id for p in plans}:
             folder = problems_dir / problem_id
             problems[problem_id] = load_pair(folder)[0]
             guards[problem_id] = LeakGuard.from_folder(folder)
             roles[problem_id] = find_role(roles_dir_for(problems_dir), problem_id)
+            versions[problem_id] = problem_versions(
+                model,
+                problems[problem_id],
+                roles[problem_id],
+                {lv: r.version for lv, r in load_problem_rubrics(folder)[1].items()},
+            )
     except (ScriptError, SessionFileError, ContentError, OSError) as exc:
         raise SimulationSetupError(str(exc)) from exc
     timings: dict[InterviewType, HintTiming] = settings.hint_timings()
@@ -87,13 +97,14 @@ async def run_simulation(
             plans,
             problems=problems,
             guards=guards,
+            versions=versions,
             interviewer_for=lambda pid: interviewers[pid],
             extractor=StatedNumberExtractor(provider),
             out_dir=run_dir,
             say=say,
             stop_now=lambda: month_spend_usd() - before >= max_spend_usd,
         )
-    except ScriptError as exc:
+    except (ScriptError, MixedRunError) as exc:
         raise SimulationSetupError(str(exc)) from exc
     spent = month_spend_usd() - before
     report = Report(

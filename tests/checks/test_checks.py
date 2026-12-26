@@ -14,7 +14,7 @@ from oracle import (
 )
 
 from interviewloop.checks.context import load_context
-from interviewloop.checks.runner import RunOutcome, plan_units, run_checks, select
+from interviewloop.checks.runner import RunOutcome, plan_units, run_checks, select, unit_versions
 from interviewloop.checks.store import RunStore
 from interviewloop.checks.suite import CHECKS, NAMES
 from interviewloop.checks.types import CheckSetupError, Context
@@ -24,9 +24,13 @@ CTX = load_context(ROOT / "fixtures", ROOT / "content" / "problems")
 DELETABLE = sum(len(c.deletable) for c in CTX.cases.values())
 
 
+def store(folder: Path) -> RunStore:
+    return RunStore(folder, unit_versions(CTX, Oracle.spec))
+
+
 def run(model: Oracle, folder: Path, stop_after_units: int | None = None) -> RunOutcome:
     return asyncio.run(
-        run_checks(CTX, model, RunStore(folder), CHECKS, stop_after_units=stop_after_units)
+        run_checks(CTX, model, store(folder), CHECKS, stop_after_units=stop_after_units)
     )
 
 
@@ -86,7 +90,7 @@ def test_resume_makes_no_call_twice(tmp_path: Path) -> None:
 def test_stability_repeats_do_not_reuse_one_response(tmp_path: Path) -> None:
     model = Oracle(CTX)
     outcome = asyncio.run(
-        run_checks(CTX, model, RunStore(tmp_path), [c for c in CHECKS if c.name == "stability"])
+        run_checks(CTX, model, store(tmp_path), [c for c in CHECKS if c.name == "stability"])
     )
     assert model.calls == 90
     assert outcome.evaluations.entries.keys() == {
@@ -169,9 +173,7 @@ def test_a_label_with_an_invented_quote_stops_the_run(tmp_path: Path) -> None:
 
 def test_a_failed_unit_fails_its_check_and_is_reported(tmp_path: Path) -> None:
     ctx: Context = CTX
-    outcome = asyncio.run(
-        run_checks(ctx, InventsQuotes(ctx), RunStore(tmp_path), select(["planted"]))
-    )
+    outcome = asyncio.run(run_checks(ctx, InventsQuotes(ctx), store(tmp_path), select(["planted"])))
     planted = outcome.results[0]
     assert not planted.passed
     assert any("failed" in n for n in planted.notes)

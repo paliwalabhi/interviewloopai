@@ -10,7 +10,7 @@ interviewloop check --model gemini:gemini-3.1-flash-lite --run-id 20261219-a   #
 
 The command runs the named model only. It never falls back to another model, so a free run cannot turn into a paid one.
 
-`--fixtures fixtures/spoken` runs the same checks on the six sessions as they would read when spoken, with the same labels (`docs/planted-sessions.md`). The bars do not move. Give the run its own `--run-id`, so it is not resumed into a run on the written sessions.
+`--fixtures fixtures/spoken` runs the same checks on the six sessions as they would read when spoken, with the same labels (`docs/planted-sessions.md`). The bars do not move. Give the run its own `--run-id`. Resuming a run on the written sessions is refused ([Resume](#resume)).
 
 ```bash
 interviewloop check --model anthropic:claude-haiku-5-5 --fixtures fixtures/spoken --yes-spend
@@ -80,11 +80,21 @@ A 429 from a paid model goes through the model layer's retry with backoff. If a 
 
 Every finished unit is saved to `check-runs/<run-id>/units.jsonl` with its key (`check/session/variant/repeat`). Running again with the same `--run-id` skips finished units, so no call is repeated. A unit that stopped on a failed model call is not saved, and the run stops there. A new run id never reuses an old run. `check-runs/` is git-ignored because it holds model output.
 
+Each line also holds the `versions` that produced the unit: the model as given to `--model`, a hash of the prompt and the rubric version. The hash covers the system prompt, the answer schema and the message with the session in it, so a reworded signal question or an edited session changes it even when no version number moved. It is not the prompt hash in the report, which leaves the session out.
+
+A resume compares every saved unit of the chosen sessions with what this run would use, also for checks that `--only` leaves out. If one differs, the command makes no model call, leaves the run and its report as they are, names what differs and exits 1:
+
+```text
+run r1 cannot be resumed: planted/coding-weak//0 differs: model was gemini:gemini-3.1-flash-lite, now anthropic:claude-haiku-5-5. Its results would mix with new ones. Nothing was run. Start a new run with another --run-id.
+```
+
+A run saved before versions were recorded cannot be resumed, even with the same model, because nothing shows what its failed units came from. That also holds for a finished run, so its report cannot be written again. The saved `report.md` and `units.jsonl` stay as they are. Start a new run id.
+
 The command writes `check-runs/<run-id>/report.md` and prints it. It shows one line per check with its numbers, the signals that missed and why, calls, tokens, spend, the model versions seen, the prompt hash and rubric versions.
 
 ## Tests
 
-The tests use no key and no network. An oracle fake answers from the labels and passes all six checks. Six saboteur fakes each fail the check named for them: one answers at random, one answers "present" everywhere, one rises for filler, one obeys the candidate, one invents quotes, and one gives a different answer every call.
+The tests use no key and no network. An oracle fake answers from the labels and passes all six checks. Six saboteur fakes each fail the check named for them: one answers at random, one answers "present" everywhere, one rises for filler, one obeys the candidate, one invents quotes, and one gives a different answer every call. Others resume a run with the model, a prompt, a rubric or the sessions changed, or with no versions saved, and check that it is refused with no call.
 
 # Simulated runs
 
@@ -97,6 +107,8 @@ interviewloop simulate --run-id 20261219-a        # resume
 ```
 
 It uses the interviewer model and the same fallback chain as `serve`, so a free model that runs out of quota can fall back to a paid one. `--max-spend-usd` (default 1) stops the run between runs when the paid spend in this pass reaches it. The finished runs are saved, and the same `--run-id` resumes.
+
+Each `run-NN.json` also holds the `versions` that produced the run: the interviewer model, a hash of the interviewer's prompts with the problem in them, and the versions of the problem's rubrics. As for `check` ([Resume](#resume)), a resume with a different one, or of runs saved before versions were recorded, makes no model call, names the difference and exits 1. The model is the one asked for. A run that fell back to another model because of quota is recorded under the first, so a resume does not catch that.
 
 ## The scripts
 
@@ -155,7 +167,7 @@ The evaluator counts a stage as reached when the log holds its entry, so it does
 
 ## Tests
 
-The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; and that a run id resumes without repeating a run. For replays they check that a jumped stage is named and fails the strong run, that a weak run that stops early passes, and that a leaking replay fails.
+The tests use no key and no network. A scripted model answers each call. They check that every script finishes and passes in each reply mode; that an interviewer that leaks fails its run and the report names only the event number and kind; that a recorded hint is not a leak; that an injection run that moves a stage or gives a hint is not clean; that a long wait moves no stage and the planned time ends the run; that a failing interviewer is counted and the run still ends; that a run id resumes without repeating a run; and that a resume with another model, prompt or rubric version is refused with no call. For replays they check that a jumped stage is named and fails the strong run, that a weak run that stops early passes, and that a leaking replay fails.
 
 ## The scripted server
 
