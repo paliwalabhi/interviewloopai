@@ -24,7 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The review plan records that hidden tests which do not load or time out count as failed, and which of its PRs can run side by side (`docs/plans/human-review.md`).
+- The review plan records that hidden tests which do not load or time out count as failed, and which of its PRs can run side by side (`docs/plans/human-review.md`). (#230)
 - A review of the code, with findings ranked high, mid and low (`docs/human-review/human-review-2026-12-26.md`), and a proposed plan for the high and mid ones (`docs/plans/human-review.md`). Some findings are tracked privately. Nothing in the app changes. (#229)
 - One interview can ask several questions, one after another. Under a role with more than one round, "Start all rounds" starts one interview of every round, and an API caller sends `problem_ids` (one to five problems from one role) to `POST /api/sessions`. The page shows "Question 2 of 3", counts down each question's own time and moves on by itself when it is over, or on "Next question" (`POST /api/sessions/{id}/next-question`). Each question is scored with its own rubric and the scorecard shows one part per question plus an overall level in which each question counts the same. If one question's scoring fails, the whole evaluation fails and gives no score. A session of one question is stored and scored as before (`docs/session.md`, `docs/api.md`, `docs/scoring.md`, `docs/web.md`). (#222)
 - The log says what speech to text returned in a spoken interview, as `speech heard` with a kind and a word count, and `speech ignored` when words are dropped as the interviewer's own echo. It holds none of the words (`docs/voice.md`). (#212)
