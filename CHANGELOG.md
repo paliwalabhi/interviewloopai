@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A scorecard now says what happened to the hidden tests on the final code: the passed and failed counts, that the code did not load or the tests did not finish in time, or that they did not run and so no test cap was applied. It says what the scoring saw, so a run that arrives later changes it only after a rescore. A round that does not use hidden tests says nothing (docs/api.md). (#249)
 - The review plan gains PR sections HR13 to HR22, for the rest of the voice findings and for resumed runs, with two decisions for the owner (`docs/plans/human-review.md`). (#244)
 - The human review lists 13 problems found while implementing its plan, as rows 56 to 68, most of them read in the code and not yet run, and the plan records the evidence for each merged change (`docs/human-review/human-review-2026-12-26.md`, `docs/plans/human-review.md`). (#242)
 - The review plan gains PR sections for three more findings: leak tests on what the app sends, web request timeouts, and resumed check runs (`docs/plans/human-review.md`). (#235)

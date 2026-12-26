@@ -14,6 +14,7 @@ const reached: QuestionScore = {
   rubric_id: "shared-case",
   rubric_version: "2",
   overall: scorecard.overall,
+  hidden_tests: { status: "timeout" },
   dimensions: scorecard.dimensions,
   unscored_strengths: scorecard.unscored_strengths,
 };
@@ -27,6 +28,7 @@ const notReached: QuestionScore = {
   overall: { level: null, areas_reached: 0, areas: 0 },
   dimensions: [],
   unscored_strengths: [],
+  hidden_tests: null,
 };
 const card = {
   ...scorecard,
@@ -51,6 +53,10 @@ describe("a scorecard of several questions", () => {
   it("says a question the interview ended before was not reached", () => {
     expect(html).toContain("Not reached");
     expect(html).toContain("Each of the 2 questions counts the same.");
+  });
+
+  it("says what happened to a question's own hidden tests", () => {
+    expect(html.match(/did not finish in time/g)).toHaveLength(1);
   });
 
   it("counts the quotes of every question", () => {

@@ -87,6 +87,14 @@ const readers: Record<keyof typeof contract, Read> = {
     (part) => ({ overall: part }),
     (card) => card.overall,
   ),
+  HiddenRan: scorecardPart(
+    (part) => ({ hidden_tests: part }),
+    (card) => card.hidden_tests,
+  ),
+  HiddenNotCounted: scorecardPart(
+    (part) => ({ hidden_tests: part }),
+    (card) => card.hidden_tests,
+  ),
   QuestionScore: scorecardPart(
     (part) => ({ questions: [part] }),
     (card) => card.questions[0],

@@ -1,6 +1,6 @@
 // Shared test data that follows docs/api.md.
 
-import type { LogEvent, Problem, QuestionScore, SessionState } from "../api/schemas";
+import type { HiddenTests, LogEvent, Problem, QuestionScore, SessionState } from "../api/schemas";
 
 export const designProblem: Problem = {
   id: "shared-case",
@@ -142,6 +142,7 @@ export const scorecard = {
     },
   ],
   integrity: { paste_count: 1, focus_loss_count: 2 },
+  hidden_tests: null as HiddenTests | null,
   redirects: [] as { seq: number; text: string }[],
   questions: [] as QuestionScore[],
 };

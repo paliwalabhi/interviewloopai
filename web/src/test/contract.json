@@ -235,6 +235,14 @@
     "areas_reached": 1,
     "areas": 2
   },
+  "HiddenRan": {
+    "status": "ran",
+    "passed": 12,
+    "failed": 4
+  },
+  "HiddenNotCounted": {
+    "status": "load_error"
+  },
   "Scorecard": {
     "status": "evaluated",
     "evaluation_id": 1,
@@ -356,9 +364,17 @@
               }
             ]
           }
-        ]
+        ],
+        "hidden_tests": {
+          "status": "timeout"
+        }
       }
-    ]
+    ],
+    "hidden_tests": {
+      "status": "ran",
+      "passed": 12,
+      "failed": 4
+    }
   },
   "QuestionScore": {
     "index": 1,
@@ -414,7 +430,10 @@
           }
         ]
       }
-    ]
+    ],
+    "hidden_tests": {
+      "status": "timeout"
+    }
   },
   "ScorecardFailed": {
     "status": "failed",

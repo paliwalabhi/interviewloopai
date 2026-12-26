@@ -50,6 +50,7 @@ class Rig:
         models: dict[str, FakeModel],
         scoring: bool = True,
         hidden_wait_seconds: float | None = None,
+        rubric: Rubric = FIX.rubric,
     ) -> None:
         # With a wait, the problem has hidden tests that open at the end.
         problem = FIX.problem
@@ -71,7 +72,7 @@ class Rig:
             interviewer=ScriptedInterviewer([]),
             scoring=Scoring(
                 self.results,
-                {problem.id: {"senior": FIX.rubric}},
+                {problem.id: {"senior": rubric}},
                 source,
                 "fake:a",
                 self.clock,
@@ -469,3 +470,64 @@ def test_a_session_is_scored_with_the_rubric_of_its_job_level(tmp_path: Path) ->
     stored = scoring.store.latest("s1")
     assert stored is not None and isinstance(stored.evaluation, Evaluated)
     assert stored.evaluation.rubric_version == "mid-1"
+
+
+def _hidden_tests(rig: Rig) -> Any:
+    return rig.client.get(f"/api/sessions/{rig.sid}/scorecard").json()["hidden_tests"]
+
+
+def _report_hidden_run(rig: Rig, seq: int, **result: Any) -> None:
+    run = {"suite": "hidden", "code_seq": seq, **result}
+    assert rig.client.post(f"/api/sessions/{rig.sid}/test-runs", json=run).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("result", "shown"),
+    [
+        ({"passed": 3, "failed": 1}, {"status": "ran", "passed": 3, "failed": 1}),
+        ({"passed": 0, "failed": 0, "outcome": "load_error"}, {"status": "load_error"}),
+        ({"passed": 0, "failed": 0, "outcome": "timeout"}, {"status": "timeout"}),
+        # A load error saved before runs had an outcome counted no test and capped nothing.
+        ({"passed": 0, "failed": 0}, {"status": "not_run"}),
+    ],
+)
+def test_the_scorecard_says_what_happened_to_the_hidden_tests(
+    tmp_path: Path, result: dict[str, Any], shown: dict[str, Any]
+) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)}, hidden_wait_seconds=30)
+    seq = _new_code(rig)
+    rig.end()
+    _report_hidden_run(rig, seq, **result)
+    rig.evaluate()
+    assert rig.wait()["status"] == "evaluated"
+    assert _hidden_tests(rig) == shown
+
+
+def test_a_scorecard_keeps_saying_not_run_when_the_hidden_run_arrives_after_scoring(
+    tmp_path: Path,
+) -> None:
+    rig = Rig(tmp_path, {"fake:a": model(*[GOOD] * 6)}, hidden_wait_seconds=0.3)
+    seq = _new_code(rig)
+    rig.end_and_evaluate()
+    rig.wait()
+    assert _hidden_tests(rig) == {"status": "not_run"}
+    first = rig.status()["evaluation_id"]
+    _report_hidden_run(rig, seq, passed=4, failed=0)
+    assert _hidden_tests(rig) == {"status": "not_run"}
+    # Scoring again reads the late run. The older scorecard does not change.
+    rig.evaluate()
+    rig.wait()
+    assert _hidden_tests(rig) == {"status": "ran", "passed": 4, "failed": 0}
+    old = rig.client.get(f"/api/sessions/{rig.sid}/scorecard", params={"evaluation_id": first})
+    assert old.json()["hidden_tests"] == {"status": "not_run"}
+
+
+def test_a_scorecard_whose_rubric_has_no_hidden_test_cap_says_they_are_not_used(
+    tmp_path: Path,
+) -> None:
+    caps = tuple(c for c in FIX.rubric.caps if c.hidden_pass_rate_below is None)
+    rubric = FIX.rubric.model_copy(update={"caps": caps})
+    rig = Rig(tmp_path, {"fake:a": model(GOOD, GOOD, GOOD)}, rubric=rubric)
+    rig.end_and_evaluate()
+    rig.wait()
+    assert _hidden_tests(rig) == {"status": "not_used"}

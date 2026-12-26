@@ -648,6 +648,7 @@ While `status` is `running` for a later evaluation, `evaluation_id` is still the
 | `integrity` | `IntegrityOut` |
 | `redirects` | array of `RedirectOut`, in log order: the questions a spoken interview asked to point the candidate back to the statement. Shown, never scored by themselves |
 | `questions` | array of `QuestionScore`, one for each question in order, in a session with several. Then `overall` covers every question (`docs/scoring.md`, "Several questions"), `integrity` counts them all, and `rubric_id` and `rubric_version` are `""` and `dimensions` and `unscored_strengths` are empty. Empty for a session with one question |
+| `hidden_tests` | `HiddenRan` or `HiddenNotCounted`: what the scoring saw of the hidden tests, or null in a session with several questions, where each `QuestionScore` has its own |
 
 #### `QuestionScore`
 
@@ -662,6 +663,23 @@ While `status` is `running` for a later evaluation, `evaluation_id` is still the
 | `overall` | `OverallScore` of this question alone |
 | `dimensions` | array of `DimensionScore`, in its rubric's order |
 | `unscored_strengths` | array of `StrengthOut` |
+| `hidden_tests` | `HiddenRan` or `HiddenNotCounted`, or null for a question never reached |
+
+#### `HiddenRan`
+
+A scorecard's `hidden_tests` says what the scoring saw of the hidden tests on the final code ([scoring.md](scoring.md#facts)). It is a `HiddenRan` or a `HiddenNotCounted`, told apart by `status`. A run reported after the evaluation does not change it: a rescore reads that run.
+
+| Field | Type |
+|---|---|
+| `status` | `ran` |
+| `passed` | integer |
+| `failed` | integer |
+
+#### `HiddenNotCounted`
+
+| Field | Type |
+|---|---|
+| `status` | `load_error`: the final code did not load. `timeout`: the run was stopped at the time limit. Both count as every hidden test failed. `not_run`: no result, so no hidden-test cap was applied. `not_used`: the rubric has no hidden-test cap, as in a design round |
 
 #### `ScorecardFailed`
 
