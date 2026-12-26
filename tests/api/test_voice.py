@@ -553,7 +553,7 @@ class MidSentenceSpeech:
 def test_words_written_mid_sentence_at_next_question_are_not_written_again(
     tmp_path: Path, final: str, second: list[str]
 ) -> None:
-    rig = VoiceRig(tmp_path, speech=MidSentenceSpeech())
+    rig = VoiceRig(tmp_path, [[]], speech=MidSentenceSpeech())
     sid = rig.start_two()
     with rig.connect(sid) as ws:
         frame(ws, "ready")
@@ -562,6 +562,7 @@ def test_words_written_mid_sentence_at_next_question_are_not_written_again(
         rig.next_question(sid)
         ws.send_bytes(b"FINAL:" + final.encode())
         assert frame(ws, "caption")["final"] is True
+        pause(rig, policy.TURN_SILENCE_MS + 500)  # long enough for a turn to be written
         settle(rig)
     assert by_question(rig, sid) == [["I'd refuse the rest"], second]
 
