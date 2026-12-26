@@ -154,6 +154,9 @@ def test_the_scorecard_shows_each_question_and_one_overall_level(tmp_path: Path)
     assert card.status == "evaluated"
     assert card.dimensions == [] and card.rubric_id == ""
     first, second = card.questions
+    # Each question says its own, and one never reached says nothing.
+    assert card.hidden_tests is None and second.hidden_tests is None
+    assert first.hidden_tests is not None and first.hidden_tests.status != "not_used"
     assert (first.reached, first.title, first.rubric_id) == (True, FIX.problem.title, FIX.rubric.id)
     assert (second.reached, second.title, second.dimensions) == (False, "Second", [])
     levels = [d.level for d in first.dimensions]
