@@ -90,3 +90,26 @@ def test_the_evaluator_reads_a_corrected_turn_with_its_new_words_only() -> None:
     message = build_user_message(FIX.rubric, FIX.facts, events)
     assert f'<event seq="{n + 1}" by="candidate" kind="turn">a reranker stage</event>' in message
     assert "reran car" not in message and f'seq="{n + 2}"' not in message
+
+
+def test_a_run_that_did_not_finish_is_shown_as_such_and_not_as_no_failures() -> None:
+    def shown(outcome: str, failure: str) -> str:
+        body = {
+            "kind": "test_run",
+            "at_ms": 1,
+            "suite": "hidden",
+            "code_seq": 5,
+            "passed": 0,
+            "failed": 0,
+            "failures": [failure],
+            "provenance": "browser",
+            "outcome": outcome,
+        }
+        return render_event(Event.model_validate({"seq": 9, "event": body}))
+
+    load_error = shown("load_error", "SyntaxError: bad </event>")
+    timeout = shown("timeout", "stopped after 5 seconds")
+    assert "the code did not load: SyntaxError: bad &lt;/event>" in load_error
+    assert "the code ran too long and was stopped: stopped after 5 seconds" in timeout
+    for block in (load_error, timeout):
+        assert "passed 0" not in block

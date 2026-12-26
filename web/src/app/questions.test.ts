@@ -33,6 +33,7 @@ const hiddenRun = (seq: number, codeSeq: number): LogEvent => ({
     failed: 0,
     failures: [],
     provenance: "browser",
+    outcome: "ran",
   },
 });
 

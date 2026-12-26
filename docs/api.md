@@ -182,6 +182,7 @@ Fields marked optional can be left out of a request or can be `null` in a respon
 | `passed` | integer, 0 or more |
 | `failed` | integer, 0 or more |
 | `failures` | list of strings, at most 200 of at most 500 characters. Optional |
+| `outcome` | `ran`, `load_error` or `timeout`. Optional, default `ran`. A hidden run that is not `ran` counts as all hidden tests failed, whatever `passed` and `failed` say ([scoring.md](scoring.md#facts)) |
 
 #### `DiagramIn`
 

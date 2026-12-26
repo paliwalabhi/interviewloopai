@@ -93,7 +93,8 @@ export class SessionTests {
     }
     if (this.disposed) return { kind: "error", message: "The runner was closed." };
     const outcome = await runner.run(snapshot.code, tests, this.options);
-    if (outcome.kind === "result")
+    // A visible run that was stopped is only shown: the candidate can fix the code and run again.
+    if (outcome.kind === "result" || (outcome.kind === "timeout" && suite === "hidden"))
       await this.api.sendTestRun(this.sessionId, toTestRun(outcome, snapshot.seq, suite));
     return outcome;
   }

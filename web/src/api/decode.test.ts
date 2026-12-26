@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { DecodeError, decode } from "./decode";
-import { eventDecoder, frameDecoder, sessionDecoder, stateDecoder } from "./schemas";
+import {
+  eventBodyDecoder,
+  eventDecoder,
+  frameDecoder,
+  sessionDecoder,
+  stateDecoder,
+} from "./schemas";
 import { designProblem, makeState } from "../test/fixtures";
 
 describe("decoders", () => {
@@ -90,6 +96,22 @@ describe("decoders", () => {
     expect(() => decode(eventDecoder, { seq: 1, event: { kind: "score", at_ms: 0 } })).toThrow(
       "event.kind",
     );
+  });
+
+  it("reads a test run from before runs had an outcome as one that ran", () => {
+    const run = {
+      kind: "test_run",
+      at_ms: 1,
+      suite: "hidden",
+      code_seq: 2,
+      passed: 3,
+      failed: 1,
+      failures: ["t"],
+      provenance: "browser",
+    };
+    expect(decode(eventBodyDecoder, run)).toEqual({ ...run, outcome: "ran" });
+    const stopped = { ...run, outcome: "timeout" };
+    expect(decode(eventBodyDecoder, stopped)).toEqual(stopped);
   });
 
   it("parses each event kind", () => {

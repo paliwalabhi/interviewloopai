@@ -21,7 +21,8 @@
     "passed": 4,
     "failed": 1,
     "failures": ["test_empty"],
-    "provenance": "imported"
+    "provenance": "imported",
+    "outcome": "timeout"
   },
   "Diagram": {
     "at_ms": 4000,
@@ -603,7 +604,8 @@
           "passed": 4,
           "failed": 1,
           "failures": ["test_empty"],
-          "provenance": "imported"
+          "provenance": "imported",
+          "outcome": "timeout"
         }
       },
       {

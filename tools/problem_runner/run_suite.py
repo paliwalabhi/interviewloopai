@@ -4,7 +4,8 @@ The tests are functions named ``test_*`` that use ``assert``. They run in a copy
 namespace, so they need no imports, and a helper they define does not replace a function of the
 same name that the solution calls. There is no pytest, no thread, no clock and no network,
 so the same file runs in CPython and in Pyodide with the same result. Only the tests that the
-test file defines are run and counted, not a ``test_*`` function in the solution.
+test file defines are run and counted, not a ``test_*`` function in the solution. Code that raises
+``SystemExit`` did not load, or fails the test that called it.
 
     python tools/problem_runner/run_suite.py SOLUTION.py TESTS.py
 
@@ -62,7 +63,7 @@ def _sql_runner(data_sql: str) -> Any:
     return run_sql, preview
 
 
-def _message(exc: Exception) -> str:
+def _message(exc: Exception | SystemExit) -> str:
     return f"{type(exc).__name__}: {exc}"
 
 
@@ -81,8 +82,8 @@ def run_suite(
         # The solution's functions look names up in namespace, so the tests' names stay out of it.
         tests_namespace = dict(namespace)
         exec(compile(tests_source, "tests.py", "exec"), tests_namespace)  # noqa: S102
-    except Exception as exc:
-        # A solution that does not even load fails every test. Tests that did not load are unknown.
+    except (Exception, SystemExit) as exc:
+        # SystemExit is not an Exception, and code that exits did not load either.
         result: dict[str, Any] = {"passed": 0, "failed": 0, "failures": [], "error": _message(exc)}
         if preview is not None:
             result["preview"] = preview
@@ -97,7 +98,7 @@ def run_suite(
     for name, test in tests.items():
         try:
             test()
-        except Exception:
+        except (Exception, SystemExit):
             failures.append(name)
     result = {
         "passed": len(tests) - len(failures),

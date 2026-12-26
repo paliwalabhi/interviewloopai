@@ -61,6 +61,7 @@ def examples() -> list[BaseModel]:
             failed=1,
             failures=["test_empty"],
             provenance="imported",
+            outcome="timeout",
         ),
         ev.Diagram(at_ms=4000, scene={"elements": [{"id": "a"}]}),
         ev.Hint(at_ms=5000, level=2, text="Think about retries."),

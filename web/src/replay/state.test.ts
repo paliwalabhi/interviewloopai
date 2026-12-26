@@ -35,6 +35,7 @@ const LOG: LogEvent[] = [
     failed: 1,
     failures: ["test_a"],
     provenance: "browser",
+    outcome: "ran",
   }),
   ev({ kind: "phase_entered", at_ms: 5, phase: "test", reason: "candidate" }),
   ev({ kind: "hint", at_ms: 6, level: 1, text: "Think about pairs." }),
