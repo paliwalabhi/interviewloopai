@@ -63,7 +63,7 @@ def _sql_runner(data_sql: str) -> Any:
     return run_sql, preview
 
 
-def _message(exc: BaseException) -> str:
+def _message(exc: Exception | SystemExit) -> str:
     return f"{type(exc).__name__}: {exc}"
 
 
@@ -82,7 +82,7 @@ def run_suite(
         # The solution's functions look names up in namespace, so the tests' names stay out of it.
         tests_namespace = dict(namespace)
         exec(compile(tests_source, "tests.py", "exec"), tests_namespace)  # noqa: S102
-    except BaseException as exc:
+    except (Exception, SystemExit) as exc:
         # SystemExit is not an Exception, and code that exits did not load either.
         result: dict[str, Any] = {"passed": 0, "failed": 0, "failures": [], "error": _message(exc)}
         if preview is not None:
@@ -98,7 +98,7 @@ def run_suite(
     for name, test in tests.items():
         try:
             test()
-        except BaseException:
+        except (Exception, SystemExit):
             failures.append(name)
     result = {
         "passed": len(tests) - len(failures),
