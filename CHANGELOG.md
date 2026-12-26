@@ -114,6 +114,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A `test_*` function in the candidate's own code no longer changes the test totals of a coding interview. Before, `def test_free_point(): pass` added a pass to the visible and hidden results, and a failing one added a failure. Only the problem's own tests are run and counted, in the browser and on the command line (`docs/content-format.md`). (#231)
 - In a spoken interview, a noise with no words after you speak, such as a cough or a key press, no longer loses the interviewer's answer. The answer is held and said once the noise is over, and real words after it still replace it. A sound that never stops counts as a noise after 5 s with no words, if the speech engine sends interim text (`docs/voice.md`). (#218)
 - The interviewer is told that its stage goals are a private plan and that only the candidate's own words show what they asked, so that it does not claim they asked something they did not. If it cannot find the question a candidate refers to, it asks them to repeat it (`docs/interviewer.md`). The rule is an instruction to the model, and no code enforces it. (#217)
 - `interviewloop serve`, `simulate` and `review --revise`, `--generate` and `--label` report a missing key or a bad setting as the same one `settings error:` line as the other commands, where they printed pydantic's multi-line text. For a bad value, every command's line now names the variable, such as `INTERVIEWLOOP_SPEND_CAP_USD`. They still exit 1 (`docs/cli.md`). (#216)
