@@ -11,8 +11,8 @@ A first pass, to change.
 | Priority | Meaning | Count | Rows |
 |---|---|---|---|
 | High | Can make a score or scorecard wrong, or is tracked privately. Also row 33, already decided | 7 | 5, 6, 10, 33, 35, 48, 55 |
-| Mid | A real fault or risk in a narrower case, or needed before hosting or wider testing | 23 | 1, 7, 8, 9, 11, 12, 19, 21, 25, 27, 30, 31, 32, 34, 36, 38, 42, 45, 46, 49, 51, 53, 54 |
-| Low | Cleanup, small or rare effect, or an idea that can wait | 25 | 2, 3, 4, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 26, 28, 29, 37, 39, 40, 41, 43, 44, 47, 50, 52 |
+| Mid | A real fault or risk in a narrower case, or needed before hosting or wider testing | 27 | 1, 7, 8, 9, 11, 12, 19, 21, 25, 27, 30, 31, 32, 34, 36, 38, 42, 45, 46, 49, 51, 53, 54, 56, 64, 65, 68 |
+| Low | Cleanup, small or rare effect, or an idea that can wait | 34 | 2, 3, 4, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 26, 28, 29, 37, 39, 40, 41, 43, 44, 47, 50, 52, 57, 58, 59, 60, 61, 62, 63, 66, 67 |
 
 ## Suggestions
 
@@ -44,7 +44,7 @@ A first pass, to change.
 | 24 | Low | Fix the stale `--no-fallback` mention in `models/live.py` | 2.7, models | The module docstring shows the option; `main` accepts one argument only. Low |
 | 25 | Mid | Do not fail a whole evaluation over a bad quote in an unscored strength | 2.8a, evaluator | `check_quotes` in `evaluator/quotes.py` checks strengths too, and `evaluate` fails the run if a problem survives the retry. Dropping the bad strength is one option. Read from code, not reproduced |
 | 26 | Low | Show the model its previous answer in the evaluator's retry, and check that it helps | 2.8a, evaluator | `retry_message` in `evaluator/evaluate.py` sends the first prompt and the problem list only |
-| 27 | Mid | Make `prompt_hash` change whenever what the model is sent changes | 2.8a, evaluator | It covers the system prompt, the generic `RunFindings` schema and `rubric.version`, not rubric wording or event rendering |
+| 27 | Mid | Make `prompt_hash` change whenever what the model is sent changes | 2.8a, evaluator | It covers the system prompt, the generic `RunFindings` schema and `rubric.version`, not rubric wording or event rendering The HR12 agent found that it also leaves out the question text (read, not run). |
 | 28 | Low | Count the tokens of replies that did not fit the schema in the evaluation's usage | 2.8a, evaluator | `evaluate` drops the usage carried by the error. The spend ledger does record it. Low |
 | 29 | Low | Work out "why not higher" from the capped level, or show the cap as the reason | 2.8b, evaluator | `missing_for_next` in `evaluator/levels.py` uses the level before caps. Low |
 | 30 | Mid | Store a failed evaluation when the scoring job fails outside the model step | 2.8b, evaluator | `Scoring._run` in `evaluator/job.py` has only `finally`, so an error while waiting, splitting questions or saving leaves nothing stored. Read from code, not reproduced |
@@ -73,3 +73,16 @@ A first pass, to change.
 | 53 | Mid | Keep the thinking time after a sound that brought no words | 3.4 voice floor | Reproduced on `voice/floor.py` alone: after "give me a minute", a speech start and stop with no words ends the 90 s hold, and a hint offer is then spoken. |
 | 54 | Mid | Give the floor back when the browser never reports the end of playback | 3.4 voice floor | Reproduced on `voice/floor.py` alone: with no report, the interviewer still held the floor after 10 minutes. The conductor has a fallback only for failed speech synthesis. How often a browser fails to report is not checked. |
 | 55 | High | Keep the test file's helper functions from replacing the candidate's own | HR2 implementation | Found on 2026-12-26. The `token-budget` tests define `count` and `msg` in the namespace the solution uses. The reference solution with its own helper named `count` passed 1 of 16 (run by the HR2 agent; the helpers were confirmed by reading). |
+| 56 | Mid | Tell the voice when a timer moves the interview to the next question | HR9 implementation | Read, not run. Only the "Next question" request tells the voice (row 34). |
+| 57 | Low | Keep words and numbers said just before "Next question" with the first question | HR9 implementation | Read, not run. A stated number, or a final transcript with no interim text before it, may be logged against the second question. |
+| 58 | Low | Give speech to text the new question's vocabulary after "Next question" | HR9 implementation | It keeps the first question's vocabulary until the page is reloaded. `voice/listening.py`. |
+| 59 | Low | Keep the typed message when sending fails before the server confirms it | HR11 implementation | Read, not run. The fault predates HR11. `web/src` `ChatPanel.tsx`. |
+| 60 | Low | Say what happened when the connection drops partway through a reply | HR11 implementation | Read, not run. The page shows only "Something went wrong." |
+| 61 | Low | Do not cut off a slow reply that needs many model calls | HR11 implementation | Read, not run. A reply is given up after 240 s in which nothing arrives. |
+| 62 | Low | Refuse to resume a `simulate` run with another `--scripts-dir` | HR12 implementation | Read, not run. |
+| 63 | Low | Do not overwrite `report.md` when a `check` run is resumed with other fixtures | HR12 implementation | Read, not run. Resuming with fixtures the run does not have replaces the report. |
+| 64 | Mid | Notice on resume that the simulator used its fallback model | HR12 implementation | Read, not run. The gap left by row 42. |
+| 65 | Mid | Release the microphone when the server closes the voice connection | HR7 implementation | Read, not run. The fault predates HR7. `web/src` voice `connection.ts`. |
+| 66 | Low | Keep a solution that rebinds a builtin, such as `len`, from breaking the tests | HR8 implementation | Read, not run. The tests start from the solution's names. |
+| 67 | Low | Make the speed tests hold on a loaded machine | HR1 to HR12 implementation | `test_200_sessions_list_in_under_200_ms` and `test_appending_1000_events_and_reading_them_back_is_fast` have failed under load and passed on a rerun. |
+| 68 | Mid | Find out why a voice reconnect test once failed | HR7 implementation | Seen once in CI on Python 3.11: `test_a_lost_speech_connection_is_opened_again_and_audio_is_kept` waited 5 s for the conductor. Not reproduced in 30 runs under load. The cause is not known. |
