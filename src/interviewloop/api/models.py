@@ -268,6 +268,8 @@ class QuestionScore(_Model):
     dimensions: list[DimensionScore]
     unscored_strengths: list[StrengthOut]
     hidden_tests: HiddenTests | None = None
+    # As in `Scorecard`.
+    wording_from_version: str | None = None
 
 
 class Scorecard(_Model):
@@ -289,6 +291,9 @@ class Scorecard(_Model):
     redirects: list[RedirectOut]
     questions: list[QuestionScore] = Field(default_factory=list)
     hidden_tests: HiddenTests | None = None
+    # The installed rubric version whose names and questions are shown, when the evaluation was
+    # scored with another version and kept no copy of it. None when the wording is its own.
+    wording_from_version: str | None = None
 
 
 class ScorecardFailed(_Model):

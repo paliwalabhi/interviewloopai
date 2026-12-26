@@ -48,6 +48,17 @@ function HiddenTestsLine({ hidden }: { hidden: HiddenTests | null }) {
   );
 }
 
+/** An older evaluation kept no wording, so it shows what the rubric says now. */
+function WordingLine({ scored, shown }: { scored: string | null; shown: string | null }) {
+  if (scored === null || shown === null) return null;
+  return (
+    <p className="other-wording">
+      {`This attempt was scored with rubric version ${scored}, whose wording was not saved. ` +
+        `The wording here is from version ${shown}.`}
+    </p>
+  );
+}
+
 function Quote({
   sessionId,
   seq,
@@ -263,6 +274,7 @@ function QuestionPart({
             reached.
           </p>
           <HiddenTestsLine hidden={q.hidden_tests} />
+          <WordingLine scored={q.rubric_version} shown={q.wording_from_version} />
           <Areas
             sessionId={sessionId}
             dimensions={q.dimensions}
@@ -307,6 +319,7 @@ function Evaluated({ sessionId, card }: { sessionId: string; card: EvaluatedScor
           </p>
         )}
         <HiddenTestsLine hidden={card.hidden_tests} />
+        <WordingLine scored={card.rubric_version} shown={card.wording_from_version} />
       </section>
       {several ? (
         card.questions.map((q) => (

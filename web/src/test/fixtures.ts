@@ -143,6 +143,7 @@ export const scorecard = {
   ],
   integrity: { paste_count: 1, focus_loss_count: 2 },
   hidden_tests: null as HiddenTests | null,
+  wording_from_version: null,
   redirects: [] as { seq: number; text: string }[],
   questions: [] as QuestionScore[],
 };
