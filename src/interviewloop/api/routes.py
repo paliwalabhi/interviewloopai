@@ -347,7 +347,9 @@ async def post_next_question(session_id: str, body: NextQuestionIn, request: Req
     parts = _parts(request)
     sid = SessionId(session_id)
     if parts.voice is not None:
-        await parts.voice.hub.flush(sid)  # words heard and not yet written go in first
+        state = await run_in_threadpool(parts.service.state, sid)
+        if state.question_index == body.from_question:
+            await parts.voice.hub.move_on(sid)  # words heard and not yet written go in first
     await run_in_threadpool(parts.service.next_question, sid, body.from_question)
     return await run_in_threadpool(_state, parts, sid)
 

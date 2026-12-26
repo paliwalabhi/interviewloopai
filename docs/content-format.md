@@ -75,20 +75,22 @@ When the server starts, every round must name a loaded problem, and every proble
 | `data-analyst` | SQL: `da-store-revenue`. Metrics case: `da-order-value`. Mid-level and senior |
 | `software-engineer` | Coding: `se-rate-limit`. Backend system design: `se-seat-holds`. Mid-level and senior |
 
-## Views
+## Leak checks
 
-`content_format/views.py` decides what a person or the interviewer model may see of a problem. The rule is code, so a new field stays hidden until it is added there.
+`leaked_strings(text, problem, rubric)` in `content_format/views.py` lists any signal id, question, cap id, range label or range number found in a text. The leak guard and `interviewloop review` use it (`docs/interviewer.md`, `docs/content-review.md`).
 
-| Function | Shows |
+The content tests check what the app sends, for every problem in `content/` (`tests/content/test_sent_text.py`, run by `scripts/task.sh test-content`). The server is built as `interviewloop serve` builds it, with a model that records each request.
+
+| What is sent | Must not hold |
 |---|---|
-| `candidate_view(problem)` | Title, statement and stage names |
-| `interviewer_view(problem)` | The above, plus each stage's minutes and goal, and the hint ladder |
+| Every request of the interviewer, the listener and the number extractor | What `leaked_strings` finds, for any job level, or hint text. The number extractor may hold the range labels, which it is offered without their numbers |
+| The problem the API returns, in the problem list, in a new session and in the test files | What `leaked_strings` finds, hint text, a stage goal or a fact |
 
-Neither shows a signal, a cap or a reference range. `leaked_strings(text, problem, rubric)` lists any signal id, question, cap id, range label or range number found in a text. `python -m interviewloop.content_format.views <folder>` prints both views and exits 1 if either leaks.
+The evaluator's prompt is not checked: it is given the rubric.
 
 ## Design problems
 
-A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement or the facts, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement or facts. The design problems are `content/problems/shared-case/` and `content/problems/se-seat-holds/`. No range bound may equal a number in the facts, because the views would show it and the leak check fails.
+A design problem can carry `[[reference_ranges]]`, which code compares with the numbers a candidate states. Each range comes from numbers in the statement or the facts, and the working is in a `notes.md` beside `problem.toml`. A test recomputes every range from the statement or facts. The design problems are `content/problems/shared-case/` and `content/problems/se-seat-holds/`. No range bound may equal a number in the facts, because the interviewer's prompt holds the facts and the leak check fails.
 
 ## Check a folder
 
