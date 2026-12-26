@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Removed
 
-- `python -m interviewloop.content_format.views <folder>` no longer exists, and nor do `candidate_view` and `interviewer_view`, which the running app never used. To look for rubric text in what the app really sends, run `scripts/task.sh test-content` (`docs/content-format.md`).
+- `python -m interviewloop.content_format.views <folder>` no longer exists, and nor do `candidate_view` and `interviewer_view`, which the running app never used. To look for rubric text in what the app really sends, run `scripts/task.sh test-content` (`docs/content-format.md`). (#238)
 
 ### Security
 
