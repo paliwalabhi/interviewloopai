@@ -39,7 +39,7 @@ The floor is `Nobody`, `CandidateSpeaking`, `Thinking(until_ms)` or `Interviewer
 | A noise | A sound with no words keeps the reply being drafted and starts the silence again. Only words drop the reply |
 | A sound that never stops | After 5 s with no new words it counts as a noise, and the floor is free again. This needs an engine that sends interim text |
 | Reply to a finished point | After 2 s of silence in total |
-| Unfinished thought | After 5 s of silence |
+| Unfinished thought | After 10 s of silence. A listener call that fails counts as unfinished |
 | "Give me a minute" | Quiet for 90 s or until the candidate speaks. If 90 s pass in silence, "Take your time." once |
 | Detour | Ask at a pause (1 s of silence) after 3 flagged checks in a row, cut in after 6 |
 | Misread | Ask after 2, cut in after 4 |

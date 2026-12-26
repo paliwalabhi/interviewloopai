@@ -17,7 +17,7 @@ CHECK_EVERY_WORDS = 45
 CHECK_AFTER_SILENCE_MS = 1_000
 # Replies.
 REPLY_SILENCE_MS = 2_000  # a finished point
-UNFINISHED_SILENCE_MS = 5_000  # a thought that stopped partway
+UNFINISHED_SILENCE_MS = 10_000  # a thought that stopped partway
 THINK_MS = 90_000  # "give me a minute"
 ASK_PAUSE_MS = 1_000  # a redirect question waits for a pause this long
 # A sound that has not stopped, with no words for this long, is a noise. In real speech the first
