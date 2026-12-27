@@ -58,6 +58,7 @@ from interviewloop.session import (
     state_from_events,
 )
 from interviewloop.speech.base import (
+    SPEAK_BYTES_PER_SECOND,
     Final,
     Interim,
     SpeechEvent,
@@ -1636,6 +1637,88 @@ def test_a_line_whose_voice_fails_is_ended_as_played_for_as_long_as_its_text_tak
         ended = logged(caplog, "voice line ended")
     # 18 characters at 14 a second, and the 10 ms of audio that did arrive.
     assert "reason=played played_ms=1285 audio_ms=10 audio_complete=True" in ended
+
+
+def all_sent(ws: WebSocketTestSession, seconds: int) -> None:
+    """Take in the audio of a line this long, then give the conductor ticks to see it is sent."""
+    left = seconds * SPEAK_BYTES_PER_SECOND
+    while left > 0:
+        left -= len(ws.receive().get("bytes") or b"")
+    time.sleep(0.05)
+
+
+def interviewer_said(rig: VoiceRig, sid: str) -> list[str]:
+    return [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "interviewer"]
+
+
+def test_a_line_whose_end_is_never_reported_gives_the_floor_back_after_5_s(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(
+        tmp_path, [LINE, "How would you test it?"], voice=ScriptedVoice(seconds_per_line=3)
+    )
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        all_sent(ws, 3)
+        talk(ws, "I would keep a version number.")
+        # The line is 3 s long, so the floor comes back 8 s after its audio was sent.
+        pause(rig, 7_500)
+        settle(rig)
+        assert interviewer_said(rig, sid) == []
+        pause(rig, 4_000)
+        eventually(lambda: "How would you test it?" in rig.voice.lines, "the next line")
+        # Written in full: how much of it was heard is not known.
+        assert interviewer_said(rig, sid) == [LINE]
+        # A report that comes after all changes nothing.
+        ws.send_json(
+            {"type": "played", "utterance_id": say["utterance_id"], "ms": 3_000, "done": True}
+        )
+        time.sleep(0.05)
+        settle(rig)
+        assert interviewer_said(rig, sid) == [LINE]
+    assert "utterance=" in logged(caplog, "voice playback not reported")
+
+
+def test_a_line_whose_end_is_reported_in_time_ends_then_and_only_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="interviewloop")
+    rig = VoiceRig(tmp_path, [LINE], voice=ScriptedVoice(seconds_per_line=3))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        say = frame(ws, "say")
+        all_sent(ws, 3)
+        pause(rig, 7_000)
+        ws.send_json(
+            {"type": "played", "utterance_id": say["utterance_id"], "ms": 3_000, "done": True}
+        )
+        eventually(lambda: interviewer_said(rig, sid) == [LINE], "the line being written")
+        pause(rig, 3_000)
+        settle(rig)
+        assert interviewer_said(rig, sid) == [LINE]
+    assert "reason=played played_ms=3000" in logged(caplog, "voice line ended")
+    assert not any("not reported" in r.getMessage() for r in caplog.records)
+
+
+def test_a_line_still_being_sent_is_not_taken_as_played(tmp_path: Path) -> None:
+    rig = VoiceRig(tmp_path, [LINE], voice=StallingVoice(LINE))
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        pause(rig, 3_000)
+        frame(ws, "say")
+        pause(rig, 20_000)
+        settle(rig)
+        assert interviewer_said(rig, sid) == []
 
 
 def test_a_line_talked_over_before_its_audio_is_all_there_is_timed_by_its_text(
