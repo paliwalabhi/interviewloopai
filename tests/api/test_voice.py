@@ -1712,6 +1712,41 @@ def test_a_line_whose_end_is_reported_in_time_ends_then_and_only_once(
     assert not any("not reported" in r.getMessage() for r in caplog.records)
 
 
+class LateTurnEnd(ScriptedVoice):
+    """Sends all of a line's audio at once and ends its turn only when ``go`` is set, as a live
+    voice does about when the line has finished playing."""
+
+    def __init__(self) -> None:
+        super().__init__(seconds_per_line=3)
+        self.go = threading.Event()
+
+    async def speak(self, text: str) -> AsyncIterator[bytes]:
+        async for chunk in super().speak(text):
+            yield chunk
+        while text == LINE and not self.go.is_set():
+            await asyncio.sleep(0.01)
+
+
+def test_the_wait_for_a_report_counts_from_the_last_audio_not_the_end_of_the_voices_turn(
+    tmp_path: Path,
+) -> None:
+    voice = LateTurnEnd()
+    rig = VoiceRig(tmp_path, [LINE], voice=voice)
+    sid = rig.start()
+    with rig.connect(sid) as ws:
+        frame(ws, "ready")
+        talk(ws, "Several agents share one case.")
+        line_sent(rig, ws, 3)
+        pause(rig, 6_000)
+        voice.go.set()
+        time.sleep(0.05)
+        settle(rig)
+        assert interviewer_said(rig, sid) == []
+        # 9 s after the last audio, and 3 s after the voice's turn ended.
+        pause(rig, 3_000)
+        eventually(lambda: interviewer_said(rig, sid) == [LINE], "the line being written")
+
+
 def test_a_line_still_being_sent_is_not_taken_as_played(tmp_path: Path) -> None:
     rig = VoiceRig(tmp_path, [LINE], voice=StallingVoice(LINE))
     sid = rig.start()
