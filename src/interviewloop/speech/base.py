@@ -84,3 +84,7 @@ class Voice(Protocol):
     def speak(self, text: str) -> AsyncIterator[bytes]:
         """24 kHz mono s16le audio of exactly this text."""
         ...
+
+    async def aclose(self) -> None:
+        """Close any connection and count the audio used so far. The next line opens it again."""
+        ...

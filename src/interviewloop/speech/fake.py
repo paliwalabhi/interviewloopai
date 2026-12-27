@@ -76,6 +76,9 @@ class ScriptedVoice:
             left -= size
             yield b"\x00" * size
 
+    async def aclose(self) -> None:
+        """There is no connection, and it costs nothing."""
+
 
 def _level(pcm: bytes) -> float:
     samples = array.array("h", pcm[: len(pcm) // 2 * 2])

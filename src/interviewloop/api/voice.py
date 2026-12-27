@@ -84,5 +84,9 @@ async def voice_socket(websocket: WebSocket, session_id: str) -> None:
         logger.info("voice opened session_id=%s", sid)
         await conductor.run(websocket)
     finally:
-        voice.hub.release(sid, conductor)
+        last = voice.hub.release(sid, conductor)
         logger.info("voice closed session_id=%s", sid)
+        if last:
+            # Nothing may be awaited between the release and this: the voice lets go of its
+            # connection first, so an interview that starts meanwhile opens its own.
+            await voice.voice.aclose()
