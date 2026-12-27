@@ -1639,16 +1639,24 @@ def test_a_line_whose_voice_fails_is_ended_as_played_for_as_long_as_its_text_tak
     assert "reason=played played_ms=1285 audio_ms=10 audio_complete=True" in ended
 
 
-def all_sent(ws: WebSocketTestSession, seconds: int) -> None:
-    """Take in the audio of a line this long, then give the conductor ticks to see it is sent."""
+def interviewer_said(rig: VoiceRig, sid: str) -> list[str]:
+    return [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "interviewer"]
+
+
+def line_sent(rig: VoiceRig, ws: WebSocketTestSession, seconds: int) -> dict[str, Any]:
+    """Stay quiet until the interviewer speaks, and take in its line of this many seconds. The
+    clock stops there, so a wait that starts once the audio is sent starts now."""
+    for _ in range(20):
+        if LINE in rig.voice.lines:
+            break
+        pause(rig, 500)
+    say = frame(ws, "say")
     left = seconds * SPEAK_BYTES_PER_SECOND
     while left > 0:
         left -= len(ws.receive().get("bytes") or b"")
     time.sleep(0.05)
-
-
-def interviewer_said(rig: VoiceRig, sid: str) -> list[str]:
-    return [e.text for e in rig.events(sid) if isinstance(e, Turn) and e.speaker == "interviewer"]
+    settle(rig)
+    return say
 
 
 def test_a_line_whose_end_is_never_reported_gives_the_floor_back_after_5_s(
@@ -1662,12 +1670,10 @@ def test_a_line_whose_end_is_never_reported_gives_the_floor_back_after_5_s(
     with rig.connect(sid) as ws:
         frame(ws, "ready")
         talk(ws, "Several agents share one case.")
-        pause(rig, 3_000)
-        say = frame(ws, "say")
-        all_sent(ws, 3)
+        say = line_sent(rig, ws, 3)
         talk(ws, "I would keep a version number.")
         # The line is 3 s long, so the floor comes back 8 s after its audio was sent.
-        pause(rig, 7_500)
+        pause(rig, 7_000)
         settle(rig)
         assert interviewer_said(rig, sid) == []
         pause(rig, 4_000)
@@ -1693,10 +1699,8 @@ def test_a_line_whose_end_is_reported_in_time_ends_then_and_only_once(
     with rig.connect(sid) as ws:
         frame(ws, "ready")
         talk(ws, "Several agents share one case.")
-        pause(rig, 3_000)
-        say = frame(ws, "say")
-        all_sent(ws, 3)
-        pause(rig, 7_000)
+        say = line_sent(rig, ws, 3)
+        pause(rig, 6_500)
         ws.send_json(
             {"type": "played", "utterance_id": say["utterance_id"], "ms": 3_000, "done": True}
         )
