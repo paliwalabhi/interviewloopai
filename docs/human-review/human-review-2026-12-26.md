@@ -11,8 +11,8 @@ A first pass, to change.
 | Priority | Meaning | Count | Rows |
 |---|---|---|---|
 | High | Can make a score or scorecard wrong, or is tracked privately. Also row 33, already decided | 7 | 5, 6, 10, 33, 35, 48, 55 |
-| Mid | A real fault or risk in a narrower case, or needed before hosting or wider testing | 27 | 1, 7, 8, 9, 11, 12, 19, 21, 25, 27, 30, 31, 32, 34, 36, 38, 42, 45, 46, 49, 51, 53, 54, 56, 64, 65, 68 |
-| Low | Cleanup, small or rare effect, or an idea that can wait | 34 | 2, 3, 4, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 26, 28, 29, 37, 39, 40, 41, 43, 44, 47, 50, 52, 57, 58, 59, 60, 61, 62, 63, 66, 67 |
+| Mid | A real fault or risk in a narrower case, or needed before hosting or wider testing | 30 | 1, 7, 8, 9, 11, 12, 19, 21, 25, 27, 30, 31, 32, 34, 36, 38, 42, 45, 46, 49, 51, 53, 54, 56, 64, 65, 68, 69, 70, 71 |
+| Low | Cleanup, small or rare effect, or an idea that can wait | 43 | 2, 3, 4, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 26, 28, 29, 37, 39, 40, 41, 43, 44, 47, 50, 52, 57, 58, 59, 60, 61, 62, 63, 66, 67, 72, 73, 74, 75, 76, 77, 78, 79, 80 |
 
 ## Suggestions
 
@@ -86,3 +86,15 @@ A first pass, to change.
 | 66 | Low | Keep a solution that rebinds a builtin, such as `len`, from breaking the tests | HR8 implementation | Read, not run. The tests start from the solution's names. |
 | 67 | Low | Make the speed tests hold on a loaded machine | HR1 to HR12 implementation | `test_200_sessions_list_in_under_200_ms` and `test_appending_1000_events_and_reading_them_back_is_fast` have failed under load and passed on a rerun. |
 | 68 | Mid | Find out why a voice reconnect test once failed | HR7 implementation | Seen once in CI on Python 3.11: `test_a_lost_speech_connection_is_opened_again_and_audio_is_kept` waited 5 s for the conductor. Not reproduced in 30 runs under load. The cause is not known. |
+| 69 | Mid | Release the microphone when speech fails and the page falls back to typing | HR13 implementation | Read, not run. The server sends `fallback` and keeps the socket open, so the page shows voice as off while `web/src` voice `connection.ts` keeps the microphone. A fix must keep any unmute that should still work. |
+| 70 | Mid | Answer a candidate who speaks after a long quiet, not with a hint offer | HR14 implementation | Reproduced on the code before HR14: words at 72.0 s, "Would you like a hint?" at 73.2 s. The new words are not in the log yet, so the candidate still looks stuck. |
+| 71 | Mid | Open an old scorecard after a problem's rubric for its job level is removed | HR5 implementation | Read, not run. The route reads the installed rubric first, so it would likely still fail. |
+| 72 | Low | Do not write a smaller report when a run is resumed with fewer `--runs`, sessions or checks | HR21 implementation | Reproduced for `simulate --runs`: 2 runs resumed with `--runs 1` left 1 row. `--runs` defaults to 20. |
+| 73 | Low | Keep the thinking time through the five-minute warning | HR14 implementation | Read, not run. A hint offer can follow the warning. |
+| 74 | Low | Answer words said while a "give me a minute" judgement is on its way | HR14 implementation | Read, not run. They can go unanswered until the 90 s end. |
+| 75 | Low | Keep the thinking time through a voice reconnect | HR14 implementation | Read, not run. |
+| 76 | Low | Keep the question titles a scorecard was scored with | HR5 implementation | Read, not run. They come from the installed problem file, the same root as row 46. |
+| 77 | Low | Say in the command-line evaluation report why hidden tests are unknown | HR4 implementation | Read, not run. It prints only "hidden tests unknown" or a percentage. |
+| 78 | Low | Say in the replay and the interviewer's prompt that a run did not load or timed out | HR3 implementation | Read, not run. Both show 0 passed, 0 failed. |
+| 79 | Low | Count a visible load error in the failing streak that triggers a hint | HR3 implementation | Read, not run. It counts 0 failed, so it breaks the streak. The fault predates HR3. `interviewer/hints.py`. |
+| 80 | Low | Do not queue a voice tick while one is still waiting | HR20 implementation | Read, not seen. Only matters if handling one input takes more than 250 ms for a long time. |

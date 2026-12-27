@@ -1,6 +1,6 @@
 # Plan: act on the human review
 
-Status: started on 2026-12-26. HR1 (#232), HR2 (#231), HR6 (#233), HR7 (#240), HR8 (#241), HR9 (#236), HR10 (#238), HR11 (#237) and HR12 (#239) are merged. HR3 (#243) is merged too, and HR4 is in progress. HR13 to HR22 are planned and not started. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
+Status: started on 2026-12-26. HR1 (#232), HR2 (#231), HR6 (#233), HR7 (#240), HR8 (#241), HR9 (#236), HR10 (#238), HR11 (#237) and HR12 (#239) are merged. HR3 (#243), HR4 (#249), HR5 (#250), HR13 (#247), HR14 (#248), HR20 (#246) and HR21 (#245) are merged too. HR15 to HR19 and HR22 are planned and not started. Rules: [AGENTS.md](../../AGENTS.md). Source: [human-review-2026-12-26.md](../human-review/human-review-2026-12-26.md). "Row N" below means a row in that file.
 
 ## What changes
 
@@ -128,23 +128,23 @@ Today a load error is sent as 0 passed and 0 failed, and a timeout is not sent. 
 
 ## HR4: Show the hidden test status on the scorecard
 
-- [ ] Depends on: HR3
-- [ ] Edits: `src/interviewloop/api/{models,scorecard}.py`, `evaluator/report.py`, `web/src/api/schemas.ts`, `web/src/scorecard/ScorecardView.tsx`, their tests, `docs/{api,scoring}.md`, `CHANGELOG.md`
-- [ ] Builds: a scorecard field that is one of: passed and failed counts, did not load, timed out, not run, or not used by this round
-- [ ] Result: when scoring gives up after 60 s without a hidden run, the scorecard says the hidden tests did not run and no test cap was applied
-- [ ] Unit: one case for each state
-- [ ] Live: end a coding interview with hidden runs blocked in the browser. Pass when the sentence shows
-- [ ] Perf: scorecard render time from `data-render-ms`, median of 5. Fail if it rises more than 20 ms
+- [x] Depends on: HR3. Evidence: HR3 merged, c987d6b
+- [x] Edits: `src/interviewloop/api/{models,scorecard}.py`, `evaluator/report.py`, `web/src/api/schemas.ts`, `web/src/scorecard/ScorecardView.tsx`, their tests, `docs/{api,scoring}.md`, `CHANGELOG.md`. Evidence: `git show --name-only a0348c9`: these, their tests and `web/src/test/contract.json`. `evaluator/report.py` did not need a change
+- [x] Builds: a scorecard field that is one of: passed and failed counts, did not load, timed out, not run, or not used by this round. Evidence: commit a0348c9
+- [x] Result: when scoring gives up after 60 s without a hidden run, the scorecard says the hidden tests did not run and no test cap was applied. Evidence: the live check below, and `test_a_scorecard_keeps_saying_not_run_when_the_hidden_run_arrives_after_scoring` (#249)
+- [x] Unit: one case for each state. Evidence: `test_the_scorecard_says_what_happened_to_the_hidden_tests` and `web/src/scorecard/hiddenTests.test.tsx` (#249)
+- [x] Live: end a coding interview with hidden runs blocked in the browser. Pass when the sentence shows. Evidence: with the hidden run blocked, "The hidden tests did not run, so no test cap was applied." showed after 61 s (#249)
+- [x] Perf: scorecard render time from `data-render-ms`, median of 5. Fail if it rises more than 20 ms. Evidence: `data-render-ms` 3, 2 and 3 ms on `main`, 3, 4 and 4 ms after (#249)
 
 ## HR5: Keep the rubric with each evaluation
 
-- [ ] Depends on: HR4
-- [ ] Edits: `src/interviewloop/evaluator/evaluate.py`, `api/scorecard.py`, `api/routes.py`, `api/models.py`, their tests, `docs/{scoring,api}.md`, `CHANGELOG.md`
-- [ ] Builds: a stored evaluation keeps the dimension names and signal questions it used. The scorecard reads them. An evaluation stored before this uses the installed rubric, and says so when the version differs
-- [ ] Result: rename a signal after scoring, and the old scorecard still opens with its old wording
-- [ ] Unit: a renamed signal, a removed dimension, and an evaluation stored without the copy
-- [ ] Live: score, edit the rubric in a temporary content folder, restart, reopen. Pass when the scorecard is unchanged
-- [ ] Perf: size of one stored evaluation row. Fail if it more than doubles
+- [x] Depends on: HR4. Evidence: HR4 merged, a0348c9
+- [x] Edits: `src/interviewloop/evaluator/evaluate.py`, `api/scorecard.py`, `api/routes.py`, `api/models.py`, their tests, `docs/{scoring,api}.md`, `CHANGELOG.md`. Evidence: `git show --name-only ddc8950`. It also changed `web/src/api/schemas.ts`, `ScorecardView.tsx`, `contract.json` and web fixtures, which this list missed and which the version notice needs
+- [x] Builds: a stored evaluation keeps the dimension names and signal questions it used. The scorecard reads them. An evaluation stored before this uses the installed rubric, and says so when the version differs. Evidence: commit ddc8950
+- [x] Result: rename a signal after scoring, and the old scorecard still opens with its old wording. Evidence: a renamed signal, a renamed area, and a removed area with its caps left the old scorecard unchanged (#250)
+- [x] Unit: a renamed signal, a removed dimension, and an evaluation stored without the copy. Evidence: `test_a_scorecard_does_not_change_when_the_rubric_is_edited_later` and the `test_an_evaluation_stored_without_its_rubric_...` tests (#250)
+- [x] Live: score, edit the rubric in a temporary content folder, restart, reopen. Pass when the scorecard is unchanged. Evidence: after a rubric edit and a restart, `main` returned a 500 and the branch showed an identical page (#250)
+- [x] Perf: size of one stored evaluation row. Fail if it more than doubles. Evidence: a stored result went from 9,144 to 12,246 bytes, 1.34 times. The worst case over every problem and level is 1.53 times (#250)
 
 Stage names in the problem file are a separate fault (row 46, wave M2).
 
@@ -204,25 +204,25 @@ Row 42.
 
 Row 65, wave M3. Read, not run.
 
-- [ ] Depends on: none
-- [ ] Edits: `web/src/voice/{connection,connection.test}.ts`, `docs/voice.md`, `CHANGELOG.md`
-- [ ] Builds: when the server closes the socket, the page stops the microphone tracks and the audio context, as closing voice itself does
-- [ ] Result: after the server closes voice, the browser no longer shows the microphone in use
-- [ ] Unit: a closed socket stops every track, for the spending cap code and any other
-- [ ] Live: on `tools/e2e_server.py` in Chromium, close the socket from the server. Pass when no audio track is live
-- [ ] Perf: none. It runs once, at close
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `web/src/voice/{connection,connection.test}.ts`, `docs/voice.md`, `CHANGELOG.md`. Evidence: `git show --name-only 31461ed` lists only these
+- [x] Builds: when the server closes the socket, the page stops the microphone tracks and the audio context, as closing voice itself does. Evidence: commit 31461ed
+- [ ] Result: after the server closes voice, the browser no longer shows the microphone in use. Open: the run was headless, so nobody has seen the browser's microphone indicator
+- [x] Unit: a closed socket stops every track, for the spending cap code and any other. Evidence: `lets the microphone and the audio go when the socket closes with code %i`, 5 failed before and passed after (#247)
+- [x] Live: on `tools/e2e_server.py` in Chromium, close the socket from the server. Pass when no audio track is live. Evidence: after a server close the track was `ended` and the audio context `closed`, against `live` and `running` before (#247)
+- [x] Perf: none. It runs once, at close. Evidence: nothing to measure
 
 ## HR14: Keep the thinking time after a sound with no words
 
 Row 53, wave M3. Reproduced on `voice/floor.py` alone.
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/voice/floor.py`, `tests/voice/test_floor.py`, `docs/voice.md`, `CHANGELOG.md`
-- [ ] Builds: a sound that starts and stops during the 90 s of thinking time leaves that time running. Words end it, as now
-- [ ] Result: after "give me a minute", a cough does not bring a hint offer
-- [ ] Unit: a start and stop with no words, then words, on the pure floor
-- [ ] Live: on the scripted voice rig through the server. Pass when no line is said before the 90 s are over
-- [ ] Perf: none
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `src/interviewloop/voice/floor.py`, `tests/voice/test_floor.py`, `docs/voice.md`, `CHANGELOG.md`. Evidence: `git show --name-only 7f8cf63` lists only these
+- [x] Builds: a sound that starts and stops during the 90 s of thinking time leaves that time running. Words end it, as now. Evidence: commit 7f8cf63
+- [x] Result: after "give me a minute", a cough does not bring a hint offer. Evidence: the live check below
+- [x] Unit: a start and stop with no words, then words, on the pure floor. Evidence: `test_a_cough_keeps_the_thinking_time_running` and `test_words_after_a_cough_end_the_thinking_time` (#248)
+- [x] Live: on the scripted voice rig through the server. Pass when no line is said before the 90 s are over. Evidence: in Chromium on `tools/e2e_server.py`, a cough at 71 s was followed by nothing until "Take your time." at 91.2 s. The old code offered a hint at 71.9 s (#248)
+- [x] Perf: none. Evidence: nothing to measure
 
 ## HR15: Give the floor back when playback is never reported
 
@@ -288,25 +288,25 @@ Row 36, wave M3. Read from code.
 
 Row 68. Cause unknown, so this is an investigation first.
 
-- [ ] Depends on: none
-- [ ] Edits: `tests/api/test_voice.py`, `CHANGELOG.md` only if the app changes
-- [ ] Builds: when the test's wait for the conductor gives up, it says what the conductor was doing: whether its loop had ended and what it was handling. If that shows a fault in the app, amend this section before fixing it
-- [ ] Result: the next failure names its cause
-- [ ] Unit: the message, for a conductor that has stopped
-- [ ] Live: repeat the test under load on Python 3.11 and record the count
-- [ ] Perf: none, tests only
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `tests/api/test_voice.py`, `CHANGELOG.md` only if the app changes. Evidence: `git show --name-only 4aa16ee` lists only the test file
+- [x] Builds: when the test's wait for the conductor gives up, it says what the conductor was doing: whether its loop had ended and what it was handling. If that shows a fault in the app, amend this section before fixing it. Evidence: commit 4aa16ee. It also corrects what the test waits for, which was the likely cause
+- [x] Result: the next failure names its cause. Evidence: the message now says whether the loop had ended or which input it was handling (#246)
+- [x] Unit: the message, for a conductor that has stopped. Evidence: `test_settle_says_what_a_stopped_conductor_was_doing` (#246)
+- [x] Live: repeat the test under load on Python 3.11 and record the count. Evidence: 30 of 30 passed on Python 3.11 under load. With 10 ms added to each input, the old wait passed 0 of 10 and the new one 10 of 10 (#246)
+- [x] Perf: none, tests only. Evidence: tests only
 
 ## HR21: Refuse two more resumes that would mix or lose results
 
 Rows 62 and 63. Read, not run, so reproduce them first.
 
-- [ ] Depends on: none
-- [ ] Edits: `src/interviewloop/simulate/runner.py`, `checks/store.py`, `tests/simulate/`, `tests/checks/`, `docs/{checking,cli}.md`, `CHANGELOG.md`
-- [ ] Builds: `simulate` compares each saved run's script with the planned one. `check` refuses a run whose saved results are all from other sessions. Adding checks or sessions to a run still works
-- [ ] Result: both stop before any model call, and the old report is unchanged
-- [ ] Unit: another scripts folder, other fixtures, and a partial overlap that must still run
-- [ ] Live: both commands on a scripted provider. Pass when each refuses with 0 calls
-- [ ] Perf: none
+- [x] Depends on: none. Evidence: nothing to wait for
+- [x] Edits: `src/interviewloop/simulate/runner.py`, `checks/store.py`, `tests/simulate/`, `tests/checks/`, `docs/{checking,cli}.md`, `CHANGELOG.md`. Evidence: `git show --name-only aea48e8` lists only these
+- [x] Builds: `simulate` compares each saved run's script with the planned one. `check` refuses a run whose saved results are all from other sessions. Adding checks or sessions to a run still works. Evidence: commit aea48e8
+- [x] Result: both stop before any model call, and the old report is unchanged. Evidence: both commands exited 1 with 0 calls and left the report unchanged (#245)
+- [x] Unit: another scripts folder, other fixtures, and a partial overlap that must still run. Evidence: `test_another_scripts_folder_is_refused`, `test_the_sessions_of_other_fixtures_are_refused` and `test_fixtures_that_share_some_sessions_with_the_run_still_resume` (#245)
+- [x] Live: both commands on a scripted provider. Pass when each refuses with 0 calls. Evidence: the real command with a scripted provider refused with 0 calls. Before, `check` made 36 calls and replaced the report (#245)
+- [x] Perf: none. Evidence: nothing to measure
 
 ## HR22: Say which simulated runs used the fallback model
 
@@ -330,7 +330,7 @@ Row 64. Read, not run.
 | M4 | Tools and docs | 1, 19, 42 | Row 1, the docs consolidation, goes last so it covers the changes above |
 | M5 | Before hosting | 8, 12 | Belongs to Phase 7.5 |
 
-Rows 19, 34, 38 and 42 are done (HR10, HR9, HR11, HR12). Rows 56 to 68 were added after these waves and are not in one yet. HR13 to HR19 cover M3 except row 31, which needs real people. HR20 to HR22 cover rows 68, 62, 63 and 64. Rows 56 and 65 are in HR16 and HR13. Rows 57 and 58 are Low and not planned.
+Rows 19, 34, 38 and 42 are done (HR10, HR9, HR11, HR12). Rows 56 to 68 were added after these waves and are not in one yet. HR13 to HR19 cover M3 except row 31, which needs real people. HR20 to HR22 cover rows 68, 62, 63 and 64. Rows 56 and 65 are in HR16 and HR13. Rows 57 and 58 are Low and not planned. Rows 69 to 80 were added later and are not in a wave yet.
 
 ## Risks
 
