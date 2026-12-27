@@ -33,13 +33,13 @@ class Quota(ClearProvider):
 
     async def stream_text(self, request: ModelRequest) -> AsyncIterator[str]:
         if self.out:
-            raise ProviderRateLimited("quota")
+            raise ProviderRateLimited(None)
         async for chunk in super().stream_text(request):
             yield chunk
 
     async def complete_json(self, request: ModelRequest, schema: type[T]) -> Completion[T]:
         if self.out:
-            raise ProviderRateLimited("quota")
+            raise ProviderRateLimited(None)
         return await super().complete_json(request, schema)
 
 
@@ -71,7 +71,8 @@ def report_of(records: Sequence[RunRecord]) -> str:
 
 
 def saved(tmp_path: Path, index: int) -> dict[str, object]:
-    return json.loads((tmp_path / f"run-{index:02d}.json").read_text(encoding="utf-8"))
+    row: dict[str, object] = json.loads((tmp_path / f"run-{index:02d}.json").read_text("utf-8"))
+    return row
 
 
 def test_the_report_names_only_the_runs_the_fallback_model_answered(tmp_path: Path) -> None:
