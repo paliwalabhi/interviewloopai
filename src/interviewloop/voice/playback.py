@@ -54,7 +54,8 @@ class Playback:
         self._stopped: set[int] = set()
         self._audio_bytes: dict[int, int] = {}
         self._audio_done: set[int] = set()
-        self._report_due_ms: dict[int, int] = {}
+        # At the last tick that found new audio sent: its bytes so far, and the time.
+        self._last_audio: dict[int, tuple[int, int]] = {}
         self._fixed: dict[str, bytes] = {}
         self._voice_lock = asyncio.Lock()
 
@@ -74,12 +75,15 @@ class Playback:
 
     def report_overdue(self, utterance: int, text: str, now_ms: int) -> bool:
         """Whether the browser should have reported this line's end by now. Asked at every tick.
-        The first ask after all the audio is sent starts the wait, for the whole of the line:
-        how much of it the browser has played by then is not known."""
-        if not self.sent(utterance):
-            return False
-        due_ms = now_ms + self.audio_ms(utterance, text) + REPORT_MARGIN_MS
-        return now_ms >= self._report_due_ms.setdefault(utterance, due_ms)
+        The wait covers the whole line from its last audio: how much had played by then is not
+        known. It does not start at the end of the voice's turn, which can come much later."""
+        sent_bytes = self._audio_bytes.get(utterance, 0)
+        seen_bytes, since_ms = self._last_audio.get(utterance, (-1, now_ms))
+        if seen_bytes != sent_bytes:
+            since_ms = now_ms
+            self._last_audio[utterance] = (sent_bytes, now_ms)
+        due_ms = since_ms + self.audio_ms(utterance, text) + REPORT_MARGIN_MS
+        return self.sent(utterance) and now_ms >= due_ms
 
     async def send_all(self, ws: WebSocket) -> None:
         while True:
