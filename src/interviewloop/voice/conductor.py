@@ -119,10 +119,12 @@ class VoiceHub:
             self._live[sid] = conductor
             return True
 
-    def release(self, sid: SessionId, conductor: "Conductor") -> None:
+    def release(self, sid: SessionId, conductor: "Conductor") -> bool:
+        """Whether no other spoken interview is left."""
         with self._lock:
             if self._live.get(sid) is conductor:
                 del self._live[sid]
+            return not self._live
 
     async def flush(self, sid: SessionId) -> None:
         """Before the end: write the words heard and not yet written, and stop any line playing."""

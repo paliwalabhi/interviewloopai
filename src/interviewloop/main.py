@@ -1,5 +1,7 @@
 """The FastAPI app. ``create_app`` takes its parts, so tests pass a scripted interviewer."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -13,11 +15,19 @@ from interviewloop.api.routes import router
 
 def create_app(parts: AppParts, web_dir: Path | None = None) -> FastAPI:
     """`web_dir` is the built web app. When it exists it is served at `/`, after the API."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        if parts.voice is not None:
+            await parts.voice.voice.aclose()
+
     app = FastAPI(
         title="InterviewLoop AI",
         docs_url=None,
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     app.state.parts = parts
     # Before anything else answers, static files included: only pages from this server get in.
