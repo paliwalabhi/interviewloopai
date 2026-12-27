@@ -71,6 +71,7 @@ from interviewloop.voice.floor import (
     Ending,
     FloorState,
     Input,
+    InterviewerSpeaking,
     Judged,
     MovingOn,
     Nobody,
@@ -331,6 +332,24 @@ class Conductor:
         length = 0 if line is None else len(line.say.text) * 1000 // CHARS_PER_SECOND
         await self._inputs.put(PlaybackEnded(utterance, length, True))
 
+    def _unreported_end(self, now: int) -> PlaybackEnded | None:
+        """The end of the line playing, if the browser is late to report it. Without this the
+        interviewer would hold the floor, and stay silent, for the rest of the interview."""
+        floor = self._floor.floor
+        if not isinstance(floor, InterviewerSpeaking):
+            return None
+        line = floor.utterance
+        if not self._playback.report_overdue(line.utterance, line.text, now):
+            return None
+        audio_ms = self._playback.audio_ms(line.utterance, line.text)
+        logger.warning(
+            "voice playback not reported session_id=%s utterance=%d audio_ms=%d",
+            self._sid,
+            line.utterance,
+            audio_ms,
+        )
+        return PlaybackEnded(line.utterance, audio_ms, True)
+
     # -- the floor -----------------------------------------------------------------------------
 
     async def _ticks(self) -> None:
@@ -381,6 +400,7 @@ class Conductor:
                 item = Ending()
             else:
                 self._maybe_nudge(now)
+                item = self._unreported_end(now) or item
         elif isinstance(item, MovingOn):
             if self._nudging is not None:
                 self._nudging.cancel()  # its offer would be for the question being left
