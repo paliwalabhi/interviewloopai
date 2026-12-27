@@ -1,7 +1,10 @@
 """The voice socket: a spoken interview held over one WebSocket, with scripted speech."""
 
 import asyncio
+import base64
+import json
 import logging
+import math
 import sqlite3
 import threading
 import time
@@ -58,6 +61,7 @@ from interviewloop.session import (
     state_from_events,
 )
 from interviewloop.speech.base import (
+    SPEAK_BYTES_PER_SECOND,
     Final,
     Interim,
     SpeechEvent,
@@ -69,7 +73,7 @@ from interviewloop.speech.base import (
 )
 from interviewloop.speech.fake import ScriptedVoice, TextInSpeechToText, TextInTranscription
 from interviewloop.speech.gemini import GeminiSpeechToText, GeminiVoice
-from interviewloop.speech.meter import SpeechMeter, speech_price
+from interviewloop.speech.meter import AUDIO_TOKENS_PER_SECOND, SpeechMeter, speech_price
 from interviewloop.voice import policy
 from interviewloop.voice.conductor import (
     HELD_BYTES,
@@ -79,6 +83,7 @@ from interviewloop.voice.conductor import (
     VoiceParts,
 )
 from interviewloop.voice.floor import Input, Tick
+from interviewloop.voice.playback import FIXED_LINES
 
 ORIGIN = {"origin": "http://127.0.0.1"}
 GUARDS = {p: LeakGuard.from_folder(f) for p, f in FOLDERS.items()}
@@ -221,8 +226,6 @@ def frame(ws: WebSocketTestSession, kind: str, limit: int = 200) -> dict[str, An
     for _ in range(limit):
         message = ws.receive()
         if message.get("text") is not None:
-            import json
-
             data: dict[str, Any] = json.loads(message["text"])
             if data["type"] == kind:
                 return data
@@ -622,6 +625,111 @@ def test_free_speech_is_opened_whatever_the_cap(tmp_path: Path) -> None:
     with rig.connect(rig.start()) as ws:
         assert frame(ws, "fallback")["reason"]
     assert speech.dialled > 0
+
+
+class NoUsage:
+    """A voice service that reads every line in half a second of audio and reports no usage."""
+
+    SECONDS = 0.5
+
+    def __init__(self) -> None:
+        self.lines = 0
+        self.closed = 0
+        self._due: list[dict[str, object]] = []
+
+    @asynccontextmanager
+    async def connect(self, url: str, headers: dict[str, str]) -> AsyncIterator["NoUsage"]:
+        self._due = [{"setupComplete": {}}]
+        try:
+            yield self
+        finally:
+            self.closed += 1
+
+    async def send(self, message: str) -> None:
+        if "realtimeInput" not in message:
+            return
+        data = base64.b64encode(bytes(int(self.SECONDS * SPEAK_BYTES_PER_SECOND))).decode()
+        parts = [{"inlineData": {"mimeType": "audio/pcm;rate=24000", "data": data}}]
+        self._due = [{"serverContent": {"modelTurn": {"parts": parts}, "turnComplete": True}}]
+        self.lines += 1
+
+    async def recv(self) -> str:
+        return json.dumps(self._due.pop(0))
+
+    async def close(self) -> None:
+        raise AssertionError("the voice closes its connection by leaving the context")
+
+
+class PaidVoice:
+    """The real voice adapter on ``NoUsage``, with its spend ledger."""
+
+    def __init__(self, tmp_path: Path) -> None:
+        spec = "gemini:gemini-3.8-live"
+        self.price = speech_price(PriceTable.load(), spec, paid=True)
+        self.guard = SpendGuard(SpendLedger(tmp_path / "spend.db"), PriceTable.load(), 30)
+        self.service = NoUsage()
+        self.voice = GeminiVoice(
+            "gemini-3.8-live",
+            SecretStr("placeholder"),
+            connect=self.service.connect,
+            meter=SpeechMeter(self.guard, spec, self.price),
+        )
+
+    def cost(self, lines: int) -> float:
+        tokens = math.ceil(lines * NoUsage.SECONDS * AUDIO_TOKENS_PER_SECOND)
+        return self.price.cost_micro(Usage(input_tokens=0, output_tokens=tokens)) / 1_000_000
+
+    def has_read(self, lines: int) -> None:
+        give_up = time.monotonic() + 5
+        while self.service.lines < lines:
+            assert time.monotonic() < give_up, f"the voice read {self.service.lines} lines"
+            time.sleep(0.01)
+
+
+def test_the_voices_audio_is_in_the_months_total_once_the_interview_ends(tmp_path: Path) -> None:
+    paid = PaidVoice(tmp_path)
+    rig = VoiceRig(tmp_path, spoken_by=paid.voice)
+    with rig.connect(rig.start()) as ws:
+        frame(ws, "ready")
+        paid.has_read(len(FIXED_LINES))
+    assert paid.guard.month_total_usd() == pytest.approx(paid.cost(len(FIXED_LINES)))
+    assert paid.service.closed == 1
+
+
+def test_the_voice_stays_open_while_another_interview_uses_it(tmp_path: Path) -> None:
+    paid = PaidVoice(tmp_path)
+    rig = VoiceRig(tmp_path, spoken_by=paid.voice)
+    with rig.client, rig.connect(rig.start()) as first:
+        frame(first, "ready")
+        paid.has_read(len(FIXED_LINES))
+        with rig.connect(rig.start()) as second:
+            frame(second, "ready")
+            paid.has_read(2 * len(FIXED_LINES))
+        assert paid.service.closed == 0
+        assert paid.guard.month_total_usd() == 0
+        first.close()
+        give_up = time.monotonic() + 5
+        while paid.service.closed == 0 and time.monotonic() < give_up:
+            time.sleep(0.01)
+        assert paid.service.closed == 1
+    assert paid.guard.month_total_usd() == pytest.approx(paid.cost(2 * len(FIXED_LINES)))
+
+
+def test_the_voices_audio_is_in_the_months_total_when_the_server_shuts_down(
+    tmp_path: Path,
+) -> None:
+    paid = PaidVoice(tmp_path)
+    rig = VoiceRig(tmp_path, spoken_by=paid.voice)
+
+    async def speak_with_no_interview() -> None:
+        _ = [chunk async for chunk in paid.voice.speak("Go on.")]
+
+    with rig.client:
+        assert rig.client.portal is not None
+        rig.client.portal.call(speak_with_no_interview)
+        assert paid.guard.month_total_usd() == 0
+    assert paid.guard.month_total_usd() == pytest.approx(paid.cost(1))
+    assert paid.service.closed == 1
 
 
 def test_ending_writes_the_words_heard_and_stops_a_line_playing(tmp_path: Path) -> None:
