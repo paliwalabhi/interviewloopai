@@ -9,6 +9,7 @@ import pytest
 from fakes import Script, ok, stream
 from pydantic import BaseModel
 
+from interviewloop.models import chain as chaining
 from interviewloop.models.base import (
     ChatMessage,
     InvalidModelOutput,
@@ -85,6 +86,26 @@ async def test_haiku_is_used_once_gemini_is_over_quota(tmp_path: Path) -> None:
     done = await provider.complete_json(request(), Colours)
     assert done.model == "claude-haiku-5-5"
     assert guard.month_total_usd() == pytest.approx(0.00035)
+
+
+async def test_a_watch_sees_a_call_that_went_to_the_fallback(tmp_path: Path) -> None:
+    gemini = Script(ok("gemini", '{"colours": ["a"]}'), *[httpx.Response(429) for _ in range(3)])
+    haiku = Script(ok("anthropic", '{"colours": ["b"]}'))
+    provider, _ = chain(tmp_path, gemini, haiku)
+    with chaining.watch_fallback() as first:
+        await provider.complete_json(request(), Colours)
+    with chaining.watch_fallback() as second:
+        await provider.complete_json(request(), Colours)
+    assert (first.used, second.used) == (False, True)
+
+
+async def test_a_watch_sees_a_stream_that_went_to_the_fallback(tmp_path: Path) -> None:
+    gemini = Script(*[httpx.Response(429) for _ in range(3)])
+    haiku = Script(stream("anthropic", ["Hi"], 20, 5))
+    provider, _ = chain(tmp_path, gemini, haiku)
+    with chaining.watch_fallback() as use:
+        _ = [c async for c in provider.stream_text(request())]
+    assert use.used
 
 
 async def test_other_gemini_errors_do_not_start_paid_calls(tmp_path: Path) -> None:
