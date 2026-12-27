@@ -12,7 +12,7 @@ from interviewloop.interviewer import types as iv
 from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.reply import ModelInterviewer
-from interviewloop.models.base import Completion, ModelRequest, T, Usage
+from interviewloop.models.base import Completion, ModelRequest, Provider, T, Usage
 from interviewloop.session import HintTiming
 from interviewloop.settings import ReplyMode
 from interviewloop.simulate.driver import RunRecord, run_script
@@ -115,7 +115,7 @@ def role_of(problem_id: str) -> Role:
     return roles_by_problem(load_roles(ROOT / "content" / "roles", problems))[problem_id]
 
 
-def real_interviewer(provider: ClearProvider, problem_id: str) -> ModelInterviewer:
+def real_interviewer(provider: Provider, problem_id: str) -> ModelInterviewer:
     return ModelInterviewer(
         provider,
         {problem_id: guard_of(problem_id)},

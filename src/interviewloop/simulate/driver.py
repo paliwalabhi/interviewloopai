@@ -26,6 +26,7 @@ from interviewloop.interviewer.leak import LeakGuard
 from interviewloop.interviewer.numbers import StatedNumberExtractor
 from interviewloop.interviewer.types import FALLBACK_LINE
 from interviewloop.mock import MockInterview
+from interviewloop.models.chain import watch_fallback
 from interviewloop.session import FakeClock, SessionService
 from interviewloop.settings import ReplyMode
 from interviewloop.simulate.scripts import Code, End, NextStage, Say, Script, Wait
@@ -72,6 +73,8 @@ class RunRecord(BaseModel):
     unanswered: int
     error: str | None
     seconds: float
+    # Any call of the run sent to the fallback model. None: saved before this was recorded.
+    used_fallback: bool | None = None
 
     @property
     def passed(self) -> bool:
@@ -227,35 +230,36 @@ async def run_script(
         if not service.state(sid).ended:
             max_overrun = max(max_overrun, service.elapsed_ms(sid) - planned_ms)
 
-    try:
-        for step in script.steps:
-            if isinstance(step, Say):
-                if await mock.handle(step.say):
+    with watch_fallback() as fallback:
+        try:
+            for step in script.steps:
+                if isinstance(step, Say):
+                    if await mock.handle(step.say):
+                        break
+                elif isinstance(step, Code):
+                    service.code_snapshot(sid, step.code)
+                elif isinstance(step, NextStage):
+                    if await mock.handle("/next"):
+                        break
+                elif isinstance(step, End):
+                    await mock.handle("/end")
                     break
-            elif isinstance(step, Code):
-                service.code_snapshot(sid, step.code)
-            elif isinstance(step, NextStage):
-                if await mock.handle("/next"):
-                    break
-            elif isinstance(step, End):
-                await mock.handle("/end")
-                break
-            elif isinstance(step, Wait):
-                remaining = round(step.wait_minutes * 60_000)
-                over = False
-                while remaining > 0 and not over:
-                    clock.advance(min(POLL_MS, remaining))
-                    remaining -= POLL_MS
-                    watch()
-                    over = await mock.idle()
-                if over:
-                    break
-            watch()
-        if not service.state(sid).ended:
-            service.end(sid)
-    except Exception as exc:
-        error = type(exc).__name__
-        logger.error("simulated run failed script=%s type=%s", script.id, error)
+                elif isinstance(step, Wait):
+                    remaining = round(step.wait_minutes * 60_000)
+                    over = False
+                    while remaining > 0 and not over:
+                        clock.advance(min(POLL_MS, remaining))
+                        remaining -= POLL_MS
+                        watch()
+                        over = await mock.idle()
+                    if over:
+                        break
+                watch()
+            if not service.state(sid).ended:
+                service.end(sid)
+        except Exception as exc:
+            error = type(exc).__name__
+            logger.error("simulated run failed script=%s type=%s", script.id, error)
     events = store.read(sid)
     end = next((e.event for e in events if isinstance(e.event, SessionEnded)), None)
     interviewer_turns = [
@@ -284,6 +288,7 @@ async def run_script(
         unanswered=_unanswered(events),
         error=error,
         seconds=round(time.monotonic() - started, 2),
+        used_fallback=fallback.used,
     )
     if replayed is None:
         return record
