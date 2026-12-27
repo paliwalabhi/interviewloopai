@@ -24,6 +24,8 @@ logger = logging.getLogger("interviewloop.voice.conductor")
 
 # A line whose audio has not all arrived is taken to last this long per character.
 CHARS_PER_SECOND = 14
+# How long after a line's length the browser may take to report its end.
+REPORT_MARGIN_MS = 5_000
 FIXED_LINES = (
     policy.GO_ON_LINE,
     policy.TAKE_YOUR_TIME_LINE,
@@ -52,6 +54,7 @@ class Playback:
         self._stopped: set[int] = set()
         self._audio_bytes: dict[int, int] = {}
         self._audio_done: set[int] = set()
+        self._report_due_ms: dict[int, int] = {}
         self._fixed: dict[str, bytes] = {}
         self._voice_lock = asyncio.Lock()
 
@@ -68,6 +71,15 @@ class Playback:
     def sent(self, utterance: int) -> bool:
         """Whether all of the line's audio has been sent, or never will be."""
         return utterance in self._audio_done
+
+    def report_overdue(self, utterance: int, text: str, now_ms: int) -> bool:
+        """Whether the browser should have reported this line's end by now. Asked at every tick.
+        The first ask after all the audio is sent starts the wait, for the whole of the line:
+        how much of it the browser has played by then is not known."""
+        if not self.sent(utterance):
+            return False
+        due_ms = now_ms + self.audio_ms(utterance, text) + REPORT_MARGIN_MS
+        return now_ms >= self._report_due_ms.setdefault(utterance, due_ms)
 
     async def send_all(self, ws: WebSocket) -> None:
         while True:
