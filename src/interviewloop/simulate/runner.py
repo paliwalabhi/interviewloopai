@@ -110,6 +110,16 @@ def _yes(ok: bool) -> str:
     return "yes" if ok else "NO"
 
 
+def _fallback_line(records: Sequence[RunRecord]) -> str:
+    def names(used: bool | None) -> str:
+        return ", ".join(f"run {r.index} {r.script_id}" for r in records if r.used_fallback is used)
+
+    unknown = names(None)
+    used = names(True) or ("none known" if unknown else "none")
+    line = f"Runs that used the fallback model: {used}."
+    return f"{line} Not recorded, so unknown: {unknown}." if unknown else line
+
+
 def render_report(report: Report) -> str:
     records = report.records
     leaks = sum(len(r.leaks) for r in records)
@@ -127,6 +137,7 @@ def render_report(report: Report) -> str:
         f"Candidate turns with no reply: {sum(r.unanswered for r in records)}. "
         f"Hint offers: {sum(r.offers for r in records)}, hints given: "
         f"{sum(r.hints_given for r in records)}.",
+        _fallback_line(records),
         report.spend_line,
         "",
         "| # | script | reply | ended | in time | leaks | injection | expected | "
